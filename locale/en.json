@@ -10,7 +10,7 @@
   "mode.on": "Graphy Planner is on for this session.",
   "mode.off": "Graphy Planner is off for this session.",
   "mode.offForced": "Graphy Planner is off. The unfinished run was recorded as aborted.",
-  "mode.offRefused": "A run is still active. Finish it, or run the command again with --force.",
+  "mode.offRunning": "Graphy Planner is off. The run is still at {node} and resumes there when you turn the mode back on.",
   "command.graphy": "Turn Graphy Planner on and open the plan graph list.",
   "command.off": "Turn Graphy Planner off. A run in progress is named, not lost. Add --force to abort it.",
   "command.offForce": "Turn Graphy Planner off and record the unfinished run as aborted.",

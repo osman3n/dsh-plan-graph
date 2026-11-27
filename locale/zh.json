@@ -10,7 +10,7 @@
   "mode.on": "本会话已开启 Graphy Planner。",
   "mode.off": "本会话已关闭 Graphy Planner。",
   "mode.offForced": "Graphy Planner 已关闭。未完成的运行已记录为中止。",
-  "mode.offRefused": "仍有运行在进行。请先完成它，或加上 --force 再执行一次。",
+  "mode.offRunning": "Graphy Planner 已关闭。运行仍停在 {node}，重新开启模式后从那里继续。",
   "command.graphy": "开启 Graphy Planner 并打开计划图列表。",
   "command.off": "关闭 Graphy Planner。进行中的运行只会被点名，不会丢失；加上 --force 可中止它。",
   "command.offForce": "关闭 Graphy Planner，并把未完成的运行记录为中止。",
