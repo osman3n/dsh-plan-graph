@@ -78,7 +78,7 @@
   "editor.nodeCount": "{nodes} nodes, {edges} edges",
   "editor.emptyGraph": "This graph has no nodes yet. Use Add node to start one.",
   "editor.emptySelection": "Select a node to edit it.",
-  "editor.keyboard": "n adds a node, Enter renames, Delete removes, Escape deselects, Tab cycles nodes.",
+  "editor.keyboard": "n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, Tab cycles nodes, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes and Ctrl+S saves.",
   "editor.staleRevision": "Revision {revision} is no longer current. Reload to see the latest.",
   "editor.takenPath": "Taken path",
   "editor.untakenPath": "Not taken",
