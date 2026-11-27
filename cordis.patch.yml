@@ -1,0 +1,3 @@
+- insert:
+    - id: plan-graph
+      name: '@osman3n/dsh-plan-graph'

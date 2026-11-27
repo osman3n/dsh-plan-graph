@@ -1,0 +1,44 @@
+{
+  "name": "@osman3n/dsh-plan-graph",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Graphy Planner for DeepSeek Harness: an editable plan graph the agent has to follow, with a host-enforced cursor, four plan tools and a canvas editor in the app.",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib/*.js",
+    "client/*.js",
+    "locale/*.json",
+    "cordis.patch.yml",
+    "docs",
+    "README.md",
+    "CHANGELOG.md",
+    "package.json"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-api-remotes"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "plugin",
+    "plan-graph",
+    "planning"
+  ],
+  "license": "UNLICENSED"
+}
