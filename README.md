@@ -1,0 +1,350 @@
+# Graphy Planner
+
+An editable plan graph for DeepSeek Harness: the agent plans as a flowchart, the
+host refuses moves the flowchart does not allow, and you can rewire the plan while
+the work is running.
+
+Plan mode gives you a paragraph. The agent writes "first inspect the migrations,
+then add the column, then run the suite, and if it fails, roll back", you read it,
+you approve it, and from that moment the paragraph is a text file in the
+conversation. Nothing checks that the agent did those things in that order.
+Nothing records which branch it took when the suite failed. When the plan needs to
+change mid-work you send a message and the plan on screen stays as wrong as it was.
+Graphy Planner replaces that paragraph with a graph: nodes with kinds and per-node
+tool allowlists, edges with conditions, and a single cursor the host moves only
+when the move is legal.
+
+## The invariant
+
+> The model must read the graph, and the host must be in a position to refuse a
+> move the graph does not allow.
+
+Both halves are load-bearing, and each is implemented three times over.
+
+The model reads the graph from three places, all generated from one file: a
+`plangraph:policy` prompt section that states the current node, its instruction,
+its acceptance line, its allowed tools and every exit with its condition; the
+result of `plan_graph_advance`, which returns the new legal set; and
+`plan_graph_read`, which returns the whole graph on demand.
+
+The host refuses in three places, all in the Node process: `plan_graph_advance`
+validates every move against the transition table and returns one of fifteen
+codes instead of moving; a `human` node cannot be advanced by the model at all;
+and a synchronous tool guard denies a tool call that the current node does not
+list.
+
+What that buys is a plan that cannot be silently skipped. A node is not "done"
+because the model says so in prose — the cursor is in the file, the step is in
+`run.path`, and a tool the node does not allow is refused with a message naming
+the node and the allowed list.
+
+What it does not buy is described under [What it does not
+do](#what-it-does-not-do), and the honest sentence is this one, from
+[`docs/design.md`](docs/design.md):
+
+> The host enforces **legality**, not **truth**. It can refuse a move the graph
+> does not allow. It cannot prove the test suite passed, because it did not run
+> it and does not read exit codes out of the log.
+
+## Install
+
+The plugin is a bundle: one package directory with a `cordis.patch.yml` that
+inserts one plugin row.
+
+```powershell
+# from a DeepSeek Harness session
+plugin_manager install_bundle "C:\Users\osman_lam\Projects\Basic\plugins\plan-graph"
+```
+
+The package is `@osman3n/dsh-plan-graph`. The patch inserts one plugin row
+(`plan-graph`). Reload the app after installing if the tools do not appear
+immediately.
+
+If `plugin_manager` is not among your tools, point the desktop app at the same
+directory instead: **Plugins** → **Add plugin**, then choose the folder
+`plugins\plan-graph`.
+
+The package has no dependencies, no build step and no `node_modules`. Installing
+it is a copy plus one patch row; nothing is compiled.
+
+## Use
+
+Type `/graphy`. The mode turns on, the policy section starts rendering, and the
+editor overlay opens on the list of graphs in this workspace. The agent now knows
+it is expected to plan as a graph.
+
+The command surface is five forms:
+
+| Command | What happens |
+| --- | --- |
+| `/graphy` | Turns the mode on and opens the overlay on the graph list. |
+| `/graphy open <id>` | Turns the mode on and attaches the graph with that id. A missing file is an ordinary state, drawn by the overlay. |
+| `/graphy list` | Turns the mode on and opens the overlay on the list. |
+| `/graphy off` | Detaches the mode: the policy section stops rendering and the tool guard stops enforcing. The graph file and its run are untouched. If a run is running or blocked, the result names the node it is paused at. |
+| `/graphy off --force` | Detaches and aborts the run, writing one `abort` step so the file records that the run ended rather than simply stopping. |
+
+`/graphy off` never deletes a file, and a run left by a plain `off` resumes at
+the same node when you turn the mode back on. Only `--force` ends a live run, and
+it records the ending in `run.path`.
+
+> `/graphy status` also exists in this build — the command description and its
+> input hint advertise it — although [`docs/protocol.md`](docs/protocol.md) §20.1
+> freezes the five forms above. Documentation follows the code here; the sixth
+> verb is an addition, not a replacement.
+
+### The four tools the model gets
+
+| Tool | Purpose |
+| --- | --- |
+| `plan_graph_submit` | Create or revise a whole graph. Validation returns every problem at once, each with a path and a code, so one round trip fixes several mistakes. A graph that fails validation is not persisted. A saved graph starts in `review`. |
+| `plan_graph_read` | Read the attached graph, or a named one: current node, instruction, acceptance line, allowed tools, every exit with its condition, and the steps taken so far. This is also how the model recovers after any refusal. |
+| `plan_graph_edit` | Change a saved graph at a known revision with 1–40 ordered operations (`add_node`, `update_node`, `remove_node`, `add_edge`, `update_edge`, `remove_edge`). Mid-run, the cursor node and the edge the run arrived on are locked. Nothing is written on a refusal. |
+| `plan_graph_advance` | Record the outcome of the current node and move the run. The host picks the exit; the model does not choose which edge is taken except on a `decide` node, whose `option` edges are named explicitly. |
+
+A refusal is a successful tool call carrying `ok: false`, a code and a message:
+the model always gets text it can act on rather than a transport error.
+
+### What you see at each stage
+
+| Stage | Where | What is there |
+| --- | --- | --- |
+| The graph arrives | Editor overlay | The canvas opens on the new graph in `review`. Nodes are drawn by kind; the start node is the only one with no incoming edge. |
+| You edit before approving | Editor overlay | Drag nodes, rewire edges, change a condition, delete a branch, edit a node's instruction, acceptance line or tool allowlist in the inspector. What gets approved is the graph as it stands, at revision N+1 if you changed anything. |
+| You decide | Composer strip and overlay | **Approve** starts the run; **Keep planning** sends the agent back with an optional one-line note. |
+| Work runs | Composer strip | One row: graph title, node count, the current node, and an **Open** button. |
+| A node needs you | Composer strip | The run stops at a `human` node and the strip names it. The model cannot leave it — the host refuses with `PLAN_GRAPH_HUMAN_GATE` — and **Continue the run** in the strip releases it. The strip knows it is looking at a gate because `state` reports `cursorKind`; the field is additive, so an older surface that ignores it still works. |
+| A turn touched the graph | Below the turn | One card naming what happened: submitted, edited, advanced to node X, or waiting at a human gate. |
+| Afterwards | Editor overlay | The taken path is drawn solid; skipped branches are dimmed. Editing and saving creates revision N+1. |
+
+Keyboard in the canvas: `n` adds a node, `Enter` opens the inspector, `Delete`
+removes the selected node or edge, `Escape` closes the editor, `Tab` cycles nodes,
+`+` and `-` zoom, `0` fits the graph to the view, `Ctrl+Z` undoes, `Ctrl+S` saves.
+
+The overlay is a `shell.overlay` surface rather than a page of its own, because a
+plugin has no router. It returns nothing while closed, so the layer stays
+click-through and never blocks the app underneath.
+
+## Two modes
+
+Every graph carries `meta.enforcement`, and the effective mode is what the UI
+header shows.
+
+| Mode | Behaviour |
+| --- | --- |
+| `enforce` (default) | The guard denies a tool the current node does not list, with a message naming the node, the refused tool and the allowed list. The refusal is visible to the model and to you. |
+| `advisory` | Nothing is denied. A tool outside the node's allowlist is recorded — up to 20 violations per step — and the next advance reports `advisory: true` with the count. The overlay marks the node as outside its allowlist. |
+
+There is one config key that overrides every file: `advisory: true` in the patch
+config forces `advisory` on all graphs, whatever their `meta.enforcement` says.
+The panel's `state` method reports the effective mode after that override, so a
+file saying `enforce` reports `advisory` on an advisory host.
+
+Pick `enforce` when the point is to constrain an agent you do not fully trust in a
+workflow you do trust, and a denial you have to read is better than quiet drift.
+Pick `advisory` while you are still writing graphs, or on a host where a denial
+would strand the agent mid-task with no human watching. Advisory still produces
+the record; it just does not stop anything.
+
+## What it does not do
+
+- **It does not verify work.** Legality, not truth. A `check` node's success edge
+  is recorded in `run.path[].evidence` and nothing inspects it — exactly how a
+  todo list behaves. The one condition the host can evaluate itself is a file
+  predicate: `path_exists` / `path_missing` against a path in the workspace. That
+  cannot be faked by a claim, but it also proves only that a path exists: a marker
+  file is evidence that someone wrote the marker.
+- **It does not convert an existing Markdown plan into a graph.** Keeping `/plan`
+  untouched was a deliberate trade ([`docs/decisions.md`](docs/decisions.md),
+  ADR-005) and this is the cost of it: if you have a prose plan today, you cannot
+  import it in 0.1.0. You retype it, or the agent submits it as a graph from
+  scratch.
+- **It does not fan out.** One cursor, one node at a time (ADR-001). The `delegate`
+  node kind records that a step is best handed to a subagent; it is a kind, not an
+  executor (ADR-008), and it does not start anything.
+- **It does not run shell commands as conditions.** Two tiers of condition exist:
+  a host file check, and a judged predicate that requires the model to supply a
+  note of at least 20 characters, copied verbatim into the file as an attestation
+  (ADR-003). There is no third tier where the host executes your command.
+- **It does not replace plan mode.** `/plan` still works exactly as before. The
+  two modes compete for the same moment, which is why `/graphy` has to be typed
+  rather than appearing on its own.
+- **It is not BPMN and not multi-user.** No swimlanes, timers, message events or
+  sub-process libraries; no two people moving one cursor.
+- **It does not write the graph for you.** No model call drafts a graph. The agent
+  proposes one with `plan_graph_submit`, or you build one in the editor.
+
+## Where the files live
+
+Everything is under the session's working directory:
+
+```
+<cwd>/.dsh/plan-graph/
+  index.json                 a rebuildable cache of ids, titles and runs
+  <id>.json                  the graph, the run, and the path taken so far
+  revisions/<id>/r<N>.json   the newest 20 revisions of each graph
+  revisions/<id>/.keep       keeps the revisions directory after r1
+```
+
+The graph file is the truth. Two other layers hold copies of pieces of it, and
+neither is authoritative: a per-session in-memory cache that the synchronous tool
+guard reads, and a `plangraph` session projection that carries attachment only
+(`{active, graphId, touch}`). A missing cache entry means "no guard", never "deny
+everything" — that distinction is what makes a plugin reload harmless.
+
+Because the file is a plain JSON document in the workspace, it can be committed.
+That is the fifth use case in [`docs/use-cases.md`](docs/use-cases.md): a team
+recipe that lives in the repository and is reviewed like code. Keep the local
+bookkeeping out of the commit:
+
+```gitignore
+.dsh/plan-graph/*
+!.dsh/plan-graph/release.json
+```
+
+## The runtime loop
+
+```mermaid
+flowchart TD
+  enter["/graphy"] --> draft["agent explores, calls plan_graph_submit"]
+  draft --> valid{"valid?"}
+  valid -->|"problems"| draft
+  valid -->|"accepted"| review["run.status = review<br/>the editor opens"]
+  review -->|"Keep planning"| draft
+  review -->|"Approve"| run["run.status = running<br/>cursor = start node"]
+  run --> work["node runs under the tool guard"]
+  work --> adv["plan_graph_advance"]
+  adv --> pick{"outcome"}
+  pick -->|"success"| takeS["success, else a true predicate, else always"]
+  pick -->|"failure"| takeF["failure, else always"]
+  pick -->|"skipped"| takeA["always only"]
+  pick -->|"blocked"| held["run.status = blocked<br/>cursor unchanged"]
+  pick -->|"abort"| stopped["run.status = aborted"]
+  takeS --> found{"eligible edge?"}
+  takeF --> found
+  takeA --> found
+  found -->|"yes"| work
+  found -->|"no, success"| done["run.status = completed"]
+  found -->|"no, failure"| failed["run.status = failed"]
+  held -->|"advance again"| work
+```
+
+The edge kinds are `always`, `success`, `failure`, `predicate` and `option`; the
+node kinds are `task`, `check`, `decide`, `delegate` and `human`. A `decide` node
+names its target with `to:` and the run must match one of its `option` edges, so a
+decision tree cannot be traversed by guessing. A `human` node is released with
+`by: "user"` — **Continue the run** in the composer strip, which appears whenever
+`state` reports the cursor as a `human` node. The host accepts an optional note
+with the release and injects it into the agent; no 0.1.0 surface collects one yet.
+
+## Layout
+
+| Path | Lines | What it is |
+| --- | --- | --- |
+| `index.js` | 850 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
+| `lib/graph.js` | 1309 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
+| `lib/store.js` | 451 | The file store: read, write, temp+rename, revisions, `index.json` rebuild. Filesystem only. |
+| `lib/tools.js` | 652 | The four `ToolDefinition` objects, including the host-tier condition resolver. |
+| `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
+| `lib/panel.js` | 476 | The Typert panel service: seven methods, the refusal builders with their protocol texts. |
+| `lib/projection.js` | 164 | The `plangraph` session projection: attachment only. |
+| `client.js` | 1118 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 1745 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 419 | The node and edge inspector. |
+| `client.surfaces.js` | 1307 | The composer strip and the per-turn card, including the human-gate release control. |
+| `client.locale.js` | 336 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `cordis.patch.yml` | 3 | The one-row bundle patch. |
+| `locale/en.json`, `locale/zh.json` | 125 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
+
+The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
+frozen data contract (types, the fifteen error codes, limits, the file layout).
+[`docs/decisions.md`](docs/decisions.md) records nine ADRs and why each
+alternative was rejected. [`docs/architecture.md`](docs/architecture.md) explains
+the seam between the Node half and the browser half.
+[`docs/prior-art.md`](docs/prior-art.md) compares this against plan mode, todo
+lists, LangGraph, n8n, Dify and a Markdown plan in a repository.
+[`docs/use-cases.md`](docs/use-cases.md) walks five concrete graphs.
+
+## Configuration
+
+All keys are optional and all are validated at load; limits above the hard ceiling
+are clamped with one warning line rather than rejected.
+
+```yaml
+- insert:
+    - id: plan-graph
+      name: '@osman3n/dsh-plan-graph'
+      config:
+        storageDir: .dsh/plan-graph
+        maxNodes: 80
+        maxEdges: 160
+        maxRunSeq: 400
+        revisionHistory: 20
+        advisory: false
+        guardAllow: []
+```
+
+| Key | Default | Effect |
+| --- | --- | --- |
+| `storageDir` | `.dsh/plan-graph` | Where graphs live, relative to the session working directory. |
+| `maxNodes` | `80` | Ceiling `200`. Enforced at submit and edit, not at load. |
+| `maxEdges` | `160` | Ceiling `400`. |
+| `maxRunSeq` | `400` | Ceiling `2000`. A run that reaches it stops with `PLAN_GRAPH_RUN_TOO_LONG`, which is how a retry loop is prevented from spinning forever. |
+| `revisionHistory` | `20` | Ceiling `100`. How many revisions per graph are kept on disk. |
+| `advisory` | `false` | Forces `advisory` on every graph, whatever the file says. |
+| `guardAllow` | `[]` | Extra tool names the guard never denies, on top of the five it always allows: the four `plan_graph_*` tools and `ask_user_question`. |
+
+Tool names are matched as written, so a node that lists `read_file` allows
+`read_file` and nothing else. The five never-denied tools exist because a guard
+that blocks planning, reading or asking is a guard that traps the model.
+
+## Requirements and failure modes
+
+DeepSeek Harness 0.2.2-rc.2 or a build with the same plugin surface: `tools`,
+`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the three client
+slots `shell.overlay`, `conversation.composer.dock`, `conversation.chat.turnTail`.
+No runtime import of any `@deepseek-ai/*` package appears in this plugin; harness
+services are reached through the Cordis context, which is what makes it
+installable as a profile bundle at all.
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| Tools missing after install | The bundle was installed but the app was not reloaded | Reload the app. |
+| The agent keeps working outside the graph | The mode is off, or the graph is `advisory` | `/graphy`, then check the header in the overlay. |
+| `PLAN_GRAPH_NOT_RUNNING` on an advance | The graph is still in `review` | Approve it in the overlay. |
+| `PLAN_GRAPH_JUDGEMENT_REQUIRED` | A judged predicate edge needs a note of at least 20 characters | Advance again with a note that says what was observed. |
+| `PLAN_GRAPH_STALE_REVISION` | The editor or the model wrote against an old revision | Read again; the editor refetches on demand. |
+| A tool is denied that the node should allow | The node's `tools` list is too narrow | Edit the node in the inspector, or switch to `advisory`. |
+| `PLAN_GRAPH_NOT_FOUND` | The graph file was deleted while attached | `/graphy open <id>` another file, or submit again. The strip says the graph is gone and the overlay closes. |
+| A run sits on one node forever | The model never advanced | Send a message; the policy section repeats the contract on the next request. |
+
+## How this was verified
+
+Stated plainly, because the honest boundary matters more than a green checkmark:
+
+- **Every file parses.** The host files (`index.js`, `lib/*.js`) load as ES modules;
+  the browser files parse as scripts. `package.json` resolves all four `exports`
+  targets and every `files` glob — `npm pack --dry-run` lists the real artifacts.
+- **The strings match.** `locale/en.json` and `locale/zh.json` hold the same keys
+  with the same `{placeholders}`, all fifteen `error.PLAN_GRAPH_*` codes are present
+  in both, and the browser dictionary is byte-compared against them, so the runtime
+  table cannot drift from the files the plugin manager reads.
+- **The client files run against a hand-written React shim**, not a browser. That
+  proves hook ordering, effect scheduling, re-render on state change and the shape
+  of the returned DOM — the strip, the turn card, the gate control and the canvas
+  all pass. It does **not** prove that real React reconciles the same tree, and it
+  cannot prove anything visual.
+- **No GUI session has opened this plugin.** No screenshot, no recording, no
+  observed chunk delivery. Chunk loading is verified against the loader's source
+  and the host's `/plugins/<id>/client.<name>.js` route, and other installed
+  packages ship chunks the same way, but this plugin's editor has not been seen
+  rendering. Treat the visual layer as code-reviewed, not field-proven.
+- **The host contract is exercised directly.** The pure model in `lib/graph.js` is
+  driven through the validation problems and the transition table without a runtime,
+  and the panel's seven methods are called against a real store in a temp directory,
+  including a gate probe proving the release control appears for a `human` cursor
+  and not for a `task` cursor.
+
+A structural verification pass (`docs/verification.md`) records the parse, manifest
+and install checks once it has run. Until that file exists, the statements above are
+the whole of the verification claim: nothing is asserted that was not executed.

@@ -1,0 +1,510 @@
+# Architecture
+
+Graphy Planner is one package with two halves that run in different processes. The
+Node half is where authority lives. The browser half is a viewer and an editor
+with no authority at all. Everything that makes the plugin real happens on the
+Node side; everything that makes it usable happens on the browser side; and the
+whole design is about keeping those two statements from blurring.
+
+## The two halves
+
+| | Node half | Browser half |
+| --- | --- | --- |
+| Entry | `index.js` (`apply(ctx, config)`) | `client.js` (`window.__ModuleLoader__.load(...)`) |
+| Files | `index.js`, `lib/graph.js`, `lib/store.js`, `lib/tools.js`, `lib/guard.js`, `lib/panel.js`, `lib/projection.js` | `client.js`, `client.canvas.js`, `client.inspector.js`, `client.surfaces.js`, `client.locale.js` |
+| Owns | the graph file, the validator, the transition table, the four tools, the tool guard, the prompt section, the `/graphy` command | the SVG canvas, the inspector, the composer strip, the per-turn card, the dictionaries |
+| Can refuse | a tool call, an invalid graph, an illegal move, a human gate | nothing — it can only render what the host reports |
+| Durability | `.dsh/plan-graph/*.json` and the session log | none; every piece of state is a render of a host answer |
+
+The split is not a layering preference. It follows from one constraint: the only
+component that can stop a tool call from executing is the host, synchronously,
+before the call runs. A browser surface that draws a lock on a node is notation; a
+Node guard that returns a denial is enforcement. Everything the browser appears to
+decide — approve, reject, save, release a gate — is a request to the host, and the
+host is free to refuse it.
+
+The half boundary is also where the packaging boundary sits. `index.js` and
+`client.js` are separate entry points declared in `package.json`
+(`exports["."]` and `exports["./client"]`), and neither can import the other.
+
+## Node side: the pieces
+
+```
+apply(ctx, config)
+  ├─ Config      a hand-rolled Standard Schema (7 keys, unknown keys rejected)
+  ├─ GraphStore  lib/store.js   — one store per workspace, filesystem only
+  ├─ GuardCache  lib/guard.js   — per-session copy of {cursor, allowedTools, mode}
+  ├─ bridge      closure in index.js — the only object the panel and tools call
+  ├─ four tools  lib/tools.js   — submit / read / edit / advance
+  ├─ one guard   lib/guard.js   — ctx.tools.guard(createGuard(cache))
+  ├─ one section plangraph:policy, order 42
+  ├─ one command /graphy
+  ├─ one service ctx.provide('plangraph', PlanGraphPanelService)
+  └─ one projection plangraph {active, graphId, touch}
+```
+
+`lib/graph.js` is deliberately inert: it exports the enums, the id patterns, the
+limit table, `validateGraph`, `applyOps` and `advanceRun`, and it imports nothing
+but its own constants. Every rule about what a graph may contain and how a run may
+move is in that one file, so the submit path, the edit path and the advance path
+cannot drift apart. The store, the tools and the panel are all callers of it.
+
+### Three layers of state and which one wins
+
+| Layer | Where | Holds | Authoritative? |
+| --- | --- | --- | --- |
+| Graph file | `.dsh/plan-graph/<id>.json` | everything: nodes, edges, `run`, `run.path` | **yes** |
+| Guard cache | memory, per session | `{graphId, revision, status, cursor, nodeKind, allowedTools, enforcement, pendingViolations}` | no — a copy, always rebuildable |
+| Session projection | the session log | `{active, graphId, touch}` | no — attachment only |
+
+Two consequences follow, and both are load-bearing:
+
+**The guard never awaits.** `ctx.tools.guard` is a synchronous hook: it gets one
+`execution` object and returns a denial or nothing. It cannot read a file, and it
+cannot ask the user. So it reads the in-memory cache, which is written by every
+place that changes the answer — the command handler, an accepted write, a fold
+from the projection after a reload. The cache is never consulted for anything but
+the current cursor's allowlist, and **a missing entry means "no guard", never "deny
+everything"**. That rule is what makes a plugin reload, a fresh session, or a
+corrupt cache a non-event instead of a lockout.
+
+**The projection does not carry the cursor.** A session projection is a fold over
+the session log, and the log does not contain tool *results* — only calls. So the
+projection can see that `plan_graph_submit` was called and with which arguments,
+but it cannot see what the run did afterwards. Carrying `cursor` in the projection
+would therefore mean carrying a value that is stale the moment a node moves. It
+carries `{active, graphId, touch}` instead, where `touch` is a counter the browser
+watches to know when to refetch from the host.
+
+### Why there is no new session event type
+
+The obvious design would append a `plan-graph/step` event per advance, giving a
+free audit trail. It does not work: `Session.append()` cannot set
+`ignorable: true`, and a session containing an event type the log does not know is
+refused on reopen. `appendPluginRecord()` exists but is reserved for DeepSeek
+Harness's own experimental packages. So the run path lives in the graph file, and
+the session log keeps only what it can already hold: the tool calls and their
+arguments. That is also why the turn card can say "advanced to node X" — it joins
+the log's tool calls against the file, rather than reading a stored record
+(`lib/panel.js` re-exports `projectionDefinition`, `applyEvent`, `allowedToolsOf`,
+`advanceRun` and `applyOps` so the browser never needs its own copy of a rule).
+
+### The file store
+
+`lib/store.js` is filesystem-only, with no context and no clock of its own. Its
+whole contract is:
+
+```
+<storageDir>/index.json                cache of {version, dir, graphs[]}
+<storageDir>/<id>.json                 the graph as it stands (2-space JSON)
+<storageDir>/revisions/<id>/r<N>.json  the graph as it was at revision N
+<storageDir>/revisions/<id>/.keep      keeps the snapshot directory after r1
+```
+
+Writes are temp-file + `fsync` where the platform allows it + `rename` over the
+target, with one retry after 50 ms. A failed rename leaves the previous file
+untouched, which is why `PLAN_GRAPH_STORE_WRITE` can honestly say nothing changed.
+`index.json` is a rebuildable cache: if it is missing or unreadable, it is rebuilt
+from the files on disk, and a failure to write it never fails a caller. The newest
+20 revisions per graph are kept.
+
+The id pattern (`^[a-z][a-z0-9-]{0,47}$`) is validated before any path is built, so
+a graph id cannot escape the storage directory. `revision` is an authoring
+counter — it increments on every accepted submit and edit. `run.seq` is an
+execution counter — it only increases, and it is what `maxRunSeq` bounds.
+
+### The tools
+
+`lib/tools.js` builds four plain `ToolDefinition` objects. They are registered with
+`ctx.tools.register`, which means the model sees ordinary tools with JSON schemas
+and text results, and no transport error is involved in a refusal: a refusal is
+`{ok: false, code, message, details}` returned from a successful call, rendered to
+the model as text. The point is that the model can act on a refusal — reread, fix,
+retry — instead of seeing an opaque failure.
+
+The one place the host reaches outside its own process during a tool call is the
+host-tier condition resolver (`prepareConditionResolver`, `hostConditionsOf`):
+before an advance is evaluated, every `path_exists` / `path_missing` condition
+leaving the current node is resolved with `fs.stat` against the workspace root and
+handed to `advanceRun` as a map. `advanceRun` itself stays pure — it is given the
+answers, it does not fetch them.
+
+### The guard
+
+`lib/guard.js` denies when all four hold: there is a cache entry for the session;
+the entry's `allowedTools` is an array; the tool being called is not in it; and the
+tool is not one of the never-denied five (`plan_graph_submit`, `plan_graph_read`,
+`plan_graph_edit`, `plan_graph_advance`, `ask_user_question`). `ask_user_question`
+is in that list because a guard that blocks asking is a guard that traps the model
+with no way to say so.
+
+In `advisory` mode the guard denies nothing. It pushes the violation onto the
+entry's `pendingViolations` (capped at 20 per step), the next advance drains them
+into the step it writes, and the result reports `advisory: true` with the count. A
+guard that throws returns `undefined` — allow — because a crash in a cache read
+must not become an unexplained tool failure.
+
+## The seam: one browser-to-host crossing
+
+```
+browser                                          node
+──────────────────────────────────────────────   ─────────────────────────────────
+client.js  ctx.remote.$mount(CONTRIBUTION)  ──▶   PlanGraphPanelService (7 methods)
+  descriptors: PACKAGE#plangraph/<method>          lib/panel.js
+  service/namespace: 'plangraph'                   ctx.provide('plangraph', …)
+                                                   typert.register(PANEL_MANIFEST)
+```
+
+Both sides declare the same seven methods —
+`list`, `load`, `save`, `submit`, `approve`, `reject`, `state` — and the endpoint
+id `` `${PACKAGE}#plangraph/${method}` `` is what routes a call to the host face.
+The browser never reads a graph file, never writes one, and has no copy of the
+validator.
+
+`ctx.provide` happens **on the plugin context**, not inside `ctx.inject`'s child
+context: a service donated inside a child context stays scoped to the plugin and is
+invisible to the Typert gateway. `typert.register(PANEL_MANIFEST)` is skipped when
+`typert.getPackage(PACKAGE, 'host')` already returns something, because
+registration is application-global and a reload must be a no-op rather than a
+duplicate error.
+
+Each method returns an envelope: `{ok: true, ...payload}` or
+`{ok: false, code, message, details}`. The codes and their English texts are
+copied verbatim from `docs/protocol.md` §17.1 — fifteen of them, from
+`PLAN_GRAPH_INVALID` to `PLAN_GRAPH_NO_SESSION` — so a user reading a message in
+the UI and a developer reading the protocol see the same sentence.
+
+Two methods are worth calling out because their behaviour is not obvious from
+their names:
+
+- **`approve`** does two different things depending on the run's status. In
+  `review` it starts the run (sets `status: "running"`, `cursor` to the start node,
+  `startedAt`) and injects one line into the agent with the graph id, revision and
+  start instruction. On a `running` run whose cursor is a `human` node it releases
+  the gate with `by: "user"` and an optional note, and injects that note. The
+  browser's Approve button saves first, then approves, so what is approved is
+  always what is on screen.
+- **`state`** is the cheap read the strip polls. It returns the run summary —
+  `{attached, graphId, title, status, cursor, cursorKind, seq, revision, mode,
+  nodeCount}` —
+  and never `nodes` or `edges`. It reports the **effective** mode, after the host's
+  `advisory` override, which is why a file saying `enforce` reports `advisory` on an
+  advisory host. When the file is gone it still returns `ok: true` with
+  `missing: true`, so the strip can say "graph not found" instead of rendering
+  nothing.
+
+Reaching the model is the other direction, and it goes through `agent.inject()`:
+approval, gate release and rejection each queue one notice. The notice is built
+inline (`{role: 'user', id: randomUUID(), content: [{type: 'text', text}], source:
+{kind: 'plan-graph', form: 'notice', summary: text}}`) because
+`@deepseek-ai/dsh-llm`, which owns that helper, cannot be imported from a profile
+bundle.
+
+## Browser side
+
+```
+client.js (one __ModuleLoader__.load)
+  ├─ locale.register(NS, DICTS)                 exactly once, from here
+  ├─ ctx.remote.$mount(CONTRIBUTION)            the seven descriptors
+  ├─ shell.overlay / plan-graph.canvas / 120    the editor, via slots.inject
+  ├─ require.async('./client.locale.js')        the dictionaries as a chunk
+  ├─ require.async('./client.canvas.js')        the SVG canvas
+  ├─ require.async('./client.inspector.js')     the inspector
+  └─ require.async('./client.surfaces.js')      strip + turn card, then
+                                                mod.registerSurfaces(ctx, api)
+```
+
+`client.js` is the only loader entry in the package. The other four browser files
+are package-local chunks beside it: each registers itself with
+`chunk: 'client.<name>.js'`, and the single `require.async` call site fetches them
+on demand. The Harness loader resolves a chunk only for a relative `./` specifier
+whose file name matches `client.*.js`, and the host serves `/plugins/<id>/<file>`
+only for a file sitting in the same directory as the built `client.js` — which is
+why they are at the package root and why `package.json`'s `files` list says
+`client.*.js` rather than `client/*.js`.
+
+**Chunk delivery is contract-verified, not runtime-proven in this repository.** The
+loader source and the host route both support it, and other installed packages ship
+such chunks, but no GUI has opened this plugin's editor and been observed to
+receive one. The architecture does not depend on chunking for correctness: the
+single loader entry is what matters, and the chunks are lazily fetched, so a
+delivery failure is a visible UI failure rather than a broken install.
+
+### Slots
+
+| Slot | id | order | What it renders |
+| --- | --- | --- | --- |
+| `shell.overlay` | `plan-graph.canvas` | 120 | The editor: SVG canvas, inspector, toolbar, run colours. Returns nothing while closed, so the layer stays click-through. |
+| `conversation.composer.dock` | `plan-graph.strip` | 40 | One row: title, node count, current node, Open; Approve / Keep planning while in review; **Continue the run** when the cursor is a `human` node. |
+| `conversation.chat.turnTail` | `plan-graph.turn` | 30 | One card when a turn's calls submitted, edited or advanced a graph. |
+
+All three are registered through the deferred form
+`slots.inject(slot, () => slots.register(options, Component))`. The deferred form
+waits for the slot to be declared, so this plugin does not need load order, does
+not need the slot's owning package in `dsh.client.inject`, and cannot break when
+that owner changes. The overlay was chosen over a dedicated route because a plugin
+has no router (ADR-004). `conversation.input.plan` is deliberately untouched: that
+seat belongs to the shipped plan-mode UI, and a second chip there would fight it.
+
+### The locale pattern
+
+`locale/en.json` and `locale/zh.json` exist for the plugin manager — its detail
+page reads `meta.title` and `meta.description` from them. The browser bundle cannot
+read a JSON file, so the runtime dictionaries live in `client.locale.js` and are
+registered once by `client.js`. The two are kept identical key for key, and the
+build's own parity check compares values byte for byte; a string that drifts between
+the JSON and the dictionary is a hard failure, because the alternative is a screen
+that disagrees with the file it claims to describe.
+
+Every visible string is a key. Colours are `var(--dsw-alias-*)` theme properties —
+17 distinct ones across the client, zero hex colours and zero non-`--dsw` custom
+properties. Six of the seventeen fall outside the fourteen-token alias core the
+Theme provider guarantees (`--dsw-alias-label-tertiary`, `-label-caption`,
+`-border-l3`, `-interactive-bg-hover`, `-interactive-bg-active`,
+`-button-info-fill`); those are app-level tokens, which is legitimate for a plugin
+that has to colour a node by run state, but it means the guaranteed alias list is
+a floor rather than the whole palette. The honest claim is "no hard-coded
+colours", not "only alias tokens".
+
+### Two browser-side patterns worth explaining
+
+**`lookup()`, not property access.** The client entry's `inject` is
+`['slots', 'locale']` — `remote` is not in it. Cordis 4.x throws
+`cannot get property "remote" without inject` on a plain `ctx.remote` read, but
+`ctx.get('remote')` is inject-free by contract. So `client.js` has:
+
+```js
+function lookup(key) {
+  try {
+    const direct = typeof ctx.get === 'function' ? ctx.get(key) : undefined;
+    if (direct !== undefined && direct !== null) return direct;
+  } catch (error) { /* fall through */ }
+  try { return ctx[key]; } catch (error) { return undefined; }
+}
+```
+
+The service is read at call time, is optional, and its absence produces a handled
+rejection (`the client api gateway is unavailable; the plan graph panel is offline`)
+rather than a crash. Declaring `remote` in `inject` would also work and would also
+be wrong for this case: it would make the whole client entry wait for a service it
+can live without. A reviewer scanning for inject parity with the services a file
+touches will read this as a bug; it is the reason the entry still loads on a host
+where the gateway is missing.
+
+**The editor does not release a human gate; the strip does.** A `human` node is
+released from the composer strip, never from inside the canvas — the canvas draws
+the gate and the node's state but is not a second authority over run state. The
+host refuses a model attempt to advance off the node (`PLAN_GRAPH_HUMAN_GATE`,
+`lib/graph.js:929`); the release only happens when a user presses **Continue the
+run** in the strip, which sends the same `approve` method that starts a run with
+`{graphId, baseRevision, node: cursor}`, and `releaseHumanGate`
+(`lib/graph.js:1071`) then stamps `by: "user"`. The host also accepts a `note`
+with the release and injects it into the agent; no surface collects one yet, so
+in practice a gate is released without a message.
+
+So the strip has to recognise a gate from the cheap `state` read it already polls,
+which is why `state` carries `cursorKind` alongside `cursor`: one field, derived
+from the cursor node the method already resolves, so no `load` of the whole graph
+is needed to decide whether to show the button. The field is additive — a surface
+that ignores it still renders the cursor and the **Open** button exactly as before.
+
+The gate control is **one control in the live row**, not a second row: it replaces
+nothing, sits beside **Open**, and disappears the moment the cursor leaves the
+human node. There is no dedicated gate row, there should not be one, and the strip
+must not grow one later. Two reasons the control lives here rather than in the
+canvas: the strip already polls `state`, so it knows about the gate without opening
+anything, and the run state has exactly one place a user can move it.
+
+**A refusal must survive the re-read that follows it.** The surface store
+(`client.surfaces.js:402`) folds a decision envelope into its cache without a
+re-read (`applyDecision`, `:468`), which is what makes Approve and Continue-the-run
+feel instant. Both `decide` (`:659-668`) and `releaseGate` (`:713-722`) then issue a
+follow-up `refresh()` — and a *successful* `state` read patches `error: null` as
+part of the new state, which would erase a refusal the user has not read yet, one
+microtask after it was painted. Both callers therefore re-apply the refusal after
+the refresh resolves:
+
+```js
+store.applyDecision(raw, session);
+return refresh({ graphId: data.graphId }, true, session).then(function () {
+  /* A successful re-read must not erase a refusal the user has not read yet. */
+  if (!disposed && refused) store.applyDecision(raw, session);
+  return raw;
+});
+```
+
+This is safe because the error path patches only `{ error, busy: false }` and never
+touches `data`, so the fresh state survives underneath the message. It is also
+easy to reintroduce: any future decision path that awaits a refresh after painting
+a refusal must re-apply it, or the failure becomes silent — the same class of bug
+as a control that is never rendered at all.
+
+## Sequence: submit → review → approve → advance → done
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor U as User
+  participant M as Model
+  participant H as Host (index.js)
+  participant F as Graph file
+  participant B as Browser
+
+  U->>H: /graphy
+  H->>H: projection active = true
+  Note over H: plangraph:policy starts rendering
+
+  M->>H: plan_graph_submit {graph}
+  H->>H: validateGraph — every problem, once
+  alt invalid
+    H-->>M: PLAN_GRAPH_INVALID (path + code per problem)
+  else accepted
+    H->>F: write revision 1, run.status = review
+    H->>H: attach + bump projection touch
+    H-->>M: {graphId, revision, start, review: "pending"}
+    B->>H: state() — strip shows "in review"
+    U->>B: reviews / edits the canvas
+    U->>B: Approve
+    B->>H: save(baseRevision) then approve()
+    H->>F: run.status = running, cursor = start, startedAt
+    H-->>M: agent.inject("graph X approved, start at node Y: …")
+  end
+
+  loop each node
+    M->>H: ordinary tool calls
+    H->>H: guard: is the tool in the cursor node's allowlist?
+    alt not allowed and mode = enforce
+      H-->>M: denial naming the node and the allowed list
+    else allowed or advisory
+      H->>H: proceed (advisory records a violation)
+    end
+    M->>H: plan_graph_advance {outcome}
+    H->>H: advanceRun — transition table, eligibility, ambiguity
+    alt refused
+      H-->>M: PLAN_GRAPH_* with the reason
+    else legal
+      H->>F: append one run.path step, move cursor
+      H-->>M: new cursor, allowed tools, exits
+    end
+  end
+
+  Note over M,H: success with no eligible edge
+  H->>F: run.status = completed, finishedAt
+  B->>H: state() — strip clears, canvas dims the untaken branches
+```
+
+The two refusals that can happen before any work is done are worth naming: an
+advance on a graph still in `review` returns `PLAN_GRAPH_NOT_RUNNING`, and an
+advance onto a `human` node is not refused — the run simply arrives there and
+stops, because only the user moves it.
+
+## Sequence: a mid-run hold, and a mid-run edit
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant M as Model
+  participant H as Host
+  participant F as Graph file
+  actor U as User
+  participant B as Browser
+
+  M->>H: plan_graph_advance {outcome: "blocked", reason: "…"}
+  H->>F: run.status = blocked, cursor unchanged, one step
+  Note over M: the run is paused, not moved
+  H-->>M: blocked; the policy section says the next advance resumes here
+
+  M->>H: plan_graph_advance {outcome: "success"}
+  H->>F: run.status = running, move the cursor
+  Note over H: blocked pauses in place; the next success/failure/skipped resumes
+
+  Note over U: the plan itself is wrong — one step was missed
+  U->>B: edit the canvas: add a node, wire it in
+  B->>H: save {baseRevision, graph}
+  H->>H: checkMidRunLocks — cursor node and arrival edge must survive
+  alt locked
+    H-->>B: PLAN_GRAPH_LOCKED, nothing written
+  else legal
+    H->>F: revision + 1, run.editedAt, run.editCount + 1
+    H-->>B: {revision}
+    Note over H: the run block survives — an edit changes the map,<br/>not the journey
+  end
+
+  M->>H: plan_graph_edit {baseRevision, ops[1..40]}
+  H->>H: applyOps — each op validated on the graph the previous ones made
+  H->>F: revision + 1
+  H-->>M: {revision, applied, start}
+
+  M->>H: plan_graph_advance {outcome: "success"} — stale view
+  H-->>M: PLAN_GRAPH_STALE_REVISION (revision N is no longer current)
+```
+
+A mid-run edit is legal by design, and it is the answer to the "ownership" failure
+that motivates the plugin: when the plan turns out to be wrong, the fix is an edit
+and a new revision, not a paragraph of apology. The two locks exist so the edit
+cannot delete the ground the run is standing on: the cursor node, and the edge the
+run arrived on.
+
+## The extension points, and why each one is the weakest that works
+
+`docs/practices.md` ranks extension points from weakest to strongest:
+`ctx.tools.restrict()` < `ctx.tools.guard()` < waterfall listeners <
+`system-prompt/assemble`. The stronger the mechanism, the more of other plugins'
+contributions you have to preserve. Each choice below is the weakest one that still
+does the job.
+
+| Point | Used for | Why not the weaker option |
+| --- | --- | --- |
+| `ctx.tools.register` | The four `plan_graph_*` tools | A tool is the only way the model can *ask* the host to validate something and get a structured answer back. Nothing weaker communicates. |
+| `ctx.tools.guard` | Denying an off-allowlist tool at the cursor | `ctx.tools.restrict()` can only remove a tool from an agent's catalogue for good; the allowlist changes per node, several times per turn. A guard denies per call and is order-independent. `tools/pre-execute` could also ask the user, but a prompt per tool call would make the mode unusable. |
+| `ctx.systemPrompt.section` | `plangraph:policy`, order 42 | `system-prompt/assemble` replaces the whole assembly and would have to preserve every other contributor's text. A section is additive and its absence is invisible. Order 42 places it near the plan-mode section at 500 without colliding with it. |
+| `ctx.commands.register` | `/graphy` | The mode has to be enterable by a human in one keystroke. There is no weaker way to add a slash command. |
+| `ctx.sessionProjections.register` | `plangraph {active, graphId, touch}` | The alternative was a new session event type, which `Session.append()` cannot mark ignorable — the session would refuse to reopen (ADR-002). A projection is derived state over events that already exist. |
+| `ctx.provide` + `typert.register` | `PlanGraphPanelService` and its manifest | The only sanctioned browser-to-host crossing. A plugin cannot serve HTTP from inside the host process, and the browser cannot read the filesystem. The panel service is the seam. |
+| `ctx.inject(['typert'], …)` | Registering the manifest late | `typert` is an optional service; hard-injecting it would make the whole plugin fail to activate on a host without a browser half. |
+| `ctx.on('session/event', …)` | Noticing `/graphy` runs and this plugin's own tool calls | Observing is additive. A waterfall listener would put this plugin in the path of every event and would have to forward correctly. |
+
+Registrations are effects: every one of them is returned to a disposer list, and
+`ctx.effect` covers the ones that are not. Reloading the plugin disposes all of
+them, which is why a reload is a no-op rather than a duplicate registration —
+`typert.getPackage` is consulted before `typert.register` for exactly that reason.
+
+## What the browser cannot do, by construction
+
+- It cannot validate a graph. `validateGraph` is imported only by host modules.
+- It cannot move the cursor. There is no client method that writes `run`.
+- It cannot release a human gate from the canvas (see above): the release is the
+  strip's, because the canvas is not a second authority over run state.
+- It cannot read `locale/*.json`; the dictionaries are compiled into the bundle.
+- It cannot mount a node outside the declared slots, and it cannot render an
+  iframe: a plugin surface is a React component inside the host's tree.
+
+## Known gaps between the code and the documents
+
+Recorded here rather than smoothed over:
+
+1. **`/graphy status` exists in code, not in the frozen command surface.**
+   `index.js:674` registers a description and an input hint that both advertise
+   `status`, and the handler implements it (`index.js:776`), returning the attached
+   graph's run summary. `docs/protocol.md` §20.1 freezes five forms without it. The
+   README documents all six and marks the extra one.
+2. **Chunks are unexercised at runtime** (see above). The packaging is right; the
+   delivery is unproven in this install.
+3. **The verification harness is not a browser.** Behaviour of the client files is
+   checked by executing them against a hand-written React shim: that proves hook
+   ordering, effect scheduling, re-render on state change and the shape of the DOM
+   the components return. It does not prove that real React reconciles the tree the
+   way the shim does, and it cannot prove anything visual.
+4. **No visual evidence exists.** No screenshot, no recording, no GUI session. Any
+   claim about how the canvas *looks* is a claim about code that has not been seen
+   running.
+5. **The `human`-gate release control arrived late and is newer than the rest of
+   the client.** For most of the build the host implemented `releaseHumanGate`
+   (`lib/graph.js:1071`) and refused model advances, while every rendered Approve
+   button sat inside the `review` branch — so a run that reached a `human` node
+   had no way out from the UI. The control now lives in the live branch of the
+   composer strip, appears only when `state` reports `cursorKind: "human"`, and
+   calls `approve` with the cursor node. It is the least-travelled path in the
+   plugin: no GUI session has pressed it, so treat it as code-reviewed rather than
+   field-proven. The release accepts an optional note that the host injects into
+   the agent; no surface collects one, so every release in 0.1.0 is bare.
