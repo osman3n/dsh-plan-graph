@@ -1,0 +1,336 @@
+/**
+ * Graphy Planner — client dictionaries.
+ *
+ * A package-local lazy chunk (see `client.js`). It is loaded with
+ * `require.async('./client.locale.js')`, so it registers itself the way the
+ * client module loader requires: one `__ModuleLoader__.load` call carrying the
+ * package id and the `chunk` file name. It is NOT a package entry — `client.js`
+ * is the only entry — and it exports nothing but data and two pure helpers.
+ *
+ * Why the tables live here and not in `locale/*.json`: the browser bundle
+ * cannot read `locale/*.json` (the loader serves one script per package), so
+ * `locale/en.json` and `locale/zh.json` carry the same strings as metadata for
+ * the plugin manager and as the file `scripts/check-locale.mjs` diffs against.
+ * This file is the browser's copy and must stay key-for-key identical; the
+ * three-way key-parity check in the verification harness enforces that.
+ */
+
+window.__ModuleLoader__.load({
+  id: '@osman3n/dsh-plan-graph',
+  chunk: 'client.locale.js',
+  factory() {
+    const PACKAGE = '@osman3n/dsh-plan-graph';
+    const NS = '@osman3n/dsh-plan-graph.canvas';
+
+    /** English is the source of truth; every other table mirrors its keys. */
+    const EN = {
+      'meta.title': 'Graphy Planner',
+      'meta.description':
+        'An editable plan graph the agent has to follow: a durable plan file, four plan tools, and a host that refuses a move the graph does not allow.',
+
+      'mode.title': 'Graphy Planner',
+      'mode.description':
+        'The plan is one graph before the run, the progress board during it, and the record afterwards.',
+      'mode.enforce': 'Enforce',
+      'mode.advisory': 'Advisory',
+      'mode.on': 'Graphy Planner is on for this session.',
+      'mode.off': 'Graphy Planner is off for this session.',
+      'mode.offForced': 'Graphy Planner is off. The unfinished run was recorded as aborted.',
+      'mode.offRunning':
+        'Graphy Planner is off. The run is still at {node} and resumes there when you turn the mode back on.',
+
+      'command.graphy': 'Turn Graphy Planner on and open the plan graph list.',
+      'command.off':
+        'Turn Graphy Planner off. A run in progress is named, not lost. Add --force to abort it.',
+      'command.offForce': 'Turn Graphy Planner off and record the unfinished run as aborted.',
+      'command.list': 'Turn Graphy Planner on and open the list of stored plan graphs.',
+      'command.open': 'Turn Graphy Planner on and attach a stored plan graph in the editor.',
+
+      'runStatus.review': 'In review',
+      'runStatus.running': 'Running',
+      'runStatus.blocked': 'Blocked',
+      'runStatus.completed': 'Completed',
+      'runStatus.failed': 'Failed',
+      'runStatus.aborted': 'Aborted',
+
+      'nodeState.pending': 'Pending',
+      'nodeState.current': 'Current',
+      'nodeState.done': 'Done',
+      'nodeState.failed': 'Failed',
+      'nodeState.skipped': 'Skipped',
+
+      'nodeKind.task': 'Task',
+      'nodeKind.check': 'Check',
+      'nodeKind.decide': 'Decision',
+      'nodeKind.delegate': 'Delegate',
+      'nodeKind.human': 'Human gate',
+
+      'edgeKind.always': 'Always',
+      'edgeKind.success': 'On success',
+      'edgeKind.failure': 'On failure',
+      'edgeKind.predicate': 'If condition',
+      'edgeKind.option': 'Option',
+
+      'condition.host': 'Host check',
+      'condition.judged': 'Judged by the model',
+      'condition.filePresent': 'File exists',
+      'condition.fileAbsent': 'File does not exist',
+
+      'action.approve': 'Approve',
+      'action.keepPlanning': 'Keep planning',
+      'action.open': 'Open',
+      'action.save': 'Save',
+      'action.saving': 'Saving…',
+      'action.cancel': 'Cancel',
+      'action.undo': 'Undo',
+      'action.autoLayout': 'Auto-layout',
+      'action.addNode': 'Add node',
+      'action.delete': 'Delete',
+      'action.rename': 'Rename',
+      'action.close': 'Close',
+      'action.retry': 'Try again',
+      'action.releaseGate': 'Continue the run',
+      'action.refresh': 'Refresh',
+      'action.fitToView': 'Fit to view',
+      'action.zoomIn': 'Zoom in',
+      'action.zoomOut': 'Zoom out',
+      'action.redo': 'Redo',
+
+      'strip.nodeCount': '{count} nodes',
+      'strip.current': 'Current: {title}',
+      'strip.reviewPending': 'Waiting for review',
+      'strip.notAttached': 'No plan graph attached',
+      'strip.stepCount': 'Step {seq}',
+
+      'editor.title': 'Plan graph',
+      'editor.inspector': 'Node details',
+      'editor.titleField': 'Title',
+      'editor.instruction': 'Instruction',
+      'editor.acceptance': 'Acceptance',
+      'editor.tools': 'Allowed tools',
+      'editor.note': 'Note',
+      'editor.condition': 'Condition',
+      'editor.label': 'Label',
+      'editor.revision': 'Revision {revision}',
+      'editor.nodeCount': '{nodes} nodes, {edges} edges',
+      'editor.emptyGraph': 'This graph has no nodes yet. Use Add node to start one.',
+      'editor.emptySelection': 'Select a node to edit it.',
+      'editor.keyboard':
+        'n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, Tab cycles nodes, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes and Ctrl+S saves.',
+      'editor.staleRevision': 'Revision {revision} is no longer current. Reload to see the latest.',
+      'editor.takenPath': 'Taken path',
+      'editor.untakenPath': 'Not taken',
+      'editor.outsideAllowlist': 'Used a tool this node does not allow',
+      'editor.canvas': 'Plan graph canvas',
+      'editor.port': 'Link port',
+      'editor.legend': 'Legend',
+      'editor.edgeHint': "Drag from a node's link port to another node to connect them.",
+      'editor.dirty': 'Unsaved changes',
+      'editor.saved': 'Saved',
+
+      'review.title': 'Review this plan',
+      'review.pending': 'Waiting for your decision. The run has not started.',
+      'review.feedbackLabel': 'What should change?',
+      'review.feedbackPlaceholder': 'One line is enough.',
+      'review.approved': 'Approved. The run starts at {node}.',
+      'review.rejected': 'Sent back to planning.',
+
+      'card.submitted': 'Submitted a plan graph',
+      'card.edited': 'Edited the plan graph',
+      'card.advanced': 'Advanced the plan graph',
+      'card.advancedTo': 'Moved to {node}',
+      'card.gated': 'Waiting at the human gate: {node}',
+
+      'empty.noGraphs': 'No plan graphs yet.',
+      'empty.noGraphsBody': 'Turn the mode on and ask for a plan, or open a stored graph.',
+      'empty.noGraph': 'This session has no plan graph attached.',
+      'empty.noGraphTitle': 'Nothing to show',
+      'loading.graph': 'Loading the plan graph…',
+      'loading.list': 'Loading plan graphs…',
+
+      'error.PLAN_GRAPH_INVALID': 'The graph was not saved: {count} problems.',
+      'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
+      'error.PLAN_GRAPH_NOT_RUNNING': 'No run is active on this graph.',
+      'error.PLAN_GRAPH_STALE_REVISION': 'Revision {revision} is no longer current. Reload to continue.',
+      'error.PLAN_GRAPH_NO_ELIGIBLE_EDGE':
+        'This node has no exit for that outcome. The run did not move.',
+      'error.PLAN_GRAPH_CONDITION_FALSE': 'That condition is false, so the edge cannot be taken.',
+      'error.PLAN_GRAPH_JUDGEMENT_REQUIRED':
+        'This edge needs a judgement note of at least 20 characters.',
+      'error.PLAN_GRAPH_AMBIGUOUS_EDGE': 'Two conditions are true here. Only one can be taken.',
+      'error.PLAN_GRAPH_CHOICE_REQUIRED': 'This node is a decision. Pick an option to continue.',
+      'error.PLAN_GRAPH_HUMAN_GATE': 'This node waits for a person. Only the user can release it.',
+      'error.PLAN_GRAPH_LOCKED': 'The run needs this node. Nothing was written.',
+      'error.PLAN_GRAPH_BUSY': 'This graph already has a run in progress.',
+      'error.PLAN_GRAPH_RUN_TOO_LONG':
+        'The run reached its step limit. Edit the graph to break the loop, or abort.',
+      'error.PLAN_GRAPH_STORE_WRITE':
+        'The graph file could not be written. The previous file is intact.',
+      'error.PLAN_GRAPH_NO_SESSION': 'No workspace session, so there is nowhere to store a graph.',
+      'error.generic': 'Something went wrong.'
+    };
+
+    const ZH = {
+      'meta.title': 'Graphy Planner',
+      'meta.description':
+        '一个 agent 必须遵循的可编辑计划图：持久化的计划文件、四个计划工具，以及一个会拒绝图上不允许的移动的宿主。',
+
+      'mode.title': 'Graphy Planner',
+      'mode.description': '计划在运行前是一张图，运行中是进度板，运行后是记录。',
+      'mode.enforce': '强制',
+      'mode.advisory': '建议',
+      'mode.on': '本会话已开启 Graphy Planner。',
+      'mode.off': '本会话已关闭 Graphy Planner。',
+      'mode.offForced': 'Graphy Planner 已关闭。未完成的运行已记录为中止。',
+      'mode.offRunning': 'Graphy Planner 已关闭。运行仍停在 {node}，重新开启模式后从那里继续。',
+
+      'command.graphy': '开启 Graphy Planner 并打开计划图列表。',
+      'command.off': '关闭 Graphy Planner。进行中的运行只会被点名，不会丢失；加上 --force 可中止它。',
+      'command.offForce': '关闭 Graphy Planner，并把未完成的运行记录为中止。',
+      'command.list': '开启 Graphy Planner 并打开已保存计划图的列表。',
+      'command.open': '开启 Graphy Planner 并在编辑器中挂载一张已保存的计划图。',
+
+      'runStatus.review': '待审阅',
+      'runStatus.running': '运行中',
+      'runStatus.blocked': '已阻塞',
+      'runStatus.completed': '已完成',
+      'runStatus.failed': '已失败',
+      'runStatus.aborted': '已中止',
+
+      'nodeState.pending': '未开始',
+      'nodeState.current': '当前',
+      'nodeState.done': '已完成',
+      'nodeState.failed': '失败',
+      'nodeState.skipped': '已跳过',
+
+      'nodeKind.task': '任务',
+      'nodeKind.check': '检查',
+      'nodeKind.decide': '选择',
+      'nodeKind.delegate': '委派',
+      'nodeKind.human': '人工确认',
+
+      'edgeKind.always': '总是',
+      'edgeKind.success': '成功时',
+      'edgeKind.failure': '失败时',
+      'edgeKind.predicate': '条件成立时',
+      'edgeKind.option': '选项',
+
+      'condition.host': '宿主检查',
+      'condition.judged': '由模型判断',
+      'condition.filePresent': '文件存在',
+      'condition.fileAbsent': '文件不存在',
+
+      'action.approve': '批准',
+      'action.keepPlanning': '继续规划',
+      'action.open': '打开',
+      'action.save': '保存',
+      'action.saving': '保存中…',
+      'action.cancel': '取消',
+      'action.undo': '撤销',
+      'action.autoLayout': '自动排布',
+      'action.addNode': '添加节点',
+      'action.delete': '删除',
+      'action.rename': '重命名',
+      'action.close': '关闭',
+      'action.retry': '重试',
+      'action.releaseGate': '继续运行',
+      'action.refresh': '刷新',
+      'action.fitToView': '适配视图',
+      'action.zoomIn': '放大',
+      'action.zoomOut': '缩小',
+      'action.redo': '重做',
+
+      'strip.nodeCount': '{count} 个节点',
+      'strip.current': '当前：{title}',
+      'strip.reviewPending': '等待审阅',
+      'strip.notAttached': '尚未挂载计划图',
+      'strip.stepCount': '第 {seq} 步',
+
+      'editor.title': '计划图',
+      'editor.inspector': '节点详情',
+      'editor.titleField': '标题',
+      'editor.instruction': '指令',
+      'editor.acceptance': '验收标准',
+      'editor.tools': '允许的工具',
+      'editor.note': '备注',
+      'editor.condition': '条件',
+      'editor.label': '标签',
+      'editor.revision': '修订 {revision}',
+      'editor.nodeCount': '{nodes} 个节点、{edges} 条边',
+      'editor.emptyGraph': '这张图还没有节点。用「添加节点」开始。',
+      'editor.emptySelection': '选择一个节点来编辑它。',
+      'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，Tab 切换节点，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+S 保存。',
+      'editor.staleRevision': '修订 {revision} 已不是最新。请重新加载。',
+      'editor.takenPath': '已走过的路径',
+      'editor.untakenPath': '未走过',
+      'editor.outsideAllowlist': '使用了该节点不允许的工具',
+      'editor.canvas': '计划图画布',
+      'editor.port': '连接端口',
+      'editor.legend': '图例',
+      'editor.edgeHint': '从节点的连接端口拖到另一个节点即可连线。',
+      'editor.dirty': '有未保存的更改',
+      'editor.saved': '已保存',
+
+      'review.title': '审阅这份计划',
+      'review.pending': '等待你的决定。运行尚未开始。',
+      'review.feedbackLabel': '需要改什么？',
+      'review.feedbackPlaceholder': '一行就够。',
+      'review.approved': '已批准。运行从 {node} 开始。',
+      'review.rejected': '已退回重新规划。',
+
+      'card.submitted': '提交了一张计划图',
+      'card.edited': '编辑了计划图',
+      'card.advanced': '推进了计划图',
+      'card.advancedTo': '移动到 {node}',
+      'card.gated': '停在人工确认节点：{node}',
+
+      'empty.noGraphs': '还没有计划图。',
+      'empty.noGraphsBody': '开启该模式并请求一份计划，或打开一张已保存的图。',
+      'empty.noGraph': '本会话没有挂载计划图。',
+      'empty.noGraphTitle': '暂无内容',
+      'loading.graph': '正在加载计划图…',
+      'loading.list': '正在加载计划图列表…',
+
+      'error.PLAN_GRAPH_INVALID': '图未保存：有 {count} 处问题。',
+      'error.PLAN_GRAPH_NOT_FOUND': '这张计划图在磁盘上已不存在。',
+      'error.PLAN_GRAPH_NOT_RUNNING': '这张图上没有进行中的运行。',
+      'error.PLAN_GRAPH_STALE_REVISION': '修订 {revision} 已不是最新。请重新加载后继续。',
+      'error.PLAN_GRAPH_NO_ELIGIBLE_EDGE': '该节点没有这个结果对应的出口。运行没有移动。',
+      'error.PLAN_GRAPH_CONDITION_FALSE': '该条件不成立，这条边无法走。',
+      'error.PLAN_GRAPH_JUDGEMENT_REQUIRED': '这条边需要至少 20 个字符的判断说明。',
+      'error.PLAN_GRAPH_AMBIGUOUS_EDGE': '这里有两个条件同时成立。只能走其中一条。',
+      'error.PLAN_GRAPH_CHOICE_REQUIRED': '该节点是一个选择点。请挑一个选项继续。',
+      'error.PLAN_GRAPH_HUMAN_GATE': '该节点在等人。只有用户可以放行。',
+      'error.PLAN_GRAPH_LOCKED': '运行还需要这个节点。没有写入任何内容。',
+      'error.PLAN_GRAPH_BUSY': '这张图上已经有运行在进行。',
+      'error.PLAN_GRAPH_RUN_TOO_LONG': '运行已达到步数上限。编辑图以打破循环，或中止运行。',
+      'error.PLAN_GRAPH_STORE_WRITE': '计划图文件写入失败。原文件保持完整。',
+      'error.PLAN_GRAPH_NO_SESSION': '没有工作区会话，计划图无处存放。',
+      'error.generic': '出了点问题。'
+    };
+
+    const DICTS = { en: EN, zh: ZH };
+
+    /**
+     * Substitute `{name}` placeholders. An unknown placeholder is left in
+     * place: a half-filled sentence beats a wrong one, and the verification
+     * harness fails on a template/value mismatch anyway.
+     */
+    function format(template, values) {
+      if (typeof template !== 'string') return '';
+      if (values === null || values === undefined) return template;
+      return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+        if (!Object.prototype.hasOwnProperty.call(values, name)) return match;
+        const value = values[name];
+        return value === null || value === undefined ? match : String(value);
+      });
+    }
+
+    /** The keys both tables share — used by the parity check and by tests. */
+    function keys() {
+      return Object.keys(EN);
+    }
+
+    return { PACKAGE, NS, DICTS, EN, ZH, format, keys };
+  }
+});

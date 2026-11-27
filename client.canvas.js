@@ -1,0 +1,1745 @@
+/**
+ * Graphy Planner — canvas editor.
+ *
+ * A package-local lazy chunk. `client.js` loads it with
+ * `require.async('./client.canvas.js')` the first time the overlay opens, so a
+ * session that never opens the plan graph never pays for this file. It is not a
+ * package entry: the loader resolves it by `chunk` name and caches whatever the
+ * factory returns.
+ *
+ * Controls:
+ *   pointer   drag a card to move it (a multi-selection moves together), drag
+ *             from a card's link port to another card to connect them, drag the
+ *             background for a marquee, middle-drag / alt-drag / space-drag the
+ *             background to pan, wheel to zoom (shift+wheel pans).
+ *   keyboard  n add node, Enter focus the inspector, Delete remove, Escape
+ *             close, Tab cycle the selection, Ctrl/Cmd+Z undo,
+ *             Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+S save, + - 0 zoom.
+ *
+ * Colours are `--dsw-alias-*` tokens only, so the editor follows the host theme
+ * in light and dark. Nothing here reads the graph file: the caller passes the
+ * graph it loaded through the panel service and receives callbacks for save,
+ * approve and reject.
+ */
+
+window.__ModuleLoader__.load({
+  id: '@osman3n/dsh-plan-graph',
+  chunk: 'client.canvas.js',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+    const { useState, useRef, useEffect, useMemo, useCallback } = React;
+
+    const NODE_W = 216;
+    const NODE_H = 104;
+    const GRID = 24;
+    const ZOOM_MIN = 0.3;
+    const ZOOM_MAX = 2.5;
+    const MAX_NODES = 80;
+    const MAX_EDGES = 160;
+    const NODE_KINDS = ['task', 'check', 'decide', 'delegate', 'human'];
+    const EDGE_KINDS = ['always', 'success', 'failure', 'predicate', 'option'];
+    const MIN = -20000;
+    const MAX = 20000;
+
+    /* ------------------------------------------------------------------ */
+    /* small helpers                                                      */
+    /* ------------------------------------------------------------------ */
+
+    function cx() {
+      const parts = [];
+      for (let i = 0; i < arguments.length; i += 1) {
+        const value = arguments[i];
+        if (typeof value === 'string' && value) parts.push(value);
+        else if (value && typeof value === 'object') {
+          Object.keys(value).forEach((key) => {
+            if (value[key]) parts.push(key);
+          });
+        }
+      }
+      return parts.join(' ');
+    }
+
+    function clamp(value, low, high) {
+      if (!Number.isFinite(value)) return low;
+      return value < low ? low : value > high ? high : value;
+    }
+
+    function toInt(value, fallback) {
+      const number = typeof value === 'number' ? value : Number(value);
+      return Number.isFinite(number) ? Math.round(number) : fallback;
+    }
+
+    function isPlainObject(value) {
+      return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    function unique(list) {
+      const seen = Object.create(null);
+      const out = [];
+      list.forEach((value) => {
+        if (typeof value !== 'string' || seen[value]) return;
+        seen[value] = true;
+        out.push(value);
+      });
+      return out;
+    }
+
+    function cloneNode(node) {
+      const source = isPlainObject(node) ? node : {};
+      const position = isPlainObject(source.position) ? source.position : { x: 0, y: 0 };
+      return {
+        id: typeof source.id === 'string' ? source.id : '',
+        kind: NODE_KINDS.indexOf(source.kind) >= 0 ? source.kind : 'task',
+        title: typeof source.title === 'string' ? source.title : '',
+        instruction: typeof source.instruction === 'string' ? source.instruction : '',
+        acceptance: typeof source.acceptance === 'string' ? source.acceptance : null,
+        tools: Array.isArray(source.tools) ? source.tools.slice(0, 24) : null,
+        position: {
+          x: clamp(toInt(position.x, 0), MIN, MAX),
+          y: clamp(toInt(position.y, 0), MIN, MAX)
+        },
+        note: typeof source.note === 'string' ? source.note : null
+      };
+    }
+
+    function cloneEdge(edge) {
+      const source = isPlainObject(edge) ? edge : {};
+      const copy = {
+        id: typeof source.id === 'string' ? source.id : '',
+        from: typeof source.from === 'string' ? source.from : '',
+        to: typeof source.to === 'string' ? source.to : '',
+        kind: EDGE_KINDS.indexOf(source.kind) >= 0 ? source.kind : 'always'
+      };
+      if (copy.kind === 'predicate' && isPlainObject(source.condition)) {
+        const condition = source.condition;
+        if (condition.tier === 'host') {
+          copy.condition = {
+            tier: 'host',
+            check: condition.check === 'path_missing' ? 'path_missing' : 'path_exists',
+            path: typeof condition.path === 'string' ? condition.path : ''
+          };
+        } else {
+          copy.condition = {
+            tier: 'judged',
+            text: typeof condition.text === 'string' ? condition.text : ''
+          };
+        }
+      }
+      if (copy.kind === 'option') copy.label = typeof source.label === 'string' ? source.label : '';
+      return copy;
+    }
+
+    /** The editor's working copy. `run` is carried for colouring only. */
+    function cloneDoc(doc) {
+      const source = isPlainObject(doc) ? doc : {};
+      return {
+        id: typeof source.id === 'string' ? source.id : null,
+        title: typeof source.title === 'string' ? source.title : '',
+        revision: toInt(source.revision, 0),
+        nodes: (Array.isArray(source.nodes) ? source.nodes : []).map(cloneNode),
+        edges: (Array.isArray(source.edges) ? source.edges : []).map(cloneEdge),
+        meta: isPlainObject(source.meta) ? Object.assign({}, source.meta) : {},
+        run: isPlainObject(source.run)
+          ? source.run
+          : { status: 'review', cursor: null, seq: 0, reviewRounds: 0, path: [] }
+      };
+    }
+
+    /** Defensive read of whatever the panel service returned. */
+    function normaliseDoc(graph) {
+      const doc = cloneDoc(graph);
+      if (!Array.isArray(doc.run.path)) {
+        doc.run = Object.assign({}, doc.run, { path: [] });
+      }
+      return doc;
+    }
+
+    function nodeById(doc, id) {
+      if (!doc || !Array.isArray(doc.nodes)) return null;
+      for (let i = 0; i < doc.nodes.length; i += 1) {
+        if (doc.nodes[i] && doc.nodes[i].id === id) return doc.nodes[i];
+      }
+      return null;
+    }
+
+    function edgeById(doc, id) {
+      if (!doc || !Array.isArray(doc.edges)) return null;
+      for (let i = 0; i < doc.edges.length; i += 1) {
+        if (doc.edges[i] && doc.edges[i].id === id) return doc.edges[i];
+      }
+      return null;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* geometry                                                           */
+    /* ------------------------------------------------------------------ */
+
+    function outPort(node) {
+      return { x: node.position.x + NODE_W, y: node.position.y + NODE_H / 2 };
+    }
+
+    function inPort(node) {
+      return { x: node.position.x, y: node.position.y + NODE_H / 2 };
+    }
+
+    function topPort(node) {
+      return { x: node.position.x + NODE_W / 2, y: node.position.y };
+    }
+
+    function cubicAt(p0, p1, p2, p3, t) {
+      const mt = 1 - t;
+      const a = mt * mt * mt;
+      const b = 3 * mt * mt * t;
+      const c = 3 * mt * t * t;
+      const d = t * t * t;
+      return {
+        x: a * p0.x + b * p1.x + c * p2.x + d * p3.x,
+        y: a * p0.y + b * p1.y + c * p2.y + d * p3.y
+      };
+    }
+
+    /**
+     * Path data for one edge plus the arrowhead and the point a label sits on.
+     * A self-edge loops out of the right port and back into the top port, which
+     * is the only shape the host permits to leave and re-enter one node.
+     */
+    function edgeGeometry(fromNode, toNode) {
+      if (!fromNode || !toNode) return null;
+      if (fromNode.id === toNode.id) {
+        const p = outPort(fromNode);
+        const t = topPort(fromNode);
+        const up = { x: p.x + 44, y: t.y - 40 };
+        const d =
+          'M ' + p.x + ' ' + p.y +
+          ' C ' + (p.x + 44) + ' ' + p.y + ' ' + up.x + ' ' + (up.y + 22) + ' ' + up.x + ' ' + up.y +
+          ' L ' + (t.x + 16) + ' ' + up.y +
+          ' C ' + (t.x + 6) + ' ' + up.y + ' ' + t.x + ' ' + (up.y + 14) + ' ' + t.x + ' ' + t.y;
+        return {
+          d: d,
+          arrow:
+            'M ' + t.x + ' ' + t.y +
+            ' L ' + (t.x - 6) + ' ' + (t.y - 10) +
+            ' L ' + (t.x + 6) + ' ' + (t.y - 10) + ' Z',
+          label: { x: up.x - 6, y: up.y + 14 }
+        };
+      }
+      const p = outPort(fromNode);
+      const q = inPort(toNode);
+      const reach = Math.max(56, Math.abs(q.x - p.x) * 0.45);
+      const c1 = { x: p.x + reach, y: p.y };
+      const c2 = { x: q.x - reach, y: q.y };
+      const mid = cubicAt(p, c1, c2, q, 0.5);
+      return {
+        d: 'M ' + p.x + ' ' + p.y + ' C ' + c1.x + ' ' + c1.y + ' ' + c2.x + ' ' + c2.y + ' ' + q.x + ' ' + q.y,
+        arrow:
+          'M ' + q.x + ' ' + q.y +
+          ' L ' + (q.x - 10) + ' ' + (q.y - 5) +
+          ' L ' + (q.x - 10) + ' ' + (q.y + 5) + ' Z',
+        label: mid
+      };
+    }
+
+    function viewToWorld(point, view) {
+      const k = view && Number.isFinite(view.k) && view.k > 0 ? view.k : 1;
+      return { x: (point.x - view.tx) / k, y: (point.y - view.ty) / k };
+    }
+
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    }
+
+    function nodeRect(node) {
+      return { x: node.position.x, y: node.position.y, w: NODE_W, h: NODE_H };
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* run state derivation                                               */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * One of the five states the dictionaries name. The graph file is the only
+     * source of progress; nothing here counts anything on its own.
+     */
+    function deriveNodeStates(graph) {
+      const states = new Map();
+      const doc = isPlainObject(graph) ? graph : {};
+      const nodes = Array.isArray(doc.nodes) ? doc.nodes : [];
+      nodes.forEach((node) => {
+        if (node && typeof node.id === 'string') states.set(node.id, 'pending');
+      });
+      const run = isPlainObject(doc.run) ? doc.run : null;
+      const path = run && Array.isArray(run.path) ? run.path : [];
+      path.forEach((step) => {
+        if (!isPlainObject(step) || typeof step.node !== 'string') return;
+        if (!states.has(step.node)) return;
+        if (step.outcome === 'success') states.set(step.node, 'done');
+        else if (step.outcome === 'failure' || step.outcome === 'abort') states.set(step.node, 'failed');
+        else if (step.outcome === 'skipped') states.set(step.node, 'skipped');
+        else if (step.outcome === 'blocked') states.set(step.node, 'current');
+      });
+      const cursor = run && typeof run.cursor === 'string' ? run.cursor : null;
+      const status = run && typeof run.status === 'string' ? run.status : null;
+      if (cursor && states.has(cursor)) {
+        if (status === 'running' || status === 'blocked' || status === 'review') {
+          states.set(cursor, 'current');
+        } else if (status === 'completed' && states.get(cursor) === 'pending') {
+          states.set(cursor, 'done');
+        }
+      }
+      return states;
+    }
+
+    /** taken | failed | candidate | untaken — what the edges are drawn as. */
+    function deriveEdgeStates(graph) {
+      const states = new Map();
+      const doc = isPlainObject(graph) ? graph : {};
+      const edges = Array.isArray(doc.edges) ? doc.edges : [];
+      edges.forEach((edge) => {
+        if (edge && typeof edge.id === 'string') states.set(edge.id, 'untaken');
+      });
+      const run = isPlainObject(doc.run) ? doc.run : null;
+      const path = run && Array.isArray(run.path) ? run.path : [];
+      path.forEach((step) => {
+        if (!isPlainObject(step) || typeof step.via !== 'string') return;
+        if (!states.has(step.via)) return;
+        states.set(step.via, step.outcome === 'failure' || step.outcome === 'abort' ? 'failed' : 'taken');
+      });
+      const cursor = run && typeof run.cursor === 'string' ? run.cursor : null;
+      const status = run && typeof run.status === 'string' ? run.status : null;
+      if (cursor && (status === 'running' || status === 'blocked')) {
+        edges.forEach((edge) => {
+          if (edge && edge.from === cursor && states.get(edge.id) === 'untaken') {
+            states.set(edge.id, 'candidate');
+          }
+        });
+      }
+      return states;
+    }
+
+    function violationNodes(graph) {
+      const flagged = new Set();
+      const run = isPlainObject(graph) && isPlainObject(graph.run) ? graph.run : null;
+      const path = run && Array.isArray(run.path) ? run.path : [];
+      path.forEach((step) => {
+        if (!isPlainObject(step)) return;
+        if (Array.isArray(step.violations) && step.violations.length && typeof step.node === 'string') {
+          flagged.add(step.node);
+        }
+      });
+      return flagged;
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* ids and layout                                                     */
+    /* ------------------------------------------------------------------ */
+
+    function slugifyTitle(title) {
+      const base = String(title || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 24);
+      if (!base) return 'node';
+      return /^[a-z]/.test(base) ? base : 'n-' + base;
+    }
+
+    function nextNodeId(doc, title) {
+      const taken = new Set(((doc && doc.nodes) || []).map((node) => node.id));
+      const base = slugifyTitle(title);
+      if (!taken.has(base)) return base;
+      for (let i = 2; i < 500; i += 1) {
+        const candidate = base + '-' + i;
+        if (!taken.has(candidate)) return candidate;
+      }
+      return base + '-' + String(Date.now()).slice(-4);
+    }
+
+    function nextEdgeId(doc) {
+      const taken = new Set(((doc && doc.edges) || []).map((edge) => edge.id));
+      for (let i = 1; i <= 999; i += 1) {
+        const candidate = 'e' + i;
+        if (!taken.has(candidate)) return candidate;
+      }
+      return 'e999';
+    }
+
+    /**
+     * Layered left-to-right layout. A cycle cannot be ordered, so its nodes
+     * keep the depth reached before the loop closed; that is stable across
+     * repeated presses, which is what an auto-layout button has to be.
+     */
+    function autoLayout(doc) {
+      const source = isPlainObject(doc) ? doc : {};
+      const nodes = Array.isArray(source.nodes) ? source.nodes : [];
+      const edges = Array.isArray(source.edges) ? source.edges : [];
+      if (!nodes.length) return Object.assign({}, source, { nodes: [] });
+      const adjacency = new Map();
+      const indegree = new Map();
+      nodes.forEach((node) => {
+        adjacency.set(node.id, []);
+        indegree.set(node.id, 0);
+      });
+      edges.forEach((edge) => {
+        if (!edge || edge.from === edge.to) return;
+        if (adjacency.has(edge.from) && indegree.has(edge.to)) {
+          adjacency.get(edge.from).push(edge.to);
+          indegree.set(edge.to, indegree.get(edge.to) + 1);
+        }
+      });
+      const depth = new Map();
+      nodes.forEach((node) => depth.set(node.id, 0));
+      const queue = nodes.filter((node) => indegree.get(node.id) === 0).map((node) => node.id);
+      const settled = new Set();
+      let steps = 0;
+      while (queue.length && steps < 2000) {
+        steps += 1;
+        const id = queue.shift();
+        if (settled.has(id)) continue;
+        settled.add(id);
+        const base = depth.get(id) || 0;
+        (adjacency.get(id) || []).forEach((next) => {
+          depth.set(next, Math.max(depth.get(next) || 0, base + 1));
+          indegree.set(next, indegree.get(next) - 1);
+          if (indegree.get(next) <= 0) queue.push(next);
+        });
+      }
+      const layers = new Map();
+      nodes.forEach((node) => {
+        const level = depth.get(node.id) || 0;
+        if (!layers.has(level)) layers.set(level, []);
+        layers.get(level).push(node.id);
+      });
+      const placed = new Map();
+      Array.from(layers.keys())
+        .sort((a, b) => a - b)
+        .forEach((level) => {
+          layers.get(level).forEach((id, index) => {
+            placed.set(id, {
+              x: clamp(80 + level * (NODE_W + 104), MIN, MAX),
+              y: clamp(80 + index * (NODE_H + 64), MIN, MAX)
+            });
+          });
+        });
+      return Object.assign({}, source, {
+        nodes: nodes.map((node) =>
+          Object.assign({}, node, { position: placed.get(node.id) || node.position })
+        )
+      });
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* local pre-save validation                                          */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * A subset of the host's rules, checked before a round trip so a missing
+     * label is caught where the field is, not by the server. The strings are
+     * technical details in the same shape the host returns in
+     * `details.problems`; the headline the user reads is the localised
+     * `error.PLAN_GRAPH_INVALID`.
+     */
+    function validateGraph(doc) {
+      const problems = [];
+      const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
+      const edges = doc && Array.isArray(doc.edges) ? doc.edges : [];
+      if (!nodes.length) problems.push('the graph has no nodes');
+      const seenNodes = new Set();
+      const seenEdges = new Set();
+      nodes.forEach((node) => {
+        if (seenNodes.has(node.id)) problems.push('duplicate node id "' + node.id + '"');
+        seenNodes.add(node.id);
+        if (!node.title) problems.push('node "' + node.id + '" needs a title');
+        if (!node.instruction) problems.push('node "' + node.id + '" needs an instruction');
+        if (node.tools && node.tools.length > 24) {
+          problems.push('node "' + node.id + '" allows more than 24 tools');
+        }
+      });
+      const byFrom = new Map();
+      edges.forEach((edge) => {
+        if (seenEdges.has(edge.id)) problems.push('duplicate edge id "' + edge.id + '"');
+        seenEdges.add(edge.id);
+        if (!seenNodes.has(edge.from)) problems.push('edge "' + edge.id + '" starts at an unknown node');
+        if (!seenNodes.has(edge.to)) problems.push('edge "' + edge.id + '" ends at an unknown node');
+        if (edge.from === edge.to && edge.kind !== 'always') {
+          problems.push('edge "' + edge.id + '" loops and is not "always"');
+        }
+        if (edge.kind === 'predicate') {
+          if (!edge.condition) problems.push('edge "' + edge.id + '" needs a condition');
+          else if (edge.condition.tier === 'host' && !edge.condition.path) {
+            problems.push('edge "' + edge.id + '" needs a path');
+          } else if (edge.condition.tier === 'judged' && !edge.condition.text) {
+            problems.push('edge "' + edge.id + '" needs condition text');
+          }
+        }
+        if (edge.kind === 'option' && !edge.label) problems.push('edge "' + edge.id + '" needs a label');
+        if (!byFrom.has(edge.from)) byFrom.set(edge.from, []);
+        byFrom.get(edge.from).push(edge);
+      });
+      nodes.forEach((node) => {
+        const outgoing = byFrom.get(node.id) || [];
+        const counts = { always: 0, success: 0, failure: 0, predicate: 0, option: 0 };
+        outgoing.forEach((edge) => {
+          counts[edge.kind] = (counts[edge.kind] || 0) + 1;
+        });
+        if (counts.always > 1) problems.push('node "' + node.id + '" has more than one "always" edge');
+        if (counts.success > 1) problems.push('node "' + node.id + '" has more than one "success" edge');
+        if (counts.failure > 1) problems.push('node "' + node.id + '" has more than one "failure" edge');
+        if (counts.predicate > 8) problems.push('node "' + node.id + '" has more than 8 conditions');
+        if (node.kind === 'decide') {
+          if (counts.option < 2) problems.push('decision "' + node.id + '" needs at least 2 options');
+          if (outgoing.length !== counts.option) {
+            problems.push('decision "' + node.id + '" may only have option edges');
+          }
+        } else if (counts.option > 0) {
+          problems.push('node "' + node.id + '" has option edges but is not a decision');
+        }
+      });
+      return problems;
+    }
+
+    /** First node with no incoming edge, else the first node. */
+    function startNodeId(doc) {
+      const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
+      const edges = doc && Array.isArray(doc.edges) ? doc.edges : [];
+      const targets = new Set(edges.map((edge) => edge.to));
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (!targets.has(nodes[i].id)) return nodes[i].id;
+      }
+      return nodes.length ? nodes[0].id : null;
+    }
+
+    /** The edge kind a fresh connection should start with. */
+    function defaultEdgeKind(doc, fromNode) {
+      const outgoing = ((doc && doc.edges) || []).filter((edge) => edge.from === fromNode.id);
+      if (fromNode.kind === 'decide') return 'option';
+      const has = (kind) => outgoing.some((edge) => edge.kind === kind);
+      if (!has('success')) return 'success';
+      if (!has('failure')) return 'failure';
+      if (!has('always')) return 'always';
+      if (outgoing.filter((edge) => edge.kind === 'predicate').length < 8) return 'predicate';
+      return 'always';
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* styles                                                             */
+    /* ------------------------------------------------------------------ */
+
+    const CSS = [
+      '.pg-root{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;outline:none;background:var(--dsw-alias-bg-base)}',
+      '.pg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-bar-title{font-weight:600;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-bar-gap{flex:1 1 auto}',
+      '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11px;line-height:18px;border:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
+      '.pg-chip--brand{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
+      '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
+      '.pg-chip--blocked{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}',
+      '.pg-chip--failed{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}',
+      '.pg-chip--completed{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}',
+      '.pg-meta{font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
+      '.pg-btn{appearance:none;font:inherit;font-size:12px;line-height:20px;padding:3px 10px;border-radius:6px;border:0.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;white-space:nowrap}',
+      '.pg-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pg-btn:active{background:var(--dsw-alias-interactive-bg-active)}',
+      '.pg-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pg-btn[disabled]{opacity:0.45;cursor:default}',
+      '.pg-btn--primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
+      '.pg-btn--icon{padding:3px 7px}',
+      '.pg-banner{display:flex;align-items:flex-start;gap:8px;padding:6px 12px;font-size:12px;border-bottom:0.5px solid var(--dsw-alias-border-l1)}',
+      '.pg-banner--error{color:var(--dsw-alias-state-error-primary);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
+      '.pg-body{flex:1 1 auto;display:flex;min-height:0}',
+      '.pg-viewport{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;background:var(--dsw-alias-bg-base);touch-action:none;cursor:default}',
+      '.pg-viewport.is-panning{cursor:grabbing}',
+      '.pg-grid{position:absolute;inset:0;pointer-events:none}',
+      '.pg-edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}',
+      '.pg-edge-line{fill:none;stroke:var(--dsw-alias-border-l2);stroke-width:1.5}',
+      '.pg-edge-arrow{fill:var(--dsw-alias-border-l2);stroke:none}',
+      '.pg-edge-hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}',
+      '.pg-edge--taken .pg-edge-line{stroke:var(--dsw-alias-brand-primary);stroke-width:2}',
+      '.pg-edge--taken .pg-edge-arrow{fill:var(--dsw-alias-brand-primary)}',
+      '.pg-edge--failed .pg-edge-line{stroke:var(--dsw-alias-state-error-primary);stroke-width:2;stroke-dasharray:5 3}',
+      '.pg-edge--failed .pg-edge-arrow{fill:var(--dsw-alias-state-error-primary)}',
+      '.pg-edge--candidate .pg-edge-line{stroke:var(--dsw-alias-state-warn-primary);stroke-width:2;stroke-dasharray:2 3}',
+      '.pg-edge--candidate .pg-edge-arrow{fill:var(--dsw-alias-state-warn-primary)}',
+      '.pg-edge--selected .pg-edge-line{stroke:var(--dsw-alias-button-info-fill);stroke-width:2.5}',
+      '.pg-edge--selected .pg-edge-arrow{fill:var(--dsw-alias-button-info-fill)}',
+      '.pg-edge--draft .pg-edge-line{stroke:var(--dsw-alias-brand-primary);stroke-width:1.75;stroke-dasharray:6 4}',
+      '.pg-edge-label{font-size:11px;text-anchor:middle;dominant-baseline:middle;pointer-events:none;fill:var(--dsw-alias-label-secondary)}',
+      '.pg-edge-label-bg{fill:var(--dsw-alias-bg-base);stroke:var(--dsw-alias-border-l1);stroke-width:0.5}',
+      '.pg-world{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}',
+      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
+      '.pg-node:hover{border-color:var(--dsw-alias-border-l3)}',
+      '.pg-node.is-selected{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pg-node--current{border-color:var(--dsw-alias-brand-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary)}',
+      '.pg-node--done{border-color:var(--dsw-alias-state-success-primary)}',
+      '.pg-node--failed{border-color:var(--dsw-alias-state-error-primary);border-style:dashed}',
+      '.pg-node--skipped{border-style:dashed;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
+      '.pg-node-kind{font-size:10px;letter-spacing:0.02em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);border:0.5px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
+      '.pg-node-id{font-size:10px;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+      '.pg-node-branches{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}',
+      '.pg-branch{font-size:10px;line-height:15px;padding:0 6px;border-radius:999px;border:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-node-foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-border-l3);flex:none}',
+      '.pg-node--current .pg-dot{background:var(--dsw-alias-brand-primary)}',
+      '.pg-node--done .pg-dot{background:var(--dsw-alias-state-success-primary)}',
+      '.pg-node--failed .pg-dot{background:var(--dsw-alias-state-error-primary)}',
+      '.pg-port{position:absolute;width:12px;height:12px;border-radius:50%;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-base)}',
+      '.pg-port--out{right:-7px;top:50%;margin-top:-6px;cursor:crosshair}',
+      '.pg-port--out:hover{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary)}',
+      '.pg-port--in{left:-7px;top:50%;margin-top:-6px;pointer-events:none}',
+      '.pg-warn{position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-bg-base);font-size:10px;line-height:14px;text-align:center;font-weight:700}',
+      '.pg-marquee{position:absolute;border:1px solid var(--dsw-alias-brand-primary);background:var(--dsw-alias-interactive-bg-hover);pointer-events:none;border-radius:2px}',
+      '.pg-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:13px;pointer-events:none;text-align:center;padding:24px}',
+      '.pg-legend{position:absolute;right:12px;bottom:10px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--dsw-alias-label-secondary);max-width:240px}',
+      '.pg-legend-head{display:flex;align-items:center;gap:6px}',
+      '.pg-legend-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}',
+      '.pg-legend-rows{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin-top:4px}',
+      '.pg-legend-swatch{width:14px;height:10px;border-radius:2px;border:1px solid var(--dsw-alias-border-l2);align-self:center}',
+      '.pg-legend-swatch--current{border-color:var(--dsw-alias-brand-primary)}',
+      '.pg-legend-swatch--done{border-color:var(--dsw-alias-state-success-primary)}',
+      '.pg-legend-swatch--failed{border-color:var(--dsw-alias-state-error-primary);border-style:dashed}',
+      '.pg-legend-swatch--skipped{border-style:dashed;border-color:var(--dsw-alias-label-caption)}',
+      '.pg-legend-swatch--taken{border:none;height:2px;background:var(--dsw-alias-brand-primary)}',
+      '.pg-legend-swatch--untaken{border:none;height:2px;background:var(--dsw-alias-border-l2)}',
+      '.pg-legend-swatch--edgefailed{border:none;height:2px;background:repeating-linear-gradient(90deg,var(--dsw-alias-state-error-primary) 0 3px,transparent 3px 6px)}',
+      '.pg-legend-foot{margin-top:6px;color:var(--dsw-alias-label-caption);line-height:1.35}',
+      '.pg-side{flex:none;width:336px;border-left:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);overflow:auto}',
+      '.pg-side-empty{padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px}',
+      '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
+    ].join('\n');
+
+    /* ------------------------------------------------------------------ */
+    /* presentational pieces                                              */
+    /* ------------------------------------------------------------------ */
+
+    function Legend(props) {
+      const t = props.t;
+      const nodeRows = [
+        ['pending', t('nodeState.pending')],
+        ['current', t('nodeState.current')],
+        ['done', t('nodeState.done')],
+        ['failed', t('nodeState.failed')],
+        ['skipped', t('nodeState.skipped')]
+      ];
+      const edgeRows = [
+        ['taken', t('editor.takenPath')],
+        ['untaken', t('editor.untakenPath')],
+        ['edgefailed', t('nodeState.failed')]
+      ];
+      return h(
+        'div',
+        { className: 'pg-legend' },
+        h('div', { className: 'pg-legend-head' }, h('span', { className: 'pg-legend-title' }, t('editor.legend'))),
+        h(
+          'div',
+          { className: 'pg-legend-rows' },
+          nodeRows.concat(edgeRows).map((row) =>
+            h(
+              'div',
+              { key: row[0], style: { display: 'contents' } },
+              h('span', { className: 'pg-legend-swatch pg-legend-swatch--' + row[0] }),
+              h('span', null, row[1])
+            )
+          )
+        ),
+        h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint'))
+      );
+    }
+
+    function NodeCard(props) {
+      const node = props.node;
+      const t = props.t;
+      const branches = props.branches || [];
+      return h(
+        'div',
+        {
+          className: cx('pg-node', 'pg-node--' + props.state, props.selected && 'is-selected'),
+          style: { left: node.position.x, top: node.position.y, width: NODE_W, height: NODE_H },
+          role: 'option',
+          'aria-selected': props.selected ? 'true' : 'false',
+          'aria-label': node.title || node.id,
+          'data-node-id': node.id,
+          onPointerDown: props.onPointerDown,
+          onDoubleClick: props.onDoubleClick
+        },
+        h(
+          'div',
+          { className: 'pg-node-head' },
+          h('span', { className: 'pg-node-kind' }, t('nodeKind.' + node.kind)),
+          h('span', { className: 'pg-node-id' }, node.id)
+        ),
+        h('div', { className: 'pg-node-title' }, node.title || node.id),
+        node.kind === 'decide' && branches.length
+          ? h(
+              'div',
+              { className: 'pg-node-branches' },
+              branches.slice(0, 3).map((branch) =>
+                h('span', { key: branch, className: 'pg-branch', title: branch }, branch)
+              )
+            )
+          : null,
+        h(
+          'div',
+          { className: 'pg-node-foot' },
+          h('span', { className: 'pg-dot' }),
+          h('span', null, t('nodeState.' + props.state))
+        ),
+        props.violation ? h('span', { className: 'pg-warn', title: t('editor.outsideAllowlist') }, '!') : null,
+        h('span', { className: 'pg-port pg-port--in', 'aria-hidden': 'true' }),
+        h('span', {
+          className: 'pg-port pg-port--out',
+          'aria-hidden': 'true',
+          title: t('editor.port'),
+          onPointerDown: props.onPortPointerDown
+        })
+      );
+    }
+
+    function edgeLabelText(edge, t) {
+      if (edge.kind === 'option') return edge.label || t('edgeKind.option');
+      if (edge.kind === 'predicate') {
+        const condition = edge.condition;
+        if (!condition) return t('edgeKind.predicate');
+        if (condition.tier === 'judged') return condition.text || t('condition.judged');
+        return (condition.check === 'path_missing' ? t('condition.fileAbsent') : t('condition.filePresent')) + ': ' + (condition.path || '');
+      }
+      return '';
+    }
+
+    function EdgeShape(props) {
+      const edge = props.edge;
+      const geometry = props.geometry;
+      if (!geometry) return null;
+      const label = edgeLabelText(edge, props.t);
+      const width = label ? Math.min(220, label.length * 6.6 + 12) : 0;
+      return h(
+        'g',
+        { className: cx('pg-edge', 'pg-edge--' + props.state, props.selected && 'pg-edge--selected') },
+        h('path', { className: 'pg-edge-line', d: geometry.d }),
+        h('path', { className: 'pg-edge-arrow', d: geometry.arrow }),
+        h('path', {
+          className: 'pg-edge-hit',
+          d: geometry.d,
+          onPointerDown: props.onPointerDown,
+          'aria-hidden': 'true'
+        }),
+        label
+          ? h(
+              'g',
+              null,
+              h('rect', {
+                className: 'pg-edge-label-bg',
+                x: geometry.label.x - width / 2,
+                y: geometry.label.y - 9,
+                width: width,
+                height: 18,
+                rx: 4
+              }),
+              h(
+                'text',
+                { className: 'pg-edge-label', x: geometry.label.x, y: geometry.label.y },
+                label.length > 32 ? label.slice(0, 31) + '…' : label
+              )
+            )
+          : null
+      );
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* the editor                                                         */
+    /* ------------------------------------------------------------------ */
+
+    function Canvas(props) {
+      const t = props.t;
+      const Inspector = props.Inspector;
+
+      const [doc, setDoc] = useState(() => normaliseDoc(props.graph));
+      const [sel, setSel] = useState({ kind: 'node', ids: [], primary: null });
+      const [view, setView] = useState({ tx: 48, ty: 48, k: 1 });
+      const [history, setHistory] = useState({ past: [], future: [] });
+      const [dirty, setDirty] = useState(false);
+      const [marquee, setMarquee] = useState(null);
+      const [draft, setDraft] = useState(null);
+      const [notice, setNotice] = useState(null);
+      const [busy, setBusy] = useState(false);
+      const [panning, setPanning] = useState(false);
+      const [focusToken, setFocusToken] = useState(0);
+
+      const rootRef = useRef(null);
+      const viewportRef = useRef(null);
+      const docRef = useRef(doc);
+      const selRef = useRef(sel);
+      const viewRef = useRef(view);
+      const historyRef = useRef(history);
+      const spaceRef = useRef(false);
+      const mountedRef = useRef(true);
+      const dirtyRef = useRef(false);
+
+      docRef.current = doc;
+      selRef.current = sel;
+      viewRef.current = view;
+      historyRef.current = history;
+      dirtyRef.current = dirty;
+
+      /* -------- mount: take focus, hand it back on the way out -------- */
+
+      useEffect(() => {
+        const previous = typeof document !== 'undefined' ? document.activeElement : null;
+        const root = rootRef.current;
+        if (root && typeof root.focus === 'function') {
+          try {
+            root.focus({ preventScroll: true });
+          } catch (error) {
+            /* focus is a nicety */
+          }
+        }
+        return () => {
+          mountedRef.current = false;
+          if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
+            try {
+              previous.focus({ preventScroll: true });
+            } catch (error) {
+              /* ignore */
+            }
+          }
+        };
+      }, []);
+
+      /* -------- a reload from the host replaces the working copy ------- */
+
+      useEffect(() => {
+        const next = normaliseDoc(props.graph);
+        docRef.current = next;
+        setDoc(next);
+        const empty = { past: [], future: [] };
+        historyRef.current = empty;
+        setHistory(empty);
+        setDirty(false);
+        setNotice(null);
+        setSel({ kind: 'node', ids: [], primary: null });
+      }, [props.reloadToken]);
+
+      /* -------- history -------- */
+
+      const pushHistory = useCallback((previous) => {
+        const current = historyRef.current;
+        const next = { past: current.past.concat([previous]).slice(-60), future: [] };
+        historyRef.current = next;
+        setHistory(next);
+      }, []);
+
+      const applyLive = useCallback((mutator) => {
+        const previous = docRef.current;
+        const base = Object.assign({}, previous, {
+          nodes: previous.nodes.slice(),
+          edges: previous.edges.slice()
+        });
+        const next = mutator(base);
+        if (!next) return;
+        docRef.current = next;
+        setDoc(next);
+      }, []);
+
+      const commit = useCallback(
+        (mutator) => {
+          const previous = docRef.current;
+          const base = Object.assign({}, previous, {
+            nodes: previous.nodes.slice(),
+            edges: previous.edges.slice()
+          });
+          const next = mutator(base);
+          if (!next) return;
+          pushHistory(previous);
+          docRef.current = next;
+          setDoc(next);
+          setDirty(true);
+        },
+        [pushHistory]
+      );
+
+      const undo = useCallback(() => {
+        const current = historyRef.current;
+        if (!current.past.length) return;
+        const previous = current.past[current.past.length - 1];
+        const next = {
+          past: current.past.slice(0, -1),
+          future: [docRef.current].concat(current.future).slice(0, 60)
+        };
+        historyRef.current = next;
+        setHistory(next);
+        docRef.current = previous;
+        setDoc(previous);
+        setDirty(true);
+      }, []);
+
+      const redo = useCallback(() => {
+        const current = historyRef.current;
+        if (!current.future.length) return;
+        const nextDoc = current.future[0];
+        const next = {
+          past: current.past.concat([docRef.current]).slice(-60),
+          future: current.future.slice(1)
+        };
+        historyRef.current = next;
+        setHistory(next);
+        docRef.current = nextDoc;
+        setDoc(nextDoc);
+        setDirty(true);
+      }, []);
+
+      /* -------- selection -------- */
+
+      const setSelection = useCallback((next) => {
+        selRef.current = next;
+        setSel(next);
+      }, []);
+
+      const cycleSelection = useCallback(
+        (step) => {
+          const nodes = docRef.current.nodes;
+          if (!nodes.length) return;
+          const current = selRef.current;
+          const index = current.primary ? nodes.findIndex((node) => node.id === current.primary) : -1;
+          const nextIndex = (((index + step) % nodes.length) + nodes.length) % nodes.length;
+          const node = nodes[nextIndex];
+          setSelection({ kind: 'node', ids: [node.id], primary: node.id });
+        },
+        [setSelection]
+      );
+
+      /* -------- view -------- */
+
+      const fitToView = useCallback(() => {
+        const viewport = viewportRef.current;
+        const nodes = docRef.current.nodes;
+        if (!viewport) return;
+        const box = viewport.getBoundingClientRect();
+        if (!nodes.length) {
+          setView({ tx: 48, ty: 48, k: 1 });
+          return;
+        }
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        nodes.forEach((node) => {
+          minX = Math.min(minX, node.position.x);
+          minY = Math.min(minY, node.position.y);
+          maxX = Math.max(maxX, node.position.x + NODE_W);
+          maxY = Math.max(maxY, node.position.y + NODE_H);
+        });
+        const pad = 56;
+        const k = clamp(
+          Math.min(
+            (box.width - pad * 2) / Math.max(1, maxX - minX),
+            (box.height - pad * 2) / Math.max(1, maxY - minY)
+          ),
+          ZOOM_MIN,
+          1
+        );
+        setView({
+          k: k,
+          tx: (box.width - (maxX - minX) * k) / 2 - minX * k,
+          ty: (box.height - (maxY - minY) * k) / 2 - minY * k
+        });
+      }, []);
+
+      useEffect(() => {
+        if (!docRef.current.nodes.length) return undefined;
+        const handle = window.setTimeout(fitToView, 0);
+        return () => window.clearTimeout(handle);
+      }, [props.reloadToken, fitToView]);
+
+      const zoomBy = useCallback((factor) => {
+        const viewport = viewportRef.current;
+        if (!viewport) return;
+        const box = viewport.getBoundingClientRect();
+        const current = viewRef.current;
+        const k = clamp(current.k * factor, ZOOM_MIN, ZOOM_MAX);
+        const cx0 = box.width / 2;
+        const cy0 = box.height / 2;
+        setView({
+          k: k,
+          tx: cx0 - (cx0 - current.tx) * (k / current.k),
+          ty: cy0 - (cy0 - current.ty) * (k / current.k)
+        });
+      }, []);
+
+      useEffect(() => {
+        const element = viewportRef.current;
+        if (!element) return undefined;
+        const onWheel = (event) => {
+          event.preventDefault();
+          const box = element.getBoundingClientRect();
+          const current = viewRef.current;
+          if (event.shiftKey && !event.ctrlKey && !event.metaKey) {
+            setView({ tx: current.tx - event.deltaY, ty: current.ty, k: current.k });
+            return;
+          }
+          const factor = Math.exp(-event.deltaY * 0.0015);
+          const k = clamp(current.k * factor, ZOOM_MIN, ZOOM_MAX);
+          const px = event.clientX - box.left;
+          const py = event.clientY - box.top;
+          setView({
+            k: k,
+            tx: px - (px - current.tx) * (k / current.k),
+            ty: py - (py - current.ty) * (k / current.k)
+          });
+        };
+        element.addEventListener('wheel', onWheel, { passive: false });
+        return () => element.removeEventListener('wheel', onWheel);
+      }, []);
+
+      useEffect(() => {
+        const isTyping = (target) =>
+          Boolean(target) &&
+          (target.tagName === 'INPUT' ||
+            target.tagName === 'TEXTAREA' ||
+            target.tagName === 'SELECT' ||
+            target.isContentEditable === true);
+        const onKeyDown = (event) => {
+          if ((event.code === 'Space' || event.key === ' ') && !isTyping(event.target)) {
+            spaceRef.current = true;
+          }
+        };
+        const onKeyUp = () => {
+          spaceRef.current = false;
+        };
+        window.addEventListener('keydown', onKeyDown, true);
+        window.addEventListener('keyup', onKeyUp, true);
+        return () => {
+          window.removeEventListener('keydown', onKeyDown, true);
+          window.removeEventListener('keyup', onKeyUp, true);
+        };
+      }, []);
+
+      /* -------- pointer sessions -------- */
+
+      const startSession = useCallback((spec) => {
+        const move = (event) => {
+          try {
+            spec.move(event);
+          } catch (error) {
+            /* a failed move must not tear the editor down */
+          }
+        };
+        const finish = (event) => {
+          window.removeEventListener('pointermove', move);
+          window.removeEventListener('pointerup', finish);
+          window.removeEventListener('pointercancel', finish);
+          try {
+            if (spec.end) spec.end(event);
+          } catch (error) {
+            /* ignore */
+          }
+        };
+        window.addEventListener('pointermove', move);
+        window.addEventListener('pointerup', finish);
+        window.addEventListener('pointercancel', finish);
+      }, []);
+
+      const localPoint = useCallback((event) => {
+        const viewport = viewportRef.current;
+        if (!viewport) return { x: 0, y: 0 };
+        const box = viewport.getBoundingClientRect();
+        return { x: event.clientX - box.left, y: event.clientY - box.top };
+      }, []);
+
+      const worldPoint = useCallback(
+        (event) => viewToWorld(localPoint(event), viewRef.current),
+        [localPoint]
+      );
+
+      const hitTest = useCallback((point) => {
+        const nodes = docRef.current.nodes;
+        for (let i = nodes.length - 1; i >= 0; i -= 1) {
+          const node = nodes[i];
+          if (
+            point.x >= node.position.x &&
+            point.x <= node.position.x + NODE_W &&
+            point.y >= node.position.y &&
+            point.y <= node.position.y + NODE_H
+          ) {
+            return node;
+          }
+        }
+        return null;
+      }, []);
+
+      const beginNodeDrag = useCallback(
+        (event, node) => {
+          if (event.button !== 0) return;
+          event.stopPropagation();
+          const current = selRef.current;
+          const already = current.kind === 'node' && current.ids.indexOf(node.id) >= 0;
+          let ids;
+          if (event.shiftKey) {
+            ids = already ? current.ids.filter((id) => id !== node.id) : current.ids.concat([node.id]);
+          } else {
+            ids = already ? current.ids : [node.id];
+          }
+          setSelection({ kind: 'node', ids: ids, primary: node.id });
+          if (ids.indexOf(node.id) < 0) return;
+          const origin = { x: event.clientX, y: event.clientY };
+          const scale = viewRef.current.k || 1;
+          const origins = new Map();
+          ids.forEach((id) => {
+            const target = nodeById(docRef.current, id);
+            if (target) origins.set(id, { x: target.position.x, y: target.position.y });
+          });
+          let moved = false;
+          startSession({
+            move: (moveEvent) => {
+              const dx = (moveEvent.clientX - origin.x) / scale;
+              const dy = (moveEvent.clientY - origin.y) / scale;
+              if (!moved && Math.abs(dx) * scale < 3 && Math.abs(dy) * scale < 3) return;
+              if (!moved) {
+                moved = true;
+                pushHistory(docRef.current);
+              }
+              applyLive((previous) =>
+                Object.assign({}, previous, {
+                  nodes: previous.nodes.map((candidate) => {
+                    const start = origins.get(candidate.id);
+                    if (!start) return candidate;
+                    return Object.assign({}, candidate, {
+                      position: {
+                        x: clamp(Math.round(start.x + dx), MIN, MAX),
+                        y: clamp(Math.round(start.y + dy), MIN, MAX)
+                      }
+                    });
+                  })
+                })
+              );
+            },
+            end: () => {
+              if (moved) setDirty(true);
+            }
+          });
+        },
+        [applyLive, pushHistory, setSelection, startSession]
+      );
+
+      const beginEdgeDraft = useCallback(
+        (event, node) => {
+          if (event.button !== 0) return;
+          event.stopPropagation();
+          event.preventDefault();
+          const start = worldPoint(event);
+          setDraft({ from: node.id, x: start.x, y: start.y });
+          startSession({
+            move: (moveEvent) => {
+              const point = worldPoint(moveEvent);
+              setDraft({ from: node.id, x: point.x, y: point.y });
+            },
+            end: (endEvent) => {
+              setDraft(null);
+              const target = hitTest(worldPoint(endEvent));
+              if (!target) return;
+              const fromNode = nodeById(docRef.current, node.id);
+              if (!fromNode) return;
+              if (docRef.current.edges.length >= MAX_EDGES) return;
+              const kind = defaultEdgeKind(docRef.current, fromNode);
+              if (target.id === node.id && kind !== 'always') return;
+              const previous = docRef.current;
+              const edge = { id: nextEdgeId(previous), from: node.id, to: target.id, kind: kind };
+              if (kind === 'predicate') edge.condition = { tier: 'judged', text: '' };
+              if (kind === 'option') {
+                const count = previous.edges.filter(
+                  (item) => item.from === node.id && item.kind === 'option'
+                ).length;
+                edge.label = t('edgeKind.option') + ' ' + (count + 1);
+              }
+              commit((base) =>
+                Object.assign({}, base, { edges: base.edges.concat([cloneEdge(edge)]) })
+              );
+              setSelection({ kind: 'edge', ids: [edge.id], primary: edge.id });
+            }
+          });
+        },
+        [commit, hitTest, setSelection, startSession, t, worldPoint]
+      );
+
+      const onBackgroundPointerDown = useCallback(
+        (event) => {
+          if (event.button === 2) return;
+          const start = localPoint(event);
+          const pan = event.button === 1 || event.altKey || spaceRef.current;
+          if (pan) {
+            event.preventDefault();
+            const base = Object.assign({}, viewRef.current);
+            setPanning(true);
+            startSession({
+              move: (moveEvent) => {
+                setView({
+                  tx: base.tx + (moveEvent.clientX - event.clientX),
+                  ty: base.ty + (moveEvent.clientY - event.clientY),
+                  k: base.k
+                });
+              },
+              end: () => setPanning(false)
+            });
+            return;
+          }
+          const additive = event.shiftKey;
+          const baseIds = additive && selRef.current.kind === 'node' ? selRef.current.ids.slice() : [];
+          setMarquee({ x: start.x, y: start.y, w: 0, h: 0 });
+          startSession({
+            move: (moveEvent) => {
+              const point = localPoint(moveEvent);
+              setMarquee({
+                x: Math.min(start.x, point.x),
+                y: Math.min(start.y, point.y),
+                w: Math.abs(point.x - start.x),
+                h: Math.abs(point.y - start.y)
+              });
+            },
+            end: (endEvent) => {
+              setMarquee(null);
+              const point = localPoint(endEvent);
+              const screenBox = {
+                x: Math.min(start.x, point.x),
+                y: Math.min(start.y, point.y),
+                w: Math.abs(point.x - start.x),
+                h: Math.abs(point.y - start.y)
+              };
+              const view2 = viewRef.current;
+              const topLeft = viewToWorld({ x: screenBox.x, y: screenBox.y }, view2);
+              const box = {
+                x: topLeft.x,
+                y: topLeft.y,
+                w: screenBox.w / view2.k,
+                h: screenBox.h / view2.k
+              };
+              const hits = docRef.current.nodes
+                .filter((node) => rectsOverlap(box, nodeRect(node)))
+                .map((node) => node.id);
+              const ids = additive ? unique(baseIds.concat(hits)) : hits;
+              setSelection({ kind: 'node', ids: ids, primary: ids.length === 1 ? ids[0] : null });
+            }
+          });
+        },
+        [localPoint, setSelection, startSession]
+      );
+
+      /* -------- mutations -------- */
+
+      const addNode = useCallback(() => {
+        const previous = docRef.current;
+        if (previous.nodes.length >= MAX_NODES) return;
+        const viewport = viewportRef.current;
+        let center = { x: 120, y: 120 };
+        if (viewport) {
+          const box = viewport.getBoundingClientRect();
+          center = viewToWorld({ x: box.width / 2, y: box.height / 2 }, viewRef.current);
+        }
+        const title = t('nodeKind.task');
+        const id = nextNodeId(previous, title);
+        const offset = (previous.nodes.length % 6) * 28;
+        const node = {
+          id: id,
+          kind: 'task',
+          title: title,
+          instruction: '',
+          acceptance: null,
+          tools: null,
+          position: {
+            x: clamp(Math.round(center.x - NODE_W / 2 + offset), MIN, MAX),
+            y: clamp(Math.round(center.y - NODE_H / 2 + offset), MIN, MAX)
+          },
+          note: null
+        };
+        commit((base) => Object.assign({}, base, { nodes: base.nodes.concat([node]) }));
+        setSelection({ kind: 'node', ids: [node.id], primary: node.id });
+        setFocusToken((value) => value + 1);
+      }, [commit, setSelection, t]);
+
+      const deleteSelection = useCallback(() => {
+        const current = selRef.current;
+        if (!current.ids.length) return;
+        if (current.kind === 'edge') {
+          const ids = current.ids.slice();
+          commit((base) =>
+            Object.assign({}, base, { edges: base.edges.filter((edge) => ids.indexOf(edge.id) < 0) })
+          );
+        } else {
+          const ids = current.ids.slice();
+          commit((base) =>
+            Object.assign({}, base, {
+              nodes: base.nodes.filter((node) => ids.indexOf(node.id) < 0),
+              edges: base.edges.filter(
+                (edge) => ids.indexOf(edge.from) < 0 && ids.indexOf(edge.to) < 0
+              )
+            })
+          );
+        }
+        setSelection({ kind: 'node', ids: [], primary: null });
+      }, [commit, setSelection]);
+
+      const updateNode = useCallback(
+        (id, patch) => {
+          commit((base) =>
+            Object.assign({}, base, {
+              nodes: base.nodes.map((node) =>
+                node.id === id ? cloneNode(Object.assign({}, node, patch)) : node
+              )
+            })
+          );
+        },
+        [commit]
+      );
+
+      const updateEdge = useCallback(
+        (id, patch) => {
+          commit((base) =>
+            Object.assign({}, base, {
+              edges: base.edges.map((edge) =>
+                edge.id === id ? cloneEdge(Object.assign({}, edge, patch)) : edge
+              )
+            })
+          );
+        },
+        [commit]
+      );
+
+      const runAutoLayout = useCallback(() => {
+        commit((base) => autoLayout(base));
+        window.requestAnimationFrame(() => fitToView());
+      }, [commit, fitToView]);
+
+      /* -------- host round trips -------- */
+
+      const reportError = useCallback((error) => {
+        if (!mountedRef.current) return;
+        const code = error && typeof error.code === 'string' ? error.code : null;
+        setNotice({
+          kind: 'error',
+          code: code,
+          message: error && error.message ? String(error.message) : '',
+          details: error && error.details ? error.details : null
+        });
+      }, []);
+
+      const save = useCallback(async () => {
+        if (busy) return;
+        const problems = validateGraph(docRef.current);
+        if (problems.length) {
+          setNotice({ kind: 'error', code: 'PLAN_GRAPH_INVALID', count: problems.length, problems: problems });
+          return;
+        }
+        setBusy(true);
+        setNotice(null);
+        try {
+          const result = await props.onSave(cloneDoc(docRef.current));
+          const next = Object.assign({}, docRef.current, {
+            id: result && result.graphId ? result.graphId : docRef.current.id,
+            revision:
+              result && Number.isFinite(result.revision) ? result.revision : docRef.current.revision
+          });
+          docRef.current = next;
+          if (mountedRef.current) {
+            setDoc(next);
+            setDirty(false);
+          }
+        } catch (error) {
+          reportError(error);
+        } finally {
+          if (mountedRef.current) setBusy(false);
+        }
+      }, [busy, props.onSave, reportError]);
+
+      const approve = useCallback(async () => {
+        if (busy) return;
+        setBusy(true);
+        setNotice(null);
+        try {
+          await props.onApprove(cloneDoc(docRef.current));
+        } catch (error) {
+          reportError(error);
+        } finally {
+          if (mountedRef.current) setBusy(false);
+        }
+      }, [busy, props.onApprove, reportError]);
+
+      const reject = useCallback(async () => {
+        if (busy) return;
+        setBusy(true);
+        setNotice(null);
+        try {
+          await props.onReject('');
+        } catch (error) {
+          reportError(error);
+        } finally {
+          if (mountedRef.current) setBusy(false);
+        }
+      }, [busy, props.onReject, reportError]);
+
+      /* -------- keyboard -------- */
+
+      const onKeyDown = useCallback(
+        (event) => {
+          const target = event.target;
+          const typing =
+            Boolean(target) &&
+            (target.tagName === 'INPUT' ||
+              target.tagName === 'TEXTAREA' ||
+              target.tagName === 'SELECT' ||
+              target.isContentEditable === true);
+          const mod = event.metaKey || event.ctrlKey;
+          if (mod && !typing && (event.key === 'z' || event.key === 'Z')) {
+            event.preventDefault();
+            if (event.shiftKey) redo();
+            else undo();
+            return;
+          }
+          if (mod && !typing && (event.key === 'y' || event.key === 'Y')) {
+            event.preventDefault();
+            redo();
+            return;
+          }
+          if (mod && (event.key === 's' || event.key === 'S')) {
+            event.preventDefault();
+            save();
+            return;
+          }
+          if (typing) return;
+          if (event.key === 'Tab') {
+            if (!docRef.current.nodes.length) return;
+            event.preventDefault();
+            cycleSelection(event.shiftKey ? -1 : 1);
+            return;
+          }
+          if ((event.key === 'n' || event.key === 'N') && !mod && !event.altKey) {
+            event.preventDefault();
+            addNode();
+            return;
+          }
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (!selRef.current.primary) cycleSelection(1);
+            setFocusToken((value) => value + 1);
+            return;
+          }
+          if (event.key === 'Delete' || event.key === 'Backspace') {
+            event.preventDefault();
+            deleteSelection();
+            return;
+          }
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            if (typing && target && typeof target.blur === 'function') {
+              target.blur();
+              return;
+            }
+            props.onClose();
+            return;
+          }
+          if (event.key === '+' || event.key === '=') {
+            event.preventDefault();
+            zoomBy(1.15);
+            return;
+          }
+          if (event.key === '-' || event.key === '_') {
+            event.preventDefault();
+            zoomBy(1 / 1.15);
+            return;
+          }
+          if (event.key === '0') {
+            event.preventDefault();
+            fitToView();
+          }
+        },
+        [addNode, cycleSelection, deleteSelection, fitToView, props, redo, save, undo, zoomBy]
+      );
+
+      /* -------- derived -------- */
+
+      const nodeStates = useMemo(() => deriveNodeStates(doc), [doc]);
+      const edgeStates = useMemo(() => deriveEdgeStates(doc), [doc]);
+      const flagged = useMemo(() => violationNodes(doc), [doc]);
+      const nodeMap = useMemo(() => {
+        const map = new Map();
+        doc.nodes.forEach((node) => map.set(node.id, node));
+        return map;
+      }, [doc.nodes]);
+
+      const selectionNode =
+        sel.kind === 'node' && sel.primary ? nodeMap.get(sel.primary) || null : null;
+      const selectionEdge = sel.kind === 'edge' && sel.primary ? edgeById(doc, sel.primary) : null;
+
+      const branchesFor = useCallback(
+        (node) =>
+          doc.edges
+            .filter((edge) => edge.from === node.id && edge.kind === 'option')
+            .map((edge) => edge.label || t('edgeKind.option')),
+        [doc.edges, t]
+      );
+
+      const gridStyle = useMemo(() => {
+        const size = GRID * view.k;
+        return {
+          backgroundImage:
+            'linear-gradient(to right, var(--dsw-alias-border-l1) 1px, transparent 1px),' +
+            'linear-gradient(to bottom, var(--dsw-alias-border-l1) 1px, transparent 1px)',
+          backgroundSize: size + 'px ' + size + 'px',
+          backgroundPosition: view.tx + 'px ' + view.ty + 'px',
+          opacity: 0.5
+        };
+      }, [view]);
+
+      const runStatus = doc.run && typeof doc.run.status === 'string' ? doc.run.status : 'review';
+      const noticeText = notice
+        ? notice.code && notice.code.indexOf('PLAN_GRAPH_') === 0
+          ? t('error.' + notice.code, {
+              count: notice.count || 0,
+              revision:
+                notice.details && notice.details.revision !== undefined
+                  ? notice.details.revision
+                  : doc.revision
+            })
+          : t('error.generic')
+        : '';
+
+      return h(
+        'div',
+        {
+          className: 'pg-root',
+          ref: rootRef,
+          tabIndex: 0,
+          role: 'group',
+          'aria-label': t('editor.canvas'),
+          onKeyDown: onKeyDown
+        },
+        h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+        h(
+          'header',
+          { className: 'pg-bar' },
+          h('span', { className: 'pg-bar-title' }, doc.title || t('editor.title')),
+          props.mode ? h('span', { className: 'pg-chip pg-chip--brand' }, t('mode.' + props.mode)) : null,
+          h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus)),
+          h('span', { className: 'pg-meta' }, t('editor.revision', { revision: doc.revision })),
+          h(
+            'span',
+            { className: 'pg-meta' },
+            t('editor.nodeCount', { nodes: doc.nodes.length, edges: doc.edges.length })
+          ),
+          h('span', { className: 'pg-meta' }, dirty ? t('editor.dirty') : t('editor.saved')),
+          h('span', { className: 'pg-bar-gap' }),
+          runStatus === 'review'
+            ? h(
+                'button',
+                { type: 'button', className: 'pg-btn pg-btn--primary', onClick: approve, disabled: busy },
+                t('action.approve')
+              )
+            : null,
+          runStatus === 'review'
+            ? h(
+                'button',
+                { type: 'button', className: 'pg-btn', onClick: reject, disabled: busy },
+                t('action.keepPlanning')
+              )
+            : null,
+          h('button', { type: 'button', className: 'pg-btn', onClick: addNode }, t('action.addNode')),
+          h('button', { type: 'button', className: 'pg-btn', onClick: deleteSelection }, t('action.delete')),
+          h(
+            'button',
+            { type: 'button', className: 'pg-btn', onClick: undo, disabled: !history.past.length },
+            t('action.undo')
+          ),
+          h(
+            'button',
+            { type: 'button', className: 'pg-btn', onClick: redo, disabled: !history.future.length },
+            t('action.redo')
+          ),
+          h('button', { type: 'button', className: 'pg-btn', onClick: runAutoLayout }, t('action.autoLayout')),
+          h('button', { type: 'button', className: 'pg-btn', onClick: fitToView }, t('action.fitToView')),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pg-btn pg-btn--icon',
+              onClick: () => zoomBy(1 / 1.15),
+              title: t('action.zoomOut'),
+              'aria-label': t('action.zoomOut')
+            },
+            '−'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pg-btn pg-btn--icon',
+              onClick: () => zoomBy(1.15),
+              title: t('action.zoomIn'),
+              'aria-label': t('action.zoomIn')
+            },
+            '+'
+          ),
+          h('span', { className: 'pg-zoom' }, Math.round(view.k * 100) + '%'),
+          h(
+            'button',
+            { type: 'button', className: 'pg-btn', onClick: props.onRefresh },
+            t('action.refresh')
+          ),
+          h(
+            'button',
+            { type: 'button', className: 'pg-btn pg-btn--primary', onClick: save, disabled: busy || !dirty },
+            busy ? t('action.saving') : t('action.save')
+          ),
+          h('button', { type: 'button', className: 'pg-btn', onClick: props.onClose }, t('action.close'))
+        ),
+        notice
+          ? h(
+              'div',
+              { className: 'pg-banner pg-banner--error', role: 'status' },
+              h(
+                'div',
+                null,
+                h('div', null, noticeText),
+                notice.code === 'PLAN_GRAPH_INVALID' && notice.problems && notice.problems.length
+                  ? h(
+                      'ul',
+                      { className: 'pg-banner-list' },
+                      notice.problems.slice(0, 8).map((problem, index) =>
+                        h('li', { key: 'problem-' + index }, problem)
+                      )
+                    )
+                  : null,
+                notice.message && notice.message !== noticeText
+                  ? h('div', { className: 'pg-meta' }, notice.message)
+                  : null
+              )
+            )
+          : null,
+        h(
+          'div',
+          { className: 'pg-body' },
+          h(
+            'div',
+            {
+              className: cx('pg-viewport', panning && 'is-panning'),
+              ref: viewportRef,
+              onPointerDown: onBackgroundPointerDown
+            },
+            h('div', { className: 'pg-grid', style: gridStyle }),
+            h(
+              'svg',
+              { className: 'pg-edges' },
+              h(
+                'g',
+                { transform: 'translate(' + view.tx + ' ' + view.ty + ') scale(' + view.k + ')' },
+                doc.edges.map((edge) => {
+                  const geometry = edgeGeometry(nodeMap.get(edge.from), nodeMap.get(edge.to));
+                  if (!geometry) return null;
+                  return h(EdgeShape, {
+                    key: edge.id,
+                    edge: edge,
+                    geometry: geometry,
+                    state: edgeStates.get(edge.id) || 'untaken',
+                    selected: sel.kind === 'edge' && sel.ids.indexOf(edge.id) >= 0,
+                    t: t,
+                    onPointerDown: (event) => {
+                      event.stopPropagation();
+                      setSelection({ kind: 'edge', ids: [edge.id], primary: edge.id });
+                    }
+                  });
+                }),
+                draft
+                  ? (function drawDraft() {
+                      const fromNode = nodeMap.get(draft.from);
+                      if (!fromNode) return null;
+                      const p = outPort(fromNode);
+                      const reach = Math.max(56, Math.abs(draft.x - p.x) * 0.45);
+                      const d =
+                        'M ' + p.x + ' ' + p.y +
+                        ' C ' + (p.x + reach) + ' ' + p.y +
+                        ' ' + (draft.x - reach) + ' ' + draft.y +
+                        ' ' + draft.x + ' ' + draft.y;
+                      return h(
+                        'g',
+                        { className: 'pg-edge pg-edge--draft' },
+                        h('path', { className: 'pg-edge-line', d: d })
+                      );
+                    })()
+                  : null
+              )
+            ),
+            h(
+              'div',
+              {
+                className: 'pg-world',
+                role: 'listbox',
+                'aria-multiselectable': 'true',
+                style: { transform: 'translate(' + view.tx + 'px, ' + view.ty + 'px) scale(' + view.k + ')' }
+              },
+              doc.nodes.map((node) =>
+                h(NodeCard, {
+                  key: node.id,
+                  node: node,
+                  t: t,
+                  state: nodeStates.get(node.id) || 'pending',
+                  selected: sel.kind === 'node' && sel.ids.indexOf(node.id) >= 0,
+                  violation: flagged.has(node.id),
+                  branches: node.kind === 'decide' ? branchesFor(node) : null,
+                  onPointerDown: (event) => beginNodeDrag(event, node),
+                  onDoubleClick: (event) => {
+                    event.stopPropagation();
+                    setSelection({ kind: 'node', ids: [node.id], primary: node.id });
+                    setFocusToken((value) => value + 1);
+                  },
+                  onPortPointerDown: (event) => beginEdgeDraft(event, node)
+                })
+              )
+            ),
+            marquee
+              ? h('div', {
+                  className: 'pg-marquee',
+                  style: { left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }
+                })
+              : null,
+            doc.nodes.length ? null : h('div', { className: 'pg-empty' }, t('editor.emptyGraph')),
+            h(Legend, { t: t })
+          ),
+          h(
+            'aside',
+            { className: 'pg-side' },
+            Inspector && (selectionNode || selectionEdge)
+              ? h(Inspector, {
+                  t: t,
+                  node: selectionNode,
+                  edge: selectionEdge,
+                  nodeState: selectionNode ? nodeStates.get(selectionNode.id) || 'pending' : null,
+                  focusToken: focusToken,
+                  onUpdateNode: updateNode,
+                  onUpdateEdge: updateEdge,
+                  onDelete: deleteSelection
+                })
+              : h('div', { className: 'pg-side-empty' }, t('editor.emptySelection'))
+          )
+        )
+      );
+    }
+
+    return {
+      NAME: 'plan-graph.canvas',
+      CSS: CSS,
+      Canvas: Canvas,
+      NODE_W: NODE_W,
+      NODE_H: NODE_H,
+      normaliseDoc: normaliseDoc,
+      cloneDoc: cloneDoc,
+      deriveNodeStates: deriveNodeStates,
+      deriveEdgeStates: deriveEdgeStates,
+      edgeGeometry: edgeGeometry,
+      autoLayout: autoLayout,
+      validateGraph: validateGraph,
+      startNodeId: startNodeId,
+      nextNodeId: nextNodeId,
+      nextEdgeId: nextEdgeId,
+      defaultEdgeKind: defaultEdgeKind
+    };
+  }
+});

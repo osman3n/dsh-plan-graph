@@ -1,0 +1,1118 @@
+/**
+ * Graphy Planner — the package entry for the browser half.
+ *
+ * This is the ONLY `__ModuleLoader__.load` entry for the package. The other
+ * files (`client.locale.js`, `client.canvas.js`, `client.inspector.js`,
+ * `client.surfaces.js`) are package-local chunks beside it: each registers
+ * itself with `chunk: 'client.<name>.js'` and is fetched through
+ * `require.async('./client.<name>.js')`. The loader resolves a chunk only for a
+ * relative `./` specifier whose file name matches `client.*.js`, so they sit at
+ * the package root and nothing here needs a build step or a second dependency.
+ *
+ * What this file owns, and the chunks do not:
+ *   • the dictionaries — `locale.register` is called exactly once, from here;
+ *   • the panel bridge — `ctx.remote.$mount` of the seven `plangraph` methods,
+ *     memoized, plus one `callRemote` that unwraps the gateway envelope;
+ *   • the editor overlay — a `shell.overlay` entry, id `plan-graph.canvas`,
+ *     order 120, that renders nothing while closed and a full-frame editor
+ *     after a click on the strip, `/graphy open`, or `api.open`;
+ *   • the surfaces (`conversation.composer.dock`, `.chat.turnTail`) — the
+ *     entry hands `client.surfaces.js` its `api` object and the chunk registers
+ *     both slots itself.
+ *
+ * The overlay is not a route. Opening it never navigates, never remounts the
+ * conversation, and never touches the composer: it is one more entry in the
+ * host's additive overlay layer, and Escape closes it and puts focus back where
+ * it was. While closed the entry returns `null`, so the layer stays click-
+ * through and the app underneath is exactly as usable as before.
+ *
+ * Colours are `--dsw-alias-*` tokens only and every visible string is a key from
+ * `locale/en.json` / `locale/zh.json`, so the editor follows the host theme and
+ * language without a reload.
+ */
+
+window.__ModuleLoader__.load({
+  id: '@osman3n/dsh-plan-graph',
+  factory(require) {
+    const React = require('react');
+    const h = React.createElement;
+    const { useState, useEffect, useRef, useCallback } = React;
+
+    const PACKAGE = '@osman3n/dsh-plan-graph';
+    const NS = '@osman3n/dsh-plan-graph.canvas';
+    const OVERLAY_SLOT = 'shell.overlay';
+    const OVERLAY_ID = 'plan-graph.canvas';
+    const OVERLAY_ORDER = 120;
+    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state'];
+    const SERVICE_KEY = 'planGraphCanvas';
+
+    /* ------------------------------------------------------------------ */
+    /* logging                                                            */
+    /* ------------------------------------------------------------------ */
+
+    /** Never throws: a console that rejects `warn` must not blank a slot. */
+    function warn(message, error) {
+      try {
+        if (typeof console === 'undefined' || !console) return;
+        if (typeof console.warn === 'function') console.warn('[plan-graph] ' + message, error);
+      } catch (ignored) {
+        /* nothing left to do */
+      }
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* values                                                             */
+    /* ------------------------------------------------------------------ */
+
+    function str(value) {
+      return typeof value === 'string' ? value : '';
+    }
+
+    function num(value) {
+      return typeof value === 'number' && isFinite(value) ? value : 0;
+    }
+
+    function isObject(value) {
+      return value !== null && typeof value === 'object' && !Array.isArray(value);
+    }
+
+    /** `{count}` substitution, matching the client locale service. */
+    function fill(template, values) {
+      if (typeof template !== 'string') return '';
+      if (!isObject(values)) return template;
+      return template.replace(/\{([a-z][a-z0-9_]*)\}/gi, function (match, name) {
+        const value = values[name];
+        return value === null || value === undefined ? match : String(value);
+      });
+    }
+
+    /**
+     * The panel answers `{ ok: true, message, ...payload }` or
+     * `{ ok: false, code, message, details }` inside the gateway envelope.
+     * A refusal is a successful call, so both shapes are normal values here.
+     */
+    function unwrap(value) {
+      if (!isObject(value)) return {};
+      return value;
+    }
+
+    /** Turn a host refusal into the Error the editor's banner understands. */
+    function refusal(value) {
+      const payload = unwrap(value);
+      if (payload.ok !== false) return null;
+      const code = str(payload.code);
+      const error = new Error(str(payload.message) || code || 'the plan graph call was refused');
+      if (code) error.code = code;
+      if (isObject(payload.details)) error.details = payload.details;
+      return error;
+    }
+
+    function makeError(code, message, details) {
+      const error = new Error(message || code);
+      if (code) error.code = code;
+      if (isObject(details)) error.details = details;
+      return error;
+    }
+
+    function modeOf(payload) {
+      const value = unwrap(payload);
+      return value.mode === 'advisory' ? 'advisory' : 'enforce';
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* the remote contribution                                            */
+    /* ------------------------------------------------------------------ */
+
+    const identity = (value) => value;
+    const strictSchema = { parse: identity };
+    const codec = (typeSymbol) => ({ mode: 'strict', typeSymbol, create: () => strictSchema });
+    const PAYLOAD = {
+      name: 'payload',
+      wire: 'payload',
+      source: 'json',
+      acceptsUndefined: true,
+      codec: codec(PACKAGE + '#plangraph/payload')
+    };
+
+    /* The same seven descriptors the host registers in `lib/panel.js`. The
+     * gateway only requires a strict parameter codec; the endpoint id is what
+     * routes the call to the host face. */
+    const CONTRIBUTION = {
+      package: PACKAGE,
+      descriptors: METHODS.map(function (method) {
+        return {
+          id: PACKAGE + '#plangraph/' + method,
+          service: 'plangraph',
+          namespace: 'plangraph',
+          method: method,
+          invocation: { kind: 'direct' },
+          parameters: [PAYLOAD],
+          result: codec(PACKAGE + '#plangraph/' + method + '/result')
+        };
+      })
+    };
+
+    /* ------------------------------------------------------------------ */
+    /* the overlay store                                                  */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * One tiny observable so `apply`, the surfaces chunk and the overlay agree
+     * on whether the editor is open and on which graph. It holds attachment
+     * only, never progress: the graph file stays the single source of truth.
+     */
+    function createStore() {
+      const listeners = new Set();
+      let state = { open: false, graphId: '', nonce: 0 };
+
+      function emit() {
+        listeners.forEach(function (listener) {
+          try {
+            listener();
+          } catch (error) {
+            warn('overlay listener failed', error);
+          }
+        });
+      }
+
+      return {
+        get: function () {
+          return state;
+        },
+        subscribe: function (listener) {
+          if (typeof listener !== 'function') return function () {};
+          listeners.add(listener);
+          return function () {
+            listeners.delete(listener);
+          };
+        },
+        open: function (graphId) {
+          state = {
+            open: true,
+            graphId: typeof graphId === 'string' ? graphId : '',
+            nonce: state.nonce + 1
+          };
+          emit();
+        },
+        close: function () {
+          if (!state.open) return;
+          state = { open: false, graphId: state.graphId, nonce: state.nonce + 1 };
+          emit();
+        },
+        toggle: function (graphId) {
+          if (state.open) this.close();
+          else this.open(graphId);
+        }
+      };
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* styles                                                             */
+    /* ------------------------------------------------------------------ */
+
+    const CSS = [
+      '.pgx-overlay{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;',
+      'pointer-events:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
+      'font-size:13px;line-height:1.45}',
+
+      '.pgx-panel{position:relative;flex:1 1 auto;min-height:0;display:flex}',
+
+      '.pgx-head{display:flex;align-items:center;gap:8px;padding:10px 14px;',
+      'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pgx-head-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.pgx-head-sub{font-size:11px;color:var(--dsw-alias-label-tertiary);margin-left:auto;',
+      'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}',
+
+      '.pgx-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:16px}',
+      '.pgx-center{display:flex;flex-direction:column;align-items:center;justify-content:center;',
+      'gap:10px;padding:32px;text-align:center;color:var(--dsw-alias-label-secondary)}',
+      '.pgx-note{font-size:13px;color:var(--dsw-alias-label-secondary);margin:0}',
+      '.pgx-error{font-size:13px;color:var(--dsw-alias-state-error-primary);margin:0}',
+      '.pgx-detail{font-size:11px;color:var(--dsw-alias-label-tertiary);margin:0;',
+      'max-width:640px;word-break:break-word}',
+
+      '.pgx-list{display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto;width:100%}',
+      '.pgx-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;',
+      'padding:9px 11px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:8px;',
+      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit}',
+      '.pgx-row:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pgx-row:active{background:var(--dsw-alias-interactive-bg-active)}',
+      '.pgx-row-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}',
+      '.pgx-row-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;',
+      'white-space:nowrap}',
+      '.pgx-row-sub{font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+
+      '.pgx-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}',
+      '.pgx-btn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;',
+      'border-radius:6px;border:0.5px solid var(--dsw-alias-border-l2);',
+      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);',
+      'font-size:12px;cursor:pointer;white-space:nowrap}',
+      '.pgx-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pgx-btn:active{background:var(--dsw-alias-interactive-bg-active)}',
+      '.pgx-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+
+      '.pgx-chip{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;',
+      'font-size:11px;border:0.5px solid var(--dsw-alias-border-l2);',
+      'color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}',
+      '.pgx-chip--review{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
+      '.pgx-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
+      '.pgx-chip--blocked{color:var(--dsw-alias-state-warn-primary);',
+      'border-color:var(--dsw-alias-state-warn-primary)}',
+      '.pgx-chip--failed,.pgx-chip--aborted{color:var(--dsw-alias-state-error-primary);',
+      'border-color:var(--dsw-alias-state-error-primary)}',
+      '.pgx-chip--completed{color:var(--dsw-alias-state-success-primary);',
+      'border-color:var(--dsw-alias-state-success-primary)}'
+    ].join('');
+
+    /* ------------------------------------------------------------------ */
+    /* the overlay component                                              */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * Built inside `apply` so it closes over the translator, the store and the
+     * panel bridge. Every read of `props`, of a chunk export and of `document`
+     * is guarded: a throwing component blanks its slot entry.
+     */
+    function makeOverlay(deps) {
+      const store = deps.store;
+      const t = deps.t;
+      const bridge = deps.bridge;
+
+      function useOverlayState() {
+        const [state, setState] = useState(function () {
+          return store.get();
+        });
+        useEffect(
+          function () {
+            return store.subscribe(function () {
+              setState(store.get());
+            });
+          },
+          []
+        );
+        return state;
+      }
+
+      function Chip(props) {
+        const status = str(props.status);
+        if (!status) return null;
+        return h(
+          'span',
+          { className: 'pgx-chip pgx-chip--' + status },
+          t('runStatus.' + status)
+        );
+      }
+
+      function Frame(props) {
+        return h(
+          'div',
+          {
+            className: 'pgx-overlay',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-label': t('editor.canvas')
+          },
+          h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+          h(
+            'div',
+            { className: 'pgx-head' },
+            h('span', { className: 'pgx-head-title' }, t('mode.title')),
+            h(Chip, { status: props.status }),
+            h('span', { className: 'pgx-head-sub' }, props.subtitle || '')
+          ),
+          h('div', { className: 'pgx-panel' }, props.children)
+        );
+      }
+
+      function Note(props) {
+        return h(
+          'div',
+          { className: 'pgx-center' },
+          h('p', { className: 'pgx-note' }, props.text),
+          props.detail ? h('p', { className: 'pgx-detail' }, props.detail) : null,
+          h(
+            'div',
+            { className: 'pgx-actions' },
+            props.onRetry
+              ? h(
+                  'button',
+                  { type: 'button', className: 'pgx-btn', onClick: props.onRetry },
+                  t('action.retry')
+                )
+              : null,
+            h(
+              'button',
+              { type: 'button', className: 'pgx-btn', onClick: props.onClose },
+              t('action.close')
+            )
+          )
+        );
+      }
+
+      function Index(props) {
+        const graphs = Array.isArray(props.graphs) ? props.graphs : [];
+        return h(
+          'div',
+          { className: 'pgx-scroll' },
+          h(
+            'div',
+            { className: 'pgx-list' },
+            graphs.map(function (graph, index) {
+              const id = str(graph && graph.id);
+              const title = str(graph && graph.title) || id;
+              const revision = num(graph && graph.revision);
+              const nodes = num(graph && graph.nodeCount);
+              const edges = num(graph && graph.edgeCount);
+              return h(
+                'button',
+                {
+                  key: id || 'graph-' + index,
+                  type: 'button',
+                  className: 'pgx-row',
+                  onClick: function () {
+                    if (id) store.open(id);
+                  }
+                },
+                h(
+                  'span',
+                  { className: 'pgx-row-main' },
+                  h('span', { className: 'pgx-row-title' }, title),
+                  h(
+                    'span',
+                    { className: 'pgx-row-sub' },
+                    t('editor.revision', { revision: revision }) +
+                      ' · ' +
+                      t('editor.nodeCount', { nodes: nodes, edges: edges })
+                  )
+                ),
+                h(Chip, { status: str(graph && graph.lastStatus) })
+              );
+            })
+          )
+        );
+      }
+
+      return function Overlay(props) {
+        const state = useOverlayState();
+        const open = state.open === true;
+        const graphId = str(state.graphId);
+
+        const [chunks, setChunks] = useState({ canvas: null, inspector: null, loading: false, error: null });
+        const [chunkAttempt, setChunkAttempt] = useState(0);
+        const [view, setView] = useState({
+          status: 'idle',
+          graph: null,
+          graphs: [],
+          dir: '',
+          mode: 'enforce',
+          token: 0,
+          error: null
+        });
+        const [nonce, setNonce] = useState(0);
+        const openerRef = useRef(null);
+        const revisionRef = useRef(0);
+        const sessionId = str(props && props.sessionId);
+
+        /* -- dictionaries: registered once by `apply`, bound for rendering -- */
+
+        /* -- chunks: loaded on the first open, never at registration time -- */
+
+        /* `chunkAttempt` is the only thing that may restart this effect. The
+         * effect writes `setChunks`, so `chunks` must never appear in its own
+         * dependency list: that would change a dependency, run the cleanup,
+         * and drop the very result the effect is waiting for. */
+        useEffect(
+          function () {
+            if (!open) return undefined;
+            if (chunks.canvas) return undefined;
+            let alive = true;
+            setChunks({ canvas: null, inspector: null, loading: true, error: null });
+            Promise.all([deps.loadChunk('canvas'), deps.loadChunk('inspector')]).then(
+              function (loaded) {
+                if (!alive) return;
+                setChunks({ canvas: loaded[0], inspector: loaded[1], loading: false, error: null });
+              },
+              function (error) {
+                if (!alive) return;
+                setChunks({ canvas: null, inspector: null, loading: false, error: error });
+                warn('the editor chunks did not load', error);
+              }
+            );
+            return function () {
+              alive = false;
+            };
+          },
+          [open, chunkAttempt]
+        );
+
+        /* -- the graph: read from the panel, never from disk ---------------- */
+
+        useEffect(
+          function () {
+            if (!open) return undefined;
+            let alive = true;
+            setView(function (before) {
+              return Object.assign({}, before, { status: 'loading', error: null });
+            });
+            bridge
+              .loadView(graphId, sessionId)
+              .then(function (next) {
+                if (!alive) return;
+                revisionRef.current = next.graph ? num(next.graph.revision) : 0;
+                setView({
+                  status: next.status,
+                  graph: next.graph || null,
+                  graphs: next.graphs || [],
+                  dir: next.dir || '',
+                  mode: next.mode || 'enforce',
+                  token: next.token || 0,
+                  error: null
+                });
+              })
+              .catch(function (error) {
+                if (!alive) return;
+                setView(function (before) {
+                  return Object.assign({}, before, { status: 'error', error: error });
+                });
+              });
+            return function () {
+              alive = false;
+            };
+          },
+          [open, graphId, nonce, bridge, sessionId]
+        );
+
+        /* -- focus: remember what had it, put it back on close -------------- */
+
+        useEffect(
+          function () {
+            if (!open) return undefined;
+            if (typeof document !== 'undefined') {
+              openerRef.current = document.activeElement || null;
+            }
+            return function () {
+              const opener = openerRef.current;
+              openerRef.current = null;
+              if (!opener || typeof opener.focus !== 'function') return;
+              try {
+                if (typeof document !== 'undefined' && !document.contains(opener)) return;
+                opener.focus({ preventScroll: true });
+              } catch (error) {
+                try {
+                  opener.focus();
+                } catch (ignored) {
+                  /* the opener is gone; nothing to restore */
+                }
+              }
+            };
+          },
+          [open]
+        );
+
+        /* -- Escape while the canvas chunk is not on screen yet ------------- */
+
+        const canvasReady = Boolean(chunks.canvas && view.status === 'ready');
+        useEffect(
+          function () {
+            if (!open || canvasReady) return undefined;
+            function onKeyDown(event) {
+              if (event.key !== 'Escape') return;
+              event.preventDefault();
+              event.stopPropagation();
+              store.close();
+            }
+            window.addEventListener('keydown', onKeyDown, true);
+            return function () {
+              window.removeEventListener('keydown', onKeyDown, true);
+            };
+          },
+          [open, canvasReady]
+        );
+
+        /* -- the actions the editor calls back into ------------------------ */
+
+        const onSave = useCallback(
+          function (doc) {
+            const current = doc && typeof doc === 'object' ? doc : {};
+            const id = str(current.id) || str(view.graph && view.graph.id);
+            return bridge.save(id, revisionRef.current, current, sessionId).then(function (result) {
+              revisionRef.current = num(result && result.revision);
+              setView(function (before) {
+                return Object.assign({}, before, {
+                  graph: Object.assign({}, before.graph || {}, {
+                    id: result && result.graphId ? result.graphId : id,
+                    revision: revisionRef.current
+                  }),
+                  token: before.token
+                });
+              });
+              bridge.notify(sessionId);
+              return {
+                graphId: result && result.graphId ? result.graphId : id,
+                revision: revisionRef.current
+              };
+            });
+          },
+          [bridge, sessionId, view.graph]
+        );
+
+        const onApprove = useCallback(
+          function (doc) {
+            const current = doc && typeof doc === 'object' ? doc : {};
+            const id = str(current.id) || str(view.graph && view.graph.id);
+            const run = current.run && typeof current.run === 'object' ? current.run : null;
+            const status = str(run && run.status);
+            const cursor = str(run && run.cursor);
+            /* Save first: the approved graph must be the one on screen, and a
+             * stale editor would otherwise approve a graph the user is not
+             * looking at. */
+            return bridge.save(id, revisionRef.current, current, sessionId).then(function (saved) {
+              revisionRef.current = num(saved && saved.revision);
+              const payload = { graphId: id, baseRevision: revisionRef.current };
+              if (status === 'running' || status === 'blocked') payload.node = cursor || undefined;
+              return bridge.approve(payload, sessionId);
+            }).then(function () {
+              bridge.notify(sessionId);
+              setNonce(function (value) {
+                return value + 1;
+              });
+            });
+          },
+          [bridge, sessionId, view.graph]
+        );
+
+        const onReject = useCallback(
+          function (note) {
+            const id = str(view.graph && view.graph.id);
+            return bridge.reject({ graphId: id, baseRevision: revisionRef.current, note: str(note) || undefined }, sessionId).then(function () {
+              bridge.notify(sessionId);
+              setNonce(function (value) {
+                return value + 1;
+              });
+            });
+          },
+          [bridge, sessionId, view.graph]
+        );
+
+        const onRefresh = useCallback(function () {
+          setNonce(function (value) {
+            return value + 1;
+          });
+          bridge.notify(sessionId);
+        }, [bridge, sessionId]);
+
+        const onClose = useCallback(function () {
+          store.close();
+        }, []);
+
+        /* -- render ------------------------------------------------------- */
+
+        if (!open) return null;
+
+        const Canvas = chunks.canvas && typeof chunks.canvas.Canvas === 'function' ? chunks.canvas.Canvas : null;
+        const Inspector =
+          chunks.inspector && typeof chunks.inspector.Inspector === 'function' ? chunks.inspector.Inspector : null;
+        const status = str(view.graph && view.graph.run && view.graph.run.status);
+
+        let body = null;
+        if (chunks.error) {
+          body = h(Note, {
+            text: t('error.generic'),
+            detail: chunks.error && chunks.error.message ? String(chunks.error.message) : '',
+            onRetry: function () {
+              setChunks({ canvas: null, inspector: null, loading: false, error: null });
+              setChunkAttempt(function (attempt) {
+                return attempt + 1;
+              });
+            },
+            onClose: onClose
+          });
+        } else if (!chunks.canvas || !chunks.inspector || !Canvas || !Inspector) {
+          body = h(
+            'div',
+            { className: 'pgx-center' },
+            h('p', { className: 'pgx-note' }, t('loading.graph'))
+          );
+        } else if (view.status === 'error') {
+          const error = view.error;
+          const code = str(error && error.code);
+          const text = code ? t('error.' + code, { count: 0, revision: revisionRef.current }) : t('error.generic');
+          body = h(Note, {
+            text: text === 'error.' + code ? t('error.generic') : text,
+            detail: error && error.message ? String(error.message) : '',
+            onRetry: onRefresh,
+            onClose: onClose
+          });
+        } else if (view.status === 'pick') {
+          body = h(Index, { graphs: view.graphs, onClose: onClose });
+        } else if (view.status === 'empty') {
+          body = h(Note, {
+            text: t('empty.noGraphs'),
+            detail: t('empty.noGraphsBody'),
+            onRetry: onRefresh,
+            onClose: onClose
+          });
+        } else if (view.status === 'ready' && view.graph) {
+          body = h(Canvas, {
+            graph: view.graph,
+            reloadToken: view.token,
+            t: t,
+            mode: view.mode,
+            Inspector: Inspector,
+            onSave: onSave,
+            onApprove: onApprove,
+            onReject: onReject,
+            onRefresh: onRefresh,
+            onClose: onClose
+          });
+        } else {
+          body = h(
+            'div',
+            { className: 'pgx-center' },
+            h('p', { className: 'pgx-note' }, t('loading.graph'))
+          );
+        }
+
+        return h(
+          Frame,
+          {
+            status: status,
+            subtitle: view.status === 'ready' && view.graph ? str(view.graph.title) : view.dir
+          },
+          body
+        );
+      };
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* the plugin                                                         */
+    /* ------------------------------------------------------------------ */
+
+    return {
+      inject: ['slots', 'locale'],
+      apply(ctx) {
+        /* Lookups are guarded: a service that is not answering yet must not
+         * stop the overlay from registering, and must not throw out of apply. */
+        function lookup(key) {
+          try {
+            if (ctx && typeof ctx.get === 'function') {
+              const found = ctx.get(key);
+              if (found) return found;
+            }
+          } catch (ignored) {
+            /* not every container answers `get` */
+          }
+          return ctx ? ctx[key] : undefined;
+        }
+
+        const store = createStore();
+        const listeners = new Set();
+        let localeChunk = null;
+        let bound = null;
+        let surfacesChunk = null;
+        let chunks = {};
+        let mounted = null;
+        let active = true;
+
+        if (typeof ctx.effect === 'function') {
+          ctx.effect(function () {
+            return function () {
+              active = false;
+              listeners.clear();
+            };
+          }, 'plan-graph: overlay lifetime');
+        }
+
+        /** A raw dictionary lookup, for the window before `bind` answers. */
+        function t(key, params) {
+          let text;
+          if (typeof bound === 'function') {
+            try {
+              text = bound(key, params);
+            } catch (error) {
+              warn('translate failed: ' + key, error);
+              text = undefined;
+            }
+          }
+          if (typeof text !== 'string' || text === '' || text === key) {
+            const table = localeChunk && isObject(localeChunk.EN) ? localeChunk.EN : {};
+            text = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key;
+            if (typeof text === 'string') text = fill(text, params);
+          }
+          return typeof text === 'string' ? text : String(key);
+        }
+
+        /* -------- chunks -------- */
+
+        const loading = {};
+
+        function loadChunk(name) {
+          const file = './client.' + name + '.js';
+          if (chunks[name]) return Promise.resolve(chunks[name]);
+          if (loading[name]) return loading[name];
+          const promise = Promise.resolve()
+            .then(function () {
+              return require.async(file);
+            })
+            .then(
+              function (mod) {
+                chunks[name] = mod;
+                delete loading[name];
+                return mod;
+              },
+              function (error) {
+                delete loading[name];
+                throw error;
+              }
+            );
+          loading[name] = promise;
+          return promise;
+        }
+
+        /* -------- the panel bridge -------- */
+
+        function mountRemote() {
+          if (mounted) return mounted;
+          const remote = lookup('remote');
+          if (!remote || typeof remote.$mount !== 'function') {
+            mounted = Promise.reject(
+              makeError('', 'the client api gateway is unavailable; the plan graph panel is offline')
+            );
+            /* A rejected promise nobody awaited yet would surface as an
+             * unhandled rejection: mark it handled, the next call still sees it. */
+            mounted.catch(function () {});
+            return mounted;
+          }
+          mounted = Promise.resolve()
+            .then(function () {
+              return remote.$mount(CONTRIBUTION);
+            })
+            .then(function (disposer) {
+              if (typeof disposer === 'function' && typeof ctx.effect === 'function') {
+                try {
+                  ctx.effect(function () {
+                    return disposer;
+                  }, 'plan-graph: remote contribution');
+                } catch (error) {
+                  warn('ctx.effect failed for the remote contribution', error);
+                }
+              }
+              return disposer;
+            });
+          mounted.catch(function () {});
+          return mounted;
+        }
+
+        /**
+         * One call, one shape. The gateway answers `{ ok: true, value }` where
+         * `value` is the host envelope, or `{ ok: false, error }` for a carrier
+         * failure. A host refusal arrives inside `value` with `ok: false`, which
+         * is a normal outcome and becomes an Error carrying `code`/`details`.
+         */
+        function callRemote(method, payload) {
+          return mountRemote()
+            .then(function () {
+              const remote = lookup('remote.plangraph');
+              if (!remote || typeof remote[method] !== 'function') {
+                throw makeError('', 'remote plangraph.' + method + ' is unavailable');
+              }
+              return remote[method](payload && typeof payload === 'object' ? payload : {});
+            })
+            .then(function (result) {
+              if (isObject(result) && result.ok === false) {
+                const failure = isObject(result.error) ? result.error : {};
+                throw makeError(str(failure.code), str(failure.message), failure.details);
+              }
+              const value = isObject(result) && 'value' in result ? result.value : result;
+              const refused = refusal(value);
+              if (refused) throw refused;
+              return unwrap(value);
+            });
+        }
+
+        function withSession(payload, sessionId) {
+          const next = Object.assign({}, isObject(payload) ? payload : {});
+          const id = str(sessionId);
+          if (id) next.sessionId = id;
+          return next;
+        }
+
+        /* -------- push channel for the surfaces -------- */
+
+        let lastState = null;
+
+        function notify(sessionId) {
+          if (!active) return;
+          const id = str(sessionId);
+          callRemote('state', withSession({}, id)).then(
+            function (payload) {
+              lastState = payload;
+              listeners.forEach(function (listener) {
+                try {
+                  listener(payload);
+                } catch (error) {
+                  warn('surface subscriber failed', error);
+                }
+              });
+            },
+            function (error) {
+              warn('state push failed', error);
+            }
+          );
+        }
+
+        const bridge = {
+          loadView(graphId, sessionId) {
+            const id = str(graphId);
+            return callRemote('state', withSession(id ? { graphId: id } : {}, sessionId)).then(
+              function (statePayload) {
+                let target = id;
+                if (!target && statePayload.attached === true && str(statePayload.graphId)) {
+                  target = str(statePayload.graphId);
+                }
+                if (!target) {
+                  return callRemote('list', withSession({}, sessionId)).then(function (listing) {
+                    const graphs = Array.isArray(listing.graphs) ? listing.graphs : [];
+                    return {
+                      status: graphs.length ? 'pick' : 'empty',
+                      graphs: graphs,
+                      dir: str(listing.dir),
+                      mode: modeOf(statePayload),
+                      token: 0
+                    };
+                  });
+                }
+                return callRemote('load', withSession({ graphId: target }, sessionId)).then(function (loaded) {
+                  const graph = isObject(loaded.graph) ? loaded.graph : null;
+                  if (!graph) {
+                    throw makeError(
+                      'PLAN_GRAPH_NOT_FOUND',
+                      'No plan graph "' + target + '" in ' + str(loaded.dir) + '. Nothing was changed.',
+                      { graphId: target, dir: str(loaded.dir) }
+                    );
+                  }
+                  return {
+                    status: 'ready',
+                    graph: graph,
+                    graphs: [],
+                    dir: str(loaded.dir),
+                    mode: modeOf(statePayload),
+                    token: Date.now()
+                  };
+                });
+              },
+              function (error) {
+                /* A graph that vanished answers NOT_FOUND; that is a state the
+                 * overlay paints, not a crash. */
+                if (str(error && error.code)) throw error;
+                throw error;
+              }
+            );
+          },
+
+          save(graphId, baseRevision, doc, sessionId) {
+            const id = str(graphId);
+            if (!id) throw makeError('PLAN_GRAPH_NOT_FOUND', 'this graph has no id yet; submit it first');
+            return callRemote(
+              'save',
+              withSession({ graphId: id, baseRevision: num(baseRevision), graph: doc }, sessionId)
+            );
+          },
+
+          approve(payload, sessionId) {
+            return callRemote('approve', withSession(payload, sessionId));
+          },
+
+          reject(payload, sessionId) {
+            return callRemote('reject', withSession(payload, sessionId));
+          },
+
+          state(payload, sessionId) {
+            return callRemote('state', withSession(payload, sessionId)).then(
+              function (value) {
+                return value;
+              },
+              function (error) {
+                return { ok: false, code: str(error && error.code), message: str(error && error.message) };
+              }
+            );
+          },
+
+          load(payload, sessionId) {
+            return callRemote('load', withSession(payload, sessionId));
+          },
+
+          notify: notify
+        };
+
+        /* -------- dictionaries: registered once, from here -------- */
+
+        loadChunk('locale').then(
+          function (mod) {
+            localeChunk = mod;
+            if (!active) return;
+            const service = lookup('locale');
+            if (!service || typeof service.register !== 'function') {
+              warn('the client locale service is unavailable; the editor shows English keys');
+              return;
+            }
+            try {
+              if (typeof ctx.effect === 'function') {
+                ctx.effect(function () {
+                  return service.register(mod.NS || NS, mod.DICTS);
+                }, 'plan-graph: dictionaries');
+              } else {
+                service.register(mod.NS || NS, mod.DICTS);
+              }
+            } catch (error) {
+              /* A duplicate registration throws. The dictionaries are already
+               * in place from an earlier load, so the overlay still paints. */
+              warn('locale registration failed', error);
+            }
+            try {
+              if (typeof service.bind === 'function') {
+                const candidate = service.bind(mod.NS || NS);
+                if (typeof candidate === 'function') bound = candidate;
+              }
+            } catch (error) {
+              warn('locale.bind failed', error);
+            }
+          },
+          function (error) {
+            warn('client.locale.js did not load', error);
+          }
+        );
+
+        /* -------- the overlay entry -------- */
+
+        const Overlay = makeOverlay({
+          store: store,
+          t: t,
+          bridge: bridge,
+          loadChunk: loadChunk
+        });
+
+        const slots = lookup('slots');
+        if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
+          try {
+            slots.inject(OVERLAY_SLOT, function () {
+              return slots.register(
+                {
+                  name: OVERLAY_SLOT,
+                  id: OVERLAY_ID,
+                  order: OVERLAY_ORDER,
+                  locale: NS,
+                  label: function () {
+                    return t('mode.title');
+                  }
+                },
+                Overlay
+              );
+            });
+          } catch (error) {
+            warn('could not register the overlay slot entry', error);
+          }
+        } else {
+          warn('the slots service is unavailable; the editor overlay is not registered');
+        }
+
+        /* -------- the surfaces, and the handle they share -------- */
+
+        function noteTurn(turn, record) {
+          if (surfacesChunk && typeof surfacesChunk.noteTurn === 'function') {
+            try {
+              return surfacesChunk.noteTurn(turn, record);
+            } catch (error) {
+              warn('noteTurn failed', error);
+            }
+          }
+          return false;
+        }
+
+        const api = {
+          t: t,
+          open: function (graphId) {
+            store.open(str(graphId));
+          },
+          close: function () {
+            store.close();
+          },
+          state: function (payload) {
+            return bridge.state(payload);
+          },
+          load: function (payload) {
+            return bridge.load(payload).then(
+              function (value) {
+                return value;
+              },
+              function (error) {
+                return { ok: false, code: str(error && error.code), message: str(error && error.message) };
+              }
+            );
+          },
+          approve: function (payload) {
+            return bridge.approve(payload);
+          },
+          reject: function (payload) {
+            return bridge.reject(payload);
+          },
+          subscribe: function (listener) {
+            if (typeof listener !== 'function') return function () {};
+            listeners.add(listener);
+            return function () {
+              listeners.delete(listener);
+            };
+          },
+          noteTurn: noteTurn
+        };
+
+        loadChunk('surfaces').then(
+          function (mod) {
+            surfacesChunk = mod;
+            if (!active) return;
+            if (!mod || typeof mod.registerSurfaces !== 'function') {
+              warn('client.surfaces.js has no registerSurfaces export');
+              return;
+            }
+            try {
+              mod.registerSurfaces(ctx, api);
+              notify('');
+            } catch (error) {
+              warn('registerSurfaces failed', error);
+            }
+          },
+          function (error) {
+            warn('client.surfaces.js did not load', error);
+          }
+        );
+
+        /* A handle for anything that needs to open the editor without a slot
+         * prop — the `/graphy open` command path, a future surface, a test.
+         * Guarded: a name clash must not stop the overlay from existing. */
+        try {
+          if (typeof ctx.provide === 'function') {
+            ctx.provide(SERVICE_KEY, {
+              open: api.open,
+              close: api.close,
+              openGraph: function () {
+                return store.get().graphId;
+              },
+              isOpen: function () {
+                return store.get().open;
+              },
+              state: api.state,
+              noteTurn: noteTurn
+            });
+          }
+        } catch (error) {
+          warn('could not provide the ' + SERVICE_KEY + ' handle', error);
+        }
+
+        return function () {
+          active = false;
+          listeners.clear();
+        };
+      }
+    };
+  }
+});
