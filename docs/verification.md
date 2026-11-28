@@ -1,0 +1,686 @@
+# Verification report — Graphy Planner (`@osman3n/dsh-plan-graph` 0.1.0)
+
+Written by the `verifier` member of team `plan-graph`. Everything below was run against the
+working tree at **12 commits, 26 tracked files, clean** (`git log --oneline | wc -l` → `12`,
+`git ls-files | wc -l` → `26`, `git status --porcelain` → empty).
+
+The brief for this report said: *find what is wrong, not what is right*. So each section below
+states the command, the literal observed output, and a verdict; the defects are collected in
+[Findings](#findings) rather than buried in prose. Nothing is marked `PASS` that was not executed
+in this session. Anything unexecuted is marked `NOT CHECKED` with the reason.
+
+Normative document: `docs/protocol.md`. Where the code and that document disagreed, the document
+won and the disagreement is a finding.
+
+Environment: Windows, `node v24.19.0`, pnpm 11.28.5 (used by `plugin_manager`), Python 3 with
+PyYAML 6.0.3 (no `yaml`/`js-yaml` Node module exists on this host, so YAML was validated with
+PyYAML, a real parser, rather than a hand-rolled one).
+
+---
+
+## 1. Parse everything
+
+### 1a. Every host file is a loadable ES module and exports what it claims
+
+```
+cd plugins/plan-graph
+node --input-type=module -e "await import(pathToFileURL('<file>').href)"
+```
+
+Observed (all seven imported, zero throws):
+
+| file | exports | first names |
+| --- | --- | --- |
+| `index.js` | 4 | `Config`, `apply`, `inject`, `name` |
+| `lib/graph.js` | 45 | `ACTIVE_RUN_STATUSES`, `EDGE_KINDS`, `EDGE_PATCH_KEYS`, `LENGTHS`, `LIMIT_SPECS`, `MAX_JUDGEMENTS`, … |
+| `lib/store.js` | 7 | `DEFAULT_STORAGE_DIR`, `GraphStore`, `createStoreCache`, `dirname`, `displayDirOf`, `posix`, … |
+| `lib/projection.js` | 8 | `COMMAND_NAME`, `PROJECTION_KEY`, `STATE_VERSION`, `applyEvent`, `initState`, `projectionDefinition`, … |
+| `lib/tools.js` | 3 | `createTools`, `hostConditionsOf`, `prepareConditionResolver` |
+| `lib/guard.js` | 5 | `GuardCache`, `NEVER_BLOCKED`, `createGuard`, `denialMessage`, `describeEntry` |
+| `lib/panel.js` | 11 | `NAMESPACE`, `PACKAGE_NAME`, `PANEL_INVOCATIONS`, `PANEL_MANIFEST`, `PlanGraphPanelService`, `SERVICE_KEY`, … |
+
+Plus: `index.name` = `"plan-graph"`, `index.inject` = `["tools","systemPrompt","sessionProjections","commands"]`,
+`typeof index.apply` = `function`, `Object.keys(index.Config)` = `["~standard"]` (Standard-Schema shape).
+
+**Verdict: PASS.**
+
+### 1b. Every `.js` file parses — including the classic-script client half
+
+```
+node --check index.js lib/*.js client.js client.locale.js client.canvas.js client.inspector.js client.surfaces.js
+```
+
+Observed: `OK` for all 12 files (`index.js`, `lib/{graph,store,projection,tools,guard,panel}.js`,
+`client.js`, `client.locale.js`, `client.canvas.js`, `client.inspector.js`, `client.surfaces.js`).
+
+Additionally each client file was parsed with `new Function(source)` before being executed in the
+sandbox in §3c — no file threw a `SyntaxError`.
+
+**Verdict: PASS.**
+
+### 1c. Every JSON file parses
+
+```
+node -e "require('./<file>')"
+```
+
+Observed: `package.json` 10 keys, `locale/en.json` 120 keys, `locale/zh.json` 120 keys. All parse.
+
+(The key count is 120 at the top level and 121 once nested objects are flattened to dotted keys —
+both numbers are correct; the files nest `meta`/`mode`/`command`/`action` groups, while
+`client.locale.js` uses flat tables. That is a representation difference, not a defect.)
+
+**Verdict: PASS.**
+
+### 1d. `cordis.patch.yml` is exactly the three-line insert shape
+
+```
+od -c cordis.patch.yml
+wc -c cordis.patch.yml ; wc -l cordis.patch.yml
+python -c "import yaml,json; ..."
+```
+
+Observed bytes: `- insert:\n    - id: plan-graph\n      name: '@osman3n/dsh-plan-graph'\n`
+— **69 bytes, 3 lines**, no trailing whitespace, no comment lines.
+
+PyYAML parse result:
+
+```
+parsed:   [{"insert": [{"id": "plan-graph", "name": "@osman3n/dsh-plan-graph"}]}]
+top keys: [["insert"]]
+rows:     1
+row keys: [["id", "name"]]
+```
+
+Exactly one insert row, exactly the two keys `id`/`name`, no extra keys. Sibling local bundles
+(`workflow-kit`, `spell-suggestions`) use the same comment-free three-line shape, so this matches
+the established bundle convention as well as the brief.
+
+**Verdict: PASS.**
+
+---
+
+## 2. Package integrity
+
+Command: `node -e "…require('./package.json')…"` and `npm pack --dry-run`.
+
+Observed manifest:
+
+```
+name                  : @osman3n/dsh-plan-graph
+version               : 0.1.0
+type                  : module
+exports["."]          : ./index.js        -> exists: true
+exports["./client"]   : ./client.js       -> exists: true
+dsh.bundle.patch      : ./cordis.patch.yml
+dsh.client.platform   : web
+dsh.client.inject     : ["@deepseek-ai/dsh-client-locale","@deepseek-ai/dsh-api-remotes"]
+dependencies          : null
+devDependencies       : null
+files                 : ["index.js","client.js","client.*.js","lib/*.js","locale/*.json",
+                         "cordis.patch.yml","docs","README.md","CHANGELOG.md","package.json"]
+```
+
+`npm pack --dry-run` output resolved **every** glob in `files`:
+
+```
+npm notice package size:  161.2 kB
+npm notice unpacked size: 576.3 kB
+npm notice shasum:        3be809ecf86256508000d03a1ab462c1bcabcc24
+npm notice total files:   25
+```
+
+Shipped: `CHANGELOG.md`, `README.md`, five `client*.js` **at the package root**, `cordis.patch.yml`,
+seven `docs/*.md`, `index.js`, six `lib/*.js`, `locale/{en,zh}.json`, `package.json`.
+Not shipped: `.tmp/` (scratch harnesses), `.git/`, `node_modules/`. No `.tgz` was written
+(`ls *.tgz` → `none`), so the working tree was not disturbed.
+
+Chunk naming — the brief's rule was *chunks at the package root*, because a chunk in a
+subdirectory is unaddressable by the loader:
+
+```
+client.canvas.js     matches /^client\.[A-Za-z0-9][A-Za-z0-9._-]*\.js$/  -> true
+client.inspector.js  -> true
+client.locale.js     -> true
+client.surfaces.js   -> true
+client.js            -> false (correct: this is the ENTRY, not a chunk)
+client chunks in any subdirectory: 0
+```
+
+Dependency-free requirement: `dependencies` and `devDependencies` are both absent/null, and no
+`scripts` or `engines` block exists. Nothing needs installing for the plugin to run.
+
+**Verdict: PASS.**
+
+---
+
+## 3. Forbidden patterns
+
+All greps were run over the 25 shipped files only (`.tmp/` excluded, because it is not shipped).
+
+### 3a. Zero runtime imports of `@deepseek-ai/*`
+
+```
+grep -nE "^\s*(import|const|let|var)[^;]*@deepseek-ai|require\(['\"]@deepseek-ai" <shipped files>
+```
+
+Observed: `NONE`.
+
+Every textual mention of the scope, by file and nature:
+
+| location | nature |
+| --- | --- |
+| `index.js:13`, `index.js:261`, `lib/tools.js:7` | comments stating that no such import exists |
+| `package.json:32-33` | the two legitimate `dsh.client.inject` entries (metadata, not an import) |
+| `README.md`, `docs/*.md` | prose about DSH's own packages |
+
+**Verdict: PASS.**
+
+### 3b. Exactly one `__ModuleLoader__.load` call per client file
+
+A textual grep reports `2` for `client.js`, `client.locale.js` and `client.surfaces.js`. That
+count is misleading: in each case the second hit is a **header comment** that mentions the API.
+Verified by listing the actual lines:
+
+```
+client.js:4:         * This is the ONLY `__ModuleLoader__.load` entry for the package. The other
+client.js:34:        window.__ModuleLoader__.load({            <- the real call
+client.locale.js:6:  * client module loader requires: one `__ModuleLoader__.load` call carrying the
+client.locale.js:18: window.__ModuleLoader__.load({            <- the real call
+client.surfaces.js:8:* one `__ModuleLoader__.load` call carrying the package id and the `chunk` name.
+client.surfaces.js:71:window.__ModuleLoader__.load({           <- the real call
+```
+
+The definitive check is execution, not grep: each file was run in a sandbox whose
+`window.__ModuleLoader__.load` records calls (§3c below). **Every file records exactly 1 call.**
+
+**Verdict: PASS** (one real call per file; grep count of 2 is the comment).
+
+### 3c. Executing the client half: one call each, correct chunk names, `react` the only require
+
+```
+node  (vm sandbox; fake window.__ModuleLoader__; new Function(src) parse first)
+```
+
+Observed:
+
+| file | load calls | chunk | id | factory |
+| --- | --- | --- | --- | --- |
+| `client.js` | 1 | `null` (entry) | `@osman3n/dsh-plan-graph` | ok, 2 keys |
+| `client.locale.js` | 1 | `"client.locale.js"` | `@osman3n/dsh-plan-graph` | ok, 7 keys |
+| `client.canvas.js` | 1 | `"client.canvas.js"` | `@osman3n/dsh-plan-graph` | ok, 16 keys |
+| `client.inspector.js` | 1 | `"client.inspector.js"` | `@osman3n/dsh-plan-graph` | ok, 3 keys |
+| `client.surfaces.js` | 1 | `"client.surfaces.js"` | `@osman3n/dsh-plan-graph` | ok, 7 keys |
+
+Each chunk name equals its own filename; the entry declares no chunk; the only module ever
+requested from the loader is `'react'` (`client.locale.js` requires nothing at all).
+
+**Verdict: PASS.**
+
+### 3d. No hardcoded hex colours, no `rgb()`/`rgba()` literals
+
+```
+grep -nEi "#[0-9a-f]{3,8}\b|rgba?\(" client{,.locale,.canvas,.inspector,.surfaces}.js
+```
+
+Observed: `NONE`. The client half colours exclusively through `--dsw-alias-*` theme tokens
+(17 distinct tokens; most used: `brand-primary`, `border-l2`, `state-error-primary`,
+`label-primary`, `label-tertiary`, `label-secondary`). This is what makes the surfaces follow
+light/dark themes instead of pinning colours.
+
+**Verdict: PASS.**
+
+### 3e. No DOM writes outside React, no new session event type
+
+```
+grep -nE "document\.body\.appendChild|insertAdjacentHTML|document\.write|document\.head\.|createPortal|session\.append" client*.js index.js lib/*.js
+```
+
+Observed: `NONE` for every alternative.
+
+Note on `createPortal`: the brief's exemption was "outside a portal comment". There is **no
+`createPortal` anywhere in the package**, so nothing needs exempting — the surfaces render in the
+slot tree React gives them. `window`/`document` do appear at runtime (`client.js:491/498`
+`document.activeElement`/`contains`, `client.js:524/526` `window.addEventListener('keydown')`,
+`client.canvas.js` pointer handlers), but all of those are inside components/effects, not at
+module scope. A `Proxy`-trapped `window`/`document` was used while evaluating each file and
+recorded **zero** top-level touches, so loading the module has no global side effects.
+
+For the projection (§20), the fold reads only `command/run` and this plugin's own `tool/call`
+(proved in §4f). No `session.append` exists anywhere, so the plugin introduces no new session
+event type.
+
+**Verdict: PASS.**
+
+### 3f. No dependency on `dsh-client-ui-primitives`
+
+```
+grep -rn "dsh-client-ui-primitives" <shipped files>
+```
+
+Observed: `NONE`. The package builds its own components with `react` alone, which is consistent
+with the dependency-free requirement in §2.
+
+**Verdict: PASS.**
+
+---
+
+## 4. Contract consistency against `docs/protocol.md`
+
+### 4a. The four tool names
+
+Extracted from the document's own section headings (`## 7. \`plan_graph_submit\`` etc.) and
+compared to what `createTools(...)` actually returns:
+
+```
+protocol headings : ["plan_graph_advance","plan_graph_edit","plan_graph_read","plan_graph_submit"]
+createTools().all : ["plan_graph_advance","plan_graph_edit","plan_graph_read","plan_graph_submit"]
+identical         : true
+```
+
+No tool is declared but unimplemented; none is implemented but undeclared.
+
+**Verdict: PASS.**
+
+### 4b. The 15 `PLAN_GRAPH_*` refusal codes
+
+```
+code15 = INVALID, NOT_FOUND, NOT_RUNNING, STALE_REVISION, NO_ELIGIBLE_EDGE, CONDITION_FALSE,
+         JUDGEMENT_REQUIRED, AMBIGUOUS_EDGE, CHOICE_REQUIRED, HUMAN_GATE, LOCKED, BUSY,
+         RUN_TOO_LONG, STORE_WRITE, NO_SESSION
+```
+
+Observed:
+
+```
+lib/graph.js       : 15 /15     (as PLAN_GRAPH_<CODE>: keys in REFUSAL_MESSAGES, lib/graph.js:291-307)
+docs/protocol.md   : 15 /15
+locale/en.json     : 15 /15     (as error.PLAN_GRAPH_<CODE>)
+locale/zh.json     : 15 /15
+MISSING ANYWHERE   : []
+```
+
+**Verdict: PASS.**
+
+> Process note, recorded because it is the kind of thing this report exists to prevent: my first
+> run of this check reported `0/15` and I nearly wrote it up as a defect. The cause was my probe
+> matching bare `INVALID:` while the code keys are `PLAN_GRAPH_INVALID:`. The plugin was correct;
+> the probe was wrong. The table above is from the corrected probe.
+
+### 4c. The 22 §11 validator problem codes
+
+Codes were extracted from §11's own table (first column, header row excluded) and each was
+matched against a quoted literal in `lib/graph.js`:
+
+```
+§11 table rows (excl header): 22
+each quoted in lib/graph.js : 22 / 22
+MISSING                    : []
+```
+
+The 22: `not_object`, `unknown_key`, `missing`, `type`, `length`, `pattern`, `duplicate_id`,
+`unknown_endpoint`, `self_edge`, `duplicate_edge_kind`, `condition_required`,
+`condition_forbidden`, `label_required`, `label_forbidden`, `option_outside_decide`,
+`decide_shape`, `no_start`, `multiple_starts`, `unreachable`, `too_many_nodes`, `too_many_edges`,
+`path_outside_workspace`.
+
+Earlier in this verification each of the 22 was also **triggered** with a crafted fixture, so the
+codes are reachable, not merely present as strings. Two needed specific fixtures: `no_start`
+(a two-node cycle → detail `every node has an incoming edge; one node must start the graph`) and
+`unreachable` (an isolated node → detail `node "bb" is unreachable from "aa"`). No code was
+emitted that §11 does not list.
+
+**Verdict: PASS.**
+
+### 4d. The `state` payload, including the additive `cursorKind`
+
+`docs/protocol.md:760` freezes
+`{ attached, graphId, title, status, cursor, cursorKind, seq, revision, mode, nodeCount }`.
+
+Observed in `lib/panel.js`: **10 / 10** of those fields are present, in that order, and the method
+does **not** return `nodes` or `edges` (the document says it never does — correct).
+
+`cursorKind` (`lib/panel.js:400`, `:416`, `:433`) satisfies the §16 rule *"`null` exactly when
+`cursor` is `null`"*:
+
+- `:400` and `:416` are the two early-return branches (nothing attached / graph file missing) and
+  emit `cursorKind: null`, where `cursor` is also `null`;
+- `:433` is `cursorKind: node === undefined ? null : node.kind`, and `node` is only resolved when
+  the status is `running` or `blocked` — i.e. exactly when a cursor exists.
+
+**Verdict: PASS.**
+
+### 4e. Enums, condition tiers, modes
+
+```
+NODE_KINDS : ["task","check","decide","delegate","human"]
+EDGE_KINDS : ["always","success","failure","predicate","option"]
+OUTCOMES   : ["success","failure","skipped","blocked","abort"]
+RUN_STATUS : ["review","running","blocked","completed","failed","aborted"]
+MODES      : ["enforce","advisory"]
+HOST_CHECKS: 'path_exists', 'path_missing'
+```
+
+All five match protocol §2 exactly. The three edge-condition tiers are all accepted and enforced:
+`host` with `path_exists`/`path_missing`, and `judged` with a `text` the model must attest.
+A misspelled host check is refused (`condition.check must be one of path_exists, path_missing`),
+and paths that escape the workspace (`../secrets`, `C:/Windows/win.ini`) are refused with
+`path_outside_workspace` — so the tier enum is not merely documented, it is enforced.
+
+**Verdict: PASS.**
+
+### 4f. §20 projection — pure fold, no new event type
+
+`projectionDefinition()` is a factory function; calling it yields `{key,stateVersion,stateSchema,
+init,apply,wire}` with `key='plangraph'`, `stateVersion=1`, and
+`wire.view(init()) === {"active":false,"graphId":null,"touch":0}` — exactly the three wire fields
+§20 freezes, nothing more.
+
+Fold table observed (a `same ref` row proves the fold returned the identical object, which is the
+purity contract for ignored events):
+
+| event | result | wire state |
+| --- | --- | --- |
+| `command/run` `graphy` (bare) | CHANGED | `{"active":true,"graphId":null,"touch":0}` |
+| `command/run` `graphy open my-graph` | CHANGED | `{"active":true,"graphId":"my-graph","touch":1}` |
+| `command/run` `graphy list` | **same ref** | keeps attachment |
+| `command/run` `graphy off` | CHANGED | `{"active":false,"graphId":"my-graph","touch":1}` |
+| `command/run` foreign `plan` | **same ref** | ignored |
+| `tool/call` `plan_graph_submit` with `{"graph":{"id":"gg",…}}` | CHANGED | `graphId:"gg"`, touch 2 |
+| `tool/call` `plan_graph_submit` with title only | CHANGED | `graphId:"migrate-auth-now"` (derived slug), touch 3 |
+| `tool/call` `plan_graph_edit` | CHANGED | touch 4 |
+| `tool/call` `plan_graph_advance` | CHANGED | touch 5 |
+| `tool/call` `plan_graph_read` | **same ref** | correctly not folded |
+| `tool/call` foreign `bash` | **same ref** | ignored |
+| `message/user` | **same ref** | ignored |
+
+The fold reads only `command/run` and this plugin's own `tool/call`, and never inspects tool
+results. No new session event type is registered anywhere in the package.
+
+**Verdict: PASS.**
+
+### 4g. §15 guard denies with the documented bytes
+
+```
+denialMessage('cut-a','task','bash',['read_file','edit_file'])
+→ plan-graph: the cursor is on node "cut-a" (task), which does not allow "bash".
+  Allowed tools here: read_file, edit_file. Finish this node with an allowed tool,
+  or call plan_graph_advance.
+
+denialMessage('pick-target','decide','bash',[])
+→ plan-graph: the cursor is on node "pick-target" (decide), which allows no tools.
+  Call plan_graph_advance with to and the chosen option.
+```
+
+Both strings are present **verbatim** in `docs/protocol.md` §15 (`doc.includes(...)` → `true`,
+`true`). `NEVER_BLOCKED` = `["plan_graph_submit","plan_graph_read","plan_graph_edit",
+"plan_graph_advance","ask_user_question"]`, matching §15's never-blocked list.
+
+**Verdict: PASS.**
+
+### 4h. The five command forms
+
+| form | implemented at | verdict |
+| --- | --- | --- |
+| `/graphy` (bare, enters the mode) | `index.js:803-811` fall-through | PASS |
+| `/graphy open <id>` | `index.js:732`, usage error at `:734` | PASS |
+| `/graphy list` | `index.js:759` | PASS |
+| `/graphy off` | `index.js:630` | PASS |
+| `/graphy off --force` | `index.js:697` | PASS |
+
+All five frozen forms exist and behave as §20.1 describes; `/graphy off` folds to `active:false`
+while keeping `graphId`, and `/graphy list` keeps the attachment (§4f).
+
+**Verdict: PASS**, with the sixth-verb deviation noted as finding **F2** — `/graphy status` is
+implemented (`index.js:776-798`) and advertised (`index.js:678-679`) although §20.1 freezes only
+five forms. It is documented, not hidden.
+
+---
+
+## 5. Locale parity (three-way, value-level)
+
+The brief's standing rule was explicit: a key-only check has passed a wrong value before, so this
+compares **values**, not just keys. `client.locale.js` was executed in a sandbox to read its own
+tables.
+
+```
+key counts en.json/zh.json/clientEN/clientZH : 121 121 121 121
+keys only in en.json                       : []
+keys only in zh.json                       : []
+keys en.json not in clientEN               : []
+keys clientEN not in en.json               : []
+clientEN values != en.json                 : []
+clientZH values != zh.json                 : []
+placeholder diffs en vs zh                 : []
+```
+
+`{placeholder}` sets were extracted per key with `/\{([A-Za-z0-9_]+)\}/g` and compared sorted.
+
+**Verdict: PASS.**
+
+> Process note: an earlier run of this check reported ~118 "value differences" between
+> `en.json` and `zh.json`. That comparison was nonsense — those files hold *different languages*.
+> The correct comparison (translation files against the bundled dictionaries, per language) is
+> the one above, and it is clean.
+
+---
+
+## 6. Install attempt and activation
+
+### 6a. Exactly one `plugin_manager` call
+
+```
+plugin_manager { action: "install_bundle",
+                 target: "C:\\Users\\osman_lam\\Projects\\Basic\\plugins\\plan-graph",
+                 enabled: true }
+```
+
+Observed, literally:
+
+```
+stage:         "enable"
+target:        "@osman3n/dsh-plan-graph"
+enabled:       true
+changed:       true
+application:   "restart-required"
+packageResult: exitCode 0
+  "✓ Lockfile passes supply-chain policies (573 entries in 2.3s)"
+  "[WARN] Issues with peer dependencies found."
+  "Packages: -44"
+  "dependencies:
+   + @osman3n/dsh-plan-graph 0.1.0 <- ..\\..\\..\\Projects\\Basic\\plugins\\plan-graph"
+  "Done in 3.5s using pnpm v11.28.5"
+bundle:        "@osman3n/dsh-plan-graph"  version "0.1.0"  warnings []
+restartReason: "package-moved"
+nextStep:      "Tell the user to restart DSH to apply this change…"
+logPath:       C:\Users\osman_lam\.dsh\profiles\desktop\.plugin-manager\logs\operation-YSMmNf\pnpm.log
+```
+
+The install **succeeded** — no approval block, no error. The profile was wired consistently:
+`~/.dsh/profiles/desktop/package.json:14` gained
+`"@osman3n/dsh-plan-graph": "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"` and the
+bundle is listed in the bundle array. The profile's own `cordis.patch.yml` deliberately has no
+plan-graph row, because the bundle's own `cordis.patch.yml` (§1d) supplies it at activation.
+`dsh_safe_status` reports 5 local bundles including `@osman3n/dsh-plan-graph`.
+
+The plugin repository was untouched by the install: `git status --porcelain` still empty, still
+12 commits.
+
+**Verdict: PASS (installation mechanics).**
+
+### 6b. Activation in the running process — NEGATIVE
+
+The install returned `application: "restart-required"` with `restartReason: "package-moved"`, and
+this agent must not restart DSH (`dsh_safe_status` reports the app running). The three probes that
+the brief asked for, run against the **live** process, are honestly negative:
+
+| probe | command | observed |
+| --- | --- | --- |
+| four tools registered? | `cordis_inspect_query(platform:"host", provider:"Tool", method:"listTools")` | **zero** `plan_graph_*` entries. The result was 504,008 bytes of harness built-ins (`dsh_safe_*`, `session_*`, `terminal_*`, `ops_*`, `agent_teams_*`, …), spilled to `…\dsh-spill-a718dH\session-e91a15cca29a\e6dafec54888-cordis_inspect_query.txt`; `grep -c plan_graph` on that file → `0` |
+| Config entry present? | `cordis_inspect_query(platform:"host", provider:"Config", method:"listConfigs", input:{"name":"@osman3n/dsh-plan-graph"})` | `{"entries":[],"total":0,"nextOffset":null}` |
+| `plangraph` service present? | `cordis_inspect_query(platform:"host", provider:"Service", method:"listService", input:{"service":"plangraph"})` | `Error: no catalogued Service named "plangraph"` |
+
+This was re-run after a gap of several hours without a restart, with the same three results.
+
+**Verdict: NOT CHECKED — activation cannot be verified without a DSH restart, which is the user's
+action, not this agent's.** The install is on disk and wired; the running process predates it.
+See "What this does not prove" and finding **F3**.
+
+---
+
+## Findings
+
+### F1 — MEDIUM — the browser half cannot create a graph, although `README.md:174` says it can
+
+**Problem.** `README.md:174` tells the reader "The agent proposes one with `plan_graph_submit`, or
+you build one in the editor." The first half is true. The second half is not: there is no path
+from the browser that persists a *new* graph.
+
+Evidence, each line verified:
+
+- `client.js:864` — the `bridge` object the overlay talks through exposes
+  `loadView`, `save`, `approve`, `reject`, `state`, `load`, `notify`. **There is no `submit`.**
+- `client.js:46` — `const METHODS = ['list','load','save','submit','approve','reject','state']`
+  mounts all seven descriptors; `lib/panel.js:226 async submit(payload = {})` implements the host
+  side. So `submit` exists on both the mount table and the host — but not on the bridge.
+- Every `callRemote(...)` site: `client.js:847` `state`, `:867` `state`, `:874` `list`,
+  `:885` `load`, `:916` `save`, `:923` `approve`, `:927` `reject`, `:931` `state`, `:942` `load`.
+  The string `'submit'` never appears as an argument.
+- `client.js:913-915` — `save()` begins `const id = str(graphId); if (!id) throw
+  makeError('PLAN_GRAPH_NOT_FOUND', 'this graph has no id yet; submit it first');`
+- `lib/panel.js:181-182` — even if a caller reached `save`, the host refuses a graph that is not
+  already on disk: `const existing = await store.read(graphId)…; if (existing === undefined)
+  return notFound(graphId, store.displayDir)`.
+- The overlay's states are only `error` / `loading` / `pick` / `empty` / `ready`
+  (`client.js:646-674`), and `grep -niE "onCreate|newGraph|createGraph|action\.create|addGraph"`
+  over all five client files returns **no hits**. The `empty` state shows
+  `empty.noGraphsBody` = *"Turn the mode on and ask for a plan, or open a stored graph."* — which
+  is accurate, and is itself the admission.
+
+**Why it matters.** It is not a crash and not a data-loss risk, but it makes a headline README
+sentence false and leaves the panel's `submit` method dead code. A user who reads that line and
+opens the editor expecting to start a graph from scratch finds an empty state that tells them to
+ask the agent instead.
+
+**Smallest honest fix — either one, not both.**
+
+1. *Make the sentence true:* add `submit(payload, sessionId)` to the bridge next to `save`
+   (one line mirroring `save`, calling `callRemote('submit', withSession(payload, sessionId))`),
+   and have the editor call it when the document has no `id` — then a draft can be created from
+   the canvas and the existing "this graph has no id yet; submit it first" error disappears.
+2. *Make the sentence accurate:* change `README.md:174` to say the editor edits and saves a graph
+   that already exists, and that a new graph is created by the agent's `plan_graph_submit`.
+
+I did not fix either; `docs/verification.md` is the only file I may write.
+
+### F2 — LOW — `/graphy status` is a sixth command form, outside the frozen five
+
+`index.js:776-798` implements `status`, and the registered description (`index.js:678`) and input
+hint (`index.js:679`, `'[open <id>|list|status|off [--force]]'`) advertise it. Protocol §20.1
+freezes five forms and does not include `status`.
+
+This is a **documented deviation, not undisclosed drift**: `README.md:90-93` carries a blockquote
+naming it, `docs/architecture.md:486-490` lists it as known gap #1, and `CHANGELOG.md:86` records
+it. Its fold behaviour is that of `list` (keeps the attachment), which matches the code's intent.
+
+Smallest honest fix: none required for correctness. If strict conformance is wanted, either add the
+sixth form to §20.1 or drop it from the advertised hint; if not, this report is the disclosure.
+
+### F3 — LOW (process) — activation is unproven, not failed
+
+The install is correct on disk (§6a) but the running process has not loaded it (§6b). This is a
+verification limit, not a defect in the plugin: `application: "restart-required"` is the expected
+answer for a profile dependency change, and DSH must not be restarted by an agent mid-session.
+
+---
+
+## What this does not prove
+
+Every item here is something a human must check, with the exact way to check it.
+
+1. **Visual behaviour of the canvas, the inspector, the composer strip and the turn card.**
+   Nothing in this report was rendered. The client half was *executed* in a Node VM with a fake
+   loader and a hand-written `react` stand-in (that is how §3c proved one call per file and §3d
+   proved no hardcoded colours), but no browser ever laid out a pixel.
+   *How to check:* restart DSH, open a session, run `/graphy`, ask the agent for a plan, then
+   look at the strip in the composer and the card under the turn; press `Open` and drag a node.
+   Confirm the editor reads correctly in **both** light and dark theme — that is the whole point
+   of the `--dsw-alias-*` tokens in §3d, and only eyes can verify them.
+
+2. **Real model compliance with the four tools.** The protocol was verified as a *contract*
+   (§4a-4h) and the transition engine was probed directly, but no language model was asked to
+   submit a graph. Whether a model reliably produces a valid graph, honours `judgements`, and
+   stops at a human gate is untested.
+   *How to check:* run a real planning task end to end and count how often `plan_graph_submit`
+   comes back with `PLAN_GRAPH_INVALID` and how many problems it reports. A model that needs three
+   attempts per graph is a prompt problem, not an engine problem, and this report cannot tell you
+   which you have.
+
+3. **Install and first boot on a clean profile.** The install ran against an existing desktop
+   profile with 43 bundles and 573 lockfile entries. A fresh profile has no lockfile warm, no
+   sibling plugins, and a different `cordis.patch.yml`.
+   *How to check:* `dsh-safe snapshot` first, then a throwaway profile, install from the same
+   absolute path, restart, and confirm `plan_graph_submit` appears in the tool list.
+
+4. **That activation succeeds at all.** §6b is a negative result against a process that predates
+   the install. On the next restart either the four tools appear (and §6b becomes obsolete) or the
+   plugin fails to activate and the failure lands in
+   `~\.dsh\profiles\desktop\.plugin-manager\logs\` and the dsh-safe startup-failure log.
+   *How to check:* restart, then `cordis_inspect_query(host, Tool, listTools)` and grep for
+   `plan_graph`; if absent, read `dsh_safe_status`'s "newest startup-failure log" section.
+
+5. **The chunk loader under the real client runtime.** `require.async('./client.<name>.js')`
+   (`client.js:750-755`) is correct against the loader's source and the chunk files are at the
+   package root (§2), but no other package in this profile exercises that path, so the first
+   `Open` click is the first real test of it.
+   *How to check:* open the editor once and watch the browser console; a chunk-resolution failure
+   surfaces there and as the overlay's `loading`/`error` state.
+
+6. **The store under long use.** Revision pruning was probed with `revisionHistory: 2`
+   (`revisions/demo` → `[".keep","r3.json","r4.json"]`), and `index.json` was deleted and rebuilt
+   from the snapshot files. What was **not** exercised is concurrent access, a crash between the
+   temp write and the rename, or a disk-full condition.
+   *How to check:* the atomic write is temp→fsync→rename with one 50 ms retry; to test the
+   recovery path, kill DSH mid-save and confirm `index.json` rebuilds from `*.json` on next
+   `plan_graph_read`.
+
+7. **Accessibility and keyboard operation of the new surfaces.** Keyboard handlers exist
+   (`client.js:524-526`), but no automated check ran on focus order, ARIA roles, or contrast.
+
+---
+
+## Summary
+
+| # | check | verdict |
+| --- | --- | --- |
+| 1a | host ESM modules import and export as claimed | PASS |
+| 1b | all 12 `.js` files parse | PASS |
+| 1c | all `.json` files parse | PASS |
+| 1d | `cordis.patch.yml` is the exact 3-line insert | PASS |
+| 2 | package integrity, `npm pack`, chunks at root, dependency-free | PASS |
+| 3a | no runtime `@deepseek-ai/*` import | PASS |
+| 3b/3c | one `__ModuleLoader__.load` per client file, correct chunks, `react` only | PASS |
+| 3d | no hardcoded hex colours, tokens only | PASS |
+| 3e | no DOM writes outside React, no new session event type | PASS |
+| 3f | no `dsh-client-ui-primitives` dependency | PASS |
+| 4a | four tool names identical to the document | PASS |
+| 4b | 15 refusal codes in graph.js and both locales | PASS |
+| 4c | 22 §11 problem codes, all reachable | PASS |
+| 4d | `state` payload incl. additive `cursorKind` | PASS |
+| 4e | enums, three condition tiers, two modes | PASS |
+| 4f | §20 projection fold matches the document | PASS |
+| 4g | §15 denial strings byte-exact | PASS |
+| 4h | five command forms | PASS (+ F2 sixth verb) |
+| 5 | locale parity, key **and** value level | PASS |
+| 6a | install mechanics | PASS |
+| 6b | activation in the running process | **NOT CHECKED** (F3) |
+
+One medium finding (F1: no browser create path, contradicting `README.md:174`), two low findings
+(F2 documented sixth verb, F3 activation pending restart), and seven explicitly unproven areas
+listed above with a human procedure for each.
+
+---
+
+*This file is the only file the verifier wrote. No plugin source was modified; the working tree
+still shows the same 12 commits, and `git status --porcelain` is empty except for this new
+untracked report.*
