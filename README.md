@@ -171,7 +171,11 @@ the record; it just does not stop anything.
 - **It is not BPMN and not multi-user.** No swimlanes, timers, message events or
   sub-process libraries; no two people moving one cursor.
 - **It does not write the graph for you.** No model call drafts a graph. The agent
-  proposes one with `plan_graph_submit`, or you build one in the editor.
+  proposes one with `plan_graph_submit`; you then reshape it in the editor, which can
+  add, remove, rename and rewire nodes freely. The one thing the editor cannot do is
+  create the very first revision of a graph that does not exist yet — the browser half
+  has no `submit` path, so an empty state means "ask the agent for a plan". That gap is
+  recorded in `docs/verification.md` (F1), not hidden.
 
 ## Where the files live
 

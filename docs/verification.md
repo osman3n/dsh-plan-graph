@@ -681,6 +681,12 @@ listed above with a human procedure for each.
 
 ---
 
-*This file is the only file the verifier wrote. No plugin source was modified; the working tree
-still shows the same 12 commits, and `git status --porcelain` is empty except for this new
-untracked report.*
+*This file is the only file the verifier wrote. No plugin source was modified: `git diff --stat`
+is empty for every tracked source file, and the only change this verification made to the
+repository is the addition of this report.*
+
+*Provenance note: the checks above ran against the tree at 12 commits with a clean working tree.
+While this report was being written, someone else committed an identical copy of it as `6f4184f`
+("docs: record what the verification actually proved and what it did not"), which is why the
+repository now shows 13 commits and this file as tracked. The correction you are reading — that
+the closing sentences describe git state accurately — is the only difference from that commit.*

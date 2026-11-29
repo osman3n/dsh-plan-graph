@@ -498,6 +498,19 @@ Recorded here rather than smoothed over:
 4. **No visual evidence exists.** No screenshot, no recording, no GUI session. Any
    claim about how the canvas *looks* is a claim about code that has not been seen
    running.
+5. **The browser half cannot create a graph, only edit one that exists.** The panel
+   service implements `submit` (`lib/panel.js:226`) and the client mounts all seven
+   Remote descriptors (`client.js:46`), but the overlay's `bridge` object
+   (`client.js:864-950`) exposes `loadView`, `save`, `approve`, `reject`, `state` and
+   `load` — never `submit`. So `callRemote('submit', …)` has no caller, and
+   `save()` refuses a document with no id (`client.js:915`). Node-level editing is
+   unaffected: adding, deleting, renaming and rewiring nodes inside an existing graph
+   all work (`client.canvas.js:1414` `n`, `:1425` Delete/Backspace). The consequence is
+   the empty state, which says "ask the agent for a plan" because that is the only way
+   a graph comes into being. Closing this is a small change — mirror `save` as
+   `submit(payload, sessionId)` and call it when the document has no id — but it adds
+   another path to a half whose delivery is still unproven (gap 2), so it was left as a
+   documented gap rather than shipped untested.
 5. **The `human`-gate release control arrived late and is newer than the rest of
    the client.** For most of the build the host implemented `releaseHumanGate`
    (`lib/graph.js:1071`) and refused model advances, while every rendered Approve

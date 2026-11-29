@@ -6,7 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Nothing yet.
+### Fixed
+
+- **`README.md` no longer claims the editor can create a graph.** It said "the agent
+  proposes one with `plan_graph_submit`, or you build one in the editor"; the browser
+  half has no `submit` path, so only the first half was true. The line now says what
+  the editor actually does — free node-level editing of a graph that exists — and names
+  the gap. Recorded as F1 in `docs/verification.md` and as known gap 5 in
+  `docs/architecture.md`.
 
 ## [0.1.0]
 
