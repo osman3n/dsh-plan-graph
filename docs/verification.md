@@ -613,12 +613,13 @@ answer for a profile dependency change, and DSH must not be restarted by an agen
 
 Every item here is something a human must check, with the exact way to check it.
 
-1. **Visual behaviour of the canvas, the inspector, the composer strip and the turn card.**
+1. **Visual behaviour of the canvas, the inspector, the Plan tab and the turn card.**
    Nothing in this report was rendered. The client half was *executed* in a Node VM with a fake
    loader and a hand-written `react` stand-in (that is how §3c proved one call per file and §3d
    proved no hardcoded colours), but no browser ever laid out a pixel.
    *How to check:* restart DSH, open a session, run `/graphy`, ask the agent for a plan, then
-   look at the strip in the composer and the card under the turn; press `Open` and drag a node.
+   look at the mode switch beside the model selector, the Plan tab, and the card under the turn;
+   open the Plan tab and drag a node.
    Confirm the editor reads correctly in **both** light and dark theme — that is the whole point
    of the `--dsw-alias-*` tokens in §3d, and only eyes can verify them.
 
@@ -696,8 +697,9 @@ listed above with a human procedure for each.
 
 **Status of those findings since this file was written.** F1 is closed by route 1 (bridge
 `submit` + **New plan**), and F3 is closed: the plugin activated after a restart, with the four
-`plan_graph_*` tools in the host list and `plan-graph.launch`, `plan-graph.strip`,
-`plan-graph.turn` and `plan-graph.canvas` all reporting `active: true` in their slots. F2 stands
+`plan_graph_*` tools in the host list and `plan-graph.launch`, `plan-graph`,
+`plan-graph.turn` and `plan-graph.canvas` all reporting `active: true` in their slots
+(the composer strip, `plan-graph.strip`, was later deleted on request). F2 stands
 as documented. The unproven areas stand too, and one of them — *no visual evidence* — is now the
 most important, because the editor was restructured after this file was written.
 

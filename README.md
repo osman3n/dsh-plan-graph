@@ -110,9 +110,9 @@ the model always gets text it can act on rather than a transport error.
 | --- | --- | --- |
 | The graph arrives | Editor overlay | The canvas opens on the new graph in `review`. Nodes are drawn by kind; the start node is the only one with no incoming edge. |
 | You edit before approving | Editor overlay | Drag nodes, rewire edges, change a condition, delete a branch, edit a node's instruction, acceptance line or tool allowlist in the inspector. What gets approved is the graph as it stands, at revision N+1 if you changed anything. |
-| You decide | Composer strip and overlay | **Approve** starts the run; **Keep planning** sends the agent back with an optional one-line note. |
-| Work runs | Composer strip | One row: graph title, node count, the current node, and an **Open** button. |
-| A node needs you | Composer strip | The run stops at a `human` node and the strip names it. The model cannot leave it — the host refuses with `PLAN_GRAPH_HUMAN_GATE` — and **Continue the run** in the strip releases it. The strip knows it is looking at a gate because `state` reports `cursorKind`; the field is additive, so an older surface that ignores it still works. |
+| You decide | Canvas toolbar | **Approve** starts the run; **Keep planning** sends the agent back with an optional one-line note. |
+| Work runs | Plan tab | The canvas shows the run: the cursor node is badged, the taken path is solid, the untaken branches dim. |
+| A node needs you | Canvas toolbar | The run stops at a `human` node and the toolbar names it. The model cannot leave it — the host refuses with `PLAN_GRAPH_HUMAN_GATE` — and **Continue the run** appears in the toolbar for exactly as long as the cursor is a `human` node. The control is derived from the document on screen, so it can never appear for a graph you are not looking at. |
 | A turn touched the graph | Below the turn | One card naming what happened: submitted, edited, advanced to node X, or waiting at a human gate. |
 | Afterwards | Editor overlay | The taken path is drawn solid; skipped branches are dimmed. Editing and saving creates revision N+1. |
 
@@ -308,7 +308,7 @@ The edge kinds are `always`, `success`, `failure`, `predicate` and `option`; the
 node kinds are `task`, `check`, `decide`, `delegate` and `human`. A `decide` node
 names its target with `to:` and the run must match one of its `option` edges, so a
 decision tree cannot be traversed by guessing. A `human` node is released with
-`by: "user"` — **Continue the run** in the composer strip, which appears whenever
+`by: "user"` — **Continue the run** in the canvas toolbar, which appears whenever
 `state` reports the cursor as a `human` node. The host accepts an optional note
 with the release and injects it into the agent; no 0.1.0 surface collects one yet.
 
@@ -327,7 +327,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `client.js` | 1522 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 2298 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 654 | The node and edge inspector. |
-| `client.surfaces.js` | 1307 | The composer strip and the per-turn card, including the human-gate release control. |
+| `client.surfaces.js` | 1134 | The per-turn card, and the surface store plus the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 378 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
 | `locale/en.json`, `locale/zh.json` | 146 each | User-visible strings for the plugin manager, English as the source of truth. |
@@ -378,9 +378,9 @@ that blocks planning, reading or asking is a guard that traps the model.
 ## Requirements and failure modes
 
 DeepSeek Harness 0.2.2-rc.2 or a build with the same plugin surface: `tools`,
-`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the five client
+`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the four client
 slots `conversation.input.right`, `shell.overlay`, `conversation.view`,
-`conversation.composer.dock`, `conversation.chat.turnTail`. The browser half also resolves `react-dom`, which
+`conversation.chat.turnTail`. The browser half also resolves `react-dom`, which
 the shipped client bundle seeds; the import is guarded so a host that offers only
 `react` still paints, in place rather than portalled.
 No runtime import of any `@deepseek-ai/*` package appears in this plugin; harness
@@ -395,7 +395,7 @@ installable as a profile bundle at all.
 | `PLAN_GRAPH_JUDGEMENT_REQUIRED` | A judged predicate edge needs a note of at least 20 characters | Advance again with a note that says what was observed. |
 | `PLAN_GRAPH_STALE_REVISION` | The editor or the model wrote against an old revision | Read again; the editor refetches on demand. |
 | A tool is denied that the node should allow | The node's `tools` list is too narrow | Edit the node in the inspector, or switch to `advisory`. |
-| `PLAN_GRAPH_NOT_FOUND` | The graph file was deleted while attached | `/graphy open <id>` another file, or submit again. The strip says the graph is gone and the overlay closes. |
+| `PLAN_GRAPH_NOT_FOUND` | The graph file was deleted while attached | `/graphy open <id>` another file, or submit again. The Plan tab says the graph is gone and stops at an empty canvas. |
 | A run sits on one node forever | The model never advanced | Send a message; the policy section repeats the contract on the next request. |
 
 ## How this was verified
@@ -411,7 +411,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   table cannot drift from the files the plugin manager reads.
 - **The client files run against a hand-written React shim**, not a browser. That
   proves hook ordering, effect scheduling, re-render on state change and the shape
-  of the returned DOM — the strip, the turn card, the gate control and the canvas
+  of the returned DOM — the switch, the Plan tab, the turn card and the canvas
   all pass. It does **not** prove that real React reconciles the same tree, and it
   cannot prove anything visual.
 - **No GUI session has opened this plugin.** No screenshot, no recording, no

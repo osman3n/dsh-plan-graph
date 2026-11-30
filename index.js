@@ -949,11 +949,28 @@ export async function apply(ctx, rawConfig) {
             // Bare `/graphy` and any unrecognised verb: enter the mode. The
             // projection has already flipped `active` (§20.1), so refusing here
             // would leave the model under no section while the guard still ran.
-            const graphId = attachedIdOf(sessionId)
+            let graphId = attachedIdOf(sessionId)
             if (graphId === null) {
+              // Arming does not have to mean "start over". The workspace
+              // already holds saved plans, and a person who turns the switch
+              // back on the next day means the plan they were working on, not a
+              // blank sheet. The store lists newest-first by `updatedAt`, so
+              // the first entry is the plan this directory last touched.
+              const listed = await store.list().catch(() => undefined)
+              const newest = listed?.graphs?.[0]
+              if (newest !== undefined && typeof newest.id === 'string' && newest.id.length > 0) {
+                graphId = newest.id
+                attachedOverrides.set(sessionId, graphId)
+                void refresh(sessionId, agent)
+                return ok(
+                  `Graphy Planner is on, attached to the plan you were last working on: "${graphId}". ` +
+                    `Its run is ${newest.lastStatus ?? 'unknown'} as of ${newest.updatedAt ?? 'an unknown time'}. ` +
+                    'Pick another with /graphy open <id>, or /graphy list.',
+                )
+              }
               return ok(
-                'Graphy Planner is on. No graph is attached: describe the work as a graph and call plan_graph_submit, ' +
-                  'or /graphy open an existing one.',
+                'Graphy Planner is on. No plan exists in this workspace yet: describe the work as a graph and ' +
+                  'call plan_graph_submit.',
               )
             }
             void refresh(sessionId, agent)

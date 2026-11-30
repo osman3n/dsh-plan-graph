@@ -12,7 +12,7 @@ whole design is about keeping those two statements from blurring.
 | --- | --- | --- |
 | Entry | `index.js` (`apply(ctx, config)`) | `client.js` (`window.__ModuleLoader__.load(...)`) |
 | Files | `index.js`, `lib/graph.js`, `lib/store.js`, `lib/tools.js`, `lib/guard.js`, `lib/panel.js`, `lib/projection.js` | `client.js`, `client.canvas.js`, `client.inspector.js`, `client.surfaces.js`, `client.locale.js` |
-| Owns | the graph file, the validator, the transition table, the four tools, the tool guard, the prompt section, the `/graphy` command | the SVG canvas, the inspector, the composer strip, the per-turn card, the dictionaries |
+| Owns | the graph file, the validator, the transition table, the four tools, the tool guard, the prompt section, the `/graphy` command | the SVG canvas, the inspector, the per-turn card, the dictionaries, the mode switch |
 | Can refuse | a tool call, an invalid graph, an illegal move, a human gate | nothing — it can only render what the host reports |
 | Durability | `.dsh/plan-graph/*.json` and the session log | none; every piece of state is a render of a host answer |
 
@@ -185,13 +185,13 @@ their names:
   the gate with `by: "user"` and an optional note, and injects that note. The
   browser's Approve button saves first, then approves, so what is approved is
   always what is on screen.
-- **`state`** is the cheap read the strip polls. It returns the run summary —
+- **`state`** is the cheap read surfaces poll. It returns the run summary —
   `{attached, graphId, title, status, cursor, cursorKind, seq, revision, mode,
   nodeCount}` —
   and never `nodes` or `edges`. It reports the **effective** mode, after the host's
   `advisory` override, which is why a file saying `enforce` reports `advisory` on an
   advisory host. When the file is gone it still returns `ok: true` with
-  `missing: true`, so the strip can say "graph not found" instead of rendering
+  `missing: true`, so a surface can say "graph not found" instead of rendering
   nothing.
 
 Reaching the model is the other direction, and it goes through `agent.inject()`:
@@ -213,7 +213,7 @@ client.js (one __ModuleLoader__.load)
   ├─ require.async('./client.locale.js')        the dictionaries as a chunk
   ├─ require.async('./client.canvas.js')        the SVG canvas
   ├─ require.async('./client.inspector.js')     the inspector
-  └─ require.async('./client.surfaces.js')      strip + turn card, then
+  └─ require.async('./client.surfaces.js')      turn card, then
                                                 mod.registerSurfaces(ctx, api)
 ```
 
@@ -239,11 +239,10 @@ delivery failure is a visible UI failure rather than a broken install.
 | --- | --- | --- | --- |
 | `conversation.input.right` | `plan-graph.launch` | 40 | An on/off switch beside the model selector, and only a switch: it arms or disarms the mode and never opens the editor. It never returns null. While the mode is on the whole control — border, text and dot — turns `--dsw-alias-state-success-primary`, and `aria-pressed` carries the same state for assistive tech. |
 | `shell.overlay` | `plan-graph.canvas` | 120 | The editor: SVG canvas, inspector, toolbar, run colours. Returns nothing while closed, so the layer stays click-through. Portalled to `document.body`. |
-| `conversation.composer.dock` | `plan-graph.strip` | 40 | One row: title, node count, current node, Open; Approve / Keep planning while in review; **Continue the run** when the cursor is a `human` node. Silent unless armed. |
 | `conversation.chat.turnTail` | `plan-graph.turn` | 30 | One card when a turn's calls submitted, edited or advanced a graph. |
 | `conversation.view` | `plan-graph` | 35 | The same editor inline, as a tab between **fleet** (30) and **stats** (40). No scrim, no portal, no dialog role, no close button — the tab is the way out. |
 
-All five are registered through the deferred form
+All four are registered through the deferred form
 `slots.inject(slot, () => slots.register(options, Component))`. The deferred form
 waits for the slot to be declared, so this plugin does not need load order, does
 not need the slot's owning package in `dsh.client.inject`, and cannot break when
@@ -401,29 +400,39 @@ can live without. A reviewer scanning for inject parity with the services a file
 touches will read this as a bug; it is the reason the entry still loads on a host
 where the gateway is missing.
 
-**The editor does not release a human gate; the strip does.** A `human` node is
-released from the composer strip, never from inside the canvas — the canvas draws
-the gate and the node's state but is not a second authority over run state. The
-host refuses a model attempt to advance off the node (`PLAN_GRAPH_HUMAN_GATE`,
-`lib/graph.js:929`); the release only happens when a user presses **Continue the
-run** in the strip, which sends the same `approve` method that starts a run with
-`{graphId, baseRevision, node: cursor}`, and `releaseHumanGate`
-(`lib/graph.js:1071`) then stamps `by: "user"`. The host also accepts a `note`
-with the release and injects it into the agent; no surface collects one yet, so
-in practice a gate is released without a message.
+**The canvas toolbar releases a human gate.** A `human` node is released from the
+editor's own toolbar, not from a row under the chat. The host refuses a model
+attempt to advance off the node (`PLAN_GRAPH_HUMAN_GATE`, `lib/graph.js:929`); the
+release only happens when a user presses **Continue the run**, which sends the same
+`approve` method that starts a run with `{graphId, baseRevision, node: cursor}`, and
+`releaseHumanGate` (`lib/graph.js:1071`) then stamps `by: "user"`. The host also
+accepts a `note` with the release and injects it into the agent; no surface
+collects one yet, so in practice a gate is released without a message.
 
-So the strip has to recognise a gate from the cheap `state` read it already polls,
-which is why `state` carries `cursorKind` alongside `cursor`: one field, derived
-from the cursor node the method already resolves, so no `load` of the whole graph
-is needed to decide whether to show the button. The field is additive — a surface
-that ignores it still renders the cursor and the **Open** button exactly as before.
+This control used to live in a composer strip on `conversation.composer.dock`.
+That strip was deleted on request — a row under the chat is chrome the user did not
+ask for and cannot dismiss. The control had to survive the deletion, so it moved to
+the only place the run already is. The canvas derives it from the document on
+screen:
 
-The gate control is **one control in the live row**, not a second row: it replaces
-nothing, sits beside **Open**, and disappears the moment the cursor leaves the
-human node. There is no dedicated gate row, there should not be one, and the strip
-must not grow one later. Two reasons the control lives here rather than in the
-canvas: the strip already polls `state`, so it knows about the gate without opening
-anything, and the run state has exactly one place a user can move it.
+```js
+const cursorNode = doc.run && doc.run.cursor ? nodeMap.get(doc.run.cursor) || null : null
+const onGate = runStatus === 'running' || runStatus === 'blocked'
+const waitingOnHuman = onGate && cursorNode !== null && cursorNode.kind === 'human'
+```
+
+Nothing is asked of the host for this. The canvas already holds `nodes` and the
+cursor, so it can name the node's kind without a `state` call, and the button
+cannot appear for a graph the editor is not showing — which a strip reading a
+cached `state` for a *different* graph could. The `cursorKind` field stays in
+`state` (`docs/protocol.md` §16) because it is part of the frozen panel contract
+and an older surface may still read it; this plugin's browser half no longer
+needs it.
+
+One control, in the commit group beside **Save**, replaced by **Keep planning** and
+**Approve** when the run is in review. A gated run shows **Continue the run** and
+never **Approve**: approving is the decision that *starts* a run, and a run already
+standing on a gate has been started.
 
 **A refusal must survive the re-read that follows it.** The surface store
 (`client.surfaces.js:402`) folds a decision envelope into its cache without a
@@ -554,7 +563,7 @@ sequenceDiagram
     H->>F: write revision 1, run.status = review
     H->>H: attach + bump projection touch
     H-->>M: {graphId, revision, start, review: "pending"}
-    B->>H: state() — strip shows "in review"
+    B->>H: state() — the Plan tab shows "in review"
     U->>B: reviews / edits the canvas
     U->>B: Approve
     B->>H: save(baseRevision) then approve()
@@ -582,7 +591,7 @@ sequenceDiagram
 
   Note over M,H: success with no eligible edge
   H->>F: run.status = completed, finishedAt
-  B->>H: state() — strip clears, canvas dims the untaken branches
+  B->>H: canvas dims the untaken branches
 ```
 
 The two refusals that can happen before any work is done are worth naming: an
@@ -665,8 +674,8 @@ them, which is why a reload is a no-op rather than a duplicate registration —
 
 - It cannot validate a graph. `validateGraph` is imported only by host modules.
 - It cannot move the cursor. There is no client method that writes `run`.
-- It cannot release a human gate from the canvas (see above): the release is the
-  strip's, because the canvas is not a second authority over run state.
+- It cannot release a human gate from the canvas (see above): the release still goes
+  through the host's approve, which re-checks revision and cursor.
 - It cannot read `locale/*.json`; the dictionaries are compiled into the bundle.
 - It cannot mount a node outside the declared slots, and it cannot render an
   iframe: a plugin surface is a React component inside the host's tree.
@@ -728,9 +737,10 @@ Recorded here rather than smoothed over:
    the client.** For most of the build the host implemented `releaseHumanGate`
    (`lib/graph.js:1071`) and refused model advances, while every rendered Approve
    button sat inside the `review` branch — so a run that reached a `human` node
-   had no way out from the UI. The control now lives in the live branch of the
-   composer strip, appears only when `state` reports `cursorKind: "human"`, and
-   calls `approve` with the cursor node. It is the least-travelled path in the
+   had no way out from the UI. The control first landed in a composer strip; when
+   that strip was deleted on request it moved into the canvas toolbar, where it
+   appears only while the cursor is a `human` node and calls `approve` with that
+   node. It is the least-travelled path in the
    plugin: no GUI session has pressed it, so treat it as code-reviewed rather than
    field-proven. The release accepts an optional note that the host injects into
    the agent; no surface collects one, so every release in 0.1.0 is bare.

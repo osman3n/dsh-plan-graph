@@ -15,10 +15,14 @@
  *     memoized, plus one `callRemote` that unwraps the gateway envelope;
  *   • the editor overlay — a `shell.overlay` entry, id `plan-graph.canvas`,
  *     order 120, that renders nothing while closed and a full-frame editor
- *     after a click on the strip, `/graphy open`, or `api.open`;
- *   • the surfaces (`conversation.composer.dock`, `.chat.turnTail`) — the
- *     entry hands `client.surfaces.js` its `api` object and the chunk registers
- *     both slots itself.
+ *     after `/graphy open`, the Plan tab's inline body, or `api.open`;
+ *   • the Plan tab — a `conversation.view` entry, id `plan-graph`, order 35,
+ *     which renders the same editor inline between Fleet and Statistics;
+ *   • the switch — a `conversation.input.right` entry, id `plan-graph.launch`,
+ *     order 40, which arms and disarms the mode and opens nothing;
+ *   • the turn card (`conversation.chat.turnTail`) — the entry hands
+ *     `client.surfaces.js` its `api` object and the chunk registers it itself.
+ *     There is no longer a row under the chat.
  *
  * The overlay is not a route. Opening it never navigates, never remounts the
  * conversation, and never touches the composer: it is one more entry in the

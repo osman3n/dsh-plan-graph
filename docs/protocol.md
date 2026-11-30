@@ -452,7 +452,7 @@ The only way the run moves. One call, one step.
 | `to` | string? | Node id. Allowed only when the cursor node's kind is `decide`, and **required** when that node's outcome is `success`; rejected on a non-`decide` node. Must be the `to` of one of that node's `option` edges. |
 | `evidence` | object? | `{ note?: 0..400, refs?: 0..16 × 1..240 }`. Stored on the step. Never verified. |
 | `judgements` | array? | `0..8` entries `{ edgeId, holds: boolean, note?: 0..280 }`. Required whenever the cursor node has judged predicate edges, and must cover every one of them (`§6.2`, `§10.3`). `note` is `20..280` when `holds` is `true`; a `holds: true` with a shorter note is `PLAN_GRAPH_JUDGEMENT_REQUIRED`. |
-| `reason` | string? | `1..280`. Required for `blocked` and `abort`; rejected otherwise. Shown to the user in the strip. |
+| `reason` | string? | `1..280`. Required for `blocked` and `abort`; rejected otherwise. Shown to the user on the turn card. |
 
 Preconditions, in this order, each failing closed with nothing written:
 
@@ -761,7 +761,7 @@ The only browser-to-host crossing. Host methods, all returning the envelope of
 | `submit` | `{ graph }` | `{ graphId, revision, start }` | The user-authored path with no model involvement. Same rules as `§7`. Sets `run.status: "review"`, cursor `null`. |
 | `approve` | `{ graphId, baseRevision, node?, note? }` | `{ status, cursor }` | Two behaviours by state: with `run.status === "review"` it approves and starts the run at the start node; while running with a `human` cursor it releases that gate (`§14`, `node` required). Requires `baseRevision` equal to the file's revision. |
 | `reject` | `{ graphId, baseRevision, note? }` | `{ reviewRounds }` | "Keep planning". Requires `run.status === "review"`. Keeps the status, increments `reviewRounds`, injects `note` (1..1000) into the agent. |
-| `state` | `{ graphId? }` | `{ attached, graphId, title, status, cursor, cursorKind, seq, revision, mode, nodeCount }` | The cheap read the strip uses. Never returns `nodes` or `edges`. `cursorKind` is `string \| null`: the `kind` of the cursor node (`task` \| `check` \| `decide` \| `delegate` \| `human`), and `null` exactly when `cursor` is `null`. `mode` is the **effective** `Mode`: `meta.enforcement` after the host override of `§18` is applied, so a graph whose file says `"enforce"` reports `"advisory"` on a host configured with `advisory: true`. |
+| `state` | `{ graphId? }` | `{ attached, graphId, title, status, cursor, cursorKind, seq, revision, mode, nodeCount }` | The cheap read a surface uses. Never returns `nodes` or `edges`. `cursorKind` is `string \| null`: the `kind` of the cursor node (`task` \| `check` \| `decide` \| `delegate` \| `human`), and `null` exactly when `cursor` is `null`. `mode` is the **effective** `Mode`: `meta.enforcement` after the host override of `§18` is applied, so a graph whose file says `"enforce"` reports `"advisory"` on a host configured with `advisory: true`. |
 
 | `expand` | `{ phrase?, title?, kind? }` | `{ node: { title, instruction, acceptance } }` | One small model call that turns a rough note into a whole step. Requires either `phrase` or `title`; `phrase` is at most 2000 characters. `kind` selects the sentence the prompt gives the model (`task` \| `check` \| `decide` \| `delegate` \| `human`) and defaults to `task`. Writes nothing: the caller holds the result as an undo step. Refuses `PLAN_GRAPH_INVALID` for a missing or oversized note and `PLAN_GRAPH_NO_MODEL` when no model is selected or the reply cannot be parsed. |
 | `frame` | `{ goal?, start?, expectedResult?, title? }` | `{ framing: { start, expectedResult } }` | The same call for the plan's framing. The material is `goal` when given, otherwise the two fields being drafted, otherwise the plan title. Values over 400 characters are trimmed rather than refused. Writes nothing. |
@@ -786,7 +786,7 @@ failure mode of guessing is a button on every node that returns
 `PLAN_GRAPH_HUMAN_GATE` on all but the `human` ones.
 
 The field exists because `cursor` is a node id and a kind cannot be recovered
-from it. Without `cursorKind`, the strip would have to call `load` — which
+from it. Without `cursorKind`, a surface would have to call `load` — which
 returns `nodes` and `edges`, the two things `state` exists to avoid — on every
 frame to learn whether the cursor is a gate, and a control that guessed instead
 would show a release button on every node (`§14`).
@@ -817,8 +817,8 @@ unexpected fault in the plugin itself.
 
 ### 17.1 Codes and exact user-facing text
 
-Templates use `{name}` for substitution. The text is what the tool result and the
-strip show; it is English and not localised.
+Templates use `{name}` for substitution. The text is what the tool result and a
+surface show; it is English and not localised.
 
 | `code` | When | `message` |
 | --- | --- | --- |
@@ -952,7 +952,7 @@ That is a deliberate reduction, not a claim that those events are unreadable:
 `kind === "success"` (`.tmp/dshdocs/plan-mode-index.ts:141-151`), which is the
 two-phase pattern this design chose not to copy *(judgement)*. The reason it is
 not needed here: enforcement is not the projection's job. The command handler
-clears the session's guard cache synchronously in the same call, and the strip
+clears the session's guard cache synchronously in the same call, and the surfaces
 reads progress from the file through `state`, so the projection is a mount
 trigger and nothing hangs on it succeeding.
 
@@ -961,7 +961,7 @@ trigger and nothing hangs on it succeeding.
 | `/graphy` | Enters the mode, opens the overlay list. | Nothing to refuse. |
 | `/graphy open <id>` | Enters the mode and attaches `<id>`. A missing file is reported in the command result; `load` then returns `PLAN_GRAPH_NOT_FOUND` and the overlay renders the error state. | A missing file is a normal state: the graph may have been deleted in another session, or `/graphy open` may name a graph that was never submitted. The fold has no file access, so it cannot tell "missing" from "not written yet"; the overlay must render that state anyway, and `list` sits in the same overlay to recover. |
 | `/graphy list` | Enters the mode, opens the overlay on the list. | Same as above. |
-| `/graphy off` | Detaches the mode: `active: false`, the `plangraph:policy` section stops rendering, the guard stops enforcing, the strip disappears. The graph file and its `run` are untouched. If a run is `running` or `blocked`, the command result names the cursor node and says the run will resume where it stopped. | This is the case that forced the rule. A refusal would flip `active` to false anyway, because `command/run` is logged and folded before any handler runs, and the model would then be working under no policy section while the guard still denied tools. Detaching is what the user asked for and is honest about what it does. |
+| `/graphy off` | Detaches the mode: `active: false`, the `plangraph:policy` section stops rendering, the guard stops enforcing, the switch turns off and the Plan tab empties. The graph file and its `run` are untouched. If a run is `running` or `blocked`, the command result names the cursor node and says the run will resume where it stopped. | This is the case that forced the rule. A refusal would flip `active` to false anyway, because `command/run` is logged and folded before any handler runs, and the model would then be working under no policy section while the guard still denied tools. Detaching is what the user asked for and is honest about what it does. |
 | `/graphy off --force` | Same detach, plus an `abort` step is written to the run (`outcome: "abort"`, `status: "aborted"`, `cursor: null`, `finishedAt`), and the step's `evidence.note` is `"Detached with /graphy off --force."` | The abort is a file write by the command handler, not a projection event, so the fold needs no rule for `--force`. |
 
 `/graphy off` never deletes a file and never requires `baseRevision`. The only way

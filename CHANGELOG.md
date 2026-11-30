@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+
 - **A launcher beside the model selector.** `conversation.input.right` now carries
   `plan-graph.launch`, a small always-present switch. It is always visible when the
   composer strip deliberately stays silent — the strip only speaks once a graph is
@@ -63,29 +64,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   storage failures are swallowed so private mode cannot break the editor, and a
   window that shrinks pulls a stranded panel back inside the viewport.
 
-### Fixed
-
-- **The overlay no longer paints under the rest of the app.** It is now rendered
-  through `require('react-dom').createPortal(scrim, document.body)`. The docked
-  composer is a containing block for fixed positioning, so the previous
-  `position: fixed; inset: 0; z-index: 1200` panel was trapped inside the composer's
-  stacking context and no `z-index` could escape it. `react-dom` is a platform seed
-  the shipped client bundle resolves; the import is guarded, so a host that seeds
-  only `react` renders in place instead of throwing.
-- **The overlay is a dialog, not a takeover.** `.pgx-overlay` (full-bleed, opaque)
-  is replaced by `.pgx-scrim` (explicit `rgba(15,17,21,0.34)`, since
-  `--dsw-alias-bg-overlay` is a pale surface tint rather than a darkening layer)
-  plus `.pgx-dialog` — a centred window with a border, a header and a close button.
-  Clicking the scrim closes it; clicking the dialog does not.
-- **`pointer-events: auto` survived the rewrite.** The `shell.overlay` layer is
-  click-through on purpose, so an occupant that forgets this line is unusable. A
-  harness assertion caught its loss during the rewrite.
-- **`README.md` no longer claims the editor can create a graph.** It said "the agent
-  proposes one with `plan_graph_submit`, or you build one in the editor"; the browser
-  half had no `submit` path, so only the first half was true. Now both are true, and
-  the sentence says so.
-
 ### Changed
+
 
 - **The launcher is a switch, not a door.** It arms or disarms the mode by running
   `/graphy` or `/graphy off` on the session, and no longer opens the editor. A
@@ -121,6 +101,63 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   was always one of the frozen seven methods, and `cursorKind` was already documented
   as additive.
 
+
+### Removed
+
+
+- **The row under the chat is gone.** `plan-graph.strip` no longer registers into
+  `conversation.composer.dock`; the slot id, order, 157-line component and its five
+  locale keys (`strip.nodeCount`, `strip.current`, `strip.stepCount`,
+  `strip.reviewPending`, `strip.notAttached`) were deleted together. It was chrome
+  the user did not ask for, it could not be dismissed, and the Plan tab already
+  shows the same graph larger. What it uniquely owned — releasing a `human` gate —
+  moved into the canvas toolbar first, so the deletion does not strand a run; see
+  **Fixed** below. The four remaining client slots are `conversation.input.right`
+  (the switch), `shell.overlay` (the overlay), `conversation.view` (the Plan tab)
+  and `conversation.chat.turnTail` (the turn card).
+
+### Fixed
+
+
+- **The switch stays off when you turn it off.** A `plan_graph_submit` folded
+  `active: true` unconditionally, so a submit that landed after the user pressed Off
+  — or any later `/graphy` invocation from a stale client — silently turned the mode
+  back on, which is exactly how the button looked stuck. A submit now attaches the
+  graph without arming the mode when the mode is off: the plan is still saved and
+  reachable, but power stays where the user left it.
+- **Turning the mode back on reuses the plan you were working on.** Arming with
+  nothing attached previously said "no graph is attached" and left the next turn to
+  invent a new plan. It now adopts the newest saved graph in the workspace
+  (`store.list()` is newest-first by `updatedAt`) and says which one, its run status
+  and when it was last touched, so a later round continues that plan instead of
+  starting another.
+- **A run standing on a `human` node can still be released.** The only control that
+  released a gate lived in the composer strip, so deleting the strip would have left
+  any run on a `human` node permanently stuck. **Continue the run** now sits in the
+  canvas toolbar's commit group, derived from the document on screen
+  (`doc.run.cursor` → the node's `kind`), which also means it can never appear for a
+  graph the editor is not showing. It reuses the existing `approve` path with
+  `{graphId, baseRevision, node: cursor}`, so the host's `releaseHumanGate` stamps
+  `by: "user"` exactly as before.
+- **The overlay no longer paints under the rest of the app.** It is now rendered
+  through `require('react-dom').createPortal(scrim, document.body)`. The docked
+  composer is a containing block for fixed positioning, so the previous
+  `position: fixed; inset: 0; z-index: 1200` panel was trapped inside the composer's
+  stacking context and no `z-index` could escape it. `react-dom` is a platform seed
+  the shipped client bundle resolves; the import is guarded, so a host that seeds
+  only `react` renders in place instead of throwing.
+- **The overlay is a dialog, not a takeover.** `.pgx-overlay` (full-bleed, opaque)
+  is replaced by `.pgx-scrim` (explicit `rgba(15,17,21,0.34)`, since
+  `--dsw-alias-bg-overlay` is a pale surface tint rather than a darkening layer)
+  plus `.pgx-dialog` — a centred window with a border, a header and a close button.
+  Clicking the scrim closes it; clicking the dialog does not.
+- **`pointer-events: auto` survived the rewrite.** The `shell.overlay` layer is
+  click-through on purpose, so an occupant that forgets this line is unusable. A
+  harness assertion caught its loss during the rewrite.
+- **`README.md` no longer claims the editor can create a graph.** It said "the agent
+  proposes one with `plan_graph_submit`, or you build one in the editor"; the browser
+  half had no `submit` path, so only the first half was true. Now both are true, and
+  the sentence says so.
 
 ## [0.1.0]
 

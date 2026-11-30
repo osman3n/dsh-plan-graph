@@ -8,21 +8,17 @@
  * one `__ModuleLoader__.load` call carrying the package id and the `chunk` name.
  *
  * What it contributes, and nothing else:
- *   conversation.composer.dock   one row, `id: 'plan-graph.strip'`, order 40 —
- *                                between the usage pill (order 1) and the
- *                                skill-radar chips (order 60). It states that the
- *                                mode is armed; while a review is pending it
- *                                becomes Approve / Keep planning / Open; while a
- *                                run is live it shows the graph title, the
- *                                current node and the step, plus one primary
- *                                "Continue the run" control when the run is
- *                                standing on a `human` gate (the only way a run
- *                                at a gate can move again).
  *   conversation.chat.turnTail   one compact card, `id: 'plan-graph.turn'`, for a
  *                                turn that submitted or advanced a graph: title,
  *                                current node, how many nodes are done. It
  *                                returns `null` for every other turn, which is
  *                                the documented way an entry declines to render.
+ *
+ * It used to also register a row under the chat (`conversation.composer.dock`,
+ * `id: 'plan-graph.strip'`, order 40) carrying the mode state, the review
+ * buttons and the human-gate release. That row was removed on request; the
+ * gate release moved into the canvas toolbar, and every other control it
+ * offered already existed in the Plan tab's editor.
  *
  * `api` (owned by `client.js`):
  *   open(graphId)   open the canvas overlay on that graph (null = the index).
@@ -77,9 +73,6 @@ window.__ModuleLoader__.load({
 
     const NAME = '@osman3n/dsh-plan-graph.surfaces';
     const NS = '@osman3n/dsh-plan-graph.canvas';
-    const STRIP_SLOT = 'conversation.composer.dock';
-    const STRIP_ID = 'plan-graph.strip';
-    const STRIP_ORDER = 40;
     const CARD_SLOT = 'conversation.chat.turnTail';
     const CARD_ID = 'plan-graph.turn';
     const CARD_ORDER = 30;
@@ -130,11 +123,7 @@ window.__ModuleLoader__.load({
       'mode.title': 'Graphy Planner',
       'mode.enforce': 'Enforce',
       'mode.advisory': 'Advisory',
-      'strip.nodeCount': '{count} nodes',
-      'strip.current': 'Current: {title}',
-      'strip.stepCount': 'Step {seq}',
-      'strip.reviewPending': 'Waiting for review',
-      'strip.notAttached': 'No plan graph attached',
+      'card.nodeCount': '{count} nodes',
       'action.approve': 'Approve',
       'action.keepPlanning': 'Keep planning',
       'action.releaseGate': 'Continue the run',
@@ -285,7 +274,7 @@ window.__ModuleLoader__.load({
     /**
      * Translate one key. A translator that echoes the key back means the
      * namespace is not registered yet, so the English mirror answers instead of
-     * painting `strip.notAttached` into the composer.
+     * painting a raw key into the turn card.
      */
     function translate(bound, key, params) {
       let text;
@@ -833,11 +822,12 @@ window.__ModuleLoader__.load({
       }
 
       function install() {
-        registerEntry(
-          STRIP_SLOT,
-          { name: STRIP_SLOT, id: STRIP_ID, order: STRIP_ORDER, locale: NS, label: label },
-          PlanGraphStrip,
-        );
+        /* The composer strip used to be registered here. It is gone: the user
+           asked for the row under the chat to disappear, and the Plan tab now
+           carries the same review and gate controls inside the editor. The only
+           thing the strip uniquely owned — releasing a human gate — moved into
+           the canvas toolbar, which is where the run is. Its slot id, order and
+           component were deleted with it. */
         registerEntry(
           CARD_SLOT,
           { name: CARD_SLOT, id: CARD_ID, order: CARD_ORDER, locale: NS, label: label },
@@ -1009,175 +999,13 @@ window.__ModuleLoader__.load({
     /** `Done 3 / 7` — the digits are data, the words come from the dictionary. */
     function progressText(t, done, total) {
       if (done < 0 && total < 0) return '';
-      if (done < 0) return t('strip.nodeCount', { count: total });
+      if (done < 0) return t('card.nodeCount', { count: total });
       if (total < 0) return t('nodeState.done') + ' ' + done;
       return t('nodeState.done') + ' ' + done + ' / ' + total;
     }
 
     function fallbackT(key, params) {
       return translate(null, key, params);
-    }
-
-    /* ------------------------------------------------------------------ */
-    /* the composer strip                                                 */
-    /* ------------------------------------------------------------------ */
-
-    function PlanGraphStrip(props) {
-      const surface = current;
-      const store = surface ? surface.store : EMPTY_STORE;
-      const snapshot = useSnapshot(store);
-      const projection = useGraphProjection(props);
-      const t = surface ? surface.t : fallbackT;
-      const session = props && typeof props.sessionId === 'string' ? props.sessionId : '';
-      const slice = snapshot.slices.get(session) || NO_SLICE;
-
-      const graphIdFromProjection =
-        projection && typeof projection.graphId === 'string' ? projection.graphId : '';
-      const touch = projection && typeof projection.touch === 'number' ? projection.touch : 0;
-      useRefresh(surface, session, graphIdFromProjection, touch);
-
-      const data = slice.data;
-      const error = slice.error;
-      const graphId = (data && data.graphId) || graphIdFromProjection;
-      const cursor = data ? data.cursor : '';
-      const revision = data ? data.revision : 0;
-      useResolveTitle(surface, graphId, revision, cursor);
-
-      if (!surface) return null;
-
-      /* Armed means the mode is on for this session: the projection answers
-         first, the attached graph answers when the projection is not ready. */
-      const armed = projection && typeof projection.active === 'boolean'
-        ? projection.active === true
-        : !!(data && data.attached);
-      if (!armed && !error) return null;
-
-      const model = data && data.mode ? data.mode : '';
-      const children = [
-        h('span', { key: 'mark', className: dotClass(slice), 'aria-hidden': 'true' }),
-        h('span', { key: 'name', className: 'pgs-strip__title' }, t('mode.title')),
-      ];
-      if (model) children.push(h('span', { key: 'mode', className: 'pgs-strip__mode' }, t('mode.' + model)));
-
-      const body = [];
-      const openButton = function (id) {
-        return button(
-          t('action.open'),
-          function () {
-            surface.openGraph(id);
-          },
-          {},
-        );
-      };
-
-      if (error) {
-        body.push(
-          h(
-            'span',
-            { key: 'error', className: 'pgs-strip__error', title: error.message || '' },
-            surface.tError(error),
-          ),
-        );
-        body.push(
-          button(
-            t('action.retry'),
-            function () {
-              store.clearError(session);
-              surface.refresh(graphId ? { graphId: graphId } : {}, true, session);
-            },
-            {},
-          ),
-        );
-      } else if (!data) {
-        /* The first read is still in flight: the name and the dot are enough. */
-      } else if (data.missing) {
-        body.push(
-          h('span', { key: 'missing', className: 'pgs-strip__error' }, t('error.PLAN_GRAPH_NOT_FOUND')),
-        );
-      } else if (!data.attached) {
-        body.push(h('span', { key: 'empty', className: 'pgs-strip__text' }, t('strip.notAttached')));
-      } else if (data.status === 'review') {
-        body.push(
-          h('span', { key: 'title', className: 'pgs-strip__strong', title: data.title }, data.title || data.graphId),
-        );
-        body.push(h('span', { key: 'pending', className: 'pgs-strip__text' }, t('strip.reviewPending')));
-        body.push(
-          button(
-            t('action.approve'),
-            function () {
-              surface.decide('approve', session);
-            },
-            { primary: true, disabled: slice.busy === true },
-          ),
-        );
-        body.push(
-          button(
-            t('action.keepPlanning'),
-            function () {
-              surface.decide('reject', session);
-            },
-            { disabled: slice.busy === true },
-          ),
-        );
-        body.push(openButton(data.graphId));
-      } else if (own(LIVE_STATUS, data.status)) {
-        body.push(
-          h('span', { key: 'title', className: 'pgs-strip__strong', title: data.title }, data.title || data.graphId),
-        );
-        if (cursor) {
-          const label = store.getTitle(titleKey(graphId, revision, cursor)) || cursor;
-          body.push(
-            h('span', { key: 'cursor', className: 'pgs-strip__text', title: label }, t('strip.current', { title: label })),
-          );
-        }
-        if (data.seq > 0) {
-          body.push(h('span', { key: 'step', className: 'pgs-strip__dim' }, t('strip.stepCount', { seq: data.seq })));
-        }
-        /* One control when the run stands on a human gate, and only then: a
-           `cursorKind` the host did not send offers nothing. */
-        if (data.cursorKind === 'human' && data.cursor) {
-          body.push(
-            button(
-              t('action.releaseGate'),
-              function () {
-                surface.releaseGate(session);
-              },
-              { primary: true, disabled: slice.busy === true },
-            ),
-          );
-        }
-        body.push(openButton(data.graphId));
-      } else {
-        body.push(
-          h('span', { key: 'title', className: 'pgs-strip__strong', title: data.title }, data.title || data.graphId),
-        );
-        if (data.status) {
-          body.push(h('span', { key: 'status', className: 'pgs-strip__text' }, t('runStatus.' + data.status)));
-        }
-        if (data.nodeCount > 0) {
-          body.push(
-            h('span', { key: 'count', className: 'pgs-strip__dim' }, t('strip.nodeCount', { count: data.nodeCount })),
-          );
-        }
-        body.push(openButton(data.graphId));
-      }
-
-      if (body.length) {
-        children.push(h('span', { key: 'sep', className: 'pgs-strip__sep', 'aria-hidden': 'true' }));
-        for (let i = 0; i < body.length; i += 1) if (body[i]) children.push(body[i]);
-      }
-
-      return h(
-        'div',
-        {
-          className: 'pgs-strip',
-          'data-plan-graph-strip': graphId,
-          role: 'group',
-          'aria-label': t('mode.title'),
-        },
-        h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
-        children,
-      );
     }
 
     /* ------------------------------------------------------------------ */
@@ -1297,7 +1125,6 @@ window.__ModuleLoader__.load({
     return {
       NAME: NAME,
       NS: NS,
-      STRIP_ID: STRIP_ID,
       CARD_ID: CARD_ID,
       registerSurfaces: registerSurfaces,
       noteTurn: noteTurn,

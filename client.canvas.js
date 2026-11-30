@@ -1918,6 +1918,13 @@ window.__ModuleLoader__.load({
       }, [view]);
 
       const runStatus = doc.run && typeof doc.run.status === 'string' ? doc.run.status : 'review';
+      /* The node the run is standing on, and whether that node is a person's
+       * decision rather than the model's next move. Derived from the graph the
+       * user is looking at, not from a separate state read, so the control can
+       * never appear for a graph that is not on screen. */
+      const cursorNode = doc.run && doc.run.cursor ? nodeMap.get(doc.run.cursor) || null : null;
+      const onGate = runStatus === 'running' || runStatus === 'blocked';
+      const waitingOnHuman = onGate && cursorNode !== null && cursorNode.kind === 'human';
       const noticeText = notice
         ? notice.code && notice.code.indexOf('PLAN_GRAPH_') === 0
           ? t('error.' + notice.code, {
@@ -2096,6 +2103,18 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pg-group pg-group--end' },
+            /* The one control that has to exist outside the toolbar's usual
+               shape: a run standing on a human node cannot move until a person
+               says so, and before this the only way to say so lived in a strip
+               under the chat. `approve` already sends the cursor node when the
+               run is live, which is exactly the release the host performs. */
+            waitingOnHuman
+              ? h(
+                  'button',
+                  { type: 'button', className: 'pg-btn pg-btn--primary', onClick: approve, disabled: busy },
+                  t('action.releaseGate')
+                )
+              : null,
             runStatus === 'review'
               ? h(
                   'button',

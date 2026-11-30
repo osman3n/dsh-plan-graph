@@ -103,11 +103,7 @@ window.__ModuleLoader__.load({
       'action.newPlan': 'New plan',
       'action.openPlanner': 'Plan graph',
 
-      'strip.nodeCount': '{count} nodes',
-      'strip.current': 'Current: {title}',
-      'strip.reviewPending': 'Waiting for review',
-      'strip.notAttached': 'No plan graph attached',
-      'strip.stepCount': 'Step {seq}',
+      'card.nodeCount': '{count} nodes',
 
       'editor.title': 'Plan graph',
       'editor.inspector': 'Node details',
@@ -268,11 +264,7 @@ window.__ModuleLoader__.load({
       'action.newPlan': '新建计划',
       'action.openPlanner': '计划图',
 
-      'strip.nodeCount': '{count} 个节点',
-      'strip.current': '当前：{title}',
-      'strip.reviewPending': '等待审阅',
-      'strip.notAttached': '尚未挂载计划图',
-      'strip.stepCount': '第 {seq} 步',
+      'card.nodeCount': '{count} 个节点',
 
       'editor.title': '计划图',
       'editor.inspector': '节点详情',
