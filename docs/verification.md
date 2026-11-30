@@ -573,6 +573,21 @@ ask the agent instead.
 
 I did not fix either; `docs/verification.md` is the only file I may write.
 
+**Resolved — route 1 was taken.** The bridge now carries
+`submit(doc, sessionId)` (`client.js`, next to `save`), and the overlay's **New plan**
+control in both the `empty` and `pick` states submits `blankDraft()` — one `task`
+node, no edges, `position` present. `validateGraph` accepts exactly that shape, which
+is now asserted by `.tmp/probe-blank.mjs` (5 checks) rather than argued: the draft
+validates with zero problems, no id, one node, no edges, and no complaint about the
+node count. The `empty` state therefore no longer dead-ends, and
+`client.js`'s "this graph has no id yet; submit it first" is now reachable only as a
+genuine internal error.
+
+One correction to the finding as written: the `empty.noGraphsBody` string it quotes
+was not the whole truth either — it said "Turn the mode on and ask for a plan, or open
+a stored graph", which was accurate then and is now one option among three. The string
+itself was left as it is; the primary action sits above it.
+
 ### F2 — LOW — `/graphy status` is a sixth command form, outside the frozen five
 
 `index.js:776-798` implements `status`, and the registered description (`index.js:678`) and input
@@ -678,6 +693,13 @@ Every item here is something a human must check, with the exact way to check it.
 One medium finding (F1: no browser create path, contradicting `README.md:174`), two low findings
 (F2 documented sixth verb, F3 activation pending restart), and seven explicitly unproven areas
 listed above with a human procedure for each.
+
+**Status of those findings since this file was written.** F1 is closed by route 1 (bridge
+`submit` + **New plan**), and F3 is closed: the plugin activated after a restart, with the four
+`plan_graph_*` tools in the host list and `plan-graph.launch`, `plan-graph.strip`,
+`plan-graph.turn` and `plan-graph.canvas` all reporting `active: true` in their slots. F2 stands
+as documented. The unproven areas stand too, and one of them — *no visual evidence* — is now the
+most important, because the editor was restructured after this file was written.
 
 ---
 

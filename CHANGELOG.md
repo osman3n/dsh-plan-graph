@@ -6,14 +6,56 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **A launcher beside the model selector.** `conversation.input.right` now carries
+  `plan-graph.launch`, a small always-present button. It is the way in when nothing
+  is armed and no graph exists — the composer strip deliberately stays silent then,
+  which left the editor unreachable until an agent happened to submit something. Its
+  dot turns brand-coloured while a run is armed.
+- **The editor can create a graph.** The overlay's `bridge` now mirrors the host's
+  existing `submit` method, and **New plan** in the empty and pick states submits a
+  one-node draft. `validateGraph` accepts a single node with no edges, proven by
+  `.tmp/probe-blank.mjs`, so the draft cannot fail validation for being empty. This
+  closes F1.
+
 ### Fixed
 
+- **The overlay no longer paints under the rest of the app.** It is now rendered
+  through `require('react-dom').createPortal(scrim, document.body)`. The docked
+  composer is a containing block for fixed positioning, so the previous
+  `position: fixed; inset: 0; z-index: 1200` panel was trapped inside the composer's
+  stacking context and no `z-index` could escape it. `react-dom` is a platform seed
+  the shipped client bundle resolves; the import is guarded, so a host that seeds
+  only `react` renders in place instead of throwing.
+- **The overlay is a dialog, not a takeover.** `.pgx-overlay` (full-bleed, opaque)
+  is replaced by `.pgx-scrim` (explicit `rgba(15,17,21,0.34)`, since
+  `--dsw-alias-bg-overlay` is a pale surface tint rather than a darkening layer)
+  plus `.pgx-dialog` — a centred window with a border, a header and a close button.
+  Clicking the scrim closes it; clicking the dialog does not.
+- **`pointer-events: auto` survived the rewrite.** The `shell.overlay` layer is
+  click-through on purpose, so an occupant that forgets this line is unusable. A
+  harness assertion caught its loss during the rewrite.
 - **`README.md` no longer claims the editor can create a graph.** It said "the agent
   proposes one with `plan_graph_submit`, or you build one in the editor"; the browser
-  half has no `submit` path, so only the first half was true. The line now says what
-  the editor actually does — free node-level editing of a graph that exists — and names
-  the gap. Recorded as F1 in `docs/verification.md` and as known gap 5 in
-  `docs/architecture.md`.
+  half had no `submit` path, so only the first half was true. Now both are true, and
+  the sentence says so.
+
+### Changed
+
+- **The canvas toolbar is grouped, not flat.** Fourteen controls in one row became
+  four groups: identity (title, mode, run status), provenance (revision · counts ·
+  saved), tools (add, delete, undo, redo), view (auto-layout, fit, a single compound
+  zoom control) and commit (Keep planning, Approve, Save, Refresh). Save and Approve
+  are last, because they are the two actions that change the stored graph.
+- **The editor chrome is flatter.** Pill badges (`border-radius: 999px`) on chips and
+  edge labels became 4–5px corners; the uppercase, letter-spaced node-kind tag is now
+  sentence case; the current node's inset `box-shadow` became an outline. No colours
+  changed — every value is still a `--dsw-alias-*` token.
+- **`docs/protocol.md` is unchanged.** Nothing in the wire contract moved: `submit`
+  was always one of the frozen seven methods, and `cursorKind` was already documented
+  as additive.
+
 
 ## [0.1.0]
 

@@ -95,6 +95,8 @@ window.__ModuleLoader__.load({
       'action.zoomIn': 'Zoom in',
       'action.zoomOut': 'Zoom out',
       'action.redo': 'Redo',
+      'action.newPlan': 'New plan',
+      'action.openPlanner': 'Plan graph',
 
       'strip.nodeCount': '{count} nodes',
       'strip.current': 'Current: {title}',
@@ -239,6 +241,8 @@ window.__ModuleLoader__.load({
       'action.zoomIn': '放大',
       'action.zoomOut': '缩小',
       'action.redo': '重做',
+      'action.newPlan': '新建计划',
+      'action.openPlanner': '计划图',
 
       'strip.nodeCount': '{count} 个节点',
       'strip.current': '当前：{title}',

@@ -38,6 +38,18 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const { useState, useEffect, useRef, useCallback } = React;
 
+    /* `react-dom` is seeded by the shipped client bundle (the document and
+     * sidebar previews portal their own dialogs), but a host that seeds only
+     * `react` must still get a working, if un-portalled, overlay — so the
+     * import is optional and the fallback renders in place. */
+    let ReactDOM = null;
+    try {
+      ReactDOM = require('react-dom');
+    } catch (error) {
+      ReactDOM = null;
+    }
+    const createPortal = ReactDOM && typeof ReactDOM.createPortal === 'function' ? ReactDOM.createPortal : null;
+
     const PACKAGE = '@osman3n/dsh-plan-graph';
     const NS = '@osman3n/dsh-plan-graph.canvas';
     const OVERLAY_SLOT = 'shell.overlay';
@@ -45,6 +57,10 @@ window.__ModuleLoader__.load({
     const OVERLAY_ORDER = 120;
     const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state'];
     const SERVICE_KEY = 'planGraphCanvas';
+    /** The always-available launcher, beside the model selector. */
+    const LAUNCH_SLOT = 'conversation.input.right';
+    const LAUNCH_ID = 'plan-graph.launch';
+    const LAUNCH_ORDER = 40;
 
     /* ------------------------------------------------------------------ */
     /* logging                                                            */
@@ -117,6 +133,32 @@ window.__ModuleLoader__.load({
     function modeOf(payload) {
       const value = unwrap(payload);
       return value.mode === 'advisory' ? 'advisory' : 'enforce';
+    }
+
+    /**
+     * A blank plan, valid against `lib/graph.js`'s own rules: one task node at a
+     * known position, no edges, a title inside `LENGTHS.graphTitle`, and an
+     * instruction long enough to clear `LENGTHS.instruction`'s minimum of 1.
+     *
+     * One node with zero edges is a legal graph on purpose — `validateGraph`
+     * refuses an EMPTY node list but not an unconnected one, so a plan can start
+     * as a single thought and grow. Every field here is a value the host will
+     * accept, so "New plan" cannot fail validation for being empty.
+     */
+    function blankDraft(title, instruction) {
+      return {
+        title: str(title) || 'Untitled plan',
+        nodes: [
+          {
+            id: 'start',
+            kind: 'task',
+            title: 'First step',
+            instruction: str(instruction) || 'Describe what happens in this step.',
+            position: { x: 96, y: 96 }
+          }
+        ],
+        edges: []
+      };
     }
 
     /* ------------------------------------------------------------------ */
@@ -211,17 +253,32 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     const CSS = [
-      '.pgx-overlay{position:fixed;inset:0;z-index:1200;display:flex;flex-direction:column;',
-      'pointer-events:auto;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
+      /* The scrim and the dialog are portalled to `document.body`. The docked
+         composer is a containing block for fixed positioning, so an overlay
+         rendered inside it is trapped in the composer's stacking context — that
+         is what made this panel paint under the rest of the chrome. The portal
+         is the fix, not a bigger z-index. */
+      '.pgx-scrim{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;',
+      'justify-content:center;padding:20px;pointer-events:auto;background:rgba(15,17,21,0.34)}',
+      '.pgx-dialog{display:flex;flex-direction:column;width:min(1200px,100%);height:min(860px,100%);',
+      'min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;',
+      'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
       'font-size:13px;line-height:1.45}',
 
       '.pgx-panel{position:relative;flex:1 1 auto;min-height:0;display:flex}',
 
-      '.pgx-head{display:flex;align-items:center;gap:8px;padding:10px 14px;',
-      'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pgx-head{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none;',
+      'border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}',
       '.pgx-head-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
       '.pgx-head-sub{font-size:11px;color:var(--dsw-alias-label-tertiary);margin-left:auto;',
       'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}',
+      '.pgx-head-close{flex:none;display:inline-flex;align-items:center;justify-content:center;',
+      'width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;',
+      'color:var(--dsw-alias-label-secondary);font-size:15px;line-height:1;cursor:pointer}',
+      '.pgx-head-close:hover{background:var(--dsw-alias-interactive-bg-hover);',
+      'color:var(--dsw-alias-label-primary)}',
+      '.pgx-head-close:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);',
+      'outline-offset:1px}',
 
       '.pgx-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:16px}',
       '.pgx-center{display:flex;flex-direction:column;align-items:center;justify-content:center;',
@@ -233,8 +290,8 @@ window.__ModuleLoader__.load({
 
       '.pgx-list{display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto;width:100%}',
       '.pgx-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;',
-      'padding:9px 11px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:8px;',
-      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);font:inherit}',
+      'padding:9px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;',
+      'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit}',
       '.pgx-row:hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.pgx-row:active{background:var(--dsw-alias-interactive-bg-active)}',
       '.pgx-row-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}',
@@ -250,10 +307,15 @@ window.__ModuleLoader__.load({
       '.pgx-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.pgx-btn:active{background:var(--dsw-alias-interactive-bg-active)}',
       '.pgx-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pgx-btn--primary{background:var(--dsw-alias-brand-primary);',
+      'border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base);font-weight:600}',
+      '.pgx-btn--primary:hover{background:var(--dsw-alias-label-primary);',
+      'border-color:var(--dsw-alias-label-primary)}',
+      '.pgx-btn:disabled{cursor:default;opacity:0.55}',
 
-      '.pgx-chip{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:9px;',
-      'font-size:11px;border:0.5px solid var(--dsw-alias-border-l2);',
-      'color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2)}',
+      '.pgx-chip{display:inline-flex;align-items:center;height:18px;padding:0 7px;border-radius:5px;',
+      'font-size:11px;border:1px solid var(--dsw-alias-border-l2);',
+      'color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base)}',
       '.pgx-chip--review{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pgx-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pgx-chip--blocked{color:var(--dsw-alias-state-warn-primary);',
@@ -303,25 +365,63 @@ window.__ModuleLoader__.load({
         );
       }
 
+      /** `document.body` when a portal is possible, else `null` (render in place). */
+      function portalTarget() {        if (!createPortal) return null;
+        try {
+          return typeof document !== 'undefined' && document && document.body ? document.body : null;
+        } catch (error) {
+          return null;
+        }
+      }
+
       function Frame(props) {
-        return h(
+        const dialog = h(
           'div',
           {
-            className: 'pgx-overlay',
+            className: 'pgx-dialog',
             role: 'dialog',
             'aria-modal': 'true',
-            'aria-label': t('editor.canvas')
+            'aria-label': t('editor.canvas'),
+            onClick: function (event) {
+              event.stopPropagation();
+            }
           },
-          h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
           h(
             'div',
             { className: 'pgx-head' },
             h('span', { className: 'pgx-head-title' }, t('mode.title')),
             h(Chip, { status: props.status }),
-            h('span', { className: 'pgx-head-sub' }, props.subtitle || '')
+            h('span', { className: 'pgx-head-sub' }, props.subtitle || ''),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pgx-head-close',
+                title: t('action.close'),
+                'aria-label': t('action.close'),
+                onClick: props.onClose
+              },
+              '\u00d7'
+            )
           ),
           h('div', { className: 'pgx-panel' }, props.children)
         );
+
+        const scrim = h(
+          'div',
+          {
+            className: 'pgx-scrim',
+            onClick: function (event) {
+              /* A click on the scrim itself, never on the dialog it contains. */
+              if (event.target === event.currentTarget) props.onClose();
+            }
+          },
+          h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+          dialog
+        );
+
+        const target = portalTarget();
+        return target ? createPortal(scrim, target) : scrim;
       }
 
       function Note(props) {
@@ -330,9 +430,22 @@ window.__ModuleLoader__.load({
           { className: 'pgx-center' },
           h('p', { className: 'pgx-note' }, props.text),
           props.detail ? h('p', { className: 'pgx-detail' }, props.detail) : null,
+          props.error ? h('p', { className: 'pgx-error' }, props.error) : null,
           h(
             'div',
             { className: 'pgx-actions' },
+            props.onPrimary
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pgx-btn pgx-btn--primary',
+                    disabled: props.busy === true,
+                    onClick: props.onPrimary
+                  },
+                  props.primaryLabel || t('action.newPlan')
+                )
+              : null,
             props.onRetry
               ? h(
                   'button',
@@ -388,6 +501,27 @@ window.__ModuleLoader__.load({
                 h(Chip, { status: str(graph && graph.lastStatus) })
               );
             })
+          ),
+          h(
+            'div',
+            { className: 'pgx-actions' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pgx-btn pgx-btn--primary',
+                disabled: props.busy === true,
+                onClick: props.onPrimary
+              },
+              t('action.newPlan')
+            ),
+            props.onRefresh
+              ? h(
+                  'button',
+                  { type: 'button', className: 'pgx-btn', onClick: props.onRefresh },
+                  t('action.refresh')
+                )
+              : null
           )
         );
       }
@@ -399,6 +533,8 @@ window.__ModuleLoader__.load({
 
         const [chunks, setChunks] = useState({ canvas: null, inspector: null, loading: false, error: null });
         const [chunkAttempt, setChunkAttempt] = useState(0);
+        const [creating, setCreating] = useState(false);
+        const [createError, setCreateError] = useState('');
         const [view, setView] = useState({
           status: 'idle',
           graph: null,
@@ -601,9 +737,49 @@ window.__ModuleLoader__.load({
           bridge.notify(sessionId);
         }, [bridge, sessionId]);
 
+        /* The one path that creates a graph: a valid blank draft goes straight
+         * through `submit`, which allocates the id and lands the new graph in
+         * review. Then the overlay adopts it by id, so the editor opens on it. */
+        const onCreate = useCallback(
+          function () {
+            return bridge.submit(blankDraft(), sessionId).then(function (result) {
+              const graphId = str(result && result.graphId);
+              revisionRef.current = num(result && result.revision);
+              if (graphId) store.open(graphId);
+              else
+                setNonce(function (value) {
+                  return value + 1;
+                });
+              bridge.notify(sessionId);
+              return result;
+            });
+          },
+          [bridge, sessionId]
+        );
+
         const onClose = useCallback(function () {
           store.close();
         }, []);
+
+        /* Busy + failure state belongs to the button the user pressed, so the
+         * raw create stays pure and this wrapper owns the UI consequences. */
+        const createNewPlan = useCallback(function () {
+          setCreating(true);
+          setCreateError('');
+          return onCreate().then(
+            function (result) {
+              setCreating(false);
+              return result;
+            },
+            function (error) {
+              setCreating(false);
+              const code = str(error && error.code);
+              const text = code ? t('error.' + code, { count: 0, revision: 0 }) : '';
+              setCreateError(text && text !== 'error.' + code ? text : str(error && error.message) || t('error.generic'));
+              return null;
+            }
+          );
+        }, [onCreate, t]);
 
         /* -- render ------------------------------------------------------- */
 
@@ -644,12 +820,22 @@ window.__ModuleLoader__.load({
             onClose: onClose
           });
         } else if (view.status === 'pick') {
-          body = h(Index, { graphs: view.graphs, onClose: onClose });
+          body = h(Index, {
+            graphs: view.graphs,
+            onClose: onClose,
+            onPrimary: createNewPlan,
+            onRefresh: onRefresh,
+            busy: creating
+          });
         } else if (view.status === 'empty') {
           body = h(Note, {
             text: t('empty.noGraphs'),
             detail: t('empty.noGraphsBody'),
+            error: createError,
             onRetry: onRefresh,
+            onPrimary: createNewPlan,
+            primaryLabel: t('action.newPlan'),
+            busy: creating,
             onClose: onClose
           });
         } else if (view.status === 'ready' && view.graph) {
@@ -677,9 +863,72 @@ window.__ModuleLoader__.load({
           Frame,
           {
             status: status,
-            subtitle: view.status === 'ready' && view.graph ? str(view.graph.title) : view.dir
+            subtitle: view.status === 'ready' && view.graph ? str(view.graph.title) : view.dir,
+            onClose: onClose
           },
           body
+        );
+      };
+    }
+
+    /* ------------------------------------------------------------------ */
+    /* the launcher                                                       */
+    /* ------------------------------------------------------------------ */
+
+    /**
+     * A small, always-present control beside the model selector. It is NOT the
+     * strip: the strip (`client.surfaces.js`) stays silent until the mode is
+     * armed, on purpose, so it never takes composer width for something the
+     * user has not asked for. This is the way IN when nothing is armed and no
+     * plan exists — so it must never return null.
+     */
+    function makeLauncher(deps) {
+      const t = deps.t;
+      const store = deps.store;
+
+      const LAUNCH_CSS = [
+        '.pgl{display:inline-flex;align-items:center;justify-content:center;height:26px;',
+        'padding:0 9px;gap:6px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;',
+        'background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;',
+        'line-height:1;cursor:pointer;white-space:nowrap}',
+        '.pgl:hover{background:var(--dsw-alias-interactive-bg-hover);',
+        'color:var(--dsw-alias-label-primary)}',
+        '.pgl:active{background:var(--dsw-alias-interactive-bg-active)}',
+        '.pgl:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+        '.pgl__mark{flex:none;width:6px;height:6px;border-radius:50%;',
+        'background:var(--dsw-alias-label-caption)}',
+        '.pgl.is-armed .pgl__mark{background:var(--dsw-alias-brand-primary)}',
+        '.pgl.is-open{background:var(--dsw-alias-interactive-bg-active);',
+        'color:var(--dsw-alias-label-primary)}'
+      ].join('');
+
+      return function Launcher(props) {
+        const project = props && typeof props.useProjection === 'function' ? props.useProjection('plangraph') : null;
+        const armed = !!(project && project.active === true);
+        const state = store.get();
+        const open = state.open === true;
+        let label = t('mode.title');
+        try {
+          label = t('action.openPlanner');
+        } catch (error) {
+          /* keep the mode title */
+        }
+        return h(
+          'button',
+          {
+            type: 'button',
+            className: 'pgl' + (armed ? ' is-armed' : '') + (open ? ' is-open' : ''),
+            title: label,
+            'aria-label': label,
+            'aria-haspopup': 'dialog',
+            'aria-expanded': open ? 'true' : 'false',
+            onClick: function () {
+              store.toggle('');
+            }
+          },
+          h('style', { dangerouslySetInnerHTML: { __html: LAUNCH_CSS } }),
+          h('span', { className: 'pgl__mark', 'aria-hidden': 'true' }),
+          h('span', { className: 'pgl__text' }, label)
         );
       };
     }
@@ -919,6 +1168,11 @@ window.__ModuleLoader__.load({
             );
           },
 
+          /** Land a brand-new draft: the only way a graph starts with no file. */
+          submit(doc, sessionId) {
+            return callRemote('submit', withSession({ graph: doc }, sessionId));
+          },
+
           approve(payload, sessionId) {
             return callRemote('approve', withSession(payload, sessionId));
           },
@@ -1014,6 +1268,30 @@ window.__ModuleLoader__.load({
           }
         } else {
           warn('the slots service is unavailable; the editor overlay is not registered');
+        }
+
+        /* -------- the launcher, beside the model selector -------- */
+
+        const Launcher = makeLauncher({ store: store, t: t });
+        if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
+          try {
+            slots.inject(LAUNCH_SLOT, function () {
+              return slots.register(
+                {
+                  name: LAUNCH_SLOT,
+                  id: LAUNCH_ID,
+                  order: LAUNCH_ORDER,
+                  locale: NS,
+                  label: function () {
+                    return t('mode.title');
+                  }
+                },
+                Launcher
+              );
+            });
+          } catch (error) {
+            warn('could not register the launcher slot entry', error);
+          }
         }
 
         /* -------- the surfaces, and the handle they share -------- */

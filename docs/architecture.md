@@ -234,17 +234,42 @@ delivery failure is a visible UI failure rather than a broken install.
 
 | Slot | id | order | What it renders |
 | --- | --- | --- | --- |
-| `shell.overlay` | `plan-graph.canvas` | 120 | The editor: SVG canvas, inspector, toolbar, run colours. Returns nothing while closed, so the layer stays click-through. |
-| `conversation.composer.dock` | `plan-graph.strip` | 40 | One row: title, node count, current node, Open; Approve / Keep planning while in review; **Continue the run** when the cursor is a `human` node. |
+| `conversation.input.right` | `plan-graph.launch` | 40 | A small always-present button beside the model selector. It never returns null: this is the way in when nothing is armed and no plan exists yet. The dot turns brand-coloured when a run is armed. |
+| `shell.overlay` | `plan-graph.canvas` | 120 | The editor: SVG canvas, inspector, toolbar, run colours. Returns nothing while closed, so the layer stays click-through. Portalled to `document.body`. |
+| `conversation.composer.dock` | `plan-graph.strip` | 40 | One row: title, node count, current node, Open; Approve / Keep planning while in review; **Continue the run** when the cursor is a `human` node. Silent unless armed. |
 | `conversation.chat.turnTail` | `plan-graph.turn` | 30 | One card when a turn's calls submitted, edited or advanced a graph. |
 
-All three are registered through the deferred form
+All four are registered through the deferred form
 `slots.inject(slot, () => slots.register(options, Component))`. The deferred form
 waits for the slot to be declared, so this plugin does not need load order, does
 not need the slot's owning package in `dsh.client.inject`, and cannot break when
 that owner changes. The overlay was chosen over a dedicated route because a plugin
 has no router (ADR-004). `conversation.input.plan` is deliberately untouched: that
 seat belongs to the shipped plan-mode UI, and a second chip there would fight it.
+`conversation.input.right` was chosen over `conversation.input.model` because the
+latter is a `single` slot that would REPLACE the shipped model selector, and over
+`conversation.input.activity` for the same reason.
+
+### Why the overlay is a portal
+
+The composer is a containing block for fixed positioning, so a `position: fixed`
+overlay rendered inside it is trapped in the composer's stacking context — no
+`z-index` escapes that. Every `conversation.input.*` slot's own catalogue text says
+so: *"fixed overlays must portal to the document body because the docked composer
+contains them."* The editor therefore renders through
+`require('react-dom').createPortal(scrim, document.body)`, exactly as
+`@deepseek-ai/dsh-client-ui-sidebar-documentpreview` does for its font panel.
+
+`react-dom` is a platform seed the shipped bundle resolves, but the import is
+**guarded**: if a host seeds only `react`, `createPortal` is `null` and the overlay
+renders in place rather than throwing. The visible consequence of the failure mode
+is an overlay that is clipped by the composer again — bad, but it still paints.
+
+The portal also changed the shape of the panel: it is a scrim plus a centred
+dialog, not a full-bleed takeover with an opaque background. A full-bleed
+`inset: 0` panel inside a floating layer reads as "the app broke", which is what
+users reported. The scrim colour is an explicit `rgba(15,17,21,0.34)` because
+`--dsw-alias-bg-overlay` is a pale surface tint, not a darkening layer.
 
 ### The locale pattern
 
@@ -498,20 +523,25 @@ Recorded here rather than smoothed over:
 4. **No visual evidence exists.** No screenshot, no recording, no GUI session. Any
    claim about how the canvas *looks* is a claim about code that has not been seen
    running.
-5. **The browser half cannot create a graph, only edit one that exists.** The panel
-   service implements `submit` (`lib/panel.js:226`) and the client mounts all seven
-   Remote descriptors (`client.js:46`), but the overlay's `bridge` object
-   (`client.js:864-950`) exposes `loadView`, `save`, `approve`, `reject`, `state` and
-   `load` — never `submit`. So `callRemote('submit', …)` has no caller, and
-   `save()` refuses a document with no id (`client.js:915`). Node-level editing is
-   unaffected: adding, deleting, renaming and rewiring nodes inside an existing graph
-   all work (`client.canvas.js:1414` `n`, `:1425` Delete/Backspace). The consequence is
-   the empty state, which says "ask the agent for a plan" because that is the only way
-   a graph comes into being. Closing this is a small change — mirror `save` as
-   `submit(payload, sessionId)` and call it when the document has no id — but it adds
-   another path to a half whose delivery is still unproven (gap 2), so it was left as a
-   documented gap rather than shipped untested.
-5. **The `human`-gate release control arrived late and is newer than the rest of
+5. **The browser half can now create a graph, and that path is newer and less
+   travelled than editing one.** The panel service implements `submit`
+   (`lib/panel.js:226`) and the client mounts all seven Remote descriptors
+   (`client.js:46`); the overlay's `bridge` object now mirrors `save` as
+   `submit(doc, sessionId)`, and the "New plan" control in the empty and pick
+   states submits `blankDraft()` — one task node, no edges, which
+   `validateGraph` accepts (proven by `.tmp/probe-blank.mjs`). Before this, the
+   empty state could only say "ask the agent for a plan". Node-level editing is
+   unchanged: adding, deleting, renaming and rewiring nodes inside an existing
+   graph all work (`client.canvas.js:1414` `n`, `:1425` Delete/Backspace).
+   The new path is covered by harness assertions and by the host's own validator,
+   but no GUI session has pressed it (gap 4).
+6. **The editor was restructured for the portal and has not been seen running.**
+   The panel is a scrim plus a centred dialog portalled to `document.body`,
+   the toolbar is grouped into identity / tools / view / commit, and the node
+   and edge chrome was flattened (no pill badges, no uppercase kind tags, no
+   inset shadow on the current node). Every one of those is a claim about
+   appearance, and gap 4 still applies: no screenshot exists.
+7. **The `human`-gate release control arrived late and is newer than the rest of
    the client.** For most of the build the host implemented `releaseHumanGate`
    (`lib/graph.js:1071`) and refused model advances, while every rendered Approve
    button sat inside the `review` branch — so a run that reached a `human` node

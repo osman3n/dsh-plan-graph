@@ -60,6 +60,8 @@
   "action.zoomIn": "Zoom in",
   "action.zoomOut": "Zoom out",
   "action.redo": "Redo",
+  "action.newPlan": "New plan",
+  "action.openPlanner": "Plan graph",
   "strip.nodeCount": "{count} nodes",
   "strip.current": "Current: {title}",
   "strip.reviewPending": "Waiting for review",

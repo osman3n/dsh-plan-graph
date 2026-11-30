@@ -60,6 +60,8 @@
   "action.zoomIn": "放大",
   "action.zoomOut": "缩小",
   "action.redo": "重做",
+  "action.newPlan": "新建计划",
+  "action.openPlanner": "计划图",
   "strip.nodeCount": "{count} 个节点",
   "strip.current": "当前：{title}",
   "strip.reviewPending": "等待审阅",

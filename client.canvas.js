@@ -528,9 +528,23 @@ window.__ModuleLoader__.load({
     const CSS = [
       '.pg-root{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;outline:none;background:var(--dsw-alias-bg-base)}',
       '.pg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-bar-lead{display:flex;align-items:center;gap:6px;min-width:0}',
+      '.pg-bar-meta{font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;',
+      'overflow:hidden;text-overflow:ellipsis;max-width:34ch}',
+      '.pg-group{display:flex;align-items:center;gap:4px}',
+      '.pg-group--end{margin-left:auto}',
+      '.pg-zoomctl{display:flex;align-items:center;border:1px solid var(--dsw-alias-border-l2);',
+      'border-radius:7px;overflow:hidden}',
+      '.pg-zoomctl__step{width:22px;height:22px;display:inline-flex;align-items:center;',
+      'justify-content:center;padding:0;border:0;background:transparent;cursor:pointer;',
+      'color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1}',
+      '.pg-zoomctl__step:hover{background:var(--dsw-alias-interactive-bg-hover);',
+      'color:var(--dsw-alias-label-primary)}',
+      '.pg-zoomctl__step:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);',
+      'outline-offset:-2px}',
       '.pg-bar-title{font-weight:600;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-bar-gap{flex:1 1 auto}',
-      '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:999px;font-size:11px;line-height:18px;border:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
+      '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:5px;font-size:11px;line-height:18px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
       '.pg-chip--brand{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip--blocked{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}',
@@ -570,16 +584,16 @@ window.__ModuleLoader__.load({
       '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
       '.pg-node:hover{border-color:var(--dsw-alias-border-l3)}',
       '.pg-node.is-selected{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-node--current{border-color:var(--dsw-alias-brand-primary);box-shadow:inset 0 0 0 1px var(--dsw-alias-brand-primary)}',
+      '.pg-node--current{border-color:var(--dsw-alias-brand-primary);outline:1px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
       '.pg-node--done{border-color:var(--dsw-alias-state-success-primary)}',
       '.pg-node--failed{border-color:var(--dsw-alias-state-error-primary);border-style:dashed}',
       '.pg-node--skipped{border-style:dashed;color:var(--dsw-alias-label-tertiary)}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
-      '.pg-node-kind{font-size:10px;letter-spacing:0.02em;text-transform:uppercase;color:var(--dsw-alias-label-tertiary);border:0.5px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
+      '.pg-node-kind{font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
       '.pg-node-id{font-size:10px;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
       '.pg-node-branches{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}',
-      '.pg-branch{font-size:10px;line-height:15px;padding:0 6px;border-radius:999px;border:0.5px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-branch{font-size:10px;line-height:15px;padding:0 6px;border-radius:4px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-node-foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dsw-alias-label-tertiary)}',
       '.pg-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-border-l3);flex:none}',
       '.pg-node--current .pg-dot{background:var(--dsw-alias-brand-primary)}',
@@ -1517,79 +1531,116 @@ window.__ModuleLoader__.load({
         h(
           'header',
           { className: 'pg-bar' },
-          h('span', { className: 'pg-bar-title' }, doc.title || t('editor.title')),
-          props.mode ? h('span', { className: 'pg-chip pg-chip--brand' }, t('mode.' + props.mode)) : null,
-          h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus)),
-          h('span', { className: 'pg-meta' }, t('editor.revision', { revision: doc.revision })),
+          /* identity: what this is, and what state it is in */
+          h(
+            'div',
+            { className: 'pg-bar-lead' },
+            h('span', { className: 'pg-bar-title' }, doc.title || t('editor.title')),
+            props.mode ? h('span', { className: 'pg-chip pg-chip--brand' }, t('mode.' + props.mode)) : null,
+            h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus))
+          ),
+          /* provenance, deliberately quieter than the identity above */
           h(
             'span',
-            { className: 'pg-meta' },
-            t('editor.nodeCount', { nodes: doc.nodes.length, edges: doc.edges.length })
+            { className: 'pg-bar-meta' },
+            t('editor.revision', { revision: doc.revision }) +
+              ' \u00b7 ' +
+              t('editor.nodeCount', { nodes: doc.nodes.length, edges: doc.edges.length }) +
+              ' \u00b7 ' +
+              (dirty ? t('editor.dirty') : t('editor.saved'))
           ),
-          h('span', { className: 'pg-meta' }, dirty ? t('editor.dirty') : t('editor.saved')),
           h('span', { className: 'pg-bar-gap' }),
-          runStatus === 'review'
-            ? h(
+          /* tools: the things you do TO the graph */
+          h(
+            'div',
+            { className: 'pg-group' },
+            h('button', { type: 'button', className: 'pg-btn', onClick: addNode }, t('action.addNode')),
+            h(
+              'button',
+              { type: 'button', className: 'pg-btn', onClick: deleteSelection, disabled: !sel.ids.length },
+              t('action.delete')
+            ),
+            h(
+              'button',
+              { type: 'button', className: 'pg-btn', onClick: undo, disabled: !history.past.length },
+              t('action.undo')
+            ),
+            h(
+              'button',
+              { type: 'button', className: 'pg-btn', onClick: redo, disabled: !history.future.length },
+              t('action.redo')
+            )
+          ),
+          /* view: where you are looking, one compound control for zoom */
+          h(
+            'div',
+            { className: 'pg-group' },
+            h('button', { type: 'button', className: 'pg-btn', onClick: runAutoLayout }, t('action.autoLayout')),
+            h('button', { type: 'button', className: 'pg-btn', onClick: fitToView }, t('action.fitToView')),
+            h(
+              'div',
+              { className: 'pg-zoomctl' },
+              h(
                 'button',
-                { type: 'button', className: 'pg-btn pg-btn--primary', onClick: approve, disabled: busy },
-                t('action.approve')
-              )
-            : null,
-          runStatus === 'review'
-            ? h(
+                {
+                  type: 'button',
+                  className: 'pg-zoomctl__step',
+                  onClick: () => zoomBy(1 / 1.15),
+                  title: t('action.zoomOut'),
+                  'aria-label': t('action.zoomOut')
+                },
+                '\u2212'
+              ),
+              h('span', { className: 'pg-zoom' }, Math.round(view.k * 100) + '%'),
+              h(
                 'button',
-                { type: 'button', className: 'pg-btn', onClick: reject, disabled: busy },
-                t('action.keepPlanning')
+                {
+                  type: 'button',
+                  className: 'pg-zoomctl__step',
+                  onClick: () => zoomBy(1.15),
+                  title: t('action.zoomIn'),
+                  'aria-label': t('action.zoomIn')
+                },
+                '+'
               )
-            : null,
-          h('button', { type: 'button', className: 'pg-btn', onClick: addNode }, t('action.addNode')),
-          h('button', { type: 'button', className: 'pg-btn', onClick: deleteSelection }, t('action.delete')),
-          h(
-            'button',
-            { type: 'button', className: 'pg-btn', onClick: undo, disabled: !history.past.length },
-            t('action.undo')
+            )
           ),
+          /* commit: the two actions that change the stored graph, last so the
+             eye lands on them after reading the state above */
           h(
-            'button',
-            { type: 'button', className: 'pg-btn', onClick: redo, disabled: !history.future.length },
-            t('action.redo')
-          ),
-          h('button', { type: 'button', className: 'pg-btn', onClick: runAutoLayout }, t('action.autoLayout')),
-          h('button', { type: 'button', className: 'pg-btn', onClick: fitToView }, t('action.fitToView')),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pg-btn pg-btn--icon',
-              onClick: () => zoomBy(1 / 1.15),
-              title: t('action.zoomOut'),
-              'aria-label': t('action.zoomOut')
-            },
-            '−'
-          ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pg-btn pg-btn--icon',
-              onClick: () => zoomBy(1.15),
-              title: t('action.zoomIn'),
-              'aria-label': t('action.zoomIn')
-            },
-            '+'
-          ),
-          h('span', { className: 'pg-zoom' }, Math.round(view.k * 100) + '%'),
-          h(
-            'button',
-            { type: 'button', className: 'pg-btn', onClick: props.onRefresh },
-            t('action.refresh')
-          ),
-          h(
-            'button',
-            { type: 'button', className: 'pg-btn pg-btn--primary', onClick: save, disabled: busy || !dirty },
-            busy ? t('action.saving') : t('action.save')
-          ),
-          h('button', { type: 'button', className: 'pg-btn', onClick: props.onClose }, t('action.close'))
+            'div',
+            { className: 'pg-group pg-group--end' },
+            runStatus === 'review'
+              ? h(
+                  'button',
+                  { type: 'button', className: 'pg-btn', onClick: reject, disabled: busy },
+                  t('action.keepPlanning')
+                )
+              : null,
+            runStatus === 'review'
+              ? h(
+                  'button',
+                  { type: 'button', className: 'pg-btn pg-btn--primary', onClick: approve, disabled: busy },
+                  t('action.approve')
+                )
+              : null,
+            h(
+              'button',
+              { type: 'button', className: 'pg-btn pg-btn--primary', onClick: save, disabled: busy || !dirty },
+              busy ? t('action.saving') : t('action.save')
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pg-btn pg-btn--icon',
+                onClick: props.onRefresh,
+                title: t('action.refresh'),
+                'aria-label': t('action.refresh')
+              },
+              '\u21bb'
+            )
+          )
         ),
         notice
           ? h(

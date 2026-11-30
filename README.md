@@ -122,7 +122,8 @@ removes the selected node or edge, `Escape` closes the editor, `Tab` cycles node
 
 The overlay is a `shell.overlay` surface rather than a page of its own, because a
 plugin has no router. It returns nothing while closed, so the layer stays
-click-through and never blocks the app underneath.
+click-through and never blocks the app underneath, and it portals its dialog to
+`document.body` so the composer cannot clip it.
 
 ## Two modes
 
@@ -171,11 +172,23 @@ the record; it just does not stop anything.
 - **It is not BPMN and not multi-user.** No swimlanes, timers, message events or
   sub-process libraries; no two people moving one cursor.
 - **It does not write the graph for you.** No model call drafts a graph. The agent
-  proposes one with `plan_graph_submit`; you then reshape it in the editor, which can
-  add, remove, rename and rewire nodes freely. The one thing the editor cannot do is
-  create the very first revision of a graph that does not exist yet — the browser half
-  has no `submit` path, so an empty state means "ask the agent for a plan". That gap is
-  recorded in `docs/verification.md` (F1), not hidden.
+  proposes one with `plan_graph_submit`, or you press **New plan** and start from a
+  single blank step; either way you reshape it in the editor, which can add, remove,
+  rename and rewire nodes freely.
+
+## Opening it
+
+A small **Plan graph** button sits beside the model selector, in
+`conversation.input.right`. It is always there — that is the whole point: you can
+open the editor, look at your graphs, and start a new one before any agent has
+proposed anything. The dot beside the label turns brand-coloured when a run is
+armed, so the button also tells you whether the mode is on.
+
+The hosted `shell.overlay` layer is click-through, so the editor portals its scrim
+and dialog to `document.body`. Without the portal the composer's containing block
+traps the overlay in its own stacking context and the panel paints under the rest
+of the chrome, whatever `z-index` it asks for. The scrim closes on a click outside
+the dialog; `Escape` closes it once the canvas has taken the key.
 
 ## Where the files live
 
@@ -305,8 +318,11 @@ that blocks planning, reading or asking is a guard that traps the model.
 ## Requirements and failure modes
 
 DeepSeek Harness 0.2.2-rc.2 or a build with the same plugin surface: `tools`,
-`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the three client
-slots `shell.overlay`, `conversation.composer.dock`, `conversation.chat.turnTail`.
+`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the four client
+slots `conversation.input.right`, `shell.overlay`, `conversation.composer.dock`,
+`conversation.chat.turnTail`. The browser half also resolves `react-dom`, which
+the shipped client bundle seeds; the import is guarded so a host that offers only
+`react` still paints, in place rather than portalled.
 No runtime import of any `@deepseek-ai/*` package appears in this plugin; harness
 services are reached through the Cordis context, which is what makes it
 installable as a profile bundle at all.
