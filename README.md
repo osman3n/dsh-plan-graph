@@ -214,13 +214,18 @@ limit instead of failing the whole expansion: a model overshooting by a sentence
 should cost a sentence.
 
 Every plan also has a **framing**: a start line and an expected result, both
-optional, both 400 characters, both shown in the inspector whenever nothing is
-selected. **Draft start and result** fills them from what you have written so
-far. They are informational — the entry point is still derived from the edges,
-and the `Start` badge on the canvas follows a rewiring immediately — but they
-reach the model through the prompt section, so the agent working step four can
-still see what the plan was for. When the prose and the wiring disagree, the
-wiring wins and the badge is what shows you.
+optional, both 400 characters. You will find them twice, deliberately. There is a
+row of two fields directly above the canvas toolbar, so you can read a plan's
+intent without clicking anything, and the same two fields in the inspector
+whenever nothing is selected, next to **Draft start and result**, which fills both
+from what you have written so far. They commit when you leave the field, so a
+sentence is one undo step, and clearing one removes it rather than storing a blank.
+
+They are informational — the entry point is still derived from the edges, and the
+`Start` badge on the canvas follows a rewiring immediately — but they reach the
+model through the prompt section, so the agent working step four can still see
+what the plan was for. When the prose and the wiring disagree, the wiring wins and
+the badge is what shows you.
 
 ## Where the files live
 
@@ -298,12 +303,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 159 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 164 | The `plangraph` session projection: attachment only. |
 | `client.js` | 1423 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 2100 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 2259 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 654 | The node and edge inspector. |
 | `client.surfaces.js` | 1307 | The composer strip and the per-turn card, including the human-gate release control. |
-| `client.locale.js` | 370 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 374 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 142 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 144 each | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the

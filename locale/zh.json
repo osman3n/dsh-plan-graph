@@ -135,6 +135,8 @@
   "editor.expectedResult": "预期结果",
   "editor.planFraming": "计划框架",
   "editor.startBadge": "起点",
+  "editor.startHint": "这个计划的起点，例如测试全部通过。",
+  "editor.expectedResultHint": "这个计划必须产出什么，用一句话写。",
   "editor.phraseEmpty": "请先写几个字。",
   "editor.phraseWorking": "思考中",
   "editor.phraseApplied": "已应用，可用撤销还原。",

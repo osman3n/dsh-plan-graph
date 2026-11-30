@@ -628,6 +628,22 @@ window.__ModuleLoader__.load({
       'outline-offset:-2px}',
       '.pg-bar-title{font-weight:600;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-bar-gap{flex:1 1 auto}',
+      /* The framing row: where the run starts and what it must produce.
+       * It is plan-level, so it belongs to no node and lives above them. */
+      '.pg-frame{display:flex;align-items:center;gap:10px;padding:5px 12px;',
+      'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-frame-field{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}',
+      '.pg-frame-label{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-frame-input{flex:1 1 auto;min-width:0;font:inherit;font-size:12px;line-height:18px;',
+      'padding:2px 8px;border-radius:6px;border:1px solid transparent;background:transparent;',
+      'color:var(--dsw-alias-label-primary);text-overflow:ellipsis}',
+      '.pg-frame-input::placeholder{color:var(--dsw-alias-label-tertiary)}',
+      '.pg-frame-input:hover{border-color:var(--dsw-alias-border-l2)}',
+      '.pg-frame-input:focus{outline:none;border-color:var(--dsw-alias-brand-primary);',
+      'background:var(--dsw-alias-bg-base)}',
+      '.pg-frame-note{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);',
+      'max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-frame-note--error{color:var(--dsw-alias-state-error-primary)}',
       '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:5px;font-size:11px;line-height:18px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
       '.pg-chip--brand{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
@@ -910,6 +926,18 @@ window.__ModuleLoader__.load({
     /* the editor                                                         */
     /* ------------------------------------------------------------------ */
 
+    /* The framing belongs to the plan, not to a node, so it is read and written
+     * as `meta.start` / `meta.expectedResult`. Absent means absent: no empty
+     * strings are carried around, because validation would refuse nothing but a
+     * blank label in the toolbar would claim a start that does not exist. */
+    function framingOf(graph) {
+      const meta = graph && graph.meta && typeof graph.meta === 'object' ? graph.meta : {};
+      return {
+        start: typeof meta.start === 'string' ? meta.start : '',
+        expectedResult: typeof meta.expectedResult === 'string' ? meta.expectedResult : ''
+      };
+    }
+
     function Canvas(props) {
       const t = props.t;
       const Inspector = props.Inspector;
@@ -930,6 +958,17 @@ window.__ModuleLoader__.load({
        * browser rather than in the graph: moving it must not dirty the document
        * or create a revision. `null` means the default corner. */
       const [legend, setLegend] = useState(readLegendPlace);
+      /* The framing is committed on blur, like every other text field here, so
+       * one sentence is one undo step. While it is being typed it lives here;
+       * once committed it lives in `doc.meta` like any other plan data. */
+      const [framing, setFraming] = useState(() => framingOf(props.graph));
+      const [framingNote, setFramingNote] = useState('');
+      const [framingBusy, setFramingBusy] = useState(false);
+      const framingAliveRef = useRef(true);
+      /* How many framing fields currently hold the caret. While at least one
+       * does, the draft wins and the graph must not overwrite what is being
+       * typed; when the caret leaves, the graph wins again. */
+      const framingFocusRef = useRef(0);
 
       const rootRef = useRef(null);
       const viewportRef = useRef(null);
@@ -959,8 +998,11 @@ window.__ModuleLoader__.load({
             /* focus is a nicety */
           }
         }
+        framingAliveRef.current = true;
         return () => {
           mountedRef.current = false;
+          /* a model reply that lands after this pane is gone must not set state */
+          framingAliveRef.current = false;
           if (previous && typeof previous.focus === 'function' && document.contains(previous)) {
             try {
               previous.focus({ preventScroll: true });
@@ -970,6 +1012,25 @@ window.__ModuleLoader__.load({
           }
         };
       }, []);
+
+      /* -------- the framing follows the document --------------------- */
+
+      /* Two surfaces edit these two strings (this row and the inspector's empty
+       * pane), so neither can own the value: `doc.meta` does, and the draft here
+       * is only what is on screen. Without this the two would drift the moment
+       * either one committed. */
+      const framingStart = doc.meta && typeof doc.meta.start === 'string' ? doc.meta.start : '';
+      const framingExpected =
+        doc.meta && typeof doc.meta.expectedResult === 'string' ? doc.meta.expectedResult : '';
+
+      useEffect(() => {
+        if (framingFocusRef.current > 0) return;
+        setFraming((current) =>
+          current.start === framingStart && current.expectedResult === framingExpected
+            ? current
+            : { start: framingStart, expectedResult: framingExpected }
+        );
+      }, [framingStart, framingExpected]);
 
       /* -------- a reload from the host replaces the working copy ------- */
 
@@ -983,6 +1044,11 @@ window.__ModuleLoader__.load({
         setDirty(false);
         setNotice(null);
         setSel({ kind: 'node', ids: [], primary: null });
+        /* The framing is text the user may be halfway through rewriting, but a
+         * host reload means the file on disk is now the truth, so the draft
+         * follows it rather than editing the plan it can no longer see. */
+        setFraming(framingOf(next));
+        setFramingNote('');
       }, [props.reloadToken]);
 
       /* -------- history -------- */
@@ -1589,6 +1655,65 @@ window.__ModuleLoader__.load({
         [commit]
       );
 
+      /* Committing on blur, not on every keystroke: a sentence should be one
+       * undo step, and a revision per character would make Save meaningless. */
+      const commitFraming = useCallback(
+        (patch) => {
+          const next = Object.assign({}, framing, patch);
+          setFraming(next);
+          /* Clicking in and out of a field without typing must not mark the plan
+           * dirty: that would demand a save for a no-op and, mid-run, would hit
+           * the save lock for nothing. */
+          if (next.start === framingStart && next.expectedResult === framingExpected) return;
+          updateMeta({ start: next.start, expectedResult: next.expectedResult });
+        },
+        [framing, framingStart, framingExpected, updateMeta]
+      );
+
+      const draftFraming = useCallback(() => {
+        if (framingBusy) return;
+        if (typeof props.onFrame !== 'function') {
+          setFramingNote(t('error.PLAN_GRAPH_NO_MODEL'));
+          return;
+        }
+        setFramingBusy(true);
+        setFramingNote('');
+        Promise.resolve()
+          .then(() =>
+            props.onFrame({
+              title: doc.title || '',
+              /* An explicit goal when one is half-written, so the model is
+               * steered by what the person already said rather than inventing
+               * a fresh goal in its place. */
+              goal: [framing.start, framing.expectedResult].filter(Boolean).join('\n'),
+              start: framing.start,
+              expectedResult: framing.expectedResult
+            })
+          )
+          .then((result) => {
+            if (!framingAliveRef.current) return;
+            const got = result && result.framing ? result.framing : null;
+            if (!got) {
+              setFramingNote(t('error.PLAN_GRAPH_NO_MODEL'));
+              return;
+            }
+            setFraming({ start: got.start, expectedResult: got.expectedResult });
+            updateMeta({ start: got.start, expectedResult: got.expectedResult });
+            setFramingNote(t('editor.phraseApplied'));
+          })
+          .catch((error) => {
+            if (!framingAliveRef.current) return;
+            const code = error && error.code ? String(error.code) : '';
+            setFramingNote(
+              (code && t('error.' + code)) ||
+                (error && error.message ? String(error.message) : t('error.generic'))
+            );
+          })
+          .then(() => {
+            if (framingAliveRef.current) setFramingBusy(false);
+          });
+      }, [framingBusy, framing, doc.title, props.onFrame, updateMeta, t]);
+
       const updateEdge = useCallback(
         (id, patch) => {
           commit((base) =>
@@ -1816,6 +1941,79 @@ window.__ModuleLoader__.load({
           onKeyDown: onKeyDown
         },
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+        /* The framing: where this plan starts and what it must produce.
+         * Above the toolbar because it describes the whole plan, and always
+         * present because a plan with no stated start is the thing this
+         * editor exists to make visible. */
+        h(
+          'div',
+          { className: 'pg-frame' },
+          h(
+            'label',
+            { className: 'pg-frame-field' },
+            h('span', { className: 'pg-frame-label' }, t('editor.startField')),
+            h('input', {
+              className: 'pg-frame-input',
+              type: 'text',
+              value: framing.start,
+              placeholder: t('editor.startHint'),
+              maxLength: 400,
+              'aria-label': t('editor.startField'),
+              onChange: (event) => setFraming(Object.assign({}, framing, { start: event.target.value })),
+              onFocus: () => {
+                framingFocusRef.current += 1;
+              },
+              onBlur: () => {
+                framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
+                commitFraming({});
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }
+            })
+          ),
+          h(
+            'label',
+            { className: 'pg-frame-field' },
+            h('span', { className: 'pg-frame-label' }, t('editor.expectedResult')),
+            h('input', {
+              className: 'pg-frame-input',
+              type: 'text',
+              value: framing.expectedResult,
+              placeholder: t('editor.expectedResultHint'),
+              maxLength: 400,
+              'aria-label': t('editor.expectedResult'),
+              onChange: (event) =>
+                setFraming(Object.assign({}, framing, { expectedResult: event.target.value })),
+              onFocus: () => {
+                framingFocusRef.current += 1;
+              },
+              onBlur: () => {
+                framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
+                commitFraming({});
+              },
+              onKeyDown: (event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+              }
+            })
+          ),
+          props.onFrame
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'pg-btn',
+                  onClick: draftFraming,
+                  disabled: framingBusy,
+                  title: t('action.framing')
+                },
+                framingBusy ? t('editor.phraseWorking') : t('action.framing')
+              )
+            : null,
+          framingNote
+            ? h('span', { className: 'pg-frame-note', role: 'status' }, framingNote)
+            : null
+        ),
         h(
           'header',
           { className: 'pg-bar' },

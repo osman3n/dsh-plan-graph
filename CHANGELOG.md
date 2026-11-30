@@ -38,6 +38,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the intent rather than only the current node. The canvas marks the derived start
   node with a `Start` badge; that badge follows a rewiring immediately, because the
   entry point is still computed from the edges and nothing new is stored for it.
+  Both fields are also editable from a row sitting above the toolbar, so they can be
+  read and set without selecting anything or opening the side pane — a plan whose
+  start is invisible until you click the background would have missed the point.
+  That row commits on blur so one sentence is one undo step, and an emptied field is
+  deleted from `meta` rather than stored as a blank.
 - **The legend can be moved and hidden.** Drag its title to put it anywhere in the
   canvas; press `×` to fold it into a small tab in the corner, and press that tab to
   bring it back. The position is remembered per browser, not per graph: it is a

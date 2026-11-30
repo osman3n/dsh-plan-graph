@@ -373,7 +373,8 @@ document, and that is a deliberate boundary rather than an implementation
 convenience:
 
 - the graph file has a frozen key set (`GRAPH_KEYS`, `NODE_KEYS`, `EDGE_KEYS`, and
-  `META_KEYS` limited to `description`, `tags`, `enforcement`), and
+  `META_KEYS` limited to `description`, `start`, `expectedResult`, `tags` and
+  `enforcement`), and
   `checkUnknownKeys` refuses anything else, so a position has nowhere legal to live
   inside the document;
 - even if it did, every drag would mark the document dirty, bump the revision and
@@ -400,6 +401,52 @@ than `{x: 0, y: 0, hidden: true}` for a legend that was never moved: `Number(nul
 is `0` and `0` is finite, so a reader that trusts `Number.isFinite` would silently
 convert "never placed" into "top-left corner" and the panel would not return to its
 default corner when shown again. `.tmp/probe-legend.mjs` covers exactly that.
+
+### Where a plan states its intent, and why it is two strings
+
+`meta.start` and `meta.expectedResult` are optional strings of at most 400
+characters each. They are the plan's own answer to two questions a node cannot
+answer: where the run begins, and what a finished run should have produced.
+
+They live in `meta` rather than anywhere else because `meta` is already the home of
+run-independent prose, and because the key set there is validated by
+`checkUnknownKeys`, so the whole contract change is two names in `META_KEYS` plus
+two `LENGTHS` entries. They are *not* new node fields, because the framing belongs
+to no step in particular — the empty-selection pane edits it for that reason. And
+there is deliberately no stored `start` node: `startNodeId(graph)` already derives
+the entry point as the single node with no incoming edge, and a second source of
+truth for the same fact is the kind of thing that drifts the first time somebody
+rewires an edge and forgets there were two places to change.
+
+The badge the canvas paints on that derived node is therefore not decoration: it is
+how a disagreement between the edges and the prose becomes visible. Rewire the graph
+and the badge moves on the next render, while `meta.start` — if it was written as a
+description of a specific step — stays where it was. The disagreement is the useful
+signal, not a bug to be reconciled automatically.
+
+Both strings reach the model. `renderPolicy` prints them as `Start: …` and
+`Expected result: …` above the current node, so an agent working step four still
+knows what the run is for. When either is absent the line is omitted rather than
+printed empty: a blank `Start:` label would claim a start the plan does not have.
+`.tmp/probe-policy.mjs` asserts both the presence and the absence.
+
+They are editable from two places — the row above the toolbar and the inspector's
+empty-selection pane — because a framing you can only see after clicking the
+background is one you forget to write. Two surfaces editing one value is where this
+kind of feature usually rots, so neither owns it: `doc.meta` does, and the row keeps
+only what is currently on screen. A draft follows the document whenever the caret is
+outside both fields (`framingFocusRef` counts focused inputs and the sync yields
+while it is non-zero), which is what stops a half-typed sentence from being
+overwritten by a save happening on the other surface, and what makes an edit made in
+the side pane appear in the row.
+
+Both paths go through `updateMeta`, which **deletes** a key whose value is empty
+rather than storing `""`, because validation would accept the blank and the toolbar
+would then render a field holding a start that does not exist. Committing happens on
+blur, so a sentence is one undo step and a save is not demanded once per character —
+and a blur that changed nothing returns early rather than dirtying the document,
+because otherwise clicking into a field and back out would demand a save, which
+during a live run would hit the save lock for a no-op.
 
 ## Sequence: submit → review → approve → advance → done
 ```mermaid
