@@ -887,6 +887,7 @@ window.__ModuleLoader__.load({
       const store = deps.store;
 
       const LAUNCH_CSS = [
+        '.pgl-wrap{display:contents}',
         '.pgl{display:inline-flex;align-items:center;justify-content:center;height:26px;',
         'padding:0 9px;gap:6px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;',
         'background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;',
@@ -913,22 +914,29 @@ window.__ModuleLoader__.load({
         } catch (error) {
           /* keep the mode title */
         }
+        /* A `<style>` cannot live inside a `<button>` — the parser hoists it out
+         * and the button loses a child, so the sheet is a sibling in a
+         * display:contents wrapper that adds no box to the composer row. */
         return h(
-          'button',
-          {
-            type: 'button',
-            className: 'pgl' + (armed ? ' is-armed' : '') + (open ? ' is-open' : ''),
-            title: label,
-            'aria-label': label,
-            'aria-haspopup': 'dialog',
-            'aria-expanded': open ? 'true' : 'false',
-            onClick: function () {
-              store.toggle('');
-            }
-          },
+          'span',
+          { className: 'pgl-wrap' },
           h('style', { dangerouslySetInnerHTML: { __html: LAUNCH_CSS } }),
-          h('span', { className: 'pgl__mark', 'aria-hidden': 'true' }),
-          h('span', { className: 'pgl__text' }, label)
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pgl' + (armed ? ' is-armed' : '') + (open ? ' is-open' : ''),
+              title: label,
+              'aria-label': label,
+              'aria-haspopup': 'dialog',
+              'aria-expanded': open ? 'true' : 'false',
+              onClick: function () {
+                store.toggle('');
+              }
+            },
+            h('span', { className: 'pgl__mark', 'aria-hidden': 'true' }),
+            h('span', { className: 'pgl__text' }, label)
+          )
         );
       };
     }
