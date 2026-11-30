@@ -9,9 +9,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **A launcher beside the model selector.** `conversation.input.right` now carries
-  `plan-graph.launch`, a small always-present button. It is the way in when nothing
-  is armed and no graph exists — the composer strip deliberately stays silent then,
-  which left the editor unreachable until an agent happened to submit something.
+  `plan-graph.launch`, a small always-present switch. It is always visible when the
+  composer strip deliberately stays silent — the strip only speaks once a graph is
+  armed, which left the mode's state impossible to see or change on a fresh session.
 - **The launcher reads as an on/off switch.** While a run is armed the whole
   control turns `--dsw-alias-state-success-primary` — border, text and dot — rather
   than only tinting a 6px dot, and the background takes the green alpha companion
@@ -87,6 +87,27 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The launcher is a switch, not a door.** It arms or disarms the mode by running
+  `/graphy` or `/graphy off` on the session, and no longer opens the editor. A
+  control that both reports state and performs a different action cannot be read —
+  pressing it to find out what it means changes something — and the editor already
+  has its own home, the Plan tab. `aria-haspopup` and `aria-expanded` are gone with
+  it; `aria-pressed` stays, because that is what a switch reports. A `flipping`
+  guard stops two overlapping clicks from leaving the button reporting a state the
+  session log disagrees with.
+- **Arming with no graph now reaches the model.** The prompt section used to render
+  `''` whenever no graph was attached, so switching the mode on in a fresh session
+  produced silence and the button looked inert. The mode flag and the attachment are
+  now separate facts: when the mode is on and nothing is attached, the section asks
+  for the work to be turned into a plan graph and submitted — one node per step a
+  person would recognise, a start, an expected result, a branch only where the path
+  really branches — and says that submitting only proposes, so the turn ends in a
+  preview rather than in the work.
+- **The model prompt in the node pane is collapsed until asked for.** Typing into a
+  node's fields is the ordinary way to edit it; a always-open textarea and button
+  sitting beside them competed with that, and is what the user asked to stop. The
+  row is now a toggle (`aria-expanded`, a `+`/`−` caret) that reveals the box for
+  the one node you want expanded, and focuses it when opened.
 - **The canvas toolbar is grouped, not flat.** Fourteen controls in one row became
   four groups: identity (title, mode, run status), provenance (revision · counts ·
   saved), tools (add, delete, undo, redo), view (auto-layout, fit, a single compound

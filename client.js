@@ -65,6 +65,10 @@ window.__ModuleLoader__.load({
     const VIEW_SLOT = 'conversation.view';
     const VIEW_ID = 'plan-graph';
     const VIEW_ORDER = 35;
+    /* The literal the host's projection folds on. It is not a configuration key:
+     * a session projection cannot read plugin config, so the command name has to
+     * be the same string in both halves. */
+    const COMMAND_NAME = 'graphy';
 
     /* ------------------------------------------------------------------ */
     /* logging                                                            */
@@ -931,15 +935,20 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     /**
-     * A small, always-present control beside the model selector. It is NOT the
-     * strip: the strip (`client.surfaces.js`) stays silent until the mode is
-     * armed, on purpose, so it never takes composer width for something the
-     * user has not asked for. This is the way IN when nothing is armed and no
-     * plan exists — so it must never return null.
+     * The switch that turns Graphy Planner on and off for this session.
+     *
+     * It is NOT the strip: the strip (`client.surfaces.js`) stays silent until
+     * the mode is armed, on purpose, so it never takes composer width for
+     * something the user has not asked for. This control is always present, so
+     * it never returns null.
+     *
+     * It is also not a door. Pressing it arms or disarms and stops there; the
+     * editor is reached from the Plan tab or `/graphy open`. One control, one
+     * meaning — an earlier version opened the editor from here and the user had
+     * to say so.
      */
     function makeLauncher(deps) {
       const t = deps.t;
-      const store = deps.store;
 
       const LAUNCH_CSS = [
         '.pgl-wrap{display:contents}',
@@ -962,16 +971,12 @@ window.__ModuleLoader__.load({
         '.pgl__mark{flex:none;width:6px;height:6px;border-radius:50%;',
         'background:var(--dsw-alias-label-caption)}',
         '.pgl.is-armed .pgl__mark{background:var(--dsw-alias-state-success-primary)}',
-        '.pgl.is-open{background:var(--dsw-alias-interactive-bg-active);',
-        'color:var(--dsw-alias-label-primary)}',
-        '.pgl.is-open.is-armed{color:var(--dsw-alias-state-success-primary)}'
+        '.pgl[aria-pressed="true"]:disabled{opacity:0.6;cursor:default}'
       ].join('');
 
       return function Launcher(props) {
         const project = props && typeof props.useProjection === 'function' ? props.useProjection('plangraph') : null;
         const armed = !!(project && project.active === true);
-        const state = store.get();
-        const open = state.open === true;
         /* The label states which way the switch points, so the control is not
          * a mystery pill you have to click to understand. */
         let name = t('mode.title');
@@ -983,6 +988,16 @@ window.__ModuleLoader__.load({
         let stateWord = armed ? t('mode.armed') : t('mode.unarmed');
         if (stateWord === 'mode.armed' || stateWord === 'mode.unarmed') stateWord = armed ? 'On' : 'Off';
         const label = name + ' — ' + stateWord;
+        /* This is a SWITCH, not a door. Pressing it arms or disarms the mode and
+         * nothing else: the editor lives in the Plan tab and in /graphy open.
+         * Opening a dialog from here would make the switch look like a button
+         * that means two things, which is how it was first built and why the
+         * user had to correct it. */
+        const flip = function () {
+          if (deps.busy && deps.busy()) return;
+          if (typeof deps.toggle !== 'function') return;
+          deps.toggle(armed, props && props.sessionId);
+        };
         /* A `<style>` cannot live inside a `<button>` — the parser hoists it out
          * and the button loses a child, so the sheet is a sibling in a
          * display:contents wrapper that adds no box to the composer row. */
@@ -994,15 +1009,11 @@ window.__ModuleLoader__.load({
             'button',
             {
               type: 'button',
-              className: 'pgl' + (armed ? ' is-armed' : '') + (open ? ' is-open' : ''),
+              className: 'pgl' + (armed ? ' is-armed' : ''),
               title: label,
               'aria-label': label,
               'aria-pressed': armed ? 'true' : 'false',
-              'aria-haspopup': 'dialog',
-              'aria-expanded': open ? 'true' : 'false',
-              onClick: function () {
-                store.toggle('');
-              }
+              onClick: flip
             },
             h('span', { className: 'pgl__mark', 'aria-hidden': 'true' }),
             h('span', { className: 'pgl__text' }, name)
@@ -1360,7 +1371,52 @@ window.__ModuleLoader__.load({
 
         /* -------- the launcher, beside the model selector -------- */
 
-        const Launcher = makeLauncher({ store: store, t: t });
+        /* Arming is a COMMAND, not a panel call. `/graphy` and `/graphy off` are
+         * the same two paths a person types, and the host's session-event watcher
+         * already turns them into the projection that paints this switch — so the
+         * button cannot drift from the command it claims to be. `remote.commands`
+         * is reached through `remote`, exactly as ui-plan reaches `/plan off`. */
+        let flipping = false;
+        function toggleMode(armed, sessionId) {
+          const id = str(sessionId);
+          if (!id || flipping) return Promise.resolve(false);
+          const remote = typeof lookup === 'function' ? lookup('remote') : undefined;
+          const commands = remote && remote.commands ? remote.commands : undefined;
+          if (!commands || typeof commands.execute !== 'function') {
+            warn('the command service is unavailable; the switch cannot move');
+            return Promise.resolve(false);
+          }
+          flipping = true;
+          const line = armed ? '/' + COMMAND_NAME + ' off' : '/' + COMMAND_NAME;
+          return Promise.resolve()
+            .then(function () {
+              return commands.execute(id, line, []);
+            })
+            .then(function (result) {
+              if (isObject(result) && result.ok === false) {
+                const failure = isObject(result.error) ? result.error : {};
+                warn('could not move the switch', str(failure.message) || str(failure.code));
+                return false;
+              }
+              return true;
+            })
+            .catch(function (error) {
+              warn('could not move the switch', error);
+              return false;
+            })
+            .then(function (moved) {
+              flipping = false;
+              return moved;
+            });
+        }
+
+        const Launcher = makeLauncher({
+          t: t,
+          toggle: toggleMode,
+          busy: function () {
+            return flipping;
+          }
+        });
         if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
           try {
             slots.inject(LAUNCH_SLOT, function () {

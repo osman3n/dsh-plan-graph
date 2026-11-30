@@ -297,6 +297,36 @@ function createExpander(ctx, log) {
   }
 }
 
+/**
+ * What the model is told when the switch is on but no plan exists yet.
+ *
+ * This is the whole difference between a mode that does something and a mode
+ * that is a green dot. The user turned planning on and then kept talking; the
+ * next thing that happens should be that their request arrives as a graph they
+ * can look at, not as a paragraph they have to trust.
+ *
+ * Two constraints shape the wording. It must ask for ONE call (`plan_graph_submit`)
+ * rather than describing the format in prose, because the format is already in
+ * that tool's schema. And it must say that nothing runs until the user approves,
+ * because otherwise the model may treat its own proposal as permission.
+ */
+function renderEmptyPolicy() {
+  return [
+    'Graphy Planner is ON for this session, and no plan graph is attached yet.',
+    '',
+    'Before doing the work, turn it into a plan graph and call plan_graph_submit:',
+    '- One node per step a person would recognize as a step, not per file edited.',
+    '- The first node is the start; give it no incoming edge.',
+    '- Set meta.start to where the work begins and meta.expectedResult to what a finished run must produce, in one sentence each.',
+    '- Use an `option` or `predicate` edge where the path really branches; do not invent branches to look thorough.',
+    '- Add a `check` node whose acceptance is a result you can verify, not an activity.',
+    '- Add a `human` node before anything destructive or irreversible.',
+    '',
+    'Submitting only proposes. Nothing runs until the user approves the graph in',
+    'the Plan tab, so do not begin the work in this turn.',
+  ].join('\n')
+}
+
 function renderPolicy(graph, sessionId, guardCache) {
   const run = graph.run
   const status = typeof run?.status === 'string' ? run.status : 'review'
@@ -420,20 +450,34 @@ export async function apply(ctx, rawConfig) {
    * in-process override for the one case the fold cannot know: `submit` may
    * allocate a different id than the draft carried (`-2`, `-3`…).
    */
+  /**
+   * The mode flag and the attachment are two different facts, and the switch on
+   * the composer only owns the first. `active` says the planner is on for this
+   * session; `graphId` says which plan it is following. Armed-but-empty is a
+   * real state — it is the state in which the agent is supposed to build a plan
+   * — so it must not be flattened into "off".
+   */
+  function modeStateOf(sessionId) {
+    if (typeof sessionId !== 'string') return { active: false, graphId: null }
+    if (projectionHandle === undefined) return { active: false, graphId: null }
+    const session = knownSessions.get(sessionId)
+    if (session === undefined) return { active: false, graphId: null }
+    try {
+      const state = projectionHandle.stateOf(session)
+      if (state?.active !== true) return { active: false, graphId: null }
+      const graphId = typeof state.graphId === 'string' && state.graphId.length > 0 ? state.graphId : null
+      return { active: true, graphId }
+    } catch {
+      // A projection that cannot answer is the same as a mode that is off.
+      return { active: false, graphId: null }
+    }
+  }
+
   function attachedIdOf(sessionId) {
     if (typeof sessionId !== 'string') return null
     const override = attachedOverrides.get(sessionId)
     if (override !== undefined) return override
-    if (projectionHandle === undefined) return null
-    const session = knownSessions.get(sessionId)
-    if (session === undefined) return null
-    try {
-      const state = projectionHandle.stateOf(session)
-      if (state?.active === true && typeof state.graphId === 'string' && state.graphId.length > 0) return state.graphId
-    } catch {
-      // A projection that cannot answer is the same as no attachment.
-    }
-    return null
+    return modeStateOf(sessionId).graphId
   }
 
   function storeFor(agent) {
@@ -651,7 +695,13 @@ export async function apply(ctx, rawConfig) {
           if (sessionId === undefined) return ''
           if (agent?.session !== undefined) noteSession(agent)
           const attached = attachedIdOf(sessionId)
-          if (attached === null) return ''
+          if (attached === null) {
+            // The switch is on but nothing is attached yet. That is the state in
+            // which this plugin has work to do: say so, instead of staying
+            // silent. A silent section here is why the mode used to look inert.
+            if (modeStateOf(sessionId).active !== true) return ''
+            return renderEmptyPolicy()
+          }
           const graph = snapshots.get(sessionId)
           if (graph === undefined) {
             // The section is synchronous and the graph is a file: read it once

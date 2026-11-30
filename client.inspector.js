@@ -48,7 +48,11 @@ window.__ModuleLoader__.load({
 .pg-insp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .pg-insp-empty { padding: 16px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
 .pg-insp-ai { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
-.pg-insp-ai-head { display: flex; align-items: center; gap: 6px; }
+.pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.pg-insp-ai-toggle:disabled { cursor: default; opacity: 0.6; }
+.pg-insp-ai-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
+.pg-insp-ai-caret { flex: none; font-size: 13px; line-height: 1; color: var(--dsw-alias-label-tertiary); }
+.pg-insp-ai-body { display: flex; flex-direction: column; gap: 6px; }
 .pg-insp-ai-title { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
 .pg-insp-ai-actions { display: flex; align-items: center; gap: 8px; }
 .pg-insp-ai-note { font-size: 11px; color: var(--dsw-alias-label-caption); }
@@ -175,6 +179,7 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [note, setNote] = useState('');
       const [failed, setFailed] = useState(false);
+      const [showing, setShowing] = useState(false);
       const aliveRef = useRef(true);
 
       useEffect(() => {
@@ -230,40 +235,61 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { className: 'pg-insp-ai' },
+        /* Collapsed by default. A node is usually edited by typing into the
+         * fields above; the model is an occasional tool, so its box must not sit
+         * open in the pane competing with them. Pressing the header opens it. */
         h(
-          'div',
-          { className: 'pg-insp-ai-head' },
-          h('span', { className: 'pg-insp-ai-title' }, props.t('action.expand'))
-        ),
-        h('textarea', {
-          className: 'pg-insp-textarea',
-          'aria-label': props.t('editor.phrase'),
-          value: phrase,
-          placeholder: props.t('editor.phraseHint'),
-          rows: 2,
-          onChange: (event) => setPhrase(event.target.value),
-          onKeyDown: (event) => {
-            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
-              event.preventDefault();
-              run();
+          'button',
+          {
+            type: 'button',
+            className: 'pg-insp-ai-toggle',
+            'aria-expanded': showing ? 'true' : 'false',
+            disabled: busy,
+            onClick: () => {
+              setShowing((open) => !open);
+              setFailed(false);
+              setNote('');
             }
-          }
-        }),
-        h(
-          'div',
-          { className: 'pg-insp-ai-actions' },
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pg-insp-btn',
-              disabled: busy,
-              onClick: run
-            },
-            busy ? props.t('editor.phraseWorking') : props.t('action.expand')
-          ),
-          note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
-        )
+          },
+          h('span', { className: 'pg-insp-ai-title' }, props.t('action.expand')),
+          h('span', { className: 'pg-insp-ai-caret', 'aria-hidden': 'true' }, showing ? '\u2212' : '+')
+        ),
+        showing
+          ? h(
+              'div',
+              { className: 'pg-insp-ai-body' },
+              h('textarea', {
+                className: 'pg-insp-textarea',
+                'aria-label': props.t('editor.phrase'),
+                value: phrase,
+                placeholder: props.t('editor.phraseHint'),
+                rows: 2,
+                autoFocus: true,
+                onChange: (event) => setPhrase(event.target.value),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                    event.preventDefault();
+                    run();
+                  }
+                }
+              }),
+              h(
+                'div',
+                { className: 'pg-insp-ai-actions' },
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pg-insp-btn',
+                    disabled: busy,
+                    onClick: run
+                  },
+                  busy ? props.t('editor.phraseWorking') : props.t('action.expand')
+                ),
+                note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
+              )
+            )
+          : null
       );
     }
 

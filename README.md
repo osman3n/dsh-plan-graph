@@ -178,28 +178,39 @@ the record; it just does not stop anything.
 
 ## Opening it
 
-There are two ways in, and both are always available.
+The **Plan graph** button beside the model selector, in `conversation.input.right`,
+is a switch and only a switch. It arms or disarms the mode for this session; it does
+not open anything. While the mode is on the whole control turns green and
+`aria-pressed` says so, and while it is off it stays neutral. Colour is not the only
+signal: the accessible label spells the state out in words ("Plan graph — Active for
+this session"), so the difference does not depend on seeing green. Clicking it runs
+`/graphy` or `/graphy off` on the session.
 
-A small **Plan graph** button sits beside the model selector, in
-`conversation.input.right`. It reads as an on/off switch: while a run is armed the
-whole control turns green and `aria-pressed` says so, and while nothing is armed it
-stays neutral. That matters because the button is doing two jobs — it opens the
-editor, and it tells you whether this session is currently being governed by a
-plan. Colour is not the only signal: the accessible label spells the state out in
-words ("Plan graph — Active for this session"), so the difference does not depend
-on seeing green.
+Arming it changes what the next turn is asked to do. With the mode on and no graph
+yet submitted, the model is told to turn the work into a plan graph and call
+`plan_graph_submit` — one node per step a person would recognise as a step, a start,
+an expected result, a branch only where the path really branches. It is also told
+that submitting only proposes: nothing runs until you approve the graph, so it does
+not begin the work in that turn. What you get back is a graph to preview, not a
+paragraph to approve.
 
-The hosted `shell.overlay` layer is click-through, so the editor portals its scrim
-and dialog to `document.body`. Without the portal the composer's containing block
-traps the overlay in its own stacking context and the panel paints under the rest
-of the chrome, whatever `z-index` it asks for. The scrim closes on a click outside
-the dialog; `Escape` closes it once the canvas has taken the key.
+The editor itself lives in two other places. One is the hosted `shell.overlay` layer,
+which is click-through, so the editor portals its scrim and dialog to
+`document.body`; without the portal the composer's containing block traps the
+overlay in its own stacking context and the panel paints under the rest of the
+chrome, whatever `z-index` it asks for. The scrim closes on a click outside the
+dialog, and `Escape` closes it once the canvas has taken the key.
 
-The same editor also has a tab of its own. In the row where **Context**, **Fleet**
-and **Statistics** live, a **Plan graph** tab sits between Fleet and Statistics and
-shows the identical canvas — no scrim, no dialog, nothing to close, because the tab
-strip is already how you leave. It is the same component in a different frame, so
-an edit made in the tab and an edit made in the dialog cannot disagree.
+The other is a tab of its own. In the row where **Context**, **Fleet** and
+**Statistics** live, a **Plan graph** tab sits between Fleet and Statistics and shows
+the identical canvas — no scrim, no dialog, nothing to close, because the tab strip
+is already how you leave. It is the same component in a different frame, so an edit
+made in the tab and an edit made in the dialog cannot disagree.
+
+This is the view to work in. Selecting a node opens its fields on the right; typing
+there is ordinary editing, and the model prompt is a collapsed row you open only for
+the node you want more detail on. The chat is not part of this view, so nothing you
+type here competes with it.
 
 Inside the canvas, the legend in the corner names what the node and edge colours
 mean. Drag its title to move it, or press `×` to fold it into a tab in the corner;

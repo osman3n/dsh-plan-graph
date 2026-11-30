@@ -237,7 +237,7 @@ delivery failure is a visible UI failure rather than a broken install.
 
 | Slot | id | order | What it renders |
 | --- | --- | --- | --- |
-| `conversation.input.right` | `plan-graph.launch` | 40 | An on/off button beside the model selector. It never returns null: this is the way in when nothing is armed and no plan exists yet. While a run is armed the whole control — border, text and dot — turns `--dsw-alias-state-success-primary`, and `aria-pressed` carries the same state for assistive tech. |
+| `conversation.input.right` | `plan-graph.launch` | 40 | An on/off switch beside the model selector, and only a switch: it arms or disarms the mode and never opens the editor. It never returns null. While the mode is on the whole control — border, text and dot — turns `--dsw-alias-state-success-primary`, and `aria-pressed` carries the same state for assistive tech. |
 | `shell.overlay` | `plan-graph.canvas` | 120 | The editor: SVG canvas, inspector, toolbar, run colours. Returns nothing while closed, so the layer stays click-through. Portalled to `document.body`. |
 | `conversation.composer.dock` | `plan-graph.strip` | 40 | One row: title, node count, current node, Open; Approve / Keep planning while in review; **Continue the run** when the cursor is a `human` node. Silent unless armed. |
 | `conversation.chat.turnTail` | `plan-graph.turn` | 30 | One card when a turn's calls submitted, edited or advanced a graph. |
@@ -253,6 +253,52 @@ seat belongs to the shipped plan-mode UI, and a second chip there would fight it
 `conversation.input.right` was chosen over `conversation.input.model` because the
 latter is a `single` slot that would REPLACE the shipped model selector, and over
 `conversation.input.activity` for the same reason.
+
+### The switch is a switch
+
+The launcher does one thing: it runs `/graphy` or `/graphy off` on the session and
+shows which state that session is in. It does not open the editor.
+
+It was built the other way first — clicking it toggled an overlay — and that was
+wrong for two reasons the user named. A control that both reports state and
+performs a different action cannot be read: pressing it to find out what it means
+changes something. And the editor already has a place of its own, the Plan tab, so
+a button that also opens a dialog is a second door onto the same room.
+
+The click path is `lookup('remote') → remote.commands.execute(sessionId, line, [])`,
+the same call the shipped plan UI makes for `/plan off`. Two details matter:
+
+- The line is `'/' + COMMAND_NAME` when arming and `'/' + COMMAND_NAME + ' off'` when
+  disarming. It is the command, not a plugin-internal state write, so the session
+  log records it and the projection folds it like any other invocation — the switch
+  and `/graphy` typed by hand produce byte-identical events.
+- A `flipping` flag guards re-entry and is exposed as `busy()`, because a command
+  round trip takes long enough for a second click to arrive and two overlapping
+  flips would leave the button reporting a state the log disagrees with.
+
+### Arming without a graph now says something
+
+`attachedIdOf` returns a graph id only when the projection is active AND a graph is
+attached. That is the right answer to "which graph governs this session" and the
+wrong answer to "is the mode on", and flattening the two meant that arming the
+switch on a fresh session produced **silence**: the prompt section rendered `''`
+because there was nothing attached, so the model was told nothing at all and the
+switch appeared inert.
+
+`modeStateOf(sessionId)` now separates the two facts. When the mode is active and
+nothing is attached, the section renders `renderEmptyPolicy()`, which asks for one
+thing: turn the work into a plan graph and call `plan_graph_submit`, one node per
+step a person would recognise as a step, with a start, an expected result, a branch
+only where the path really branches, and a `check` node whose acceptance is
+verifiable.
+
+It also states that submitting only proposes — nothing runs until the user approves
+the graph — so the turn ends in a preview rather than in the work. Two constraints
+on that text are deliberate: it names the tool and asks for one call instead of
+describing the schema (the schema is already on the tool, and a second copy in the
+prompt is a copy that can drift), and it says submission is not permission (the
+failure it prevents is an agent that submits a graph and then starts executing it
+before anyone has approved).
 
 ### Why the overlay is a portal
 
