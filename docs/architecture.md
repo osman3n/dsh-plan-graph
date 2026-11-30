@@ -171,7 +171,7 @@ duplicate error.
 
 Each method returns an envelope: `{ok: true, ...payload}` or
 `{ok: false, code, message, details}`. The codes and their English texts are
-copied verbatim from `docs/protocol.md` §17.1 — fifteen of them, from
+copied verbatim from `docs/protocol.md` §17.1 — sixteen of them, from
 `PLAN_GRAPH_INVALID` to `PLAN_GRAPH_NO_SESSION` — so a user reading a message in
 the UI and a developer reading the protocol see the same sentence.
 
@@ -208,6 +208,8 @@ client.js (one __ModuleLoader__.load)
   ├─ locale.register(NS, DICTS)                 exactly once, from here
   ├─ ctx.remote.$mount(CONTRIBUTION)            the nine descriptors
   ├─ shell.overlay / plan-graph.canvas / 120    the editor, via slots.inject
+  ├─ conversation.input.right / plan-graph.launch / 40   the on/off button
+  ├─ conversation.view / plan-graph / 35        the same editor, inline
   ├─ require.async('./client.locale.js')        the dictionaries as a chunk
   ├─ require.async('./client.canvas.js')        the SVG canvas
   ├─ require.async('./client.inspector.js')     the inspector
@@ -235,12 +237,13 @@ delivery failure is a visible UI failure rather than a broken install.
 
 | Slot | id | order | What it renders |
 | --- | --- | --- | --- |
-| `conversation.input.right` | `plan-graph.launch` | 40 | A small always-present button beside the model selector. It never returns null: this is the way in when nothing is armed and no plan exists yet. The dot turns brand-coloured when a run is armed. |
+| `conversation.input.right` | `plan-graph.launch` | 40 | An on/off button beside the model selector. It never returns null: this is the way in when nothing is armed and no plan exists yet. While a run is armed the whole control — border, text and dot — turns `--dsw-alias-state-success-primary`, and `aria-pressed` carries the same state for assistive tech. |
 | `shell.overlay` | `plan-graph.canvas` | 120 | The editor: SVG canvas, inspector, toolbar, run colours. Returns nothing while closed, so the layer stays click-through. Portalled to `document.body`. |
 | `conversation.composer.dock` | `plan-graph.strip` | 40 | One row: title, node count, current node, Open; Approve / Keep planning while in review; **Continue the run** when the cursor is a `human` node. Silent unless armed. |
 | `conversation.chat.turnTail` | `plan-graph.turn` | 30 | One card when a turn's calls submitted, edited or advanced a graph. |
+| `conversation.view` | `plan-graph` | 35 | The same editor inline, as a tab between **fleet** (30) and **stats** (40). No scrim, no portal, no dialog role, no close button — the tab is the way out. |
 
-All four are registered through the deferred form
+All five are registered through the deferred form
 `slots.inject(slot, () => slots.register(options, Component))`. The deferred form
 waits for the slot to be declared, so this plugin does not need load order, does
 not need the slot's owning package in `dsh.client.inject`, and cannot break when
@@ -271,6 +274,41 @@ dialog, not a full-bleed takeover with an opaque background. A full-bleed
 `inset: 0` panel inside a floating layer reads as "the app broke", which is what
 users reported. The scrim colour is an explicit `rgba(15,17,21,0.34)` because
 `--dsw-alias-bg-overlay` is a pale surface tint, not a darkening layer.
+
+### One editor, two homes
+
+The editor is registered twice: once in `shell.overlay` as a portalled dialog, and
+once in `conversation.view` as an inline tab. Both render the same `Editor`
+component, which is why there is no second canvas, no second set of effects and no
+way for the two to drift apart.
+
+`Frame` takes `inline` and chooses its chrome from it:
+
+- **dialog** (default): scrim, portal target, `role="dialog"`, `aria-modal`, a `×`
+  close button, Escape closes.
+- **inline**: a `div.pgx-embed` with `role="region"`, inside the tab body. No
+  scrim, no portal, no dialog role, and deliberately **no close button** — the tab
+  strip is already the way out, and a second affordance that closes something you
+  would then have to find again is worse than none. The root carries
+  `min-height: 320px` because a parent that does not stretch its body would
+  otherwise collapse the editor to nothing.
+
+Three behaviours fork on `inline`, and each fork exists because the obvious shared
+version is wrong:
+
+| Behaviour | Dialog | Inline | Why the fork |
+| --- | --- | --- | --- |
+| `open` | from the store | always true | A tab body is only mounted while its tab is showing — the tab IS the open state. |
+| close | `store.close()` | call `props.onLeave()` → `openView('chat','')` | Closing a tab means going back to the chat, not hiding the overlay state nothing is reading. |
+| create | `store.open(newId)` | bump a nonce and reload | Opening the store from inside a tab would open a dialog behind the tab the user is looking at. |
+
+The inline tab is registered at order 35, between `fleet` (30) and `stats` (40),
+because that is the row the user asked for: *"the tab near context, fleet,
+statistics"*. It takes the shipped `conversation.view` seat rather than a right
+sidebar pane: `sidebar.right.pane.tab` is a **keyed** slot requiring
+`ctx.sidebarRightTabs.register(...)` plus two keyed seats, `sidebarRightTabs` is
+not in the client service catalogue at all, and it would have put the planner
+among file and terminal panes instead of beside the three tabs named.
 
 ### The locale pattern
 

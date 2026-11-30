@@ -32,6 +32,8 @@ window.__ModuleLoader__.load({
       'mode.description':
         'The plan is one graph before the run, the progress board during it, and the record afterwards.',
       'mode.enforce': 'Enforce',
+      'mode.armed': 'Active for this session',
+      'mode.unarmed': 'Not active for this session',
       'mode.advisory': 'Advisory',
       'mode.on': 'Graphy Planner is on for this session.',
       'mode.off': 'Graphy Planner is off for this session.',
@@ -197,6 +199,8 @@ window.__ModuleLoader__.load({
       'mode.title': 'Graphy Planner',
       'mode.description': '计划在运行前是一张图，运行中是进度板，运行后是记录。',
       'mode.enforce': '强制',
+      'mode.armed': '本会话已激活',
+      'mode.unarmed': '本会话未激活',
       'mode.advisory': '建议',
       'mode.on': '本会话已开启 Graphy Planner。',
       'mode.off': '本会话已关闭 Graphy Planner。',

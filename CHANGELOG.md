@@ -11,8 +11,20 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **A launcher beside the model selector.** `conversation.input.right` now carries
   `plan-graph.launch`, a small always-present button. It is the way in when nothing
   is armed and no graph exists — the composer strip deliberately stays silent then,
-  which left the editor unreachable until an agent happened to submit something. Its
-  dot turns brand-coloured while a run is armed.
+  which left the editor unreachable until an agent happened to submit something.
+- **The launcher reads as an on/off switch.** While a run is armed the whole
+  control turns `--dsw-alias-state-success-primary` — border, text and dot — rather
+  than only tinting a 6px dot, and the background takes the green alpha companion
+  `--dsw-static-green-500-a08`. `aria-pressed` carries the same state, and the
+  accessible label spells it out ("Plan graph — Active for this session") so the
+  difference does not depend on perceiving colour. The brand token could not serve
+  here: `--dsw-alias-brand-primary` is the near-black text colour.
+- **A Plan graph tab beside Context, Fleet and Statistics.** The same editor is
+  registered into `conversation.view` at order 35, between `fleet` (30) and `stats`
+  (40). It renders inline — `role="region"`, no scrim, no portal, no dialog role and
+  deliberately no close button, because the tab strip is already the way out. The
+  root carries `min-height: 320px` so a parent that does not stretch its body cannot
+  collapse the editor to nothing.
 - **The editor can create a graph.** The overlay's `bridge` now mirrors the host's
   existing `submit` method, and **New plan** in the empty and pick states submits a
   one-node draft. `validateGraph` accepts a single node with no edges, proven by

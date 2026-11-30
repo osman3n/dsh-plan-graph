@@ -28,7 +28,7 @@ result of `plan_graph_advance`, which returns the new legal set; and
 `plan_graph_read`, which returns the whole graph on demand.
 
 The host refuses in three places, all in the Node process: `plan_graph_advance`
-validates every move against the transition table and returns one of fifteen
+validates every move against the transition table and returns one of sixteen
 codes instead of moving; a `human` node cannot be advanced by the model at all;
 and a synchronous tool guard denies a tool call that the current node does not
 list.
@@ -178,17 +178,28 @@ the record; it just does not stop anything.
 
 ## Opening it
 
+There are two ways in, and both are always available.
+
 A small **Plan graph** button sits beside the model selector, in
-`conversation.input.right`. It is always there — that is the whole point: you can
-open the editor, look at your graphs, and start a new one before any agent has
-proposed anything. The dot beside the label turns brand-coloured when a run is
-armed, so the button also tells you whether the mode is on.
+`conversation.input.right`. It reads as an on/off switch: while a run is armed the
+whole control turns green and `aria-pressed` says so, and while nothing is armed it
+stays neutral. That matters because the button is doing two jobs — it opens the
+editor, and it tells you whether this session is currently being governed by a
+plan. Colour is not the only signal: the accessible label spells the state out in
+words ("Plan graph — Active for this session"), so the difference does not depend
+on seeing green.
 
 The hosted `shell.overlay` layer is click-through, so the editor portals its scrim
 and dialog to `document.body`. Without the portal the composer's containing block
 traps the overlay in its own stacking context and the panel paints under the rest
 of the chrome, whatever `z-index` it asks for. The scrim closes on a click outside
 the dialog; `Escape` closes it once the canvas has taken the key.
+
+The same editor also has a tab of its own. In the row where **Context**, **Fleet**
+and **Statistics** live, a **Plan graph** tab sits between Fleet and Statistics and
+shows the identical canvas — no scrim, no dialog, nothing to close, because the tab
+strip is already how you leave. It is the same component in a different frame, so
+an edit made in the tab and an edit made in the dialog cannot disagree.
 
 Inside the canvas, the legend in the corner names what the node and edge colours
 mean. Drag its title to move it, or press `×` to fold it into a tab in the corner;
@@ -302,17 +313,17 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/panel.js` | 549 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 159 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 164 | The `plangraph` session projection: attachment only. |
-| `client.js` | 1423 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 2259 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.js` | 1522 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 2298 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 654 | The node and edge inspector. |
 | `client.surfaces.js` | 1307 | The composer strip and the per-turn card, including the human-gate release control. |
-| `client.locale.js` | 374 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 378 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 144 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 146 each | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
-frozen data contract (types, the fifteen error codes, limits, the file layout).
+frozen data contract (types, the sixteen error codes, limits, the file layout).
 [`docs/decisions.md`](docs/decisions.md) records nine ADRs and why each
 alternative was rejected. [`docs/architecture.md`](docs/architecture.md) explains
 the seam between the Node half and the browser half.
@@ -356,9 +367,9 @@ that blocks planning, reading or asking is a guard that traps the model.
 ## Requirements and failure modes
 
 DeepSeek Harness 0.2.2-rc.2 or a build with the same plugin surface: `tools`,
-`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the four client
-slots `conversation.input.right`, `shell.overlay`, `conversation.composer.dock`,
-`conversation.chat.turnTail`. The browser half also resolves `react-dom`, which
+`systemPrompt`, `sessionProjections`, `commands`, `typert`, and the five client
+slots `conversation.input.right`, `shell.overlay`, `conversation.view`,
+`conversation.composer.dock`, `conversation.chat.turnTail`. The browser half also resolves `react-dom`, which
 the shipped client bundle seeds; the import is guarded so a host that offers only
 `react` still paints, in place rather than portalled.
 No runtime import of any `@deepseek-ai/*` package appears in this plugin; harness
@@ -384,7 +395,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the browser files parse as scripts. `package.json` resolves all four `exports`
   targets and every `files` glob — `npm pack --dry-run` lists the real artifacts.
 - **The strings match.** `locale/en.json` and `locale/zh.json` hold the same keys
-  with the same `{placeholders}`, all fifteen `error.PLAN_GRAPH_*` codes are present
+  with the same `{placeholders}`, all sixteen `error.PLAN_GRAPH_*` codes are present
   in both, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
 - **The client files run against a hand-written React shim**, not a browser. That

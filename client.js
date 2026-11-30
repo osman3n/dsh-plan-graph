@@ -61,6 +61,10 @@ window.__ModuleLoader__.load({
     const LAUNCH_SLOT = 'conversation.input.right';
     const LAUNCH_ID = 'plan-graph.launch';
     const LAUNCH_ORDER = 40;
+    /** The Plan tab in the conversation view strip, beside Context/Fleet/Stats. */
+    const VIEW_SLOT = 'conversation.view';
+    const VIEW_ID = 'plan-graph';
+    const VIEW_ORDER = 35;
 
     /* ------------------------------------------------------------------ */
     /* logging                                                            */
@@ -267,6 +271,14 @@ window.__ModuleLoader__.load({
 
       '.pgx-panel{position:relative;flex:1 1 auto;min-height:0;display:flex}',
 
+      /* Inline mode: the same editor, mounted inside a conversation view
+         instead of a portalled dialog. No scrim, no fixed positioning — the
+         view strip already owns the space. `min-height` is a floor so a parent
+         that does not stretch its body cannot collapse the editor to nothing. */
+      '.pgx-embed{display:flex;flex-direction:column;flex:1 1 auto;min-height:320px;width:100%;',
+      'height:100%;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
+      'font-size:13px;line-height:1.45}',
+
       '.pgx-head{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none;',
       'border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}',
       '.pgx-head-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
@@ -375,6 +387,43 @@ window.__ModuleLoader__.load({
       }
 
       function Frame(props) {
+        /* One chrome, two homes. In the overlay the frame is a dialog on a
+           scrim, portalled to the body. In a conversation view it is a plain
+           block that fills the tab, with no close control — the tab itself is
+           the way out, and a second affordance would be a lie. */
+        const inline = props.inline === true;
+
+        const head = h(
+          'div',
+          { className: 'pgx-head' },
+          h('span', { className: 'pgx-head-title' }, t('mode.title')),
+          h(Chip, { status: props.status }),
+          h('span', { className: 'pgx-head-sub' }, props.subtitle || ''),
+          !inline
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'pgx-head-close',
+                  title: t('action.close'),
+                  'aria-label': t('action.close'),
+                  onClick: props.onClose
+                },
+                '\u00d7'
+              )
+            : null
+        );
+
+        if (inline) {
+          return h(
+            'div',
+            { className: 'pgx-embed', role: 'region', 'aria-label': t('editor.canvas') },
+            h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+            head,
+            h('div', { className: 'pgx-panel' }, props.children)
+          );
+        }
+
         const dialog = h(
           'div',
           {
@@ -386,24 +435,7 @@ window.__ModuleLoader__.load({
               event.stopPropagation();
             }
           },
-          h(
-            'div',
-            { className: 'pgx-head' },
-            h('span', { className: 'pgx-head-title' }, t('mode.title')),
-            h(Chip, { status: props.status }),
-            h('span', { className: 'pgx-head-sub' }, props.subtitle || ''),
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'pgx-head-close',
-                title: t('action.close'),
-                'aria-label': t('action.close'),
-                onClick: props.onClose
-              },
-              '\u00d7'
-            )
-          ),
+          head,
           h('div', { className: 'pgx-panel' }, props.children)
         );
 
@@ -526,10 +558,15 @@ window.__ModuleLoader__.load({
         );
       }
 
-      return function Overlay(props) {
+      return function Editor(props) {
         const state = useOverlayState();
-        const open = state.open === true;
+        /* Two homes for one editor. As an overlay it is gated on `store.open`;
+           as a conversation view the tab itself IS the gate, so it renders
+           unconditionally and follows whatever the session is attached to. */
+        const inline = props && props.inline === true;
+        const open = inline || state.open === true;
         const graphId = str(state.graphId);
+        const sessionId = str(props && props.sessionId);
 
         const [chunks, setChunks] = useState({ canvas: null, inspector: null, loading: false, error: null });
         const [chunkAttempt, setChunkAttempt] = useState(0);
@@ -547,7 +584,6 @@ window.__ModuleLoader__.load({
         const [nonce, setNonce] = useState(0);
         const openerRef = useRef(null);
         const revisionRef = useRef(0);
-        const sessionId = str(props && props.sessionId);
 
         /* -- dictionaries: registered once by `apply`, bound for rendering -- */
 
@@ -739,13 +775,15 @@ window.__ModuleLoader__.load({
 
         /* The one path that creates a graph: a valid blank draft goes straight
          * through `submit`, which allocates the id and lands the new graph in
-         * review. Then the overlay adopts it by id, so the editor opens on it. */
+         * review. Then the editor adopts it by id, so it opens on it. */
         const onCreate = useCallback(
           function () {
             return bridge.submit(blankDraft(), sessionId).then(function (result) {
               const graphId = str(result && result.graphId);
               revisionRef.current = num(result && result.revision);
-              if (graphId) store.open(graphId);
+              /* A tab cannot open itself through the store, so it adopts the
+                 new graph by re-reading the attachment instead. */
+              if (graphId && !inline) store.open(graphId);
               else
                 setNonce(function (value) {
                   return value + 1;
@@ -754,12 +792,19 @@ window.__ModuleLoader__.load({
               return result;
             });
           },
-          [bridge, sessionId]
+          [bridge, sessionId, inline]
         );
 
+        /* Closing means different things per home. The dialog closes; a tab
+           cannot, so its Close button returns to the conversation instead —
+           and the canvas is told that is what it is. */
         const onClose = useCallback(function () {
+          if (inline) {
+            if (typeof props.onLeave === 'function') props.onLeave();
+            return;
+          }
           store.close();
-        }, []);
+        }, [inline, props.onLeave]);
 
         /* Busy + failure state belongs to the button the user pressed, so the
          * raw create stays pure and this wrapper owns the UI consequences. */
@@ -873,6 +918,7 @@ window.__ModuleLoader__.load({
           {
             status: status,
             subtitle: view.status === 'ready' && view.graph ? str(view.graph.title) : view.dir,
+            inline: inline,
             onClose: onClose
           },
           body
@@ -905,11 +951,20 @@ window.__ModuleLoader__.load({
         'color:var(--dsw-alias-label-primary)}',
         '.pgl:active{background:var(--dsw-alias-interactive-bg-active)}',
         '.pgl:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+
+        /* Armed is a STATE, not a decoration: the control reads as a switch,
+           so the whole pill turns green — border, text and dot together —
+           rather than a 6px dot carrying the entire message. */
+        '.pgl.is-armed{border-color:var(--dsw-alias-state-success-primary);',
+        'color:var(--dsw-alias-state-success-primary);',
+        'background:var(--dsw-static-green-500-a08)}',
+        '.pgl.is-armed:hover{background:var(--dsw-static-green-500-a12)}',
         '.pgl__mark{flex:none;width:6px;height:6px;border-radius:50%;',
         'background:var(--dsw-alias-label-caption)}',
-        '.pgl.is-armed .pgl__mark{background:var(--dsw-alias-brand-primary)}',
+        '.pgl.is-armed .pgl__mark{background:var(--dsw-alias-state-success-primary)}',
         '.pgl.is-open{background:var(--dsw-alias-interactive-bg-active);',
-        'color:var(--dsw-alias-label-primary)}'
+        'color:var(--dsw-alias-label-primary)}',
+        '.pgl.is-open.is-armed{color:var(--dsw-alias-state-success-primary)}'
       ].join('');
 
       return function Launcher(props) {
@@ -917,12 +972,17 @@ window.__ModuleLoader__.load({
         const armed = !!(project && project.active === true);
         const state = store.get();
         const open = state.open === true;
-        let label = t('mode.title');
+        /* The label states which way the switch points, so the control is not
+         * a mystery pill you have to click to understand. */
+        let name = t('mode.title');
         try {
-          label = t('action.openPlanner');
+          name = t('action.openPlanner');
         } catch (error) {
           /* keep the mode title */
         }
+        let stateWord = armed ? t('mode.armed') : t('mode.unarmed');
+        if (stateWord === 'mode.armed' || stateWord === 'mode.unarmed') stateWord = armed ? 'On' : 'Off';
+        const label = name + ' — ' + stateWord;
         /* A `<style>` cannot live inside a `<button>` — the parser hoists it out
          * and the button loses a child, so the sheet is a sibling in a
          * display:contents wrapper that adds no box to the composer row. */
@@ -937,6 +997,7 @@ window.__ModuleLoader__.load({
               className: 'pgl' + (armed ? ' is-armed' : '') + (open ? ' is-open' : ''),
               title: label,
               'aria-label': label,
+              'aria-pressed': armed ? 'true' : 'false',
               'aria-haspopup': 'dialog',
               'aria-expanded': open ? 'true' : 'false',
               onClick: function () {
@@ -944,7 +1005,7 @@ window.__ModuleLoader__.load({
               }
             },
             h('span', { className: 'pgl__mark', 'aria-hidden': 'true' }),
-            h('span', { className: 'pgl__text' }, label)
+            h('span', { className: 'pgl__text' }, name)
           )
         );
       };
@@ -1318,6 +1379,44 @@ window.__ModuleLoader__.load({
             });
           } catch (error) {
             warn('could not register the launcher slot entry', error);
+          }
+        }
+
+        /* -------- the Plan tab, beside Context / Fleet / Statistics -------- */
+
+        /* A view body gets `openView`, which is how it hands the user back to
+           the conversation when they press the editor's Close. It is a plain
+           wrapper, not a second editor: the same component that the overlay
+           renders, told to lay itself out inline. */
+        function PlanView(props) {
+          const openView = props && typeof props.openView === 'function' ? props.openView : null;
+          return h(Overlay, {
+            sessionId: props && props.sessionId,
+            inline: true,
+            onLeave: function () {
+              if (openView) openView('chat', '');
+            }
+          });
+        }
+
+        if (slots && typeof slots.inject === 'function' && typeof slots.register === 'function') {
+          try {
+            slots.inject(VIEW_SLOT, function () {
+              return slots.register(
+                {
+                  name: VIEW_SLOT,
+                  id: VIEW_ID,
+                  order: VIEW_ORDER,
+                  locale: NS,
+                  label: function () {
+                    return t('mode.title');
+                  }
+                },
+                PlanView
+              );
+            });
+          } catch (error) {
+            warn('could not register the plan view tab', error);
           }
         }
 

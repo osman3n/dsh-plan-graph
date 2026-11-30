@@ -6,6 +6,8 @@
   "mode.title": "Graphy Planner",
   "mode.description": "The plan is one graph before the run, the progress board during it, and the record afterwards.",
   "mode.enforce": "Enforce",
+  "mode.armed": "Active for this session",
+  "mode.unarmed": "Not active for this session",
   "mode.advisory": "Advisory",
   "mode.on": "Graphy Planner is on for this session.",
   "mode.off": "Graphy Planner is off for this session.",
