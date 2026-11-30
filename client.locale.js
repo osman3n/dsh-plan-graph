@@ -172,6 +172,18 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_STORE_WRITE':
         'The graph file could not be written. The previous file is intact.',
       'error.PLAN_GRAPH_NO_SESSION': 'No workspace session, so there is nowhere to store a graph.',
+      'action.expand': 'Expand with AI',
+      'action.framing': 'Draft start and result',
+      'editor.phrase': 'Rough note',
+      'editor.phraseHint': 'A few words are enough; the model writes the step.',
+      'editor.startField': 'Start',
+      'editor.expectedResult': 'Expected result',
+      'editor.planFraming': 'Plan framing',
+      'editor.startBadge': 'Start',
+      'editor.phraseEmpty': 'Type a few words first.',
+      'editor.phraseWorking': 'Thinking',
+      'editor.phraseApplied': 'Applied. Undo reverts it.',
+      'error.PLAN_GRAPH_NO_MODEL': 'No usable model reply, so nothing was changed.',
       'error.generic': 'Something went wrong.'
     };
 
@@ -316,6 +328,18 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_RUN_TOO_LONG': '运行已达到步数上限。编辑图以打破循环，或中止运行。',
       'error.PLAN_GRAPH_STORE_WRITE': '计划图文件写入失败。原文件保持完整。',
       'error.PLAN_GRAPH_NO_SESSION': '没有工作区会话，计划图无处存放。',
+      'action.expand': '用 AI 展开',
+      'action.framing': '起草起点与结果',
+      'editor.phrase': '粗略备注',
+      'editor.phraseHint': '写几个字就够，模型会补全这一步。',
+      'editor.startField': '起点',
+      'editor.expectedResult': '预期结果',
+      'editor.planFraming': '计划框架',
+      'editor.startBadge': '起点',
+      'editor.phraseEmpty': '请先写几个字。',
+      'editor.phraseWorking': '思考中',
+      'editor.phraseApplied': '已应用，可用撤销还原。',
+      'error.PLAN_GRAPH_NO_MODEL': '模型没有给出可用回复，因此没有改动。',
       'error.generic': '出了点问题。'
     };
 

@@ -55,7 +55,7 @@ window.__ModuleLoader__.load({
     const OVERLAY_SLOT = 'shell.overlay';
     const OVERLAY_ID = 'plan-graph.canvas';
     const OVERLAY_ORDER = 120;
-    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state'];
+    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame'];
     const SERVICE_KEY = 'planGraphCanvas';
     /** The always-available launcher, beside the model selector. */
     const LAUNCH_SLOT = 'conversation.input.right';
@@ -849,7 +849,16 @@ window.__ModuleLoader__.load({
             onApprove: onApprove,
             onReject: onReject,
             onRefresh: onRefresh,
-            onClose: onClose
+            onClose: onClose,
+            /* The two model calls the editor may make. Handed in as functions
+             * rather than a service so the canvas keeps no reference to the
+             * gateway and a probe can pass a stub. */
+            onExpand: function (payload) {
+              return bridge.expand(payload, sessionId);
+            },
+            onFrame: function (payload) {
+              return bridge.frame(payload, sessionId);
+            }
           });
         } else {
           body = h(
@@ -1179,6 +1188,16 @@ window.__ModuleLoader__.load({
           /** Land a brand-new draft: the only way a graph starts with no file. */
           submit(doc, sessionId) {
             return callRemote('submit', withSession({ graph: doc }, sessionId));
+          },
+
+          /** One small model call: a rough note becomes a node's three fields. */
+          expand(payload, sessionId) {
+            return callRemote('expand', withSession(payload, sessionId));
+          },
+
+          /** One small model call: a rough goal becomes the plan's framing. */
+          frame(payload, sessionId) {
+            return callRemote('frame', withSession(payload, sessionId));
           },
 
           approve(payload, sessionId) {

@@ -74,6 +74,8 @@ Semantics that are part of the contract, not advice:
   "edges": [],
   "meta": {
     "description": "Two cuts, a suite gate, then ship.",
+    "start": "The auth suite runs green on main.",
+    "expectedResult": "The new token store is live behind a flag, with the old path still serving traffic.",
     "tags": ["migration", "auth"],
     "enforcement": "enforce"
   },
@@ -95,6 +97,8 @@ node, and `§3.1` lists every `run` field.
 | `edges` | `PlanEdge[]` | `0..maxEdges` (default 160). Ids unique. |
 | `meta` | object | Optional. Unknown keys are rejected. |
 | `meta.description` | string | `0..400`. |
+| `meta.start` | string | `0..400`. Where the run begins, in the author's words. Optional. Informational: the entry point is still **derived** from the edges — the single node with no incoming edge — and nothing about run behaviour depends on this string, so a plan whose prose disagrees with its wiring still runs on its wiring. Both the prompt section and the editor's `Start` badge prefer the derived fact, and the badge is what makes the disagreement visible. |
+| `meta.expectedResult` | string | `0..400`. What a finished run should have produced. Optional and informational, like `meta.start`; it reaches the model through the prompt section so the step it is working has something to aim at. |
 | `meta.tags` | string[] | `0..8` entries, each `^[a-z0-9-]{1,24}$`, unique. |
 | `meta.enforcement` | `Mode` | Default `"enforce"`. `"advisory"` disables the tool guard for this graph and records instead of denying (`§15`). Host config `advisory: true` forces `"advisory"` on every graph. |
 | `run` | object \| null | Host-owned. A caller-supplied `run` is always ignored. `null` only describes a graph object that has not been persisted yet; every file written by `plan_graph_submit` has a `run` block in `status: "review"` with `cursor: null` (`§7` step 4, `§3.1`). |
@@ -758,6 +762,18 @@ The only browser-to-host crossing. Host methods, all returning the envelope of
 | `approve` | `{ graphId, baseRevision, node?, note? }` | `{ status, cursor }` | Two behaviours by state: with `run.status === "review"` it approves and starts the run at the start node; while running with a `human` cursor it releases that gate (`§14`, `node` required). Requires `baseRevision` equal to the file's revision. |
 | `reject` | `{ graphId, baseRevision, note? }` | `{ reviewRounds }` | "Keep planning". Requires `run.status === "review"`. Keeps the status, increments `reviewRounds`, injects `note` (1..1000) into the agent. |
 | `state` | `{ graphId? }` | `{ attached, graphId, title, status, cursor, cursorKind, seq, revision, mode, nodeCount }` | The cheap read the strip uses. Never returns `nodes` or `edges`. `cursorKind` is `string \| null`: the `kind` of the cursor node (`task` \| `check` \| `decide` \| `delegate` \| `human`), and `null` exactly when `cursor` is `null`. `mode` is the **effective** `Mode`: `meta.enforcement` after the host override of `§18` is applied, so a graph whose file says `"enforce"` reports `"advisory"` on a host configured with `advisory: true`. |
+
+| `expand` | `{ phrase?, title?, kind? }` | `{ node: { title, instruction, acceptance } }` | One small model call that turns a rough note into a whole step. Requires either `phrase` or `title`; `phrase` is at most 2000 characters. `kind` selects the sentence the prompt gives the model (`task` \| `check` \| `decide` \| `delegate` \| `human`) and defaults to `task`. Writes nothing: the caller holds the result as an undo step. Refuses `PLAN_GRAPH_INVALID` for a missing or oversized note and `PLAN_GRAPH_NO_MODEL` when no model is selected or the reply cannot be parsed. |
+| `frame` | `{ goal?, start?, expectedResult?, title? }` | `{ framing: { start, expectedResult } }` | The same call for the plan's framing. The material is `goal` when given, otherwise the two fields being drafted, otherwise the plan title. Values over 400 characters are trimmed rather than refused. Writes nothing. |
+
+`expand` and `frame` are the only methods that can consume model quota, so they
+are also the only ones that read `ctx.llm` at all. Both return
+`PLAN_GRAPH_NO_MODEL` with `details.reason` set to `no-provider`, `no-llm`,
+`model-failed`, `model-empty`, `unparsable`, or `empty`, and neither ever falls
+back to a different provider — choosing a different model to write somebody's
+plan is not a decision a plugin should make for them. Neither method needs
+`graphId`: `expand` is a pure text transform and touches no store, which is why
+it works in a session that has never submitted anything.
 
 `cursorKind` is **additive**, in the sense of `§1` rule 1. A client written
 against the earlier payload keeps working unchanged, because every field it read

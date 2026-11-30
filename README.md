@@ -195,6 +195,33 @@ mean. Drag its title to move it, or press `×` to fold it into a tab in the corn
 press the tab to bring it back. Where it sits is remembered by your browser, not by
 the plan — moving it does not dirty the graph or create a revision.
 
+## Writing steps, with or without help
+
+A step is three fields: a title, an instruction, and an acceptance line that says
+how you will know it is done. You can type all three. If you would rather not,
+select the node, type a few words into **Rough note**, and press **Expand with
+AI**: one small model call turns the note into the three fields, and the result
+lands as a single undo step. Nothing is saved by the expansion itself, so
+rejecting it costs one `Ctrl+Z` and no revision.
+
+What a step should say depends on what kind of step it is, so the prompt carries
+one sentence per kind. A `check` step is told its acceptance has to be a verdict
+rather than an activity; a `delegate` step is asked what must come back. The
+parser tolerates the wrappers models add around JSON — code fences, "Sure! Here
+you go:" — because that is conversational noise, and is strict about the three
+values, because those are the plan. Over-long values are trimmed to the field
+limit instead of failing the whole expansion: a model overshooting by a sentence
+should cost a sentence.
+
+Every plan also has a **framing**: a start line and an expected result, both
+optional, both 400 characters, both shown in the inspector whenever nothing is
+selected. **Draft start and result** fills them from what you have written so
+far. They are informational — the entry point is still derived from the edges,
+and the `Start` badge on the canvas follows a rewiring immediately — but they
+reach the model through the prompt section, so the agent working step four can
+still see what the plan was for. When the prose and the wiring disagree, the
+wiring wins and the badge is what shows you.
+
 ## Where the files live
 
 Everything is under the session's working directory:
@@ -262,20 +289,21 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 
 | Path | Lines | What it is |
 | --- | --- | --- |
-| `index.js` | 850 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
-| `lib/graph.js` | 1309 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
+| `index.js` | 949 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
+| `lib/graph.js` | 1327 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
 | `lib/store.js` | 451 | The file store: read, write, temp+rename, revisions, `index.json` rebuild. Filesystem only. |
 | `lib/tools.js` | 652 | The four `ToolDefinition` objects, including the host-tier condition resolver. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
-| `lib/panel.js` | 476 | The Typert panel service: seven methods, the refusal builders with their protocol texts. |
+| `lib/panel.js` | 549 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
+| `lib/expand.js` | 159 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 164 | The `plangraph` session projection: attachment only. |
-| `client.js` | 1118 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 1745 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 419 | The node and edge inspector. |
+| `client.js` | 1423 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 2100 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 654 | The node and edge inspector. |
 | `client.surfaces.js` | 1307 | The composer strip and the per-turn card, including the human-gate release control. |
-| `client.locale.js` | 336 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 370 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 125 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 142 each | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -366,7 +394,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   rendering. Treat the visual layer as code-reviewed, not field-proven.
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
-  and the panel's seven methods are called against a real store in a temp directory,
+  and the panel's nine methods are called against a real store in a temp directory,
   including a gate probe proving the release control appears for a `human` cursor
   and not for a `task` cursor.
 

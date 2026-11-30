@@ -18,6 +18,26 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   one-node draft. `validateGraph` accepts a single node with no edges, proven by
   `.tmp/probe-blank.mjs`, so the draft cannot fail validation for being empty. This
   closes F1.
+- **A rough note becomes a whole step.** The inspector's node pane has a *Rough
+  note* box and an **Expand with AI** button. The host runs one small model call
+  (`expand`, the eighth panel method), parses the reply, trims anything over the
+  field limits, and hands back `{title, instruction, acceptance}`; the editor
+  applies it as a single undo step and saves nothing on its own. What a step should
+  say depends on what kind of step it is, so the prompt carries one sentence per
+  kind — a `check` step is told its acceptance must be a verdict rather than an
+  activity, a `delegate` step is asked what must come back. The parser is lenient
+  about the wrappers a model adds (code fences, "Sure! Here you go:") because that
+  is the model talking, and strict about the three values because that is the plan.
+  Refusals name what went wrong and say that nothing changed.
+- **Plans have a start and an expected result.** `meta.start` and
+  `meta.expectedResult` are two optional strings (400 characters each) that state
+  where a run begins and what a finished run should have produced. They are shown
+  in the inspector whenever nothing is selected — the framing belongs to the plan,
+  not to any one step — editable by hand, and draftable with **Draft start and
+  result**. The prompt section carries both, so the model working the graph sees
+  the intent rather than only the current node. The canvas marks the derived start
+  node with a `Start` badge; that badge follows a rewiring immediately, because the
+  entry point is still computed from the edges and nothing new is stored for it.
 - **The legend can be moved and hidden.** Drag its title to put it anywhere in the
   canvas; press `×` to fold it into a small tab in the corner, and press that tab to
   bring it back. The position is remembered per browser, not per graph: it is a

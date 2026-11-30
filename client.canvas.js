@@ -673,6 +673,7 @@ window.__ModuleLoader__.load({
       '.pg-node--failed{border-color:var(--dsw-alias-state-error-primary);border-style:dashed}',
       '.pg-node--skipped{border-style:dashed;color:var(--dsw-alias-label-tertiary)}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
+      '.pg-node-start{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}',
       '.pg-node-kind{font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
       '.pg-node-id{font-size:10px;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
@@ -823,6 +824,9 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pg-node-head' },
           h('span', { className: 'pg-node-kind' }, t('nodeKind.' + node.kind)),
+          /* Where the run begins is derived from the edges, never stored — so
+           * the badge follows a rewiring without anything being saved. */
+          props.isStart ? h('span', { className: 'pg-node-start' }, t('editor.startBadge')) : null,
           h('span', { className: 'pg-node-id' }, node.id)
         ),
         h('div', { className: 'pg-node-title' }, node.title || node.id),
@@ -1565,6 +1569,26 @@ window.__ModuleLoader__.load({
         [commit]
       );
 
+      /**
+       * The plan's own framing. `meta` is a frozen key set on the host, so the
+       * patch is merged here rather than replaced — dropping `enforcement`
+       * would silently turn an advisory plan into an enforcing one.
+       */
+      const updateMeta = useCallback(
+        (patch) => {
+          commit((base) => {
+            const meta = Object.assign({}, base.meta || {});
+            Object.keys(patch).forEach((key) => {
+              const value = patch[key];
+              if (value === null || value === undefined || value === '') delete meta[key];
+              else meta[key] = value;
+            });
+            return Object.assign({}, base, { meta: meta });
+          });
+        },
+        [commit]
+      );
+
       const updateEdge = useCallback(
         (id, patch) => {
           commit((base) =>
@@ -1733,6 +1757,10 @@ window.__ModuleLoader__.load({
 
       const nodeStates = useMemo(() => deriveNodeStates(doc), [doc]);
       const edgeStates = useMemo(() => deriveEdgeStates(doc), [doc]);
+      /* The entry point is derived from the edges on every render, so the badge
+       * on the node and the `meta.start` line can never disagree with the
+       * wiring the user is looking at. */
+      const startId = useMemo(() => startNodeId(doc), [doc]);
       const flagged = useMemo(() => violationNodes(doc), [doc]);
       const nodeMap = useMemo(() => {
         const map = new Map();
@@ -1991,6 +2019,7 @@ window.__ModuleLoader__.load({
                   key: node.id,
                   node: node,
                   t: t,
+                  isStart: node.id === startId,
                   state: nodeStates.get(node.id) || 'pending',
                   selected: sel.kind === 'node' && sel.ids.indexOf(node.id) >= 0,
                   violation: flagged.has(node.id),
@@ -2032,7 +2061,12 @@ window.__ModuleLoader__.load({
                   focusToken: focusToken,
                   onUpdateNode: updateNode,
                   onUpdateEdge: updateEdge,
-                  onDelete: deleteSelection
+                  onDelete: deleteSelection,
+                  onExpand: props.onExpand,
+                  onFrame: props.onFrame,
+                  onApplyFraming: updateMeta,
+                  meta: doc.meta || {},
+                  graphTitle: doc.title
                 })
               : h('div', { className: 'pg-side-empty' }, t('editor.emptySelection'))
           )

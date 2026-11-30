@@ -155,8 +155,9 @@ client.js  ctx.remote.$mount(CONTRIBUTION)  ──▶   PlanGraphPanelService (7
                                                    typert.register(PANEL_MANIFEST)
 ```
 
-Both sides declare the same seven methods —
-`list`, `load`, `save`, `submit`, `approve`, `reject`, `state` — and the endpoint
+Both sides declare the same nine methods —
+`list`, `load`, `save`, `submit`, `approve`, `reject`, `state`, `expand`,
+`frame` — and the endpoint
 id `` `${PACKAGE}#plangraph/${method}` `` is what routes a call to the host face.
 The browser never reads a graph file, never writes one, and has no copy of the
 validator.
@@ -205,7 +206,7 @@ bundle.
 ```
 client.js (one __ModuleLoader__.load)
   ├─ locale.register(NS, DICTS)                 exactly once, from here
-  ├─ ctx.remote.$mount(CONTRIBUTION)            the seven descriptors
+  ├─ ctx.remote.$mount(CONTRIBUTION)            the nine descriptors
   ├─ shell.overlay / plan-graph.canvas / 120    the editor, via slots.inject
   ├─ require.async('./client.locale.js')        the dictionaries as a chunk
   ├─ require.async('./client.canvas.js')        the SVG canvas
@@ -560,7 +561,7 @@ Recorded here rather than smoothed over:
    running.
 5. **The browser half can now create a graph, and that path is newer and less
    travelled than editing one.** The panel service implements `submit`
-   (`lib/panel.js:226`) and the client mounts all seven Remote descriptors
+   (`lib/panel.js:226`) and the client mounts all nine Remote descriptors
    (`client.js:46`); the overlay's `bridge` object now mirrors `save` as
    `submit(doc, sessionId)`, and the "New plan" control in the empty and pick
    states submits `blankDraft()` — one task node, no edges, which
@@ -576,6 +577,22 @@ Recorded here rather than smoothed over:
    and edge chrome was flattened (no pill badges, no uppercase kind tags, no
    inset shadow on the current node). Every one of those is a claim about
    appearance, and gap 4 still applies: no screenshot exists.
+8. **The two model-backed methods have never seen a real model.** `expand` and
+   `frame` (`lib/panel.js:453`, `:479`) reach `ctx.llm` through
+   `createExpander` (`index.js:213`) and are exercised end to end only for their
+   *refusal* path, against a context with no `llm` service
+   (`.tmp/probe-model.mjs`, 14 checks: correct code, honest message, and a graph
+   file whose mtime and bytes are unchanged). `lib/expand.js` — the prompts and
+   both parsers — is covered by 26 offline checks including a round trip through
+   the real `validateGraph`, but a parser test cannot tell you whether a given
+   provider's model actually emits the JSON the parser wants. The transport loop
+   (`for await` over `llm.stream`, accumulating `text-delta`, failing on an
+   `error`/`aborted` finish) follows the documented `GenerateOptions`/`StreamChunk`
+   contract and nothing more. If a provider streams reasoning deltas, ignores
+   `temperature`, or answers in prose, the user sees `PLAN_GRAPH_NO_MODEL` and
+   nothing is written — which is the intended failure, but it is a failure nobody
+   has watched happen against a live route.
+
 7. **The `human`-gate release control arrived late and is newer than the rest of
    the client.** For most of the build the host implemented `releaseHumanGate`
    (`lib/graph.js:1071`) and refused model advances, while every rendered Approve

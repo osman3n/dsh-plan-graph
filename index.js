@@ -33,6 +33,7 @@ import { createStoreCache, resolveSessionCwd } from './lib/store.js'
 import { projectionDefinition } from './lib/projection.js'
 import { PANEL_MANIFEST, PlanGraphPanelService, SERVICE_KEY } from './lib/panel.js'
 import { advanceRun, findNode, isPlainObject, LIMIT_SPECS } from './lib/graph.js'
+import { buildExpandPrompt, buildFramingPrompt, parseExpandReply, parseFramingReply } from './lib/expand.js'
 
 export const name = 'plan-graph'
 
@@ -209,10 +210,104 @@ function describeCondition(condition) {
  * carry the same facts machine-readably. `node.note` is deliberately absent:
  * protocol.md §4 says it never reaches the model through this section.
  */
+/**
+ * One small model call, made by the host itself.
+ *
+ * The plugin needs a model in exactly two places — expanding a rough node note
+ * into instruction and acceptance, and framing a whole plan with a start and an
+ * expected result — and neither is worth a subagent, a new session or a tool
+ * round-trip. The `llm` service can do it directly with `stream()`.
+ *
+ * Which model: `agentDefaultModel.currentSelection()` is the route the session
+ * already uses, so the expansion reads like the rest of the conversation and
+ * the user does not configure it twice. Nothing here retries, caches, or picks
+ * a fallback provider: a failed expansion is reported as a refusal the user can
+ * act on, because silently choosing a different model to write their plan is
+ * not a decision a plugin should make for them.
+ *
+ * Returns `{ok: true, text}` or `{ok: false, reason}`; it never throws.
+ */
+function createExpander(ctx, log) {
+  const collect = async (system, user, signal) => {
+    const llm = serviceOf(ctx, 'llm')
+    if (llm === undefined || typeof llm.stream !== 'function') return { ok: false, reason: 'no-llm' }
+    const picker = serviceOf(ctx, 'agentDefaultModel')
+    let selection
+    try {
+      selection = typeof picker?.currentSelection === 'function' ? picker.currentSelection() : undefined
+    } catch {
+      selection = undefined
+    }
+    const provider = typeof selection?.provider === 'string' ? selection.provider : ''
+    const model = typeof selection?.model === 'string' ? selection.model : ''
+    if (provider === '' || model === '') return { ok: false, reason: 'no-provider' }
+
+    const options = {
+      provider,
+      model,
+      system,
+      messages: [{ role: 'user', content: user }],
+      temperature: 0.2,
+      purpose: 'plan-graph.expand',
+    }
+    if (typeof selection.reasoningEffort === 'string' && selection.reasoningEffort.length > 0) {
+      options.reasoningEffort = selection.reasoningEffort
+    }
+    if (signal !== undefined) options.signal = signal
+
+    let text = ''
+    try {
+      for await (const chunk of llm.stream(options)) {
+        if (chunk === null || typeof chunk !== 'object') continue
+        if (chunk.type === 'text-delta' && typeof chunk.text === 'string') text += chunk.text
+        else if (chunk.type === 'finish') {
+          const reason = chunk.reason
+          if (reason !== undefined && reason !== null && (reason.kind === 'error' || reason.kind === 'aborted')) {
+            return { ok: false, reason: 'model-failed' }
+          }
+        }
+      }
+    } catch (error) {
+      log(`expansion call failed: ${error instanceof Error ? error.message : String(error)}`)
+      return { ok: false, reason: 'model-failed' }
+    }
+    // An empty stream is a failure, not an empty plan: a node with no
+    // instruction would be refused by validation anyway.
+    if (text.trim().length === 0) return { ok: false, reason: 'model-empty' }
+    return { ok: true, text }
+  }
+
+  return {
+    /** A rough note plus a step kind becomes `{title, instruction, acceptance}`. */
+    async node(input, signal) {
+      const prompt = buildExpandPrompt(input)
+      const reply = await collect(prompt.system, prompt.user, signal)
+      if (reply.ok !== true) return reply
+      const parsed = parseExpandReply(reply.text)
+      return parsed.ok === true ? { ok: true, node: parsed.node } : { ok: false, reason: parsed.reason }
+    },
+    /** A rough goal becomes `{start, expectedResult}` for `meta`. */
+    async framing(input, signal) {
+      const prompt = buildFramingPrompt(input)
+      const reply = await collect(prompt.system, prompt.user, signal)
+      if (reply.ok !== true) return reply
+      const parsed = parseFramingReply(reply.text)
+      return parsed.ok === true ? { ok: true, framing: parsed.framing } : { ok: false, reason: parsed.reason }
+    },
+  }
+}
+
 function renderPolicy(graph, sessionId, guardCache) {
   const run = graph.run
   const status = typeof run?.status === 'string' ? run.status : 'review'
   const lines = [`Plan graph "${graph.id}" (revision ${graph.revision ?? 0}), run ${status}, step ${run?.seq ?? 0}.`]
+  const meta = isPlainObject(graph.meta) ? graph.meta : {}
+  if (typeof meta.start === 'string' && meta.start.trim().length > 0) {
+    lines.push(`Start: ${meta.start.trim()}`)
+  }
+  if (typeof meta.expectedResult === 'string' && meta.expectedResult.trim().length > 0) {
+    lines.push(`Expected result: ${meta.expectedResult.trim()}`)
+  }
   const node = status === 'running' || status === 'blocked' ? findNode(graph, run?.cursor) : undefined
   if (node === undefined) {
     lines.push(
@@ -424,6 +519,8 @@ export async function apply(ctx, rawConfig) {
     return false
   }
 
+  const expander = createExpander(ctx, log)
+
   const bridge = {
     storeFor,
     attached(agent) {
@@ -504,6 +601,8 @@ export async function apply(ctx, rawConfig) {
     },
     inject,
     refresh,
+    /** The two model calls the editor can make. Never throws; see createExpander. */
+    expand: expander,
   }
 
   // ------------------------------------------------------------------- tools

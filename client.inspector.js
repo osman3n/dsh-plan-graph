@@ -47,6 +47,17 @@ window.__ModuleLoader__.load({
 .pg-insp-sep { height: 0.5px; background: var(--dsw-alias-border-l1); margin: 2px 0; }
 .pg-insp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
 .pg-insp-empty { padding: 16px; font-size: 12px; color: var(--dsw-alias-label-tertiary); }
+.pg-insp-ai { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
+.pg-insp-ai-head { display: flex; align-items: center; gap: 6px; }
+.pg-insp-ai-title { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.pg-insp-ai-actions { display: flex; align-items: center; gap: 8px; }
+.pg-insp-ai-note { font-size: 11px; color: var(--dsw-alias-label-caption); }
+.pg-insp-ai-error { font-size: 11px; color: var(--dsw-alias-state-error-primary); }
+.pg-insp-btn { height: 24px; padding: 0 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 6px; background: transparent; color: var(--dsw-alias-label-primary); font-size: 12px; cursor: pointer; }
+.pg-insp-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
+.pg-insp-btn:disabled { opacity: 0.55; cursor: default; }
+.pg-insp-btn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.pg-insp-framing { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
 .pg-insp-state { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 `;
 
@@ -153,6 +164,206 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /**
+     * Expand a rough note into the three fields a step actually needs. The
+     * model call is made by the host (`bridge.expand`); this component only
+     * collects the note, states what happened, and hands the result to
+     * `onApply` so the edit lands as ONE undo step in the canvas history.
+     */
+    function ExpandBlock(props) {
+      const [phrase, setPhrase] = useState('');
+      const [busy, setBusy] = useState(false);
+      const [note, setNote] = useState('');
+      const [failed, setFailed] = useState(false);
+      const aliveRef = useRef(true);
+
+      useEffect(() => {
+        aliveRef.current = true;
+        return () => {
+          aliveRef.current = false;
+        };
+      }, []);
+
+      const run = useCallback(() => {
+        if (busy) return;
+        const text = String(phrase || '').trim();
+        if (!text) {
+          setFailed(true);
+          setNote(props.t('editor.phraseEmpty'));
+          return;
+        }
+        setBusy(true);
+        setFailed(false);
+        setNote('');
+        Promise.resolve()
+          .then(() => props.onExpand({ phrase: text, kind: props.kind, title: props.title }))
+          .then((result) => {
+            if (!aliveRef.current) return;
+            const node = result && result.node ? result.node : null;
+            if (!node) {
+              setFailed(true);
+              setNote(props.t('error.PLAN_GRAPH_NO_MODEL'));
+              return;
+            }
+            props.onApply({
+              title: node.title,
+              instruction: node.instruction,
+              acceptance: node.acceptance === undefined ? null : node.acceptance
+            });
+            setPhrase('');
+            setNote(props.t('editor.phraseApplied'));
+          })
+          .catch((error) => {
+            if (!aliveRef.current) return;
+            const code = error && error.code ? String(error.code) : '';
+            setFailed(true);
+            setNote(
+              (code && props.t('error.' + code)) ||
+                (error && error.message ? String(error.message) : props.t('error.generic'))
+            );
+          })
+          .then(() => {
+            if (aliveRef.current) setBusy(false);
+          });
+      }, [busy, phrase, props]);
+
+      return h(
+        'div',
+        { className: 'pg-insp-ai' },
+        h(
+          'div',
+          { className: 'pg-insp-ai-head' },
+          h('span', { className: 'pg-insp-ai-title' }, props.t('action.expand'))
+        ),
+        h('textarea', {
+          className: 'pg-insp-textarea',
+          'aria-label': props.t('editor.phrase'),
+          value: phrase,
+          placeholder: props.t('editor.phraseHint'),
+          rows: 2,
+          onChange: (event) => setPhrase(event.target.value),
+          onKeyDown: (event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              run();
+            }
+          }
+        }),
+        h(
+          'div',
+          { className: 'pg-insp-ai-actions' },
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pg-insp-btn',
+              disabled: busy,
+              onClick: run
+            },
+            busy ? props.t('editor.phraseWorking') : props.t('action.expand')
+          ),
+          note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
+        )
+      );
+    }
+
+    /**
+     * The plan's own framing: where the run starts and what a finished run
+     * should have produced. Shown when nothing is selected, because it belongs
+     * to the plan rather than to any one step.
+     */
+    function FramingFields(props) {
+      const meta = props.meta || {};
+      const [busy, setBusy] = useState(false);
+      const [note, setNote] = useState('');
+      const [failed, setFailed] = useState(false);
+      const aliveRef = useRef(true);
+
+      useEffect(() => {
+        aliveRef.current = true;
+        return () => {
+          aliveRef.current = false;
+        };
+      }, []);
+
+      const draft = useCallback(() => {
+        if (busy) return;
+        setBusy(true);
+        setFailed(false);
+        setNote('');
+        Promise.resolve()
+          .then(() =>
+            props.onFrame({
+              title: props.title,
+              /* Also sent as `goal`: the host prefers an explicit goal when one
+               * is present, and falls back to these two fields otherwise. */
+              goal: [meta.start || '', meta.expectedResult || ''].filter(Boolean).join('\n'),
+              start: meta.start || '',
+              expectedResult: meta.expectedResult || ''
+            })
+          )
+          .then((result) => {
+            if (!aliveRef.current) return;
+            const framing = result && result.framing ? result.framing : null;
+            if (!framing) {
+              setFailed(true);
+              setNote(props.t('error.PLAN_GRAPH_NO_MODEL'));
+              return;
+            }
+            props.onApply({
+              start: framing.start,
+              expectedResult: framing.expectedResult
+            });
+            setNote(props.t('editor.phraseApplied'));
+          })
+          .catch((error) => {
+            if (!aliveRef.current) return;
+            const code = error && error.code ? String(error.code) : '';
+            setFailed(true);
+            setNote(
+              (code && props.t('error.' + code)) ||
+                (error && error.message ? String(error.message) : props.t('error.generic'))
+            );
+          })
+          .then(() => {
+            if (aliveRef.current) setBusy(false);
+          });
+      }, [busy, meta.start, meta.expectedResult, props]);
+
+      return h(
+        'div',
+        { className: 'pg-insp' },
+        h(
+          'div',
+          { className: 'pg-insp-head' },
+          h('span', { className: 'pg-insp-title' }, props.t('editor.planFraming')),
+          h('span', { className: 'pg-insp-sub' }, props.t('editor.emptySelection'))
+        ),
+        h(TextField, {
+          id: 'pg-plan-start',
+          label: props.t('editor.startField'),
+          value: meta.start || '',
+          onCommit: (value) => props.onApply({ start: value ? value.slice(0, 400) : null })
+        }),
+        h(TextArea, {
+          id: 'pg-plan-expected',
+          label: props.t('editor.expectedResult'),
+          value: meta.expectedResult || '',
+          onCommit: (value) => props.onApply({ expectedResult: value ? value.slice(0, 400) : null })
+        }),
+        h(
+          'div',
+          { className: 'pg-insp-ai-actions' },
+          h(
+            'button',
+            { type: 'button', className: 'pg-insp-btn', disabled: busy, onClick: draft },
+            busy ? props.t('editor.phraseWorking') : props.t('action.framing')
+          ),
+          note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
+        )
+      );
+    }
+
     function NodeFields(props) {
       const node = props.node;
       const t = props.t;
@@ -214,6 +425,13 @@ window.__ModuleLoader__.load({
           label: t('editor.acceptance'),
           value: node.acceptance || '',
           onCommit: (value) => props.onUpdateNode(node.id, { acceptance: value ? value.slice(0, 400) : null })
+        }),
+        h(ExpandBlock, {
+          t: t,
+          kind: node.kind,
+          title: node.title,
+          onExpand: props.onExpand,
+          onApply: (patch) => props.onUpdateNode(node.id, patch)
         }),
         h(TextArea, {
           id: idPrefix + '-tools',
@@ -388,7 +606,23 @@ window.__ModuleLoader__.load({
       const edge = props.edge && typeof props.edge === 'object' ? props.edge : null;
 
       if (!node && !edge) {
-        return h('div', { className: 'pg-insp-empty', ref: titleRef }, t('editor.emptySelection'));
+        /* Nothing selected is where the plan as a whole is edited: its framing
+         * (where the run starts, what it should produce) belongs to no node. */
+        return h(
+          'div',
+          { ref: titleRef },
+          h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+          h('div', { className: 'pg-insp-empty' }, t('editor.emptySelection')),
+          props.onFrame && props.onApplyFraming
+            ? h(FramingFields, {
+                t: t,
+                title: props.graphTitle || '',
+                meta: props.meta || {},
+                onFrame: props.onFrame,
+                onApply: props.onApplyFraming
+              })
+            : null
+        );
       }
 
       return h(
@@ -402,7 +636,8 @@ window.__ModuleLoader__.load({
               t: t,
               nodeState: props.nodeState,
               onUpdateNode: props.onUpdateNode,
-              onDelete: props.onDelete
+              onDelete: props.onDelete,
+              onExpand: props.onExpand
             })
           : h(EdgeFields, {
               key: 'edge-' + edge.id,
