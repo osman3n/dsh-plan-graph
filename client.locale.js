@@ -95,6 +95,9 @@ window.__ModuleLoader__.load({
       'action.zoomIn': 'Zoom in',
       'action.zoomOut': 'Zoom out',
       'action.redo': 'Redo',
+      'action.hideLegend': 'Hide the legend',
+      'action.showLegend': 'Show the legend',
+      'action.moveLegend': 'Drag to move the legend',
       'action.newPlan': 'New plan',
       'action.openPlanner': 'Plan graph',
 
@@ -241,6 +244,9 @@ window.__ModuleLoader__.load({
       'action.zoomIn': '放大',
       'action.zoomOut': '缩小',
       'action.redo': '重做',
+      'action.hideLegend': '隐藏图例',
+      'action.showLegend': '显示图例',
+      'action.moveLegend': '拖动以移动图例',
       'action.newPlan': '新建计划',
       'action.openPlanner': '计划图',
 

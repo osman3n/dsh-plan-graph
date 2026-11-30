@@ -190,6 +190,11 @@ traps the overlay in its own stacking context and the panel paints under the res
 of the chrome, whatever `z-index` it asks for. The scrim closes on a click outside
 the dialog; `Escape` closes it once the canvas has taken the key.
 
+Inside the canvas, the legend in the corner names what the node and edge colours
+mean. Drag its title to move it, or press `×` to fold it into a tab in the corner;
+press the tab to bring it back. Where it sits is remembered by your browser, not by
+the plan — moving it does not dirty the graph or create a revision.
+
 ## Where the files live
 
 Everything is under the session's working directory:

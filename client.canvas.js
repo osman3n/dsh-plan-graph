@@ -155,6 +155,90 @@ window.__ModuleLoader__.load({
       return doc;
     }
 
+    /* ------------------------------------------------------------------ */
+    /* legend placement                                                   */
+    /*                                                                    */
+    /* A view preference, so it lives in the browser and never touches the  */
+    /* saved graph: dragging the legend must not mark the document dirty or  */
+    /* create a revision. Losing it (private mode, storage disabled) only    */
+    /* costs the reader a drag.                                            */
+    /* ------------------------------------------------------------------ */
+
+    const LEGEND_KEY = 'dsh.plan-graph.legend';
+
+    function legendStorage() {
+      try {
+        return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    /** → `{ x, y, hidden }` or `null` for "never moved, never hidden". */
+    function readLegendPlace() {
+      const store = legendStorage();
+      if (!store) return null;
+      try {
+        const raw = store.getItem(LEGEND_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!isPlainObject(parsed)) return null;
+        /* `Number(null)` is 0 and 0 is finite, so null has to be rejected
+         * before the conversion or "never placed" silently becomes the
+         * top-left corner. */
+        const place = {
+          x: parsed.x === null || parsed.x === undefined ? null : Math.round(Number(parsed.x)),
+          y: parsed.y === null || parsed.y === undefined ? null : Math.round(Number(parsed.y)),
+          hidden: parsed.hidden === true
+        };
+        if (!Number.isFinite(place.x) || !Number.isFinite(place.y)) {
+          /* A hidden legend needs no position, and refusing one would make
+           * "hide" unsaveable. `null` coordinates mean "was never placed", so
+           * showing it again returns to the default corner instead of
+           * stranding it in the top-left. */
+          if (!place.hidden) return null;
+          place.x = null;
+          place.y = null;
+        }
+        return place;
+      } catch (error) {
+        return null;
+      }
+    }
+
+    function writeLegendPlace(place) {
+      const store = legendStorage();
+      if (!store) return;
+      try {
+        if (!place) store.removeItem(LEGEND_KEY);
+        else store.setItem(LEGEND_KEY, JSON.stringify(place));
+      } catch (error) {
+        /* a full or forbidden storage must not break the editor */
+      }
+    }
+
+    /**
+     * Keep a dragged panel reachable inside its viewport. Pure, so the
+     * clamping can be tested without a browser: give it a box and a wanted
+     * corner and it returns the nearest corner that still shows enough of
+     * the panel to grab again.
+     *
+     * The margin is deliberately generous in x and mean in y: a panel whose
+     * title bar is off-screen cannot be dragged back, and the title bar is
+     * the grip.
+     */
+    const LEGEND_GRAB_X = 48;
+    const LEGEND_GRAB_Y = 32;
+
+    function clampLegendPlace(x, y, box) {
+      const width = box && Number.isFinite(box.width) ? box.width : 800;
+      const height = box && Number.isFinite(box.height) ? box.height : 600;
+      return {
+        x: clamp(Math.round(Number(x) || 0), 0, Math.max(0, Math.round(width) - LEGEND_GRAB_X)),
+        y: clamp(Math.round(Number(y) || 0), 0, Math.max(0, Math.round(height) - LEGEND_GRAB_Y))
+      };
+    }
+
     function nodeById(doc, id) {
       if (!doc || !Array.isArray(doc.nodes)) return null;
       for (let i = 0; i < doc.nodes.length; i += 1) {
@@ -609,6 +693,20 @@ window.__ModuleLoader__.load({
       '.pg-legend{position:absolute;right:12px;bottom:10px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--dsw-alias-label-secondary);max-width:240px}',
       '.pg-legend-head{display:flex;align-items:center;gap:6px}',
       '.pg-legend-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}',
+      '.pg-legend-grip{cursor:grab;user-select:none;touch-action:none;padding-right:2px}',
+      '.pg-legend-grip:active{cursor:grabbing}',
+      '.pg-legend-hide{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;',
+      'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
+      'cursor:pointer;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:1}',
+      '.pg-legend-hide:hover{background:var(--dsw-alias-interactive-bg-hover);',
+      'color:var(--dsw-alias-label-primary)}',
+      '.pg-legend-hide:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pg-legend-tab{position:absolute;right:12px;bottom:10px;height:22px;padding:0 9px;',
+      'border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;cursor:pointer;',
+      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:11px}',
+      '.pg-legend-tab:hover{color:var(--dsw-alias-label-primary);',
+      'background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pg-legend-tab:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-legend-rows{display:grid;grid-template-columns:auto 1fr;gap:3px 8px;margin-top:4px}',
       '.pg-legend-swatch{width:14px;height:10px;border-radius:2px;border:1px solid var(--dsw-alias-border-l2);align-self:center}',
       '.pg-legend-swatch--current{border-color:var(--dsw-alias-brand-primary)}',
@@ -630,6 +728,7 @@ window.__ModuleLoader__.load({
 
     function Legend(props) {
       const t = props.t;
+      const place = props.place;
       const nodeRows = [
         ['pending', t('nodeState.pending')],
         ['current', t('nodeState.current')],
@@ -642,10 +741,52 @@ window.__ModuleLoader__.load({
         ['untaken', t('editor.untakenPath')],
         ['edgefailed', t('nodeState.failed')]
       ];
+      if (place && place.hidden) {
+        /* Still reachable when hidden, otherwise "hide" would be a one-way
+         * door for anyone who forgets the label is the way back. */
+        return h(
+          'button',
+          {
+            type: 'button',
+            className: 'pg-legend-tab',
+            onClick: () => props.onShow(),
+            title: t('action.showLegend'),
+            'aria-label': t('action.showLegend')
+          },
+          t('editor.legend')
+        );
+      }
+      const placed = place && Number.isFinite(place.x) && Number.isFinite(place.y);
       return h(
         'div',
-        { className: 'pg-legend' },
-        h('div', { className: 'pg-legend-head' }, h('span', { className: 'pg-legend-title' }, t('editor.legend'))),
+        {
+          className: 'pg-legend',
+          style: placed ? { right: 'auto', bottom: 'auto', left: place.x, top: place.y } : undefined
+        },
+        h(
+          'div',
+          { className: 'pg-legend-head' },
+          h(
+            'span',
+            {
+              className: 'pg-legend-title pg-legend-grip',
+              title: t('action.moveLegend'),
+              onPointerDown: (event) => props.onDragStart(event)
+            },
+            t('editor.legend')
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pg-legend-hide',
+              onClick: () => props.onHide(),
+              title: t('action.hideLegend'),
+              'aria-label': t('action.hideLegend')
+            },
+            '\u00d7'
+          )
+        ),
         h(
           'div',
           { className: 'pg-legend-rows' },
@@ -780,6 +921,11 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false);
       const [panning, setPanning] = useState(false);
       const [focusToken, setFocusToken] = useState(0);
+      /* The legend is a reading aid, so where it sits is the reader's business.
+       * It is a VIEW preference, not part of the plan, so it is stored in the
+       * browser rather than in the graph: moving it must not dirty the document
+       * or create a revision. `null` means the default corner. */
+      const [legend, setLegend] = useState(readLegendPlace);
 
       const rootRef = useRef(null);
       const viewportRef = useRef(null);
@@ -1135,6 +1281,120 @@ window.__ModuleLoader__.load({
         },
         [applyLive, pushHistory, setSelection, startSession]
       );
+
+      /* -------- the legend: drag anywhere, hide, come back -------- */
+
+      /** Keep the panel reachable: it may leave the viewport only by a sliver. */
+      const settleLegend = useCallback((x, y) => {
+        const viewport = viewportRef.current;
+        const box = viewport && typeof viewport.getBoundingClientRect === 'function'
+          ? viewport.getBoundingClientRect()
+          : { width: 800, height: 600 };
+        return clampLegendPlace(x, y, box);
+      }, []);
+
+      const moveLegend = useCallback(
+        (event) => {
+          if (event.button !== 0 && event.pointerType === 'mouse') return;
+          event.preventDefault();
+          event.stopPropagation();
+          const viewport = viewportRef.current;
+          if (!viewport || typeof viewport.getBoundingClientRect !== 'function') return;
+          const box = viewport.getBoundingClientRect();
+          /* measure the whole panel, not the grip that was grabbed */
+          const panel = event.currentTarget && typeof event.currentTarget.closest === 'function'
+            ? event.currentTarget.closest('.pg-legend')
+            : null;
+          const size = panel && typeof panel.getBoundingClientRect === 'function'
+            ? panel.getBoundingClientRect()
+            : { width: 200, height: 120 };
+          const grabX = event.clientX - box.left;
+          const grabY = event.clientY - box.top;
+          /* where the panel's top-left sits relative to the pointer at the
+           * moment of grabbing, so it moves with the cursor instead of
+           * snapping its corner to it */
+          const base = legend && !legend.hidden
+            ? { x: legend.x, y: legend.y }
+            : {
+                x: Math.max(0, Math.round(box.width - size.width - 12)),
+                y: Math.max(0, Math.round(box.height - size.height - 10))
+              };
+          const shiftX = base.x - grabX;
+          const shiftY = base.y - grabY;
+          const start = { x: event.clientX, y: event.clientY };
+          let moved = false;
+          startSession({
+            move: (moveEvent) => {
+              const dx = moveEvent.clientX - start.x;
+              const dy = moveEvent.clientY - start.y;
+              if (!moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+              moved = true;
+              const next = settleLegend(
+                moveEvent.clientX - box.left + shiftX,
+                moveEvent.clientY - box.top + shiftY
+              );
+              setLegend({ x: next.x, y: next.y, hidden: false });
+            },
+            end: () => {
+              if (!moved) return;
+              setLegend((current) => {
+                if (!current || current.hidden) return current;
+                writeLegendPlace(current);
+                return current;
+              });
+            }
+          });
+        },
+        [legend, settleLegend, startSession]
+      );
+
+      const hideLegend = useCallback(() => {
+        setLegend((current) => {
+          /* keep a real position if there is one; `null` records "never
+           * placed", so showing it again returns to the default corner */
+          const next = {
+            x: current && Number.isFinite(current.x) ? current.x : null,
+            y: current && Number.isFinite(current.y) ? current.y : null,
+            hidden: true
+          };
+          writeLegendPlace(next);
+          return next;
+        });
+      }, []);
+
+      const showLegend = useCallback(() => {
+        setLegend((current) => {
+          const next = current ? { x: current.x, y: current.y, hidden: false } : null;
+          writeLegendPlace(next);
+          return next;
+        });
+      }, []);
+
+      /* A window that shrinks must not strand a placed legend past the new
+       * edge, where it would be unusable until the window grew again.
+       *
+       * Bound once and read through a ref: depending on `legend` would tear
+       * down and re-add the listener on every pointer move of a drag. */
+      const legendRef = useRef(legend);
+      useEffect(() => {
+        legendRef.current = legend;
+      }, [legend]);
+      useEffect(() => {
+        const settle = () => {
+          const current = legendRef.current;
+          if (!current || current.hidden || !Number.isFinite(current.x)) return;
+          const viewport = viewportRef.current;
+          if (!viewport || typeof viewport.getBoundingClientRect !== 'function') return;
+          const next = clampLegendPlace(current.x, current.y, viewport.getBoundingClientRect());
+          if (next.x === current.x && next.y === current.y) return;
+          setLegend({ x: next.x, y: next.y, hidden: false });
+          writeLegendPlace({ x: next.x, y: next.y, hidden: false });
+        };
+        settle();
+        if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return undefined;
+        window.addEventListener('resize', settle);
+        return () => window.removeEventListener('resize', settle);
+      }, []);
 
       const beginEdgeDraft = useCallback(
         (event, node) => {
@@ -1752,7 +2012,13 @@ window.__ModuleLoader__.load({
                 })
               : null,
             doc.nodes.length ? null : h('div', { className: 'pg-empty' }, t('editor.emptyGraph')),
-            h(Legend, { t: t })
+            h(Legend, {
+              t: t,
+              place: legend,
+              onDragStart: moveLegend,
+              onHide: hideLegend,
+              onShow: showLegend
+            })
           ),
           h(
             'aside',
@@ -1790,7 +2056,11 @@ window.__ModuleLoader__.load({
       startNodeId: startNodeId,
       nextNodeId: nextNodeId,
       nextEdgeId: nextEdgeId,
-      defaultEdgeKind: defaultEdgeKind
+      defaultEdgeKind: defaultEdgeKind,
+      clampLegendPlace: clampLegendPlace,
+      readLegendPlace: readLegendPlace,
+      writeLegendPlace: writeLegendPlace,
+      LEGEND_KEY: LEGEND_KEY
     };
   }
 });

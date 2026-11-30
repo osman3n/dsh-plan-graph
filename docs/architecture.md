@@ -364,8 +364,43 @@ easy to reintroduce: any future decision path that awaits a refresh after painti
 a refusal must re-apply it, or the failure becomes silent — the same class of bug
 as a control that is never rendered at all.
 
-## Sequence: submit → review → approve → advance → done
+### A reading aid is not part of the plan
 
+The legend names what the node and edge colours mean. Where it sits is stored in
+the browser (`localStorage` under `dsh.plan-graph.legend`) rather than in the graph
+document, and that is a deliberate boundary rather than an implementation
+convenience:
+
+- the graph file has a frozen key set (`GRAPH_KEYS`, `NODE_KEYS`, `EDGE_KEYS`, and
+  `META_KEYS` limited to `description`, `tags`, `enforcement`), and
+  `checkUnknownKeys` refuses anything else, so a position has nowhere legal to live
+  inside the document;
+- even if it did, every drag would mark the document dirty, bump the revision and
+  require a save — so moving a note-to-self would demand the same ceremony as
+  rewiring a branch, and a save is exactly what `protocol.md` locks during a live
+  run;
+- the position is per-viewer, not per-plan. Two people reading the same committed
+  recipe should be able to disagree about which corner the legend belongs in.
+
+Losing the stored position costs one drag, so every storage access is wrapped: a
+private-mode or full-quota `localStorage` must make the legend fall back to its
+default corner, never throw out of the editor.
+
+Two rules keep a movable panel from becoming lost furniture. `clampLegendPlace`
+(a pure function, tested in `.tmp/probe-legend.mjs` without a browser) lets the
+panel leave the viewport by at most 48px horizontally and 32px vertically — the
+asymmetry is deliberate, because the title bar *is* the grip, so a panel whose top
+edge is off-screen cannot be dragged back. And the hide control folds the panel into
+a labelled tab in the corner instead of removing it, because a hide with no way back
+is a bug a user only discovers by losing something.
+
+There is a second reason the `×` writes `{x: null, y: null, hidden: true}` rather
+than `{x: 0, y: 0, hidden: true}` for a legend that was never moved: `Number(null)`
+is `0` and `0` is finite, so a reader that trusts `Number.isFinite` would silently
+convert "never placed" into "top-left corner" and the panel would not return to its
+default corner when shown again. `.tmp/probe-legend.mjs` covers exactly that.
+
+## Sequence: submit → review → approve → advance → done
 ```mermaid
 sequenceDiagram
   autonumber

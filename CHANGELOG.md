@@ -18,6 +18,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   one-node draft. `validateGraph` accepts a single node with no edges, proven by
   `.tmp/probe-blank.mjs`, so the draft cannot fail validation for being empty. This
   closes F1.
+- **The legend can be moved and hidden.** Drag its title to put it anywhere in the
+  canvas; press `×` to fold it into a small tab in the corner, and press that tab to
+  bring it back. The position is remembered per browser, not per graph: it is a
+  reading preference, so moving it neither dirties the document nor creates a
+  revision. A documented `LEGEND_KEY` (`dsh.plan-graph.legend`) holds `{x, y, hidden}`,
+  storage failures are swallowed so private mode cannot break the editor, and a
+  window that shrinks pulls a stranded panel back inside the viewport.
 
 ### Fixed
 
