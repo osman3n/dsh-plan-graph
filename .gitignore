@@ -2,3 +2,14 @@ node_modules/
 .dsh/
 .tmp/
 *.log
+
+# Demo harness: vendored React UMD + a served copy of the chunks.
+# The harness source is kept; the binaries and the copies are not.
+.demo/node_modules/
+.demo/react.development.js
+.demo/react-dom.development.js
+.demo/client.canvas.js
+.demo/client.inspector.js
+.demo/client.locale.js
+.demo/package.json
+.demo/package-lock.json
