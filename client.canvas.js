@@ -681,13 +681,25 @@ window.__ModuleLoader__.load({
       '.pg-edge-label{font-size:11px;text-anchor:middle;dominant-baseline:middle;pointer-events:none;fill:var(--dsw-alias-label-secondary)}',
       '.pg-edge-label-bg{fill:var(--dsw-alias-bg-base);stroke:var(--dsw-alias-border-l1);stroke-width:0.5}',
       '.pg-world{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}',
-      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;border-radius:10px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-layer-1);padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
-      '.pg-node:hover{border-color:var(--dsw-alias-border-l3)}',
+      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;--pg-ring:var(--dsw-alias-border-l2);border-radius:10px;border:1px solid var(--pg-ring);background:var(--dsw-alias-bg-layer-1);padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
+      '.pg-node:hover{--pg-ring:var(--dsw-alias-border-l3)}',
       '.pg-node.is-selected{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-node--current{border-color:var(--dsw-alias-brand-primary);outline:1px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
-      '.pg-node--done{border-color:var(--dsw-alias-state-success-primary)}',
-      '.pg-node--failed{border-color:var(--dsw-alias-state-error-primary);border-style:dashed}',
+      '.pg-node--current{--pg-ring:var(--dsw-alias-brand-primary);outline:1px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
+      '.pg-node--done{--pg-ring:var(--dsw-alias-state-success-primary)}',
+      '.pg-node--failed{--pg-ring:var(--dsw-alias-state-error-primary);border-style:dashed}',
       '.pg-node--skipped{border-style:dashed;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-node--kind-task{border-radius:8px}',
+      /* A check is a predefined process in a flowchart: side bars on a plain box. */
+      '.pg-node--kind-check{border-radius:3px;border-left-width:3px;border-right-width:3px;border-left-style:double;border-right-style:double}',
+      /* Decision is the diamond. `clip-path` cuts the box, so the ring is drawn as
+       * an INSET shadow — an outline would keep the square box it was measured on. */
+      '.pg-node--kind-decide{border-radius:0;border-width:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);padding:8px 26px;box-shadow:inset 0 0 0 1px var(--pg-ring)}',
+      '.pg-node--kind-decide.is-selected{outline:0;box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}',
+      /* Delegate is the parallelogram of an input/output step. */
+      '.pg-node--kind-delegate{border-radius:0;border-width:0;clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);padding:8px 24px;box-shadow:inset 0 0 0 1px var(--pg-ring)}',
+      '.pg-node--kind-delegate.is-selected{outline:0;box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}',
+      /* A human gate is a terminal in a flowchart: it stops the line. */
+      '.pg-node--kind-human{border-radius:42px;padding:8px 20px}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
       '.pg-node-start{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}',
       '.pg-node-kind{font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
@@ -827,7 +839,7 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         {
-          className: cx('pg-node', 'pg-node--' + props.state, props.selected && 'is-selected'),
+          className: cx('pg-node', 'pg-node--' + props.state, 'pg-node--kind-' + node.kind, props.selected && 'is-selected'),
           style: { left: node.position.x, top: node.position.y, width: NODE_W, height: NODE_H },
           role: 'option',
           'aria-selected': props.selected ? 'true' : 'false',

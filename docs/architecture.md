@@ -383,7 +383,7 @@ way for the two to drift apart.
   `min-height: 320px` because a parent that does not stretch its body would
   otherwise collapse the editor to nothing.
 
-Three behaviours fork on `inline`, and each fork exists because the obvious shared
+Five behaviours fork on `inline`, and each fork exists because the obvious shared
 version is wrong:
 
 | Behaviour | Dialog | Inline | Why the fork |
@@ -391,6 +391,9 @@ version is wrong:
 | `open` | from the store | always true | A tab body is only mounted while its tab is showing — the tab IS the open state. |
 | close | `store.close()` | call `props.onLeave()` → `openView('chat','')` | Closing a tab means going back to the chat, not hiding the overlay state nothing is reading. |
 | create | `store.open(newId)` | bump a nonce and reload | Opening the store from inside a tab would open a dialog behind the tab the user is looking at. |
+| which graph | `store.graphId` | the session's own attachment | The dialog is a window onto a graph somebody *pointed at*; the tab is a view of *this chat*. A shared id showed whichever plan was opened last, usually in another conversation. |
+| freshness | read once on open | re-read on a panel push | The tab outlives many turns. `Editor` subscribes through `api.subscribe` and bumps `nonce`, which is already a dependency of the read effect, so a submit or an advance repaints without polling. |
+
 
 The inline tab is registered at order 35, between `fleet` (30) and `stats` (40),
 because that is the row the user asked for: *"the tab near context, fleet,
@@ -399,6 +402,21 @@ sidebar pane: `sidebar.right.pane.tab` is a **keyed** slot requiring
 `ctx.sidebarRightTabs.register(...)` plus two keyed seats, `sidebarRightTabs` is
 not in the client service catalogue at all, and it would have put the planner
 among file and terminal panes instead of beside the three tabs named.
+
+The fourth fork is the one that took a bug report to see. `loadView` is called with an
+empty id by the tab and with the store's id by the dialog. An empty id makes the host
+answer `state`, and the host resolves `attached(agent)` for *that* session — so the tab
+shows what this conversation is attached to, and nothing else. Files stay shared (a plan
+somebody else wrote is `a-3.json` on the same disk, and `/graphy open` still reaches it);
+what is per-chat is the attachment.
+
+**What the browser cannot do, by construction:** nothing that runs in the browser half can
+switch the conversation to another View tab. The View selection lives in a closure over
+`createConversationStore`, the store is never `provide`d, and the client service catalogue
+(`layout`, `locale`, `sessions`, `slots`, `theme`, `timer`, `uiWorkspace`, `workspaces`)
+has no entry that reaches it. A plugin can therefore *be* a tab and can react to the plan
+changing, but it cannot pull the user over to itself. Submission opens the dialog — the
+plugin's own surface, which it does own — and the tab is where the run is read.
 
 ### The locale pattern
 

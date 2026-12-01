@@ -359,6 +359,9 @@ window.__ModuleLoader__.load({
       const store = deps.store;
       const t = deps.t;
       const bridge = deps.bridge;
+      /* Optional: a view body subscribes so the tab keeps up with the host
+       * without polling. Absent in older callers and in probes. */
+      const subscribe = typeof deps.subscribe === 'function' ? deps.subscribe : null;
 
       function useOverlayState() {
         const [state, setState] = useState(function () {
@@ -573,7 +576,14 @@ window.__ModuleLoader__.load({
            unconditionally and follows whatever the session is attached to. */
         const inline = props && props.inline === true;
         const open = inline || state.open === true;
-        const graphId = str(state.graphId);
+        /* The two homes resolve the graph differently and must not share one.
+           The overlay is a window onto a graph somebody POINTED AT (the turn
+           card's Open, a listed row), so it follows the store. The tab is a
+           view of THIS chat, and a chat is attached to its own plan — reading
+           the store there would show whichever plan was opened last, usually
+           in another conversation. An empty id makes the host resolve the
+           session's own attachment. */
+        const graphId = inline ? '' : str(state.graphId);
         const sessionId = str(props && props.sessionId);
 
         const [chunks, setChunks] = useState({ canvas: null, inspector: null, loading: false, error: null });
@@ -592,6 +602,25 @@ window.__ModuleLoader__.load({
         const [nonce, setNonce] = useState(0);
         const openerRef = useRef(null);
         const revisionRef = useRef(0);
+
+        /* The tab must notice a plan being submitted, approved or advanced, and
+           the panel pushes that through `subscribe` — but the push carries no
+           graph id, and this component has no store to compare against. So a
+           push simply re-reads: `nonce` is already a dependency of the read
+           effect, and a re-read is the cheap, honest response to "something
+           changed". Nothing is polled; the push only happens when the host
+           actually moved. */
+        useEffect(
+          function () {
+            if (!inline || typeof subscribe !== 'function') return undefined;
+            return subscribe(function () {
+              setNonce(function (value) {
+                return value + 1;
+              });
+            });
+          },
+          [inline, subscribe]
+        );
 
         /* -- dictionaries: registered once by `apply`, bound for rendering -- */
 
@@ -1380,7 +1409,17 @@ window.__ModuleLoader__.load({
           store: store,
           t: t,
           bridge: bridge,
-          loadChunk: loadChunk
+          loadChunk: loadChunk,
+          /* The panel pushes "something moved" to every listener; the tab
+           * re-reads on a push. Taken off the same Set `api.subscribe`
+           * exposes, so there is one channel, not two. */
+          subscribe: function (listener) {
+            if (typeof listener !== 'function') return function () {};
+            listeners.add(listener);
+            return function () {
+              listeners.delete(listener);
+            };
+          }
         });
 
         const slots = lookup('slots');

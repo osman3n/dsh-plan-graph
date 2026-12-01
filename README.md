@@ -224,6 +224,19 @@ mean. Drag its title to move it, or press `×` to fold it into a tab in the corn
 press the tab to bring it back. Where it sits is remembered by your browser, not by
 the plan — moving it does not dirty the graph or create a revision.
 
+## Reading a step
+
+Click a node and the sidebar opens on what that step does now, plus one field: the
+instruction, with **Submit**. Nothing is saved until you press it, and **Revert** puts the old
+text back. Everything else about the step — its title, its kind, the verdict a `check` step
+must reach, the tools it may use, its note — is behind **More fields**, which starts
+collapsed, so the common edit is one box and a button.
+
+Nodes are drawn as a flowchart rather than a uniform list of boxes: a `task` is a rectangle, a
+`check` has the doubled edges of a document, a `decide` is a diamond, a `delegate` is a
+parallelogram and a `human` gate is a stadium. Run state and kind are separate signals — the
+colour says where the run is, the shape says what kind of step it is.
+
 ## Writing steps, with or without help
 
 A step is three fields: a title, an instruction, and an acceptance line that says

@@ -8,6 +8,19 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The node pane is one field you type into, and a card that tells you what the step does.**
+  Selecting a node used to show seven separate inputs at once, which reads as a form to fill
+  rather than a step to understand. It now opens on a read-only summary of the step as it
+  stands, and exactly one editable field — the instruction — with **Submit** and **Revert**.
+  Nothing commits until Submit is pressed; the remaining fields (title, kind, acceptance,
+  tools, note) are behind **More fields**, which starts collapsed. An empty acceptance or
+  note reads as a sentence, not as an empty box.
+- **Node cards are shaped by kind, the way a flowchart is.** `task` is a rectangle, `check` is
+  a document-edged rectangle, `decide` is a diamond, `delegate` is a parallelogram, `human` is
+  a stadium. The cut shapes redraw the ring with an inset shadow because `clip-path` discards
+  a border, and run state now recolours a `--pg-ring` custom property so shape and state
+  compose instead of overwriting each other.
+
 - **A launcher beside the model selector.** `conversation.input.right` now carries
   `plan-graph.launch`, a small always-present switch. It is always visible when the
   composer strip deliberately stays silent — the strip only speaks once a graph is

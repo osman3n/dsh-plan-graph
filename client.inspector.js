@@ -61,8 +61,21 @@ window.__ModuleLoader__.load({
 .pg-insp-btn:hover:not(:disabled) { background: var(--dsw-alias-interactive-bg-hover); }
 .pg-insp-btn:disabled { opacity: 0.55; cursor: default; }
 .pg-insp-btn:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.pg-insp-btn--primary { border-color: var(--dsw-alias-brand-primary); background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); font-weight: 600; }
+.pg-insp-btn--primary:hover:not(:disabled) { background: var(--dsw-alias-brand-primary); opacity: 0.88; }
 .pg-insp-framing { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
 .pg-insp-state { font-size: 11px; color: var(--dsw-alias-label-secondary); }
+.pg-insp-now { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+.pg-insp-now-row { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: baseline; }
+.pg-insp-now-label { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
+.pg-insp-now-text { font-size: 12px; line-height: 1.45; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
+.pg-insp-now-text--quiet { color: var(--dsw-alias-label-secondary); }
+.pg-insp-edit { display: flex; flex-direction: column; gap: 6px; }
+.pg-insp-edit-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+.pg-insp-more { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
+.pg-insp-more-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
+.pg-insp-more-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
+.pg-insp-caret { flex: none; font-size: 13px; line-height: 1; color: var(--dsw-alias-label-tertiary); }
 `;
 
     /**
@@ -390,18 +403,125 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function NodeFields(props) {
+    /**
+     * A text box that changes nothing until the reader says so.
+     *
+     * `useDraft` above commits on blur, which suits a form where every field is
+     * an edit. This pane has exactly ONE editable field on purpose, so it gets
+     * an explicit Submit and an explicit Revert instead: typing into it must not
+     * be able to change the plan by accident, and the read-only card above it
+     * always shows the committed truth.
+     */
+    function SubmittedField(props) {
+      const [draft, setDraft] = useState(props.value === null || props.value === undefined ? '' : String(props.value));
+      const current = props.value === null || props.value === undefined ? '' : String(props.value);
+      const dirty = draft !== current;
+
+      useEffect(() => {
+        setDraft(current);
+      }, [current]);
+
+      const submit = useCallback(() => {
+        if (!dirty) return;
+        props.onSubmit(draft);
+      }, [dirty, draft, props.onSubmit]);
+
+      return h(
+        'div',
+        { className: 'pg-insp-edit' },
+        h(Label, { id: props.id }, props.label),
+        h('textarea', {
+          id: props.id,
+          className: 'pg-insp-textarea',
+          value: draft,
+          placeholder: props.placeholder || '',
+          onChange: (event) => setDraft(event.target.value)
+        }),
+        h(
+          'div',
+          { className: 'pg-insp-edit-actions' },
+          dirty ? h('span', { className: 'pg-insp-hint' }, props.t('editor.unsaved')) : null,
+          h(
+            'button',
+            { type: 'button', className: 'pg-insp-btn', disabled: !dirty, onClick: () => setDraft(current) },
+            props.t('action.revert')
+          ),
+          h(
+            'button',
+            { type: 'button', className: 'pg-insp-btn pg-insp-btn--primary', disabled: !dirty, onClick: submit },
+            props.t('action.submit')
+          )
+        )
+      );
+    }
+
+    /**
+     * The node as the run experiences it, read-only.
+     *
+     * The point of this card is that a person can look at one step and answer
+     * "what am I being asked to do here" without opening anything. A field that
+     * is absent says so in a word rather than rendering an empty box, because an
+     * empty box reads as a place to type.
+     */
+    function NowCard(props) {
+      const node = props.node;
+      const t = props.t;
+      const rows = [
+        { key: 'kind', label: t('editor.kindLabel'), text: t('nodeKind.' + node.kind), quiet: false },
+        { key: 'title', label: t('editor.titleField'), text: node.title || node.id, quiet: false },
+        {
+          key: 'instruction',
+          label: t('editor.instruction'),
+          text: node.instruction || t('editor.noInstruction'),
+          quiet: !node.instruction
+        },
+        {
+          key: 'acceptance',
+          label: t('editor.acceptance'),
+          text: node.acceptance || t('editor.noAcceptance'),
+          quiet: !node.acceptance
+        },
+        {
+          key: 'tools',
+          label: t('editor.tools'),
+          text: Array.isArray(node.tools) ? node.tools.join(', ') : t('editor.noTools'),
+          quiet: !Array.isArray(node.tools) || node.tools.length === 0
+        },
+        { key: 'note', label: t('editor.note'), text: node.note || t('editor.noNote'), quiet: !node.note }
+      ];
+
+      return h(
+        'div',
+        { className: 'pg-insp-now', 'aria-label': t('editor.nowTitle') },
+        h('span', { className: 'pg-insp-ai-title' }, t('editor.nowTitle')),
+        rows.map((row) =>
+          h(
+            'div',
+            { key: row.key, className: 'pg-insp-now-row' },
+            h('span', { className: 'pg-insp-now-label' }, row.label),
+            h(
+              'span',
+              { className: 'pg-insp-now-text' + (row.quiet ? ' pg-insp-now-text--quiet' : '') },
+              row.text
+            )
+          )
+        )
+      );
+    }
+
+    /**
+     * Text fields that are genuinely secondary — the title, the step kind, the
+     * tools allow-list and the short note — live behind one disclosure. Nobody
+     * reaches for them while reading a plan, and a pane that always shows them
+     * buries the one field that matters underneath five that do not.
+     */
+    function MoreFields(props) {
       const node = props.node;
       const t = props.t;
       const idPrefix = 'pg-node-' + node.id;
+      const [showing, setShowing] = useState(false);
       const toolsText = Array.isArray(node.tools) ? node.tools.join('\n') : '';
 
-      /**
-       * Tools: one per line. An empty box keeps whatever the node already had
-       * (`null` = unrestricted, `[]` = nothing allowed); the canvas never turns
-       * a restriction into an unrestricted node by accident. Authoring `[]`
-       * explicitly stays a job for `plan_graph_edit`.
-       */
       const commitTools = useCallback(
         (text) => {
           const lines = String(text)
@@ -417,6 +537,71 @@ window.__ModuleLoader__.load({
 
       return h(
         'div',
+        null,
+        h(
+          'button',
+          {
+            type: 'button',
+            className: 'pg-insp-more-toggle',
+            'aria-expanded': showing ? 'true' : 'false',
+            onClick: () => setShowing(!showing)
+          },
+          h('span', null, t('editor.moreFields')),
+          h('span', { className: 'pg-insp-caret', 'aria-hidden': 'true' }, showing ? '\u2212' : '+')
+        ),
+        showing
+          ? h(
+              'div',
+              { className: 'pg-insp-more' },
+              h(TextField, {
+                id: idPrefix + '-title',
+                label: t('editor.titleField'),
+                value: node.title,
+                onCommit: (value) => props.onUpdateNode(node.id, { title: value.slice(0, 80) })
+              }),
+              h(SelectField, {
+                id: idPrefix + '-kind',
+                label: t('editor.kindLabel'),
+                value: node.kind,
+                options: NODE_KINDS.map((kind) => ({ value: kind, label: t('nodeKind.' + kind) })),
+                onChange: (value) => props.onUpdateNode(node.id, { kind: value })
+              }),
+              h(TextField, {
+                id: idPrefix + '-acceptance',
+                label: t('editor.acceptance'),
+                value: node.acceptance || '',
+                onCommit: (value) => props.onUpdateNode(node.id, { acceptance: value ? value.slice(0, 400) : null })
+              }),
+              h(TextArea, {
+                id: idPrefix + '-tools',
+                label: t('editor.tools'),
+                value: toolsText,
+                hint: t('editor.toolsHint'),
+                onCommit: commitTools
+              }),
+              h(TextField, {
+                id: idPrefix + '-note',
+                label: t('editor.note'),
+                value: node.note || '',
+                onCommit: (value) => props.onUpdateNode(node.id, { note: value ? value.slice(0, 400) : null })
+              })
+            )
+          : null
+      );
+    }
+
+    /**
+     * The node pane. Deliberately small: one read-only card of what this step
+     * asks for right now, one box to rewrite it with, one Submit — then the AI
+     * expander and the secondary fields, each behind its own disclosure.
+     * Everything else moved into the canvas or into `plan_graph_edit`.
+     */
+    function NodeFields(props) {
+      const node = props.node;
+      const t = props.t;
+
+      return h(
+        'div',
         { className: 'pg-insp' },
         h(
           'div',
@@ -427,30 +612,14 @@ window.__ModuleLoader__.load({
             ? h('span', { className: 'pg-insp-state' }, t('nodeState.' + props.nodeState))
             : null
         ),
-        h(TextField, {
-          id: idPrefix + '-title',
-          label: t('editor.titleField'),
-          value: node.title,
-          onCommit: (value) => props.onUpdateNode(node.id, { title: value.slice(0, 80) })
-        }),
-        h(SelectField, {
-          id: idPrefix + '-kind',
-          label: t('nodeKind.task').slice(0, 0) || t('editor.inspector'),
-          value: node.kind,
-          options: NODE_KINDS.map((kind) => ({ value: kind, label: t('nodeKind.' + kind) })),
-          onChange: (value) => props.onUpdateNode(node.id, { kind: value })
-        }),
-        h(TextArea, {
-          id: idPrefix + '-instruction',
-          label: t('editor.instruction'),
+        h(NowCard, { node: node, t: t }),
+        h(SubmittedField, {
+          id: 'pg-node-' + node.id + '-instruction',
+          label: t('editor.editInstruction'),
           value: node.instruction,
-          onCommit: (value) => props.onUpdateNode(node.id, { instruction: value.slice(0, 2000) })
-        }),
-        h(TextField, {
-          id: idPrefix + '-acceptance',
-          label: t('editor.acceptance'),
-          value: node.acceptance || '',
-          onCommit: (value) => props.onUpdateNode(node.id, { acceptance: value ? value.slice(0, 400) : null })
+          placeholder: t('editor.instructionPlaceholder'),
+          t: t,
+          onSubmit: (value) => props.onUpdateNode(node.id, { instruction: value.slice(0, 2000) })
         }),
         h(ExpandBlock, {
           t: t,
@@ -459,28 +628,12 @@ window.__ModuleLoader__.load({
           onExpand: props.onExpand,
           onApply: (patch) => props.onUpdateNode(node.id, patch)
         }),
-        h(TextArea, {
-          id: idPrefix + '-tools',
-          label: t('editor.tools'),
-          value: toolsText,
-          hint: t('editor.note'),
-          onCommit: commitTools
-        }),
-        h(TextField, {
-          id: idPrefix + '-note',
-          label: t('editor.note'),
-          value: node.note || '',
-          onCommit: (value) => props.onUpdateNode(node.id, { note: value ? value.slice(0, 400) : null })
-        }),
+        h(MoreFields, { node: node, t: t, onUpdateNode: props.onUpdateNode }),
         h('div', { className: 'pg-insp-sep' }),
         h(
           'div',
           { className: 'pg-insp-foot' },
-          h(
-            'button',
-            { type: 'button', className: 'pg-btn', onClick: props.onDelete },
-            t('action.delete')
-          )
+          h('button', { type: 'button', className: 'pg-btn', onClick: props.onDelete }, t('action.delete'))
         )
       );
     }
