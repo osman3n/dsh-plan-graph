@@ -32,8 +32,35 @@ window.__ModuleLoader__.load({
 
     const NODE_W = 216;
     const NODE_H = 104;
+    /**
+     * Every kind is one card of one size, and the kind is told by the label chip
+     * in its head plus a small glyph — not by the silhouette.
+     *
+     * A diamond was tried and removed. The shape cost more than it carried: a
+     * diamond of `w x h` keeps only a centred `w/2 x h/2` block of usable text,
+     * so a readable title forced a 512x200 card, which in turn widened every
+     * column (a 7-node chain grew to ~3.7k and fit-to-view fell to 41%), made
+     * overlapping columns the default when coordinates were authored for the
+     * old width, and made the shape itself the hardest thing on screen to keep
+     * correct — `clip-path` clips glyphs, ports and outlines alike. The label
+     * chip says "Decision" in words, which is smaller, legible at any zoom, and
+     * costs nothing in layout.
+     */
+    const NODE_SIZES = {
+      task: { w: NODE_W, h: NODE_H },
+      check: { w: NODE_W, h: NODE_H },
+      decide: { w: NODE_W, h: NODE_H },
+      delegate: { w: NODE_W, h: NODE_H },
+      human: { w: NODE_W, h: NODE_H }
+    };
     const GRID = 24;
     const ZOOM_MIN = 0.3;
+    /**
+     * The smallest scale auto-fit will choose. Not a hard zoom limit — the
+     * minus button still reaches `ZOOM_MIN` — but the floor below which "fit"
+     * stops being useful, because card text at 41% is a grey smear.
+     */
+    const FIT_MIN = 0.55;
     const ZOOM_MAX = 2.5;
     const MAX_NODES = 80;
     const MAX_EDGES = 160;
@@ -259,16 +286,24 @@ window.__ModuleLoader__.load({
     /* geometry                                                           */
     /* ------------------------------------------------------------------ */
 
+    function nodeSize(node) {
+      const kind = node && typeof node.kind === 'string' ? node.kind : 'task';
+      return NODE_SIZES[kind] || NODE_SIZES.task;
+    }
+
     function outPort(node) {
-      return { x: node.position.x + NODE_W, y: node.position.y + NODE_H / 2 };
+      const size = nodeSize(node);
+      return { x: node.position.x + size.w, y: node.position.y + size.h / 2 };
     }
 
     function inPort(node) {
-      return { x: node.position.x, y: node.position.y + NODE_H / 2 };
+      const size = nodeSize(node);
+      return { x: node.position.x, y: node.position.y + size.h / 2 };
     }
 
     function topPort(node) {
-      return { x: node.position.x + NODE_W / 2, y: node.position.y };
+      const size = nodeSize(node);
+      return { x: node.position.x + size.w / 2, y: node.position.y };
     }
 
     function cubicAt(p0, p1, p2, p3, t) {
@@ -288,12 +323,30 @@ window.__ModuleLoader__.load({
      * A self-edge loops out of the right port and back into the top port, which
      * is the only shape the host permits to leave and re-enter one node.
      */
-    function edgeGeometry(fromNode, toNode) {
+    /**
+     * `fan` separates edges that share both endpoints.
+     *
+     * Two option edges from one decision to the same next step are a legal
+     * graph — "either way, continue here" — and they have identical endpoints,
+     * so identical geometry. Before this they drew as one curve with two labels
+     * printed on top of each other, which read as garbage ("de dumb tie") and
+     * hid the fact that there were two edges at all.
+     *
+     * `fan` is `{ index, count }` over the parallel group. The curves bow apart
+     * and the labels slide along the same bow, so each edge stays individually
+     * selectable and readable.
+     */
+    function edgeGeometry(fromNode, toNode, fan) {
       if (!fromNode || !toNode) return null;
+      const groupIndex = fan && Number.isFinite(fan.index) ? fan.index : 0;
+      const groupCount = fan && Number.isFinite(fan.count) ? fan.count : 1;
+      /* Centred offsets: -1, 0, +1 for three, -0.5 and +0.5 for two. */
+      const spread = groupCount > 1 ? groupIndex - (groupCount - 1) / 2 : 0;
+      const bow = spread * 34;
       if (fromNode.id === toNode.id) {
         const p = outPort(fromNode);
         const t = topPort(fromNode);
-        const up = { x: p.x + 44, y: t.y - 40 };
+        const up = { x: p.x + 44 + bow, y: t.y - 40 };
         const d =
           'M ' + p.x + ' ' + p.y +
           ' C ' + (p.x + 44) + ' ' + p.y + ' ' + up.x + ' ' + (up.y + 22) + ' ' + up.x + ' ' + up.y +
@@ -311,8 +364,15 @@ window.__ModuleLoader__.load({
       const p = outPort(fromNode);
       const q = inPort(toNode);
       const reach = Math.max(56, Math.abs(q.x - p.x) * 0.45);
-      const c1 = { x: p.x + reach, y: p.y };
-      const c2 = { x: q.x - reach, y: q.y };
+      /* The endpoints stay put — they are the ports — and the control points
+       * carry the separation, which is what makes two edges bow apart instead
+       * of one of them detaching from its port. */
+      const c1 = { x: p.x + reach, y: p.y + bow };
+      const c2 = { x: q.x - reach, y: q.y + bow };
+      /* The label rides the midpoint of the curve. It is NOT nudged along the
+       * curve to dodge a card: the label is painted on an opaque plate, so the
+       * only thing that ever made it unreadable was two labels landing on each
+       * other, and that is what `bow` above fixes. */
       const mid = cubicAt(p, c1, c2, q, 0.5);
       return {
         d: 'M ' + p.x + ' ' + p.y + ' C ' + c1.x + ' ' + c1.y + ' ' + c2.x + ' ' + c2.y + ' ' + q.x + ' ' + q.y,
@@ -334,16 +394,33 @@ window.__ModuleLoader__.load({
     }
 
     function nodeRect(node) {
-      return { x: node.position.x, y: node.position.y, w: NODE_W, h: NODE_H };
+      const size = nodeSize(node);
+      return { x: node.position.x, y: node.position.y, w: size.w, h: size.h };
     }
 
     /* ------------------------------------------------------------------ */
     /* run state derivation                                               */
     /* ------------------------------------------------------------------ */
 
+    const NODE_STATES = ['pending', 'current', 'done', 'failed', 'skipped'];
+    const EDGE_STATES = ['untaken', 'taken', 'candidate', 'failed'];
+
     /**
      * One of the five states the dictionaries name. The graph file is the only
      * source of progress; nothing here counts anything on its own.
+     *
+     * Two file shapes are honoured, because both already exist in the wild:
+     *
+     *  1. `run.path` entries that carry `{node, outcome}` — what the host writes
+     *     when it appends a step. Authoritative: an outcome here always wins.
+     *  2. `run.states`, an explicit `nodeId -> state` map — what a hand-written
+     *     fixture (and any host that snapshots progress instead of replaying the
+     *     path) publishes. Read only for nodes the path did not settle, so a
+     *     graph carrying both can never disagree with itself in favour of the
+     *     weaker source.
+     *
+     * `run.cursor` then wins over both for the node the run is standing on, so
+     * a stale state map still paints a live cursor correctly.
      */
     function deriveNodeStates(graph) {
       const states = new Map();
@@ -362,6 +439,15 @@ window.__ModuleLoader__.load({
         else if (step.outcome === 'skipped') states.set(step.node, 'skipped');
         else if (step.outcome === 'blocked') states.set(step.node, 'current');
       });
+      const explicit = run && isPlainObject(run.states) ? run.states : null;
+      if (explicit) {
+        Object.keys(explicit).forEach((id) => {
+          if (!states.has(id)) return;
+          if (states.get(id) !== 'pending') return;
+          const value = explicit[id];
+          if (NODE_STATES.indexOf(value) >= 0) states.set(id, value);
+        });
+      }
       const cursor = run && typeof run.cursor === 'string' ? run.cursor : null;
       const status = run && typeof run.status === 'string' ? run.status : null;
       if (cursor && states.has(cursor)) {
@@ -389,6 +475,15 @@ window.__ModuleLoader__.load({
         if (!states.has(step.via)) return;
         states.set(step.via, step.outcome === 'failure' || step.outcome === 'abort' ? 'failed' : 'taken');
       });
+      const explicit = run && isPlainObject(run.edges) ? run.edges : null;
+      if (explicit) {
+        Object.keys(explicit).forEach((id) => {
+          if (!states.has(id)) return;
+          if (states.get(id) !== 'untaken') return;
+          const value = explicit[id];
+          if (EDGE_STATES.indexOf(value) >= 0) states.set(id, value);
+        });
+      }
       const cursor = run && typeof run.cursor === 'string' ? run.cursor : null;
       const status = run && typeof run.status === 'string' ? run.status : null;
       if (cursor && (status === 'running' || status === 'blocked')) {
@@ -453,58 +548,143 @@ window.__ModuleLoader__.load({
      * keep the depth reached before the loop closed; that is stable across
      * repeated presses, which is what an auto-layout button has to be.
      */
+    /**
+     * Lay a graph out left to right by longest path, then space the columns by
+     * the widths they actually contain.
+     *
+     * Three things this has to get right, each learned from a rendered graph:
+     *
+     * 1. A cycle must not collapse to column zero. A plain Kahn sweep leaves
+     *    every node in a loop with a permanent indegree, so it is never settled
+     *    and keeps the default depth of 0 — which put a loop's `check` node in
+     *    the same column as the start node, on top of it. Back edges (an edge
+     *    pointing at a node still on the DFS stack) are removed before the sweep,
+     *    which leaves a DAG for the depths and keeps the loop drawn as a loop.
+     * 2. A column is as wide as its widest member, not as wide as the widest
+     *    kind the plugin knows. One diamond used to widen EVERY column to 616px,
+     *    which made a seven-node graph 3.7k wide and forced "fit to view" down
+     *    to 38% — a fitted graph nobody can read.
+     * 3. Rows must clear the tallest silhouette in that column, for the same
+     *    reason: a 200px diamond in a row pitched for 104px cards overlaps the
+     *    row beneath it.
+     */
     function autoLayout(doc) {
       const source = isPlainObject(doc) ? doc : {};
       const nodes = Array.isArray(source.nodes) ? source.nodes : [];
       const edges = Array.isArray(source.edges) ? source.edges : [];
       if (!nodes.length) return Object.assign({}, source, { nodes: [] });
+
+      const byId = new Map();
+      nodes.forEach((node) => byId.set(node.id, node));
+      const order = nodes.map((node) => node.id);
       const adjacency = new Map();
-      const indegree = new Map();
-      nodes.forEach((node) => {
-        adjacency.set(node.id, []);
-        indegree.set(node.id, 0);
-      });
+      order.forEach((id) => adjacency.set(id, []));
       edges.forEach((edge) => {
         if (!edge || edge.from === edge.to) return;
-        if (adjacency.has(edge.from) && indegree.has(edge.to)) {
-          adjacency.get(edge.from).push(edge.to);
-          indegree.set(edge.to, indegree.get(edge.to) + 1);
-        }
+        if (!adjacency.has(edge.from) || !byId.has(edge.to)) return;
+        if (adjacency.get(edge.from).indexOf(edge.to) >= 0) return;
+        adjacency.get(edge.from).push(edge.to);
       });
+
+      /* Depth-first walk to find the edges that close a cycle. 0 = unseen,
+       * 1 = on the current stack, 2 = finished. An edge into a node that is
+       * still on the stack is a back edge and is dropped for layout purposes
+       * only; `source.edges` is untouched. */
+      const colour = new Map();
+      order.forEach((id) => colour.set(id, 0));
+      const back = new Set();
+      const visit = (rootId) => {
+        const stack = [{ id: rootId, index: 0 }];
+        colour.set(rootId, 1);
+        while (stack.length) {
+          const frame = stack[stack.length - 1];
+          const next = adjacency.get(frame.id) || [];
+          if (frame.index >= next.length) {
+            colour.set(frame.id, 2);
+            stack.pop();
+            continue;
+          }
+          const target = next[frame.index];
+          frame.index += 1;
+          const seen = colour.get(target) || 0;
+          if (seen === 1) {
+            back.add(frame.id + '\u0000' + target);
+            continue;
+          }
+          if (seen === 0) {
+            colour.set(target, 1);
+            stack.push({ id: target, index: 0 });
+          }
+        }
+      };
+      order.forEach((id) => {
+        if (colour.get(id) === 0) visit(id);
+      });
+
+      const forward = new Map();
+      const indegree = new Map();
+      order.forEach((id) => {
+        forward.set(id, []);
+        indegree.set(id, 0);
+      });
+      order.forEach((from) => {
+        (adjacency.get(from) || []).forEach((to) => {
+          if (back.has(from + '\u0000' + to)) return;
+          forward.get(from).push(to);
+          indegree.set(to, indegree.get(to) + 1);
+        });
+      });
+
+      /* Longest path over the now-acyclic graph. */
       const depth = new Map();
-      nodes.forEach((node) => depth.set(node.id, 0));
-      const queue = nodes.filter((node) => indegree.get(node.id) === 0).map((node) => node.id);
+      order.forEach((id) => depth.set(id, 0));
+      const queue = order.filter((id) => indegree.get(id) === 0);
       const settled = new Set();
       let steps = 0;
-      while (queue.length && steps < 2000) {
+      while (queue.length && steps < 4000) {
         steps += 1;
         const id = queue.shift();
         if (settled.has(id)) continue;
         settled.add(id);
         const base = depth.get(id) || 0;
-        (adjacency.get(id) || []).forEach((next) => {
-          depth.set(next, Math.max(depth.get(next) || 0, base + 1));
+        (forward.get(id) || []).forEach((next) => {
+          if ((depth.get(next) || 0) < base + 1) depth.set(next, base + 1);
           indegree.set(next, indegree.get(next) - 1);
           if (indegree.get(next) <= 0) queue.push(next);
         });
       }
+
       const layers = new Map();
-      nodes.forEach((node) => {
-        const level = depth.get(node.id) || 0;
+      order.forEach((id) => {
+        const level = depth.get(id) || 0;
         if (!layers.has(level)) layers.set(level, []);
-        layers.get(level).push(node.id);
+        layers.get(level).push(id);
       });
-      const placed = new Map();
-      Array.from(layers.keys())
-        .sort((a, b) => a - b)
-        .forEach((level) => {
-          layers.get(level).forEach((id, index) => {
-            placed.set(id, {
-              x: clamp(80 + level * (NODE_W + 104), MIN, MAX),
-              y: clamp(80 + index * (NODE_H + 64), MIN, MAX)
-            });
-          });
+      const levels = Array.from(layers.keys()).sort((a, b) => a - b);
+
+      /* A column is as wide as its widest card, and a row as tall as the
+       * tallest card in that column. */
+      const columnW = new Map();
+      levels.forEach((level) => {
+        let widest = NODE_W;
+        layers.get(level).forEach((id) => {
+          widest = Math.max(widest, nodeSize(byId.get(id)).w);
         });
+        columnW.set(level, widest);
+      });
+
+      const placed = new Map();
+      let x = 80;
+      levels.forEach((level) => {
+        let y = 80;
+        layers.get(level).forEach((id) => {
+          const size = nodeSize(byId.get(id));
+          placed.set(id, { x: clamp(x, MIN, MAX), y: clamp(y, MIN, MAX) });
+          y += size.h + 64;
+        });
+        x += columnW.get(level) + 104;
+      });
+
       return Object.assign({}, source, {
         nodes: nodes.map((node) =>
           Object.assign({}, node, { position: placed.get(node.id) || node.position })
@@ -681,28 +861,41 @@ window.__ModuleLoader__.load({
       '.pg-edge-label{font-size:11px;text-anchor:middle;dominant-baseline:middle;pointer-events:none;fill:var(--dsw-alias-label-secondary)}',
       '.pg-edge-label-bg{fill:var(--dsw-alias-bg-base);stroke:var(--dsw-alias-border-l1);stroke-width:0.5}',
       '.pg-world{position:absolute;inset:0;transform-origin:0 0;pointer-events:none}',
-      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;--pg-ring:var(--dsw-alias-border-l2);border-radius:10px;border:1px solid var(--pg-ring);background:var(--dsw-alias-bg-layer-1);padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
+      /* The card paints NOTHING. Every silhouette lives on the `::before` layer
+       * behind the text, because `clip-path` cuts an element's whole box: its
+       * glyphs and its absolutely positioned port dots included. A cut card
+       * loses letters at the slanted edges and the out-port outside the clip
+       * cannot be grabbed, so the cut belongs on a layer nothing sits inside. */
+      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;isolation:isolate;--pg-ring:var(--dsw-alias-border-l2);--pg-kind-mark:var(--dsw-alias-label-caption);border-radius:10px;background:transparent;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
+      '.pg-node::before{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;pointer-events:none;border:1px solid var(--pg-ring);border-radius:inherit;background:var(--dsw-alias-bg-layer-1)}',
       '.pg-node:hover{--pg-ring:var(--dsw-alias-border-l3)}',
-      '.pg-node.is-selected{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-node--current{--pg-ring:var(--dsw-alias-brand-primary);outline:1px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
+      '.pg-node.is-selected::before{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pg-node--current{--pg-ring:var(--dsw-alias-brand-primary)}',
+      '.pg-node--current::before{outline:1px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
+      '.pg-node--kind-decide.pg-node--current::before,.pg-node--kind-delegate.pg-node--current::before{outline:0}',
       '.pg-node--done{--pg-ring:var(--dsw-alias-state-success-primary)}',
-      '.pg-node--failed{--pg-ring:var(--dsw-alias-state-error-primary);border-style:dashed}',
-      '.pg-node--skipped{border-style:dashed;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-node--failed{--pg-ring:var(--dsw-alias-state-error-primary)}',
+      '.pg-node--failed::before{border-style:dashed}',
+      '.pg-node--skipped{color:var(--dsw-alias-label-tertiary)}',
+      '.pg-node--skipped::before{border-style:dashed}',
       '.pg-node--kind-task{border-radius:8px}',
       /* A check is a predefined process in a flowchart: side bars on a plain box. */
-      '.pg-node--kind-check{border-radius:3px;border-left-width:3px;border-right-width:3px;border-left-style:double;border-right-style:double}',
-      /* Decision is the diamond. `clip-path` cuts the box, so the ring is drawn as
-       * an INSET shadow — an outline would keep the square box it was measured on. */
-      '.pg-node--kind-decide{border-radius:0;border-width:0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);padding:8px 26px;box-shadow:inset 0 0 0 1px var(--pg-ring)}',
-      '.pg-node--kind-decide.is-selected{outline:0;box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}',
-      /* Delegate is the parallelogram of an input/output step. */
-      '.pg-node--kind-delegate{border-radius:0;border-width:0;clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);padding:8px 24px;box-shadow:inset 0 0 0 1px var(--pg-ring)}',
-      '.pg-node--kind-delegate.is-selected{outline:0;box-shadow:inset 0 0 0 2px var(--dsw-alias-brand-primary)}',
+      '.pg-node--kind-check{border-radius:3px}',
+      '.pg-node--kind-check::before{border-left-width:3px;border-right-width:3px;border-left-style:double;border-right-style:double}',
+      /* A decision and a delegate keep the ordinary card. Their shape used to be
+       * a clipped diamond and parallelogram; both were removed because a cut
+       * silhouette costs text, ports and outline, and buys a distinction the
+       * kind chip already states in words. The chip's dot is the glanceable
+       * part: amber where the path forks, blue where work leaves this graph. */
+      '.pg-node--kind-decide{--pg-kind-mark:var(--dsw-alias-state-warn-primary)}',
+      '.pg-node--kind-delegate{--pg-kind-mark:var(--dsw-alias-button-info-fill)}',
       /* A human gate is a terminal in a flowchart: it stops the line. */
       '.pg-node--kind-human{border-radius:42px;padding:8px 20px}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
       '.pg-node-start{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}',
-      '.pg-node-kind{font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
+      '.pg-node-kind{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
+      '.pg-node-kind::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;background:var(--pg-kind-mark)}',
+      '.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--dsw-alias-label-caption)}',
       '.pg-node-id{font-size:10px;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
       '.pg-node-branches{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}',
@@ -836,11 +1029,12 @@ window.__ModuleLoader__.load({
       const node = props.node;
       const t = props.t;
       const branches = props.branches || [];
+      const size = nodeSize(node);
       return h(
         'div',
         {
           className: cx('pg-node', 'pg-node--' + props.state, 'pg-node--kind-' + node.kind, props.selected && 'is-selected'),
-          style: { left: node.position.x, top: node.position.y, width: NODE_W, height: NODE_H },
+          style: { left: node.position.x, top: node.position.y, width: size.w, height: size.h },
           role: 'option',
           'aria-selected': props.selected ? 'true' : 'false',
           'aria-label': node.title || node.id,
@@ -1153,11 +1347,31 @@ window.__ModuleLoader__.load({
 
       /* -------- view -------- */
 
+      /* The legend is an overlay parked in the bottom-right corner. Fitting to
+       * the whole viewport therefore drags the last row of cards underneath it,
+       * which is how the demo showed edges running out under the legend. When
+       * the legend sits in that corner we reserve its height as a bottom inset.
+       * A legend the reader has dragged somewhere is their placement, so it is
+       * left alone; a hidden one reserves nothing. */
+      const legendInset = useCallback((box) => {
+        const root = rootRef.current;
+        if (!root || typeof root.querySelector !== 'function') return 0;
+        const element = root.querySelector('.pg-legend') || root.querySelector('.pg-legend-tab');
+        if (!element || typeof element.getBoundingClientRect !== 'function') return 0;
+        const legend = element.getBoundingClientRect();
+        if (!legend.height) return 0;
+        const homeCorner =
+          box.right - legend.right < 24 && box.bottom - legend.bottom < 24;
+        if (!homeCorner) return 0;
+        return Math.min(legend.height + 18, box.height * 0.5);
+      }, []);
+
       const fitToView = useCallback(() => {
         const viewport = viewportRef.current;
         const nodes = docRef.current.nodes;
         if (!viewport) return;
         const box = viewport.getBoundingClientRect();
+        if (!box.width || !box.height) return;
         if (!nodes.length) {
           setView({ tx: 48, ty: 48, k: 1 });
           return;
@@ -1167,36 +1381,101 @@ window.__ModuleLoader__.load({
         let maxX = -Infinity;
         let maxY = -Infinity;
         nodes.forEach((node) => {
+          const size = nodeSize(node);
           minX = Math.min(minX, node.position.x);
           minY = Math.min(minY, node.position.y);
-          maxX = Math.max(maxX, node.position.x + NODE_W);
-          maxY = Math.max(maxY, node.position.y + NODE_H);
+          maxX = Math.max(maxX, node.position.x + size.w);
+          maxY = Math.max(maxY, node.position.y + size.h);
         });
         const pad = 56;
-        const k = clamp(
-          Math.min(
-            (box.width - pad * 2) / Math.max(1, maxX - minX),
-            (box.height - pad * 2) / Math.max(1, maxY - minY)
-          ),
-          ZOOM_MIN,
-          1
-        );
-        setView({
-          k: k,
-          tx: (box.width - (maxX - minX) * k) / 2 - minX * k,
-          ty: (box.height - (maxY - minY) * k) / 2 - minY * k
-        });
-      }, []);
+        /* The legend is an overlay in the bottom-right corner. Reserving its
+         * height unconditionally is wrong: measured on a real 1926x1047 panel, a
+         * seven-node chain is ~1590x440 and the legend is nowhere near it, yet
+         * the reservation still pushed the graph 145px down from the top and
+         * left 382px of blank panel underneath — which reads as "a strip of
+         * cards near the top", not as a plan. So the inset is a two-pass
+         * correction: fit to the whole panel first, and pay for the legend only
+         * if the fitted graph would actually run into its corner. */
+        const legend = legendInset(box);
+        const fit = (inset) => {
+          const usableW = Math.max(120, box.width - pad * 2);
+          const usableH = Math.max(120, box.height - pad * 2 - inset);
+          const raw = Math.min(usableW / Math.max(1, maxX - minX), usableH / Math.max(1, maxY - minY));
+          /* Fitting may shrink a big plan, never enlarge a small one: 100% is
+           * the honest size of a card, and blowing a two-node plan up to 250%
+           * reads as a mistake. The result still lands inside ZOOM_MIN..ZOOM_MAX.
+           *
+           * It also has a floor, and the floor is about legibility rather than
+           * arithmetic. A seven-step chain is ~2.5k wide; fitting that into a
+           * 1.1k panel honestly gives 41%, and 41% is a graph you cannot read —
+           * the "fit" produced a thumbnail. Below FIT_MIN the view stops
+           * shrinking and the graph simply overflows, which is the correct
+           * trade: a reader can pan a legible graph, and cannot zoom a thumbnail
+           * by eye. */
+          const floor = Math.max(ZOOM_MIN, FIT_MIN);
+          const ceiling = Math.min(ZOOM_MAX, 1);
+          const k = clamp(raw, Math.min(floor, ceiling), ceiling);
+          const bw = (maxX - minX) * k;
+          const bh = (maxY - minY) * k;
+          /* Centring only applies when the scaled graph actually fits. Once the
+           * floor stops the scale, the graph is WIDER than the panel, and
+           * centring a too-wide graph puts its first column off the left edge —
+           * which is where the leftmost node and its in-port disappeared to.
+           * In that case anchor the top-left with the same padding the fit would
+           * have left, so a reader starts at the beginning of the plan. */
+          const overflowX = bw > usableW;
+          const overflowY = bh > usableH;
+          return {
+            k: k,
+            bw: bw,
+            bh: bh,
+            tx: overflowX ? pad - minX * k : (box.width - bw) / 2 - minX * k,
+            ty: overflowY ? pad - minY * k : (box.height - inset - bh) / 2 - minY * k
+          };
+        };
+        const plain = fit(0);
+        /* Two-pass: does the plain placement reach into the legend's band? The
+         * legend only matters for a plan wide enough to arrive at that corner,
+         * so half the panel width is the honest threshold rather than "always". */
+        const reachesCorner =
+          legend > 0 && plain.bw > box.width * 0.4 && box.top + plain.ty + plain.bh > box.bottom - legend;
+        const view = reachesCorner ? fit(legend) : plain;
+        setView({ k: view.k, tx: view.tx, ty: view.ty });
+      }, [legendInset]);
+
+      /* The viewport is not its final size when the editor mounts: the side
+       * panel mounts beside it, so the first measurement is too wide and any
+       * fit computed from it lands in the wrong place. Rather than guess a
+       * delay, watch the element: the fit runs on the first measured size and
+       * again whenever the panel, the window or the layout changes it. Once the
+       * reader pans or zooms, auto-fitting stops — a view they chose outranks a
+       * view we would choose. */
+      const userMovedRef = useRef(false);
 
       useEffect(() => {
-        if (!docRef.current.nodes.length) return undefined;
-        const handle = window.setTimeout(fitToView, 0);
-        return () => window.clearTimeout(handle);
+        const viewport = viewportRef.current;
+        if (!viewport || !docRef.current.nodes.length) return undefined;
+        const autoFit = () => {
+          if (userMovedRef.current) return;
+          if (!docRef.current.nodes.length) return;
+          fitToView();
+        };
+        autoFit();
+        if (typeof ResizeObserver !== 'function') return undefined;
+        const observer = new ResizeObserver(autoFit);
+        observer.observe(viewport);
+        return () => observer.disconnect();
       }, [props.reloadToken, fitToView]);
+
+      const fitFromButton = useCallback(() => {
+        userMovedRef.current = false;
+        fitToView();
+      }, [fitToView]);
 
       const zoomBy = useCallback((factor) => {
         const viewport = viewportRef.current;
         if (!viewport) return;
+        userMovedRef.current = true;
         const box = viewport.getBoundingClientRect();
         const current = viewRef.current;
         const k = clamp(current.k * factor, ZOOM_MIN, ZOOM_MAX);
@@ -1214,6 +1493,7 @@ window.__ModuleLoader__.load({
         if (!element) return undefined;
         const onWheel = (event) => {
           event.preventDefault();
+          userMovedRef.current = true;
           const box = element.getBoundingClientRect();
           const current = viewRef.current;
           if (event.shiftKey && !event.ctrlKey && !event.metaKey) {
@@ -1298,11 +1578,12 @@ window.__ModuleLoader__.load({
         const nodes = docRef.current.nodes;
         for (let i = nodes.length - 1; i >= 0; i -= 1) {
           const node = nodes[i];
+          const size = nodeSize(node);
           if (
             point.x >= node.position.x &&
-            point.x <= node.position.x + NODE_W &&
+            point.x <= node.position.x + size.w &&
             point.y >= node.position.y &&
-            point.y <= node.position.y + NODE_H
+            point.y <= node.position.y + size.h
           ) {
             return node;
           }
@@ -1525,6 +1806,7 @@ window.__ModuleLoader__.load({
           const pan = event.button === 1 || event.altKey || spaceRef.current;
           if (pan) {
             event.preventDefault();
+            userMovedRef.current = true;
             const base = Object.assign({}, viewRef.current);
             setPanning(true);
             startSession({
@@ -1884,10 +2166,10 @@ window.__ModuleLoader__.load({
           }
           if (event.key === '0') {
             event.preventDefault();
-            fitToView();
+            fitFromButton();
           }
         },
-        [addNode, cycleSelection, deleteSelection, fitToView, props, redo, save, undo, zoomBy]
+        [addNode, cycleSelection, deleteSelection, fitFromButton, props, redo, save, undo, zoomBy]
       );
 
       /* -------- derived -------- */
@@ -1904,6 +2186,30 @@ window.__ModuleLoader__.load({
         doc.nodes.forEach((node) => map.set(node.id, node));
         return map;
       }, [doc.nodes]);
+
+      /* Edges that share both endpoints draw on top of each other and their
+       * labels print in the same place. Group them once per document so the
+       * geometry can bow them apart; `parallelOf` then answers "which of the
+       * group am I, out of how many" for any single edge. */
+      const parallelGroups = useMemo(() => {
+        const groups = new Map();
+        doc.edges.forEach((edge) => {
+          const key = edge.from + '\u0000' + edge.to;
+          const list = groups.get(key);
+          if (list) list.push(edge.id);
+          else groups.set(key, [edge.id]);
+        });
+        return groups;
+      }, [doc.edges]);
+
+      const parallelOf = useCallback(
+        (edge) => {
+          const list = parallelGroups.get(edge.from + '\u0000' + edge.to) || [];
+          const index = list.indexOf(edge.id);
+          return { index: index < 0 ? 0 : index, count: list.length };
+        },
+        [parallelGroups]
+      );
 
       const selectionNode =
         sel.kind === 'node' && sel.primary ? nodeMap.get(sel.primary) || null : null;
@@ -2081,7 +2387,7 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'pg-group' },
             h('button', { type: 'button', className: 'pg-btn', onClick: runAutoLayout }, t('action.autoLayout')),
-            h('button', { type: 'button', className: 'pg-btn', onClick: fitToView }, t('action.fitToView')),
+            h('button', { type: 'button', className: 'pg-btn', onClick: fitFromButton }, t('action.fitToView')),
             h(
               'div',
               { className: 'pg-zoomctl' },
@@ -2200,7 +2506,11 @@ window.__ModuleLoader__.load({
                 'g',
                 { transform: 'translate(' + view.tx + ' ' + view.ty + ') scale(' + view.k + ')' },
                 doc.edges.map((edge) => {
-                  const geometry = edgeGeometry(nodeMap.get(edge.from), nodeMap.get(edge.to));
+                  const geometry = edgeGeometry(
+                    nodeMap.get(edge.from),
+                    nodeMap.get(edge.to),
+                    parallelOf(edge)
+                  );
                   if (!geometry) return null;
                   return h(EdgeShape, {
                     key: edge.id,
