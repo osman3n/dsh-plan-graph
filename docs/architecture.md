@@ -743,7 +743,8 @@ run arrived on.
 
 ## The extension points, and why each one is the weakest that works
 
-`docs/practices.md` ranks extension points from weakest to strongest:
+`.tmp/dshdocs/practices.md` (extracted from the shipped DSH docs) ranks extension
+points from weakest to strongest:
 `ctx.tools.restrict()` < `ctx.tools.guard()` < waterfall listeners <
 `system-prompt/assemble`. The stronger the mechanism, the more of other plugins'
 contributions you have to preserve. Each choice below is the weakest one that still
@@ -774,6 +775,50 @@ them, which is why a reload is a no-op rather than a duplicate registration —
 - It cannot read `locale/*.json`; the dictionaries are compiled into the bundle.
 - It cannot mount a node outside the declared slots, and it cannot render an
   iframe: a plugin surface is a React component inside the host's tree.
+
+## How the screenshots were taken, and what they do not prove
+
+`docs/screenshots/` is produced by `node scripts/demo.mjs`, which loads **this plugin's
+own chunk files** into a real Chrome. It is a harness, not a mock of the plugin.
+
+What is real: the bytes of `client.canvas.js`, `client.inspector.js` and
+`client.locale.js`; the dictionary they register; the theme token values, copied
+verbatim out of the host theme bundle rather than invented; and every style rule that
+paints a node, an edge or a legend swatch.
+
+What is faked, and why it has to be:
+
+- **The module loader.** `window.__ModuleLoader__` is reimplemented in `.demo/harness.js`.
+  In the product the host serves it; here three `<script>` tags do the same job, because
+  each chunk self-registers by calling `load({id, chunk, factory})` at its own top level.
+- **The panel bridge.** There is no host process, so `requireAsync` reads the chunk
+  factories off the registry and the fixtures are static JSON in the host wire shape.
+- **The fixtures themselves.** They are hand-written, with `expect` oracles that are
+  deliberately *not* derived from the renderer — an oracle computed from the thing under
+  test agrees with its bugs.
+
+So the screenshots prove that the browser half renders correctly: text fits inside its
+card, run state reaches the paint, the view fits the graph, kinds stay distinguishable,
+and edge labels are painted after the edges. They do **not** prove DSH runtime
+activation. Two separate facts keep that unproven, and they are not the same fact:
+`docs/verification.md:525` records activation as **NOT CHECKED** because it needed a DSH
+restart, which is the user's action and not this agent's; and the real shell is auth-gated
+behind a process-scoped token (`dsh web:`) that is written once to the terminal and never
+re-printed, so no screenshot of the DSH window is obtainable from inside it either.
+
+`--self-test` is the part worth keeping. It re-introduces each of the seven defects the
+harness was built for — `clip`, `truncate`, `state`, `noscale`, `overlap`, `samekind`,
+`squash` — and requires each one to turn a named assertion red before restoring it. The
+injections are CSS and fixture data only; the shipped file is never touched. One exchange
+is worth recording, because it is the general lesson: `clip.labels` was first written to
+sample four corners of each label plate for a crossing line. It passed **with the defect
+deliberately restored**, because the plates are 18px tall and the lines 1.5–2px, so four
+corner samples essentially never land on a crossing. It is now a structural assertion
+over the world group's children — every label group's index must exceed every visible
+edge path's index — which is an observable property of the tree rather than an inference
+from appearance. The same rule applies to `.pg-edge-hit`: it is `stroke: transparent`
+with `pointer-events: stroke`, it paints nothing, and a check that counts it as an
+overlap fails a working feature.
 
 ## Known gaps between the code and the documents
 

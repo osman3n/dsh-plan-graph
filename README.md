@@ -416,7 +416,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 
 | Path | Lines | What it is |
 | --- | --- | --- |
-| `index.js` | 949 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
+| `index.js` | 1012 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
 | `lib/graph.js` | 1327 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
 | `lib/store.js` | 451 | The file store: read, write, temp+rename, revisions, `index.json` rebuild. Filesystem only. |
 | `lib/tools.js` | 652 | The four `ToolDefinition` objects, including the host-tier condition resolver. |
@@ -425,7 +425,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 159 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 1727 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 2329 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 2666 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 833 | The node and edge inspector. |
 | `client.surfaces.js` | 1134 | The per-turn card, and the surface store plus the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 396 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |

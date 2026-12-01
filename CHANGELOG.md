@@ -18,6 +18,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A demo harness that proves the browser half in a real browser.** `node scripts/demo.mjs`
+  copies the plugin's own chunks plus React 18 into `.demo/`, serves them, drives headless
+  Chrome over CDP and writes `docs/screenshots/`. Every PNG is decoded to prove it is not
+  blank, and the run exits non-zero on a page error, a console error, a failed self-check or a
+  dropped assertion count. No npm install, no dependency added: Node's global `WebSocket`
+  speaks CDP.
+- **`--self-test`, because a check that never fails is not a check.** It re-introduces each of
+  the seven defects the harness was built for — `clip`, `truncate`, `state`, `noscale`,
+  `overlap`, `samekind`, `squash` — and requires each one to turn a named assertion red before
+  restoring it. The injections are CSS and fixture data only; they never touch the shipped
+  file. This is how the label-ordering fix below was proven to matter.
 
 - **A plan that arrives while the switch is on shows itself.** The launcher now watches the
   attached graph, and when the projection reports one this component has not seen before the
