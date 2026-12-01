@@ -125,12 +125,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   back on, which is exactly how the button looked stuck. A submit now attaches the
   graph without arming the mode when the mode is off: the plan is still saved and
   reachable, but power stays where the user left it.
-- **Turning the mode back on reuses the plan you were working on.** Arming with
-  nothing attached previously said "no graph is attached" and left the next turn to
-  invent a new plan. It now adopts the newest saved graph in the workspace
-  (`store.list()` is newest-first by `updatedAt`) and says which one, its run status
-  and when it was last touched, so a later round continues that plan instead of
-  starting another.
+- **A plan belongs to the chat that made it.** Re-arming replays this session's own
+  log, so a chat reattaches the plan it was working on, and a chat that never had
+  one says so and asks for a new one. The workspace-level "adopt the newest saved
+  plan" shortcut this release first shipped was removed: it handed one chat's plan
+  to another, which made the switch report somebody else's work. Files stay shared
+  and `/graphy list` still lists every plan in the workspace — only the attachment
+  is scoped to the conversation. The panel's session fallback likewise no longer
+  guesses "whichever chat was served most recently"; it only answers with sessions
+  this process has genuinely observed, so a panel action cannot land on a different
+  chat's plan.
 - **A run standing on a `human` node can still be released.** The only control that
   released a gate lived in the composer strip, so deleting the strip would have left
   any run on a `human` node permanently stuck. **Continue the run** now sits in the

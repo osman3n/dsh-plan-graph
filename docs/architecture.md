@@ -299,6 +299,36 @@ prompt is a copy that can drift), and it says submission is not permission (the
 failure it prevents is an agent that submits a graph and then starts executing it
 before anyone has approved).
 
+### A plan belongs to the conversation, not to the directory
+
+`attachedIdOf(sessionId)` is founded on the session projection, and the projection
+replays *that session's own* events: every `plan_graph_submit` and every
+`/graphy open` is folded from the session log, so after a reload — or after
+disarming and re-arming later — a chat reattaches exactly the plan it was working
+on. A chat that never had one gets `null` and says so.
+
+This release shipped, for a few hours, a shortcut that broke exactly that: when a
+chat armed with nothing attached, it adopted the newest plan in the workspace
+(`store.list()` is newest-first by `updatedAt`). It looked helpful and it was
+wrong. The files are shared, so "newest in the directory" is very often another
+conversation's plan, and the switch would then report somebody else's work —
+worse, an edit or an approval would land on it. The shortcut is gone; the
+empty-state message names `/graphy open <id>` and `/graphy list` instead, so a
+person who really does mean the other plan can still attach it deliberately.
+
+The same reasoning narrowed the panel's session fallback. `bridge.agentFor()` used
+to end with `lastSessionId ?? [...knownSessions.keys()].at(-1)` — "whichever chat
+this process served most recently". That is a disposition across conversations: a
+panel opened in a fresh chat could save or approve against a different chat's
+graph. `lastSessionId` was removed outright rather than left unset, because a
+written-but-unread variable is an invitation to wire it back in.
+
+Files stay shared and `store.list()` still lists everything in the workspace; only
+the *attachment* is scoped. `.tmp/probe-scope.mjs` drives two sessions through the
+real command handler and the real fold in one workspace and asserts they never
+name each other's plans — including the negative control that reintroducing the
+adoption makes five of its checks fail, so the probe is not passing vacuously.
+
 ### Why the overlay is a portal
 
 The composer is a containing block for fixed positioning, so a `position: fixed`

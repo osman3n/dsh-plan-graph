@@ -415,8 +415,6 @@ export async function apply(ctx, rawConfig) {
   const knownSessions = new Map()
   /** sessionId -> in-flight refresh, so a burst of events reads the file once. */
   const refreshing = new Map()
-  /** The session this process saw last, for panel calls that name none (§16). */
-  let lastSessionId
   /**
    * sessionId -> the live agent object, when this process has one.
    *
@@ -432,7 +430,6 @@ export async function apply(ctx, rawConfig) {
   function noteSession(agent) {
     const sessionId = typeof agent?.id === 'string' ? agent.id : undefined
     if (sessionId === undefined) return sessionId
-    lastSessionId = sessionId
     const session = agent?.session
     if (session !== undefined && session !== null && !knownSessions.has(sessionId)) {
       knownSessions.set(sessionId, session)
@@ -597,13 +594,16 @@ export async function apply(ctx, rawConfig) {
      *
      * The frozen §16 payload carries no session id, so the panel resolves, in
      * order: an explicit `sessionId` (used by the bound client), the agent
-     * that initiated this turn, then the session this process saw last. The
-     * last fallback is what makes the overlay usable at all — a Typert remote
-     * call arrives outside any agent's initiator scope, and a panel that could
-     * not name a session would answer NO_SESSION on every click. It is a
-     * disposition only: whichever session it picks, that session's own cwd
-     * decides the store, so the worst case is pointing at another session's
-     * graphs rather than writing into the wrong one.
+     * that initiated this turn, then the last session this process has actually
+     * seen hold a working directory. That last resort exists because a Typert
+     * remote call arrives outside any agent's initiator scope, and a panel that
+     * could not name a session would answer NO_SESSION on every click.
+     *
+     * What it must NOT do is guess "whatever was served most recently": a plan
+     * belongs to the conversation that made it, and a stale disposition is how
+     * one chat ends up saving, approving or attaching against another chat's
+     * plan. Every candidate here is derived from a session this process has
+     * genuinely observed, never from arrival order.
      */
     agentFor(sessionId) {
       const agents = serviceOf(ctx, 'agents')
@@ -622,7 +622,11 @@ export async function apply(ctx, rawConfig) {
         noteSession(initiator)
         return initiator
       }
-      const fallbackId = lastSessionId ?? [...knownSessions.keys()].at(-1)
+      /* Deliberately not "whichever chat was served most recently". That guess
+       * let a panel opened in a fresh chat attach, save or approve against
+       * ANOTHER chat's plan. Only sessions this process has genuinely observed
+       * are candidates. */
+      const fallbackId = [...knownSessions.keys()].at(-1)
       if (fallbackId !== undefined) {
         const live = liveAgents.get(fallbackId)
         if (live !== undefined) return live
@@ -949,28 +953,20 @@ export async function apply(ctx, rawConfig) {
             // Bare `/graphy` and any unrecognised verb: enter the mode. The
             // projection has already flipped `active` (§20.1), so refusing here
             // would leave the model under no section while the guard still ran.
-            let graphId = attachedIdOf(sessionId)
+            const graphId = attachedIdOf(sessionId)
             if (graphId === null) {
-              // Arming does not have to mean "start over". The workspace
-              // already holds saved plans, and a person who turns the switch
-              // back on the next day means the plan they were working on, not a
-              // blank sheet. The store lists newest-first by `updatedAt`, so
-              // the first entry is the plan this directory last touched.
-              const listed = await store.list().catch(() => undefined)
-              const newest = listed?.graphs?.[0]
-              if (newest !== undefined && typeof newest.id === 'string' && newest.id.length > 0) {
-                graphId = newest.id
-                attachedOverrides.set(sessionId, graphId)
-                void refresh(sessionId, agent)
-                return ok(
-                  `Graphy Planner is on, attached to the plan you were last working on: "${graphId}". ` +
-                    `Its run is ${newest.lastStatus ?? 'unknown'} as of ${newest.updatedAt ?? 'an unknown time'}. ` +
-                    'Pick another with /graphy open <id>, or /graphy list.',
-                )
-              }
+              // Nothing is adopted here, on purpose. A plan belongs to the chat
+              // that made it: this session's own log already replays every
+              // `plan_graph_submit` and every `/graphy open`, so re-arming
+              // reattaches the plan this chat was working on, and a chat that
+              // never had one starts empty. Reaching into the store for "the
+              // newest plan in the workspace" would hand one chat's plan to
+              // another — the switch would then be reporting someone else's work.
+              // The files stay shared and `/graphy list` still lists them; only
+              // the attachment is scoped to this conversation.
               return ok(
-                'Graphy Planner is on. No plan exists in this workspace yet: describe the work as a graph and ' +
-                  'call plan_graph_submit.',
+                'Graphy Planner is on. This chat has no plan attached yet: describe the work as a graph and ' +
+                  'call plan_graph_submit, or attach an existing one with /graphy open <id> (/graphy list shows them).',
               )
             }
             void refresh(sessionId, agent)

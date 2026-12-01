@@ -194,6 +194,13 @@ that submitting only proposes: nothing runs until you approve the graph, so it d
 not begin the work in that turn. What you get back is a graph to preview, not a
 paragraph to approve.
 
+A plan belongs to the chat that made it. Turning the switch off and on again later
+reattaches the plan this conversation was working on, because the attachment is
+rebuilt from this session's own log; a fresh chat with nothing of its own says so
+and asks for a new plan rather than borrowing one. The files themselves are still
+shared: `/graphy list` shows every plan in the workspace and `/graphy open <id>`
+attaches one deliberately.
+
 The editor itself lives in two other places. One is the hosted `shell.overlay` layer,
 which is click-through, so the editor portals its scrim and dialog to
 `document.body`; without the portal the composer's containing block traps the
