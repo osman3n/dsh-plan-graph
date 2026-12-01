@@ -1,0 +1,353 @@
+/**
+ * Demo harness: renders the REAL Graphy Planner chunks in a real browser.
+ *
+ * This file is not shipped and not part of the plugin. It exists so a
+ * screenshot can show the plugin's own components rather than a drawing of
+ * them: the same `client.canvas.js`, `client.inspector.js` and `client.locale.js`
+ * the loader serves into the app.
+ *
+ * Three things are faked, and only three:
+ *   1. `window.__ModuleLoader__` — the browser's chunk registry. The plugin
+ *      calls it once per file; here it stores the factory and hands the module
+ *      back to `require`.
+ *   2. The panel bridge. In the app that is a Typert gateway over the host's
+ *      `plangraph` service; here it answers from a fixture. The component
+ *      cannot tell the difference, which is the point: every pixel below comes
+ *      from the plugin's own render path.
+ *   3. `localStorage` — the legend position is a view preference the canvas
+ *      persists. Each route starts from the default corner so a screenshot is
+ *      reproducible; the driver passes `?legend=hidden` to prove the hidden
+ *      tab renders too.
+ *
+ * Nothing here knows what a node looks like. There is no class name from the
+ * plugin in this file except the three module names, and no drawing code at
+ * all: the routes below differ only in WHICH fixture and WHICH props go into
+ * `mod.Canvas`.
+ *
+ * Routes
+ *   ?view=canvas   (default) the whole editor, graph fitted
+ *   ?view=node     the editor with one node selected, so the real Inspector
+ *                  paints in `aside.pg-side`; `?node=<id>` picks the node
+ *   ?view=palette  one of every node kind in a row — the shape-regression sheet
+ *   ?view=check    any of the above plus the self-check panel underneath
+ *
+ * Query parameters
+ *   view=canvas|node|palette|check
+ *   graph=<fixture id>        monkey-testing | release-gate | palette
+ *   node=<node id>            which node the node view selects
+ *   layout=auto|raw           auto (default) runs the product's own autoLayout
+ *   check=1                   run the self-check on any view
+ *   legend=shown|hidden       legend corner state
+ */
+
+const CHUNKS = {}
+const registry = {}
+
+window.__ModuleLoader__ = {
+  load(registration) {
+    registry[registration.chunk || registration.id] = registration
+    return registration
+  }
+}
+
+/** Resolve a chunk by the same `./client.<name>.js` spec the plugin uses. */
+function requireAsync(spec) {
+  const file = String(spec).replace(/^\.\//, '')
+  if (CHUNKS[file]) return Promise.resolve(CHUNKS[file])
+  const reg = registry[file]
+  if (!reg) return Promise.reject(new Error('no chunk registered as ' + file))
+  const mod = reg.factory(requireSync)
+  CHUNKS[file] = mod
+  return Promise.resolve(mod)
+}
+
+/** The plugin asks only for react and react-dom; both are on the page. */
+function requireSync(specifier) {
+  if (specifier === 'react') return window.React
+  if (specifier === 'react-dom') return window.ReactDOM
+  throw new Error('harness require: unexpected module ' + specifier)
+}
+requireAsync.async = requireAsync
+window.require = requireSync
+requireSync.async = requireAsync
+
+/* ------------------------------------------------------------------ */
+/* the theme: the app's own token values, copied verbatim              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Extracted from `@deepseek-ai/dsh-client-ui-theme`. The plugin only names
+ * `--dsw-*` tokens, so painting them with the host's real values is what makes
+ * the screenshot honest: change a token here and the plugin really does look
+ * different, because the plugin never picks a colour of its own.
+ */
+const THEME = `
+--dsw-alias-bg-base:#fff;
+--dsw-alias-bg-layer-1:#fff;
+--dsw-alias-bg-layer-2:#fff;
+--dsw-alias-bg-overlay:#e9ecf2;
+--dsw-alias-border-l1:#0000000a;
+--dsw-alias-border-l2:#0000001a;
+--dsw-alias-border-l3:#0000001f;
+--dsw-alias-brand-primary:#0f1115;
+--dsw-alias-label-primary:#0f1115;
+--dsw-alias-label-secondary:#61666b;
+--dsw-alias-label-tertiary:#81858c;
+--dsw-alias-label-caption:#adb2b8;
+--dsw-alias-state-error-primary:#ec1313;
+--dsw-alias-state-idle-primary:#d4d4d4;
+--dsw-alias-state-success-primary:#22c55e;
+--dsw-alias-state-warn-primary:#f59e0b;
+--dsw-alias-interactive-bg-hover:#2631480f;
+--dsw-alias-interactive-bg-active:#2631481a;
+--dsw-alias-button-info-fill:#4176e6;
+--dsw-specific-sidebar-fill:#f9fafb;
+--dsw-static-green-500-a08:#22c55e14;
+--dsw-static-green-500-a12:#22c55e1f;
+`
+
+/* ------------------------------------------------------------------ */
+/* boot                                                               */
+/* ------------------------------------------------------------------ */
+
+/* The chunks register themselves when their `<script>` runs, which is AFTER
+ * this file. So boot waits for the one chunk the page needs. */
+;(async function boot() {
+  for (let attempt = 0; attempt < 150; attempt += 1) {
+    if (registry['client.canvas.js']) break
+    await new Promise((resolve) => setTimeout(resolve, 20))
+  }
+  if (!registry['client.canvas.js']) {
+    throw new Error('no chunk registered as client.canvas.js — did the copy step run?')
+  }
+
+  const params = new URLSearchParams(location.search)
+  const fixtureId = params.get('graph') || 'monkey-testing'
+  const view = params.get('view') || 'canvas'
+  const wantCheck = params.get('check') === '1' || view === 'check'
+  const route = view === 'check' ? params.get('route') || 'canvas' : view
+  const FIXTURES = window.__DEMO_FIXTURES__
+  if (!FIXTURES) throw new Error('fixtures.js did not load: window.__DEMO_FIXTURES__ is undefined')
+  const raw = FIXTURES[fixtureId]
+  if (!raw) {
+    throw new Error('unknown fixture "' + fixtureId + '" — known: ' + Object.keys(FIXTURES).join(', '))
+  }
+
+  /* A screenshot has to be reproducible, so the legend starts in its home
+   * corner on every route instead of inheriting whatever a previous run left
+   * behind. The hidden variant is a different fixture-independent view. */
+  const legendMode = params.get('legend') === 'hidden' ? 'hidden' : 'shown'
+  try {
+    if (legendMode === 'hidden') {
+      window.localStorage.setItem('dsh.plan-graph.legend', JSON.stringify({ hidden: true }))
+    } else {
+      window.localStorage.removeItem('dsh.plan-graph.legend')
+    }
+  } catch (error) {
+    /* localStorage can be unavailable under file://; the default corner is fine */
+  }
+
+  const style = document.createElement('style')
+  style.textContent = ':root{' + THEME + '}' + `
+    html,body{margin:0;height:100%;background:#fff;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+    #stage{position:relative;height:100vh}
+    #report{position:relative;padding:14px 18px;border-top:2px solid #0f1115;
+      font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+      white-space:pre-wrap;background:#fbfbfc;color:#0f1115}
+    #report.is-pass{border-top-color:#22c55e}
+    #report.is-fail{border-top-color:#ec1313}
+    /* height:auto collapsed #stage to 0px, so .pg-viewport measured
+     * 1141x0 and the self-check honestly reported every card and port as
+     * outside the viewport. The product was fine; the harness had removed
+     * the height it was measuring against. */
+    body.with-report{overflow:auto}
+    body.with-report #stage{height:100vh;position:relative}
+  `
+  document.head.appendChild(style)
+
+  await requireAsync('./client.locale.js')
+  const mod = await requireAsync('./client.canvas.js')
+  const insp = await requireAsync('./client.inspector.js')
+
+  /* The product's own layout engine runs over the fixture, rather than
+   * trusting hand-written coordinates. Two reasons: a fixture with hand-placed
+   * nodes proves nothing about whether auto-layout works, and hand coordinates
+   * go stale the moment a node kind changes size — which is exactly what
+   * happened when the diamond grew to fit its own title. `?layout=raw` keeps
+   * the authored positions for the palette sheet, where the authored positions
+   * ARE the drawing.
+   *
+   * This has to sit AFTER `mod` is resolved: putting it above the declaration
+   * throws `ReferenceError: Cannot access 'mod' before initialization`, because
+   * a `const` in the same scope is in its temporal dead zone until its line
+   * runs. The first version of this code did exactly that, and the whole page
+   * rendered one line of text — which is why the self-check asserts
+   * `__DEMO_READY__` and a card count instead of just trusting the exit code. */
+  let graph = params.get('layout') === 'raw' ? raw : mod.autoLayout(raw)
+
+  /* Deliberate regressions, for `scripts/demo.mjs --self-test`.
+   *
+   * Each one re-creates a defect the fix removed, and the driver asserts the
+   * self-check turns RED. Without this the check could rot into a list of
+   * assertions that agree with whatever the page happens to do — the classic
+   * way a visual test becomes decoration.
+   *
+   * Everything here lives in the DEMO PAGE. The plugin file on disk is copied
+   * byte for byte and never touched, so an injected defect cannot leak into
+   * the shipped component or into a committed screenshot. */
+  const inject = params.get('inject')
+  const injectedCss = []
+  if (inject === 'clip') {
+    /* the original defect: the silhouette cut out of the card element itself,
+     * so its text and its absolutely-positioned ports are clipped too. */
+    injectedCss.push(
+      '.pg-node--kind-decide{clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);' +
+      'padding:8px 26px!important}',
+      '.pg-node--kind-delegate{clip-path:polygon(11% 0,100% 0,89% 100%,0 100%);' +
+      'padding:8px 24px!important}',
+      '.pg-node--kind-decide::before,.pg-node--kind-delegate::before{' +
+      'clip-path:none!important}',
+      '.pg-node--kind-decide::after,.pg-node--kind-delegate::after{display:none!important}'
+    )
+  } else if (inject === 'truncate') {
+    /* The decide title happens to fit on one line at its new width, so clamping
+     * it to one line truncates nothing and the check is right to stay green —
+     * my first version of this injection did exactly that and proved nothing.
+     * A box shorter than a single line cuts a real glyph line whatever the
+     * text, which is the honest version of the defect. */
+    injectedCss.push(
+      '.pg-node .pg-node-title{max-height:10px!important;overflow:hidden!important;' +
+      'display:block!important;-webkit-line-clamp:unset!important}'
+    )
+  } else if (inject === 'state') {
+    /* the renderer is fine; the FIXTURE is starved of the two weaker layers,
+     * which is exactly the fixture bug the demo shipped with. */
+    graph = JSON.parse(JSON.stringify(graph))
+    graph.run = Object.assign({}, graph.run, { states: {}, edges: {}, cursor: null })
+  } else if (inject === 'noscale') {
+    injectedCss.push('.pg-world{transform:scale(0.3)!important;transform-origin:0 0!important}')
+  } else if (inject === 'overlap') {
+    graph = JSON.parse(JSON.stringify(graph))
+    const first = graph.nodes[0]
+    graph.nodes.forEach((node) => {
+      if (node.id === 'loop') node.position = { x: first.position.x, y: first.position.y }
+    })
+  } else if (inject === 'squash') {
+    /* The third defect, reduced to exactly its anchoring symptom: the scale is
+     * legal (it sits on the 0.55 floor, so `fit.scale` stays green) and the
+     * whole graph is on screen (so `fit.origin` and `fit.visible` stay green),
+     * but the view is not CENTRED — it is pinned to the top-left with no
+     * padding, which is what "centred a too-wide graph" degenerated into.
+     *
+     * A surgical injection matters: one that reddens four checks at once
+     * cannot show which check is doing the work. My first attempt translated
+     * the world by -260px and reddened `clip.ports`, `fit.origin` and
+     * `fit.visible` as well; it proved the suite was broken, not that
+     * `fit.anchor` was working. This version reddens `fit.anchor` alone. */
+    injectedCss.push('.pg-world{transform:scale(0.55)!important;transform-origin:0 0!important}')
+  }
+
+  /* Applied AFTER the plugin's own `<style>` element, which the Canvas renders
+   * inside its root. That element is mounted later, so a plain rule here would
+   * lose the cascade; every injected rule ends in `!important` for the same
+   * reason. The injection is also re-applied after render, below, because the
+   * Canvas mounts its stylesheet on the first commit. */
+  function applyInjectedCss() {
+    if (!injectedCss.length) return
+    let tag = document.getElementById('demo-injected')
+    if (!tag) {
+      tag = document.createElement('style')
+      tag.id = 'demo-injected'
+      document.head.appendChild(tag)
+    }
+    tag.textContent = injectedCss.join('\n')
+  }
+
+  const localeMod = CHUNKS['client.locale.js'] || {}
+  const DICTS = localeMod.DICTS || {}
+  const t = function (key, values) {
+    const table = DICTS.en || {}
+    let text = Object.prototype.hasOwnProperty.call(table, key) ? table[key] : key
+    if (values && typeof text === 'string') {
+      Object.keys(values).forEach(function (name) {
+        text = text.split('{' + name + '}').join(String(values[name]))
+      })
+    }
+    return text
+  }
+
+  const stage = document.createElement('div')
+  stage.id = 'stage'
+  document.body.appendChild(stage)
+
+  const root = ReactDOM.createRoot(stage)
+  const common = {
+    graph: graph,
+    t: t,
+    mode: 'enforce',
+    Inspector: insp.Inspector,
+    onSave: () => Promise.resolve({ graphId: graph.id, revision: graph.revision }),
+    onApprove: () => Promise.resolve({}),
+    onReject: () => Promise.resolve({}),
+    onRefresh: () => {},
+    onClose: () => {},
+    onExpand: null,
+    onFrame: null
+  }
+
+  const nodeId = params.get('node') || (graph.nodes[0] && graph.nodes[0].id)
+
+  if (route === 'node') {
+    /* Not a separate component: the SAME Canvas, rendered with no selection,
+     * then clicked on one card. The Inspector in the aside is the product's,
+     * and this is the only way to see it without reimplementing the pane.
+     * The click is issued as a real pointer event so `beginNodeDrag` runs. */
+    root.render(React.createElement(mod.Canvas, common))
+    applyInjectedCss()
+    await settle(220)
+    const card = stage.querySelector('.pg-node[data-node-id="' + nodeId + '"]')
+    if (!card) throw new Error('node view: no card for "' + nodeId + '"')
+    const r = card.getBoundingClientRect()
+    const opts = { bubbles: true, cancelable: true, button: 0, pointerId: 1, isPrimary: true, clientX: r.left + 12, clientY: r.top + 12 }
+    card.dispatchEvent(new PointerEvent('pointerdown', opts))
+    window.dispatchEvent(new PointerEvent('pointerup', opts))
+    applyInjectedCss()
+    await settle(160)
+  } else if (route === 'palette' || route === 'canvas') {
+    root.render(React.createElement(mod.Canvas, common))
+    /* autoFit runs synchronously on mount and again from the ResizeObserver,
+     * which lands a frame later; give the viewport two frames to settle before
+     * anything measures it. */
+    applyInjectedCss()
+    await settle(240)
+    applyInjectedCss()
+    await settle(60)
+  } else {
+    throw new Error('unknown view "' + view + '"')
+  }
+
+  window.__DEMO_READY__ = true
+
+  if (wantCheck) {
+    document.body.classList.add('with-report')
+    const report = window.__demoSelfCheck({ view: route, fixture: raw, t: t })
+    const pre = document.createElement('pre')
+    pre.id = 'report'
+    pre.className = report.pass ? 'is-pass' : 'is-fail'
+    pre.textContent = window.__demoSelfCheckFormat(report)
+    document.body.appendChild(pre)
+    window.__DEMO_CHECK__ = report
+  }
+})().catch(function (error) {
+  document.body.textContent = 'demo failed: ' + (error && error.stack ? error.stack : String(error))
+  window.__DEMO_ERROR__ = String(error && error.stack ? error.stack : error)
+})
+
+function settle(ms) {
+  return new Promise(function (resolve) {
+    window.requestAnimationFrame(function () {
+      window.setTimeout(resolve, ms)
+    })
+  })
+}

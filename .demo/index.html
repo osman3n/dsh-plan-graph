@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Graphy Planner — demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <!--
+      Load order matters and is not negotiable:
+
+        1. React UMD, because the plugin's chunks `require('react')` at factory
+           time and the harness answers that require from the globals.
+        2. harness.js, which installs `window.__ModuleLoader__`.
+        3. fixtures.js and selfcheck.js, which are pure data / pure functions.
+        4. The three plugin chunks, copied here unmodified by scripts/demo.mjs.
+           They register themselves at top level, so they must come AFTER the
+           registry exists.
+
+      Nothing in this file draws anything. The page is a frame around the
+      plugin's own components.
+    -->
+    <script src="./react.development.js"></script>
+    <script src="./react-dom.development.js"></script>
+    <script src="./harness.js"></script>
+    <script src="./fixtures.js"></script>
+    <script src="./selfcheck.js"></script>
+    <script src="./client.locale.js"></script>
+    <script src="./client.canvas.js"></script>
+    <script src="./client.inspector.js"></script>
+  </body>
+</html>

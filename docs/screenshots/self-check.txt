@@ -1,0 +1,41 @@
+--- 05-selfcheck-canvas.png ---
+DEMO SELF-CHECK  PASS  15/15 assertions (1 skipped)
+route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
+
+[pass] boot.ready         __DEMO_READY__ true
+[pass] boot.root          the plugin rendered .pg-root
+[pass] boot.viewport      viewport 1263x820
+[pass] graph.cardCount    7 cards painted, fixture has 7 nodes
+[pass] state.nodes        {"preflight":"done","pick-tier":"done","scope":"done","acknowledge":"done","loop":"done","triage":"current","report":"skipped"}
+[pass] state.edges        {"taken":5,"failed":0,"candidate":2,"untaken":1}
+[pass] clip.truncation    7 cards, titles and branch chips fit their boxes
+[pass] clip.ink           every text rectangle hit-tests onto its own card
+[pass] clip.ports         7 in-ports and 7 out-ports clear
+[pass] fit.scale          k=0.55, floor=0.55
+[pass] fit.origin         first card starts at 56,381.4 from the panel corner
+[pass] fit.anchor         bbox 1174.8x57.2 in 1263x820, gaps L56 R32.2 (overflows, must anchor at 56)
+[pass] fit.visible        all 7 cards are on screen
+[pass] fit.legend         nothing is parked under the legend
+[pass] layout.overlap     no two cards overlap
+[skip] gate.control       the cursor is not on a human node in this fixture
+
+--- 06-selfcheck-gate.png ---
+DEMO SELF-CHECK  PASS  16/16 assertions
+route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
+
+[pass] boot.ready         __DEMO_READY__ true
+[pass] boot.root          the plugin rendered .pg-root
+[pass] boot.viewport      viewport 1263x820
+[pass] graph.cardCount    6 cards painted, fixture has 6 nodes
+[pass] state.nodes        {"brief":"done","choose":"done","stage":"done","gate":"current","smoke":"failed","handoff":"pending"}
+[pass] state.edges        {"taken":3,"failed":1,"candidate":1,"untaken":2}
+[pass] clip.truncation    6 cards, titles and branch chips fit their boxes
+[pass] clip.ink           every text rectangle hit-tests onto its own card
+[pass] clip.ports         6 in-ports and 6 out-ports clear
+[pass] fit.scale          k=0.634, floor=0.55
+[pass] fit.origin         first card starts at 56,377.04 from the panel corner
+[pass] fit.anchor         bbox 1151x65.92 in 1263x820, gaps L56 R56 (fits, must be centred)
+[pass] fit.visible        all 6 cards are on screen
+[pass] fit.legend         nothing is parked under the legend
+[pass] layout.overlap     no two cards overlap
+[pass] gate.control       the release control is in the toolbar: Continue the run
