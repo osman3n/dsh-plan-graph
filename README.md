@@ -67,6 +67,41 @@ directory instead: **Plugins** → **Add plugin**, then choose the folder
 The package has no dependencies, no build step and no `node_modules`. Installing
 it is a copy plus one patch row; nothing is compiled.
 
+### Seeing it without installing it
+
+You do not need a DSH window to look at the canvas, and you do not need to trust a
+screenshot:
+
+```powershell
+cd plugins\plan-graph
+node scripts/demo.mjs            # rebuild docs/screenshots/ from scratch
+node scripts/demo.mjs --keep     # keep the shots that already pass, redo the rest
+node scripts/demo.mjs --self-test # prove the check still has teeth
+node scripts/demo.mjs --only=canvas,node
+```
+
+It needs Chrome and Node 24, and installs nothing: no Playwright, no Puppeteer, no
+`npm install`. Node 24 has a global `WebSocket`, and that is the only browser
+automation it uses. It copies the three browser chunks and the React UMD builds into
+`.demo/`, serves that folder, drives headless Chrome over the DevTools protocol,
+runs the in-page check, and captures one PNG per route.
+
+It exits non-zero on a blank or truncated PNG, on an uncaught console error, on a
+failed self-check, or on a route whose assertion count dropped — so a broken canvas
+fails CI instead of shipping a picture of nothing.
+
+`--self-test` is the part worth trusting. It re-introduces the six defects this
+work existed to fix, one at a time, and fails if the check does not go red for each:
+
+| reintroduced defect | must turn red |
+| --- | --- |
+| `clip-path` back on the card | `clip.ink`, `clip.ports` |
+| the title box shorter than one line | `clip.truncation` |
+| `run.states` and `run.cursor` taken away | `state.nodes`, `state.edges` |
+| the world pinned to 30%, as if fit never ran | `fit.scale`, `fit.anchor` |
+| two cards stacked on each other | `layout.overlap` |
+| a legal scale, but pinned top-left | `fit.anchor` |
+
 ## Use
 
 Type `/graphy`. The mode turns on, the policy section starts rendering, and the
@@ -311,6 +346,37 @@ bookkeeping out of the commit:
 !.dsh/plan-graph/release.json
 ```
 
+## What it looks like
+
+These are real captures of the shipped browser files, taken by `scripts/demo.mjs`.
+Every one is decoded after capture, so a blank PNG fails the run instead of being
+committed.
+
+**A running plan.** The cursor is `triage`; everything before it is `done`, the
+deliberately failed branch is red and dashed, and the untouched branch from
+`triage` to `report` is dim. The graph is fitted and centred — 448px above and
+below it at 1926x1047, 56px either side.
+
+![A running plan: seven cards, five done, one current, one skipped](docs/screenshots/01-canvas-running.png)
+
+**One step, opened.** Selecting a card fills the side pane: what the step is, what
+it must return, which tools it may use — then the fields you edit. The model prompt
+is one collapsed row, not a chat box.
+
+![A node pane showing the instruction, acceptance and edit fields](docs/screenshots/02-node-pane.png)
+
+**Every kind of step in one row.** Task, check, decision, delegate and human. The kind
+is a coloured dot in the chip rather than a shape, because a diamond keeps only half
+of its own width for text and clips the ports that make a card connectable.
+
+![One of each node kind in a row](docs/screenshots/03-palette-kinds.png)
+
+**Parked on a human gate.** The cursor stands on `Acknowledge the console gate`, so
+the toolbar offers **Continue the run** instead of **Approve**, the smoke check to
+its right is dashed red, and the delegate after it is still pending.
+
+![A run parked on a human gate, with a failed branch beside it](docs/screenshots/04-canvas-gate.png)
+
 ## The runtime loop
 
 ```mermaid
@@ -448,11 +514,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   of the returned DOM — the switch, the Plan tab, the turn card and the canvas
   all pass. It does **not** prove that real React reconciles the same tree, and it
   cannot prove anything visual.
-- **No GUI session has opened this plugin.** No screenshot, no recording, no
-  observed chunk delivery. Chunk loading is verified against the loader's source
-  and the host's `/plugins/<id>/client.<name>.js` route, and other installed
-  packages ship chunks the same way, but this plugin's editor has not been seen
-  rendering. Treat the visual layer as code-reviewed, not field-proven.
+- **The visual layer has been seen, but not in the DSH window.** In the real app the
+  shell prints a process-scoped token on startup, trades it for a signed cookie and
+  never repeats it, so `http://127.0.0.1:<port>` answers `dsh web authentication
+  required` to anything that did not receive that URL. Rather than claim the editor
+  works, `scripts/demo.mjs` runs the plugin's own three chunks in headless Chrome:
+  the components, the dictionary, the theme tokens and the CSS are shipped bytes,
+  and only `__ModuleLoader__`, the panel bridge and `localStorage` are faked. It
+  captures the screenshots in `docs/screenshots/` and decodes each PNG to prove it
+  is not blank. What this still does **not** prove: that this DSH build delivers and
+  mounts those chunks in its own window, and that the real host state matches the
+  fixture. Those two remain unproven.
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
   and the panel's nine methods are called against a real store in a temp directory,
@@ -462,3 +534,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 A structural verification pass (`docs/verification.md`) records the parse, manifest
 and install checks once it has run. Until that file exists, the statements above are
 the whole of the verification claim: nothing is asserted that was not executed.
+
+The demo is not a claim that the canvas is pretty. It is a claim that the canvas
+**paints**, and the way to keep that true is that `--self-test` re-introduces the
+six defects this work was about — a cropped title, a cropped port, a state that
+never paints, a scale that never fits, two cards overlapped, a graph pinned in the
+corner — and fails the run if the in-page check misses any of them.
