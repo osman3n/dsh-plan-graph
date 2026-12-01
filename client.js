@@ -1000,7 +1000,16 @@ window.__ModuleLoader__.load({
         const flip = function () {
           if (deps.busy && deps.busy()) return;
           if (typeof deps.toggle !== 'function') return;
-          deps.toggle(armed, props && props.sessionId);
+          /* A throw inside a click handler is invisible: React does not paint
+           * it, the button looks alive, and the person pressing it reads that
+           * as "this does nothing". That is exactly how the dotted-namespace bug
+           * presented. So the handler never throws outward — a failure is a
+           * warning in the host log and a switch that stays where it was. */
+          try {
+            deps.toggle(armed, props && props.sessionId);
+          } catch (error) {
+            warn('the switch could not move', error);
+          }
         };
         /* A `<style>` cannot live inside a `<button>` — the parser hoists it out
          * and the button loses a child, so the sheet is a sibling in a
@@ -1031,7 +1040,24 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     return {
-      inject: ['slots', 'locale'],
+      /* `remote` is NOT optional here. cordis resolves a declared service by
+       * isolate key, so an undeclared `remote` is not "absent at runtime" — it
+       * makes every read throw `cannot get property "remote" without inject`,
+       * which is exactly how the switch and the whole panel bridge went dead
+       * while every harness passed (the harness fakes `ctx`, not cordis).
+       * `remote.commands` rides on `remote`, so one entry covers the switch. */
+      /* `remote.commands` is deliberately NOT declared here.
+       *
+       * Declaring it would make the namespace a hard dependency of the WHOLE
+       * browser half: cordis withholds `apply` until every declared service is
+       * committed, so a host that has not mounted the commands namespace would
+       * lose the overlay, the Plan tab and the canvas too — all to protect one
+       * switch. Measured, not assumed: with the declaration in place and no
+       * commands namespace, the launcher was never registered at all.
+       *
+       * `ctx.get('remote.commands')` resolves the dotted key WITHOUT a
+       * declaration, so the switch keeps working and nothing else pays for it. */
+      inject: ['slots', 'locale', 'remote'],
       apply(ctx) {
         /* Lookups are guarded: a service that is not answering yet must not
          * stop the overlay from registering, and must not throw out of apply. */
@@ -1044,7 +1070,15 @@ window.__ModuleLoader__.load({
           } catch (ignored) {
             /* not every container answers `get` */
           }
-          return ctx ? ctx[key] : undefined;
+          /* The property fallback must sit inside its own try/catch even with
+           * `remote` declared in `inject`: `remote.plangraph` is not a service
+           * key at all, and cordis throws for any property it does not know.
+           * Outside the guard, one unknown key took the whole caller down. */
+          try {
+            return ctx ? ctx[key] : undefined;
+          } catch (ignored) {
+            return undefined;
+          }
         }
 
         const store = createStore();
@@ -1378,15 +1412,54 @@ window.__ModuleLoader__.load({
         /* Arming is a COMMAND, not a panel call. `/graphy` and `/graphy off` are
          * the same two paths a person types, and the host's session-event watcher
          * already turns them into the projection that paints this switch — so the
-         * button cannot drift from the command it claims to be. `remote.commands`
-         * is reached through `remote`, exactly as ui-plan reaches `/plan off`. */
+         * button cannot drift from the command it claims to be.
+         *
+         * The namespace is its own service key. `@deepseek-ai/dsh-api-gateway`
+         * installs each mounted namespace as `remote.<namespace>` through
+         * `createNamespace`, which runs `ownerCtx.plugin({ name: 'remote.commands',
+         * apply })` — so the service is registered under the DOTTED key and never
+         * becomes a property of the gateway object.
+         *
+         * The old code read `remote.commands` as a PROPERTY of the gateway. That
+         * read throws `cannot get property "remote.commands" without inject`, the
+         * throw escaped the click handler, React swallowed it, and the switch did
+         * nothing at all while still looking alive. Session logs settled it: over
+         * 258 recorded `command/run` events the shipped `plan` chip appeared 4
+         * times and `graphy` never appeared once — the click never reached the
+         * host.
+         *
+         * `ctx.get('remote.commands')` resolves the dotted key WITHOUT declaring
+         * it, which is why the namespace is not in `inject`. The property read is
+         * kept only as a guarded fallback for a host that ever changes its shape. */
+        function commandsService() {
+          const candidates = ['remote.commands', 'remote'];
+          for (let index = 0; index < candidates.length; index += 1) {
+            let found;
+            try {
+              found = typeof lookup === 'function' ? lookup(candidates[index]) : undefined;
+            } catch (ignored) {
+              found = undefined;
+            }
+            if (found && typeof found.execute === 'function') return found;
+            /* The gateway object itself carries no `.commands` property, and
+             * asking for one throws for the same reason. Guarded, because a
+             * switch that cannot find the service must warn, not explode. */
+            try {
+              const nested = found ? found.commands : undefined;
+              if (nested && typeof nested.execute === 'function') return nested;
+            } catch (ignored) {
+              /* expected: the namespace is not a gateway property */
+            }
+          }
+          return undefined;
+        }
+
         let flipping = false;
         function toggleMode(armed, sessionId) {
           const id = str(sessionId);
           if (!id || flipping) return Promise.resolve(false);
-          const remote = typeof lookup === 'function' ? lookup('remote') : undefined;
-          const commands = remote && remote.commands ? remote.commands : undefined;
-          if (!commands || typeof commands.execute !== 'function') {
+          const commands = commandsService();
+          if (!commands) {
             warn('the command service is unavailable; the switch cannot move');
             return Promise.resolve(false);
           }

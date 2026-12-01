@@ -8,7 +8,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
-
 - **A launcher beside the model selector.** `conversation.input.right` now carries
   `plan-graph.launch`, a small always-present switch. It is always visible when the
   composer strip deliberately stays silent — the strip only speaks once a graph is
@@ -118,7 +117,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-
+- **The switch could not move.** `toggleMode` read the commands namespace as a
+  property of the gateway service (`remote.commands`), but the gateway registers
+  each mounted namespace under the DOTTED service key and never as a property.
+  That read throws `cannot get property "remote.commands" without inject`; the
+  throw escaped the click handler, React swallowed it, and the button looked
+  alive while doing nothing. Session logs proved it: across 258 recorded
+  `command/run` events the shipped `plan` chip appeared 4 times and `graphy`
+  never appeared once. The namespace is now resolved through
+  `ctx.get('remote.commands')`, the property read is a guarded fallback, and the
+  click handler can no longer throw into React. `.tmp/probe-inject.mjs` gained a
+  second real cordis context with no commands namespace and asserts both that
+  the click survives and that the failure is reported rather than vanishing.
 - **The switch stays off when you turn it off.** A `plan_graph_submit` folded
   `active: true` unconditionally, so a submit that landed after the user pressed Off
   — or any later `/graphy` invocation from a stale client — silently turned the mode

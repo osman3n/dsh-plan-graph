@@ -264,8 +264,8 @@ performs a different action cannot be read: pressing it to find out what it mean
 changes something. And the editor already has a place of its own, the Plan tab, so
 a button that also opens a dialog is a second door onto the same room.
 
-The click path is `lookup('remote') → remote.commands.execute(sessionId, line, [])`,
-the same call the shipped plan UI makes for `/plan off`. Two details matter:
+The click path is `ctx.get('remote.commands') → commands.execute(sessionId, line, [])`,
+the same call the shipped plan UI makes for `/plan off`. Three details matter:
 
 - The line is `'/' + COMMAND_NAME` when arming and `'/' + COMMAND_NAME + ' off'` when
   disarming. It is the command, not a plugin-internal state write, so the session
@@ -274,6 +274,21 @@ the same call the shipped plan UI makes for `/plan off`. Two details matter:
 - A `flipping` flag guards re-entry and is exposed as `busy()`, because a command
   round trip takes long enough for a second click to arrive and two overlapping
   flips would leave the button reporting a state the log disagrees with.
+- The namespace is reached by its DOTTED service key, not as a property. The
+  gateway mounts each namespace by running `ownerCtx.plugin({ name:
+  'remote.commands', apply })`, so `remote.commands` is a service key in its own
+  right and is never a property of the `remote` service object. Reading
+  `remote.commands` as a property throws `cannot get property "remote.commands"
+  without inject`; that throw escaped the click handler and React swallowed it,
+  so the button stayed alive and did nothing. Session logs measured it: across
+  258 recorded `command/run` events the shipped `plan` chip had fired 4 times and
+  `graphy` never once. `ctx.get('remote.commands')` needs no `inject` entry, and
+  the namespace is deliberately **not** declared — cordis withholds `apply` until
+  every declared service commits, so declaring it would cost the whole browser
+  half (overlay, Plan tab, canvas) whenever the commands namespace was missing.
+  Measured, not assumed: with the declaration in place and no commands namespace,
+  the launcher never registered at all. The click handler is also wrapped so a
+  throw becomes a log line rather than a dead button.
 
 ### Arming without a graph now says something
 
