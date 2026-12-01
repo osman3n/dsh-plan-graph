@@ -1010,6 +1010,29 @@ window.__ModuleLoader__.load({
       return function Launcher(props) {
         const project = props && typeof props.useProjection === 'function' ? props.useProjection('plangraph') : null;
         const armed = !!(project && project.active === true);
+        const attached = project && typeof project.graphId === 'string' ? project.graphId : '';
+        const seenRef = useRef(null);
+
+        /* A plan that arrives while the switch is on should SHOW UP, not wait to
+         * be found. When the projection reports a graph this component has not
+         * seen before, the editor opens on it. Two rules keep that from being a
+         * nuisance: the first graph seen after mount is only remembered, never
+         * popped (otherwise every page load would open a dialog), and a push
+         * that touches the same graph does not re-open it.
+         *
+         * The Plan tab cannot be selected from here — the conversation's view
+         * state is a module-local store the platform never exposes — so the
+         * overlay is the only surface a plugin can raise on its own. */
+        useEffect(function () {
+          if (!armed || !attached) return;
+          if (seenRef.current === null) {
+            seenRef.current = attached;
+            return;
+          }
+          if (seenRef.current === attached) return;
+          seenRef.current = attached;
+          if (typeof deps.reveal === 'function') deps.reveal(attached);
+        }, [armed, attached]);
         /* The label states which way the switch points, so the control is not
          * a mystery pill you have to click to understand. */
         let name = t('mode.title');
@@ -1529,6 +1552,16 @@ window.__ModuleLoader__.load({
         const Launcher = makeLauncher({
           t: t,
           toggle: toggleMode,
+          /* The overlay is the one surface this plugin may raise by itself, so a
+           * newly attached plan is shown there. It opens on the graph the host
+           * named and the tab keeps following on its own. */
+          reveal: function (graphId) {
+            const id = str(graphId);
+            if (!id) return;
+            const now = store.get();
+            if (now.open === true && str(now.graphId) === id) return;
+            store.open(id);
+          },
           busy: function () {
             return flipping;
           }

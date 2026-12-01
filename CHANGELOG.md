@@ -8,6 +8,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A plan that arrives while the switch is on shows itself.** The launcher now watches the
+  attached graph, and when the projection reports one this component has not seen before the
+  editor opens on it. Two rules keep it from being a nuisance: the first graph seen after mount
+  is only remembered (a page load must not open a dialog), and a push touching the same graph
+  does not re-open it.
+  This is as close to the requested "pop into the planner page" as the platform allows. A
+  plugin cannot select a conversation View tab: the view state is a module-local store
+  (`dsh.conversation`) that is never provided as a service, so the overlay — which this plugin
+  does own — is the one surface it can raise by itself.
+
 - **The node pane is one field you type into, and a card that tells you what the step does.**
   Selecting a node used to show seven separate inputs at once, which reads as a form to fill
   rather than a step to understand. It now opens on a read-only summary of the step as it

@@ -194,6 +194,20 @@ that submitting only proposes: nothing runs until you approve the graph, so it d
 not begin the work in that turn. What you get back is a graph to preview, not a
 paragraph to approve.
 
+When a plan arrives while the switch is on, it opens by itself. The switch watches
+the attached graph, and the editor opens on one it has not seen before — so a turn
+that submits a plan shows you the plan instead of leaving you to go looking. The
+first graph seen after a page load is only remembered, never popped, and a push that
+touches the same graph does not re-open it.
+
+That automatic reveal is the overlay, not the tab, and the difference is a platform
+limit rather than a preference: a plugin cannot switch the conversation to another
+View tab, because the selected view is React state inside a module-local store
+(`dsh.conversation`) that is never provided as a service. A plugin can be a tab and
+can repaint itself when the plan changes, but it cannot pull you over to itself. So
+submission opens the dialog — the one surface this plugin owns — and the tab follows
+along quietly.
+
 A plan belongs to the chat that made it. Turning the switch off and on again later
 reattaches the plan this conversation was working on, because the attachment is
 rebuilt from this session's own log; a fresh chat with nothing of its own says so
@@ -343,14 +357,14 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
 | `lib/panel.js` | 549 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 159 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
-| `lib/projection.js` | 164 | The `plangraph` session projection: attachment only. |
-| `client.js` | 1522 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 2298 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 654 | The node and edge inspector. |
+| `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
+| `client.js` | 1727 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 2329 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 833 | The node and edge inspector. |
 | `client.surfaces.js` | 1134 | The per-turn card, and the surface store plus the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 378 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 396 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 146 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 155 each | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the

@@ -410,6 +410,13 @@ shows what this conversation is attached to, and nothing else. Files stay shared
 somebody else wrote is `a-3.json` on the same disk, and `/graphy open` still reaches it);
 what is per-chat is the attachment.
 
+**The closest thing to a pop-up the platform allows.** Since a tab cannot be selected from
+inside the plugin, the launcher watches the projection's `graphId` instead: when it changes
+to a graph the component has not seen, the editor opens on it. Two guards keep that from
+becoming a nuisance — the first graph observed after mount is only recorded (a page load must
+not throw a dialog at a reader who was not asking for one), and a push that leaves the id
+unchanged is not a change. So a turn that submits a plan reveals it, and nothing else does.
+
 **What the browser cannot do, by construction:** nothing that runs in the browser half can
 switch the conversation to another View tab. The View selection lives in a closure over
 `createConversationStore`, the store is never `provide`d, and the client service catalogue
