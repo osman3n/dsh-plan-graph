@@ -93,6 +93,17 @@ const ROUTES = [
     viewport: { width: 1600, height: 900 },
     fullPage: true,
     why: 'the same assertions against the other fixture'
+  },
+  {
+    /* The palette sheet is the only place kind distinctness is asserted, so it
+     * needs its own reading — otherwise a restyle that collapsed two kinds
+     * would only be caught by whichever other route happened to render them. */
+    name: '07-selfcheck-palette.png',
+    title: 'the self-check reading, node palette',
+    query: 'view=check&route=palette&graph=palette&layout=raw',
+    viewport: { width: 1600, height: 700 },
+    fullPage: true,
+    why: 'kinds stay distinguishable, specimen row stays level'
   }
 ]
 
@@ -147,6 +158,15 @@ const INJECTIONS = [
     what: 'defect 3c: the graph at a legal scale but pinned top-left, not centred',
     query: 'check=1&graph=monkey-testing',
     mustFail: ['fit.anchor']
+  },
+  {
+    /* This one guards t2's own newest assertion rather than a defect from d1:
+     * an assertion nothing can break is decoration, so `palette.distinct` gets
+     * the same treatment as the three defects it sits beside. */
+    id: 'samekind',
+    what: 'all five kinds flattened to one silhouette',
+    query: 'check=1&graph=palette&layout=raw&route=palette',
+    mustFail: ['palette.distinct']
   }
 ]
 

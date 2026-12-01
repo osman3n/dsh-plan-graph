@@ -428,21 +428,30 @@
    * sheet, so the harness renders it with `layout=raw`. Everything else runs
    * through the product's own `autoLayout`.
    *
-   * The titles are the ones that used to be cut by the slanted silhouettes —
-   * the diamond is the widest node in the product precisely because a clipped
-   * title was the first defect a screenshot caught.
+   * The titles are the ones that used to be cut by the slanted silhouettes.
+   * The diamond was then dropped entirely in favour of a labelled chip, so the
+   * cards are all the same width now — but the titles stay long on purpose:
+   * they are what a future silhouette change would clip first.
    */
 
-  /* One row means one line of centres, not one line of tops: the diamond is
-   * taller than the other four, so the card tops are staggered and the centres
-   * are what line up. This is also the assertion the self-check makes — if a
-   * kind's height changes and the row is re-authored carelessly, the check
-   * says the specimen sheet is crooked. */
+  /* One row means one line of centres. Every kind is now the same 216x104
+   * card — the diamond and the parallelogram were dropped, so nothing is
+   * taller than anything else any more and the card tops line up directly.
+   * The self-check still asserts the CENTRES, not the tops, so a future kind
+   * that is taller again does not silently make this sheet crooked. */
   const rowY = 40
-  const rowMid = 140
-  const taller = 200 /* decide */
-  const shorter = 104 /* every other kind */
-  const inset = (taller - shorter) / 2
+
+  /* Distinctness is CONTRACT, not taste: t1's brief says kinds must stay
+   * visually distinct, but the way that got satisfied changed — the diamond
+   * and the parallelogram were removed and replaced by a labelled chip plus a
+   * coloured dot. So the specimen sheet does not assert "a diamond"; it
+   * asserts that the five kinds are DISTINGUISHABLE from each other on the
+   * properties that actually survive a screenshot: card silhouette, the kind
+   * chip's text, and the chip's mark colour. Expressing it that way means a
+   * future shape change is free as long as kinds stay apart, and an accidental
+   * collapse to five identical rectangles fails here instead of needing a
+   * human to squint at palette.png. */
+  const KINDS = ['task', 'check', 'decide', 'delegate', 'human']
   const palette = {
     id: 'node-palette',
     title: 'Node palette',
@@ -450,6 +459,21 @@
     createdAt: '2026-12-01T00:00:00.000Z',
     updatedAt: '2026-12-01T00:00:00.000Z',
     meta: { enforcement: 'enforce', start: '', expectedResult: '' },
+    expect: {
+      /* Five cards, all pending: this sheet is a specimen, not a run. Listing
+       * them by id rather than a bare count means a missing node is named in
+       * the failure message instead of only changing a number. */
+      nodes: {
+        'task-example': 'pending',
+        'check-example': 'pending',
+        'decide-example': 'pending',
+        'delegate-example': 'pending',
+        'human-example': 'pending'
+      },
+      edges: { taken: 0, candidate: 0, untaken: 3, failed: 0 },
+      row: true,
+      kinds: KINDS
+    },
     nodes: [
       {
         id: 'task-example',
@@ -458,7 +482,7 @@
         instruction: 'A task: plain rectangle, title, state line.',
         acceptance: null,
         tools: null,
-        position: { x: 40, y: rowY + inset },
+        position: { x: 40, y: rowY },
         note: null
       },
       {
@@ -468,7 +492,7 @@
         instruction: 'A check: doubled left and right edges, like a document.',
         acceptance: null,
         tools: null,
-        position: { x: 296, y: rowY + inset },
+        position: { x: 296, y: rowY },
         note: null
       },
       {
@@ -488,7 +512,7 @@
         instruction: 'A delegate: parallelogram, short edges slanted.',
         acceptance: null,
         tools: null,
-        position: { x: 1104, y: rowY + inset },
+        position: { x: 1104, y: rowY },
         note: null
       },
       {
@@ -498,7 +522,7 @@
         instruction: 'A human: stadium, the only kind a person has to release.',
         acceptance: null,
         tools: null,
-        position: { x: 1408, y: rowY + inset },
+        position: { x: 1408, y: rowY },
         note: null
       }
     ],
@@ -530,17 +554,7 @@
         condition: { tier: 'judged', text: 'a journey a person would take' }
       }
     ],
-    run: { status: 'review', cursor: null, seq: 0, path: [], states: {}, edges: {} },
-    expect: {
-      nodes: {
-        'task-example': 'pending',
-        'check-example': 'pending',
-        'decide-example': 'pending',
-        'delegate-example': 'pending',
-        'human-example': 'pending'
-      },
-      edges: { taken: 0, candidate: 0, untaken: 3, failed: 0 }
-    }
+    run: { status: 'review', cursor: null, seq: 0, path: [], states: {}, edges: {} }
   }
 
   window.__DEMO_FIXTURES__ = {

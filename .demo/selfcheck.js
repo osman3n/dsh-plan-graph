@@ -412,12 +412,50 @@
         var match = cls.match(/pg-node--kind-(\w+)/)
         return match ? match[1] : '?'
       })
-      var wantedKinds = ['task', 'check', 'decide', 'delegate', 'human']
+      var wantedKinds = expect.kinds || ['task', 'check', 'decide', 'delegate', 'human']
       var missing = wantedKinds.filter(function (kind) {
         return kinds.indexOf(kind) < 0
       })
       add('palette.kinds', missing.length === 0,
         missing.length ? 'missing kinds: ' + missing.join(', ') : kinds.join(', '))
+
+      /* Kinds have to be DISTINGUISHABLE, not merely present. The product
+       * dropped the diamond and the parallelogram in favour of a labelled
+       * chip, so a check that demanded a polygon would freeze a decision that
+       * was deliberately reversed. What must survive any restyle is that two
+       * different kinds never look identical: compare every card's silhouette
+       * (width/height/border-radius/border widths) together with its chip text
+       * and chip mark colour. Two kinds that agree on all three are
+       * indistinguishable, and that is a regression whatever drew them. */
+      var signatures = cards.map(function (card, index) {
+        var cs = window.getComputedStyle(card)
+        var kindEl = card.querySelector('.pg-node-kind')
+        return {
+          kind: kinds[index],
+          text: kindEl ? String(kindEl.textContent || '').trim() : '',
+          /* Silhouette + the kind mark, deliberately WITHOUT the label text:
+           * labels differ per kind by definition, so including them would make
+           * the comparison tautological and it would never catch anything. */
+          sig: [
+            Math.round(cs.width), Math.round(cs.height), cs.borderTopLeftRadius,
+            cs.borderLeftWidth, cs.borderRightWidth, cs.borderTopStyle,
+            String(cs.getPropertyValue('--pg-kind-mark')).trim()
+          ].join('|')
+        }
+      })
+      var clashes = []
+      for (var a = 0; a < signatures.length; a += 1) {
+        for (var b = a + 1; b < signatures.length; b += 1) {
+          if (signatures[a].sig === signatures[b].sig && signatures[a].kind !== signatures[b].kind) {
+            clashes.push(signatures[a].kind + ' looks like ' + signatures[b].kind)
+          }
+        }
+      }
+      var blankChip = signatures.filter(function (s) { return !s.text })
+      add('palette.distinct', clashes.length === 0 && blankChip.length === 0,
+        clashes.length ? clashes.join('; ')
+          : blankChip.length ? blankChip.length + ' card(s) with no kind label'
+            : signatures.length + ' kinds pairwise distinct (silhouette + label + mark)')
 
       var centres = rects.map(function (entry) {
         return entry.r.top + entry.r.height / 2

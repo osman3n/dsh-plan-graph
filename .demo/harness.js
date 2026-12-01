@@ -233,6 +233,17 @@ const THEME = `
     graph.nodes.forEach((node) => {
       if (node.id === 'loop') node.position = { x: first.position.x, y: first.position.y }
     })
+  } else if (inject === 'samekind') {
+    /* Kinds stop looking different from each other: same silhouette, same
+     * border treatment, same kind mark. This is the defect `palette.distinct`
+     * exists to catch, and without a way to produce it that assertion would
+     * only ever be able to pass — which is the same as not having it. */
+    injectedCss.push(
+      '.pg-node{border-radius:10px!important;--pg-kind-mark:var(--dsw-alias-label-caption)!important}',
+      '.pg-node--kind-check{border-left-width:1px!important;border-right-width:1px!important;' +
+      'border-left-style:solid!important;border-right-style:solid!important}',
+      '.pg-node--kind-human{border-radius:10px!important}'
+    )
   } else if (inject === 'squash') {
     /* The third defect, reduced to exactly its anchoring symptom: the scale is
      * legal (it sits on the 0.55 floor, so `fit.scale` stays green) and the
