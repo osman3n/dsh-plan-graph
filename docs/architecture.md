@@ -504,6 +504,31 @@ One control, in the commit group beside **Save**, replaced by **Keep planning** 
 never **Approve**: approving is the decision that *starts* a run, and a run already
 standing on a gate has been started.
 
+**Edge labels are painted in a second pass.** Every edge is its own `<g>` inside the
+transformed world group, and later siblings paint over earlier ones. A label drawn inside
+edge *n*'s group therefore had edge *n+1*'s line painted across the plate whose entire job
+is to make the label readable over a line. It was invisible on a short graph and obvious on
+the release-gate fixture: "the VDI host" crossed by edges 2 and 6, "ship without a smoke" by
+edge 6. `edgeLabelNode` (`client.canvas.js:1102`) renders a label and nothing else; the edge
+group now holds only the line, the arrowhead and the invisible 14px `pg-edge-hit` stroke, and
+a second `doc.edges.map` after the edge map emits every label group.
+
+Two details are load-bearing:
+
+- The second pass must be nested INSIDE the transformed world `<g>`. Appending it to the
+  outer `<svg>` loses the `translate(...) scale(...)` and scatters the labels off the page.
+- `pg-edge-hit` is *not* part of the ordering guarantee. It is `stroke: transparent` with
+  `stroke-width: 14` and `pointer-events: stroke`: it exists to be clicked, paints nothing,
+  and is correctly on top. A check that counts it fails a working feature — which is exactly
+  what the first version of `clip.labels` did.
+
+The self-check asserts this **structurally** rather than by sampling pixels, because the
+plates are 18px tall and the lines are 1.5–2px: four corner samples essentially never land on
+a crossing, so a pixel-based version passed with the defect deliberately restored. It now
+walks the world group's children and requires that every label group comes after every
+visible edge path — an observable property of the tree rather than an inference from
+appearance.
+
 **A refusal must survive the re-read that follows it.** The surface store
 (`client.surfaces.js:402`) folds a decision envelope into its cache without a
 re-read (`applyDecision`, `:468`), which is what makes Approve and Continue-the-run

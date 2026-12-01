@@ -1089,12 +1089,43 @@ window.__ModuleLoader__.load({
       return '';
     }
 
+    /* An edge's label cannot live inside the edge's own group. Each edge is a
+     * later-painting sibling of the one before it, so a label drawn by edge n is
+     * struck through by the line of edge n+1 — measured on release-gate: "the VDI
+     * host" (plate at 400,484) crossed by edges 2 and 6, "ship without a smoke"
+     * (687,484) by edge 6, and "dumb" by edge 2 on the palette graph. The plate
+     * is what makes a label readable over a line, and a plate only works if
+     * everything that could cross it is painted first. So labels are drawn in a
+     * second pass, in a group of their own, nested inside the same transformed
+     * world group — appended to the outer <svg> they would lose the translate
+     * and scale and land off the page. */
+    function edgeLabelNode(edge, geometry, t) {
+      const label = edgeLabelText(edge, t);
+      if (!label) return null;
+      const width = Math.min(220, label.length * 6.6 + 12);
+      return h(
+        'g',
+        { className: 'pg-edge-label-group' },
+        h('rect', {
+          className: 'pg-edge-label-bg',
+          x: geometry.label.x - width / 2,
+          y: geometry.label.y - 9,
+          width: width,
+          height: 18,
+          rx: 4
+        }),
+        h(
+          'text',
+          { className: 'pg-edge-label', x: geometry.label.x, y: geometry.label.y },
+          label.length > 32 ? label.slice(0, 31) + '…' : label
+        )
+      );
+    }
+
     function EdgeShape(props) {
       const edge = props.edge;
       const geometry = props.geometry;
       if (!geometry) return null;
-      const label = edgeLabelText(edge, props.t);
-      const width = label ? Math.min(220, label.length * 6.6 + 12) : 0;
       return h(
         'g',
         { className: cx('pg-edge', 'pg-edge--' + props.state, props.selected && 'pg-edge--selected') },
@@ -1105,26 +1136,7 @@ window.__ModuleLoader__.load({
           d: geometry.d,
           onPointerDown: props.onPointerDown,
           'aria-hidden': 'true'
-        }),
-        label
-          ? h(
-              'g',
-              null,
-              h('rect', {
-                className: 'pg-edge-label-bg',
-                x: geometry.label.x - width / 2,
-                y: geometry.label.y - 9,
-                width: width,
-                height: 18,
-                rx: 4
-              }),
-              h(
-                'text',
-                { className: 'pg-edge-label', x: geometry.label.x, y: geometry.label.y },
-                label.length > 32 ? label.slice(0, 31) + '…' : label
-              )
-            )
-          : null
+        })
       );
     }
 
@@ -2524,6 +2536,21 @@ window.__ModuleLoader__.load({
                       setSelection({ kind: 'edge', ids: [edge.id], primary: edge.id });
                     }
                   });
+                }),
+                /* Second pass: every label after every line. Same transform, so
+                 * the labels sit exactly where they were authored. */
+                doc.edges.map((edge) => {
+                  const geometry = edgeGeometry(
+                    nodeMap.get(edge.from),
+                    nodeMap.get(edge.to),
+                    parallelOf(edge)
+                  );
+                  if (!geometry) return null;
+                  return h(
+                    'g',
+                    { key: 'label-' + edge.id },
+                    edgeLabelNode(edge, geometry, t)
+                  );
                 }),
                 draft
                   ? (function drawDraft() {

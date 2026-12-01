@@ -6,7 +6,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **An edge label is no longer struck through by a later edge.** Each edge was its own
+  later-painting sibling, so a label drawn inside edge *n*'s group had edge *n+1*'s line
+  painted straight across the plate that exists to make it readable. Measured on the
+  release-gate fixture: "the VDI host" crossed by edges 2 and 6, "ship without a smoke" by
+  edge 6, and "dumb" by edge 2 on the palette graph. Labels now render in a second pass in
+  their own group, nested inside the same transformed world group — appended to the outer
+  `<svg>` they would lose the translate and scale and land off the page.
+
 ### Added
+
 
 - **A plan that arrives while the switch is on shows itself.** The launcher now watches the
   attached graph, and when the projection reports one this component has not seen before the

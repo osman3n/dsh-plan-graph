@@ -322,6 +322,72 @@
       portProblems.length ? portProblems.slice(0, 6).join('; ') :
         cards.length + ' in-ports and ' + cards.length + ' out-ports clear')
 
+    /* 2d. the edge labels are painted last. Each edge is a later-painting
+     * sibling of the one before it, so a label drawn inside its own edge group
+     * is struck through by the line of the NEXT edge: measured on the release
+     * gate, "the VDI host" was crossed by edges 2 and 6, and on the palette
+     * "dumb" by edge 2.
+     *
+     * This is asserted structurally rather than by sampling pixels, and the
+     * difference matters. The plates are 18px tall and the lines are 1.5-2px,
+     * so four corner samples almost never land on a crossing: a pixel check
+     * passed even with the defect deliberately restored, which makes it worse
+     * than no check at all. The property that actually holds is about DOM
+     * order - every label group comes after every edge group within the same
+     * transformed parent - and that is directly observable.
+     *
+     * `.pg-edge-hit` is deliberately NOT part of this: it is a 14px transparent
+     * stroke that exists only to be clicked, and it paints nothing. */
+    var labelProblems = []
+    var labelled = 0
+    var svg = viewport.querySelector('svg.pg-edges')
+    if (svg) {
+      /* NB: named `edgeWorld`, not `world`. `var` is function-scoped, so a
+       * second `var world` here silently reassigned the `.pg-world` element the
+       * fit assertions measure below - and because the noscale injection
+       * touches `.pg-world`'s transform, fit.scale then read a DIFFERENT
+       * element, stayed green, and the --self-test reported the injection as
+       * having no effect. One name, one meaning. */
+      var edgeWorld = svg.querySelector('g')
+      var kids = edgeWorld ? Array.prototype.slice.call(edgeWorld.children) : []
+      var lastEdge = -1
+      var firstLabel = -1
+      kids.forEach(function (child, index) {
+        var cls = (child.getAttribute && child.getAttribute('class')) || ''
+        var isLabel = child.querySelector && child.querySelector('.pg-edge-label-bg')
+        if (isLabel) {
+          labelled += 1
+          if (firstLabel < 0) firstLabel = index
+        } else if (index < (firstLabel < 0 ? Infinity : firstLabel)) {
+          lastEdge = index
+        }
+      })
+      var plates = viewport.querySelectorAll('.pg-edge-label-bg').length
+      if (plates === 0) {
+        labelProblems.push('no edge label plate was painted at all')
+      } else if (firstLabel < 0) {
+        labelProblems.push(plates + ' label plates exist but none sits in its own group')
+      } else if (firstLabel < lastEdge) {
+        labelProblems.push('a label group is painted before a later edge group')
+      }
+      /* A second, independent way to see the same thing: no visible edge path may
+       * be a later sibling of the label holder. */
+      var afterLabel = kids.slice(firstLabel < 0 ? kids.length : firstLabel + labelled)
+        .filter(function (child) {
+          var cls = (child.getAttribute && child.getAttribute('class')) || ''
+          return cls.split(/\s+/).indexOf('pg-edge') >= 0 &&
+            cls.split(/\s+/).indexOf('pg-edge-hit') < 0
+        })
+      if (afterLabel.length) {
+        labelProblems.push(afterLabel.length + ' visible edge path(s) painted after the labels')
+      }
+    } else {
+      labelProblems.push('the edge layer is missing')
+    }
+    add('clip.labels', labelProblems.length === 0,
+      labelProblems.length ? labelProblems.join('; ') :
+        labelled + ' label group(s) painted after every visible edge path')
+
     /* -- 3. defect 3: the initial view is a fit ---------------------- */
     var transform = window.getComputedStyle(world).transform
     var matrix = new DOMMatrix(transform === 'none' ? '' : transform)

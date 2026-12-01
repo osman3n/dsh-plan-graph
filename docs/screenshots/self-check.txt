@@ -1,5 +1,5 @@
 --- 05-selfcheck-canvas.png ---
-DEMO SELF-CHECK  PASS  15/15 assertions (1 skipped)
+DEMO SELF-CHECK  PASS  16/16 assertions (1 skipped)
 route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 
 [pass] boot.ready         __DEMO_READY__ true
@@ -11,6 +11,7 @@ route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 [pass] clip.truncation    7 cards, titles and branch chips fit their boxes
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         7 in-ports and 7 out-ports clear
+[pass] clip.labels        2 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.55, floor=0.55
 [pass] fit.origin         first card starts at 56,381.4 from the panel corner
 [pass] fit.anchor         bbox 1174.8x57.2 in 1263x820, gaps L56 R32.2 (overflows, must anchor at 56)
@@ -20,7 +21,7 @@ route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 [skip] gate.control       the cursor is not on a human node in this fixture
 
 --- 06-selfcheck-gate.png ---
-DEMO SELF-CHECK  PASS  16/16 assertions
+DEMO SELF-CHECK  PASS  17/17 assertions
 route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
 
 [pass] boot.ready         __DEMO_READY__ true
@@ -32,6 +33,7 @@ route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
 [pass] clip.truncation    6 cards, titles and branch chips fit their boxes
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         6 in-ports and 6 out-ports clear
+[pass] clip.labels        2 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.634, floor=0.55
 [pass] fit.origin         first card starts at 56,377.04 from the panel corner
 [pass] fit.anchor         bbox 1151x65.92 in 1263x820, gaps L56 R56 (fits, must be centred)
@@ -41,7 +43,7 @@ route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
 [pass] gate.control       the release control is in the toolbar: Continue the run
 
 --- 07-selfcheck-palette.png ---
-DEMO SELF-CHECK  PASS  18/18 assertions (1 skipped)
+DEMO SELF-CHECK  PASS  19/19 assertions (1 skipped)
 route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 
 [pass] boot.ready         __DEMO_READY__ true
@@ -53,6 +55,7 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 [pass] clip.truncation    5 cards, titles and branch chips fit their boxes
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         5 in-ports and 5 out-ports clear
+[pass] clip.labels        3 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.727, floor=0.55
 [pass] fit.origin         first card starts at 56,272.21 from the panel corner
 [pass] fit.anchor         bbox 1151x75.57 in 1263x620, gaps L56 R56 (fits, must be centred)
