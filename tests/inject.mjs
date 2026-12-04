@@ -28,12 +28,26 @@
  * braces for the fallback. This file would rather say that plainly than claim
  * both halves were load-bearing.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 
-const CORDIS = pathToFileURL(
-  'C:/Users/osman_lam/Projects/Basic/.tmp/cordistest/node_modules/@deepseek-ai/cordis/lib/index.js'
-).href
+/* This is the one test that needs a real Cordis to mean anything: the whole
+ * point is that `ctx.remote` throws without a declaration, and a stub cannot
+ * throw the real error. Cordis ships inside the DSH application bundle rather
+ * than on npm, so the path comes from the environment when it is not beside
+ * this checkout — and the test SKIPS, loudly, rather than pretending to pass.
+ * Set CORDIS_ENTRY to run it. */
+const CORDIS_PATH = process.env.CORDIS_ENTRY || './node_modules/@deepseek-ai/cordis/lib/index.js'
+if (!existsSync(CORDIS_PATH)) {
+  console.log('SKIP the cordis inject test: no Cordis at ' + CORDIS_PATH)
+  console.log('     Cordis ships inside the DSH app bundle; point CORDIS_ENTRY at')
+  console.log('     @deepseek-ai/cordis/lib/index.js from that bundle to run this.')
+  console.log('\nthe inject test did not run')
+  // Exit 77 is the "skipped" convention, so the runner can say so instead of
+  // counting a test that never executed as a pass.
+  process.exit(77)
+}
+const CORDIS = pathToFileURL(CORDIS_PATH).href
 const { Context, Service } = await import(CORDIS)
 
 let failed = 0

@@ -471,7 +471,7 @@ placeholder diffs en vs zh                 : []
 
 ```
 plugin_manager { action: "install_bundle",
-                 target: "C:\\Users\\osman_lam\\Projects\\Basic\\plugins\\plan-graph",
+                 target: "<path to this checkout>",
                  enabled: true }
 ```
 

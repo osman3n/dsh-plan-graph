@@ -17,11 +17,17 @@ const files = readdirSync(here)
 
 let failed = 0
 const failures = []
+const skipped = []
 for (const name of files) {
   const started = Date.now()
   const run = spawnSync(process.execPath, [join(here, name)], { encoding: 'utf8', cwd: join(here, '..') })
   const ms = Date.now() - started
-  if (run.status === 0) {
+  if (run.status === 77) {
+    // A test that could not run is not a test that passed. Reported apart so
+    // the count at the bottom never absorbs a skip.
+    skipped.push(name)
+    console.log(`  skip ${name.padEnd(24)} ${String(ms).padStart(5)}ms  (see its output)`)
+  } else if (run.status === 0) {
     console.log(`  ok   ${name.padEnd(24)} ${String(ms).padStart(5)}ms`)
   } else {
     failed++
@@ -34,5 +40,6 @@ for (const f of failures) {
   const lines = (f.stdout + f.stderr).split('\n').filter((line) => /FAIL|✗|Error|Cannot find/.test(line))
   console.log(lines.slice(0, 6).join('\n') || '(no matching lines; run it directly)')
 }
-console.log(`\n${files.length - failed}/${files.length} tests passed`)
+const ran = files.length - skipped.length
+console.log(`\n${ran - failed}/${ran} tests passed` + (skipped.length ? `, ${skipped.length} skipped: ${skipped.join(', ')}` : ''))
 process.exit(failed === 0 ? 0 : 1)
