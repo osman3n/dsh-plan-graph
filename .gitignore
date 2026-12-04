@@ -17,3 +17,7 @@ node_modules/
 # A throwaway Chrome profile: the driver gives each run its own so a leftover
 # singleton lock cannot fail the next one. Never committed, never reused.
 .demo/.tmp-profile/
+
+# A throwaway clone used to check that the published repo works from scratch.
+.packtest/
+.clonetest/

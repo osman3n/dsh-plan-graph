@@ -8,6 +8,21 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Two tests that run against a real plan.** `tests/live-run.mjs` walks a
+  five-node graph through approval, three advances, a `human` gate, a user
+  release and completion, asserting the cursor at each step. `tests/live-guard.mjs`
+  puts the real `applyOps` against the same graph with a run standing on it. The
+  graph is committed as `tests/fixtures/live-plan.json`.
+
+### Fixed
+
+- **The README claimed the demo installs nothing.** It needs React's UMD builds
+  on disk. `npm i --no-save react@18 react-dom@18` is now stated, and the claim
+  was re-tested from a fresh clone.
+
+
+### Added
+
 - **The review bar.** A plan waiting for a decision now says so above its own
   toolbar, and offers the sentence that explains why it is being sent back.
   `lib/panel.js` has always turned that sentence into an instruction for the

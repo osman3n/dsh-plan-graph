@@ -80,9 +80,19 @@ node scripts/demo.mjs --self-test # prove the check still has teeth
 node scripts/demo.mjs --only=canvas,node
 ```
 
-It needs Chrome and Node 24, and installs nothing: no Playwright, no Puppeteer, no
-`npm install`. Node 24 has a global `WebSocket`, and that is the only browser
-automation it uses. It copies the three browser chunks and the React UMD builds into
+It needs Chrome and Node 24. The only thing you install is React's UMD builds,
+which the page has to load from disk:
+
+```powershell
+npm i --no-save react@18 react-dom@18     # once; the plugin itself stays dependency-free
+```
+
+No Playwright, no Puppeteer, no test framework: Node 24 has a global `WebSocket`,
+and that is the only browser automation it uses. `npm i --no-save` deliberately
+does not touch `package.json`, so installing the plugin is still a copy.
+
+Verified from a fresh `git clone` on a machine that had never run the demo:
+30 tests passed with one skip, then `npm i --no-save` and all 8 routes capture. It copies the three browser chunks and the React UMD builds into
 `.demo/`, serves that folder, drives headless Chrome over the DevTools protocol,
 runs the in-page check, and captures one PNG per route.
 
@@ -554,14 +564,24 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test            # 30 tests, exit non-zero on the first one that fails
+npm test            # 32 tests; exit non-zero on the first one that fails
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
 validation problems and the transition table, `layout.mjs` for the derived
 coordinates, `self-guard.mjs` for the refusals that stop a run widening its own
 allowlist, `client.mjs` and `surfaces.cjs` for the browser halves against a React
-shim, `human-gate.mjs` for the release control, and so on. Each is a plain Node
+shim, `human-gate.mjs` for the release control, and so on.
+
+Two of them run against a real plan rather than a synthetic one: `live-run.mjs`
+walks a five-node graph through approval, three advances, a `human` gate the
+model cannot pass, a user release, and completion, asserting the cursor at every
+step; `live-guard.mjs` puts the real `applyOps` against that same graph with a
+run standing on it and checks that widening its own allowlist, dropping it, or
+changing the node's `kind` are all refused while retitling, re-noting and editing
+a node the run is *not* on all succeed. The graph they use is committed as
+`tests/fixtures/live-plan.json`, which is the actual file this project submitted
+while the plugin was being built. Each is a plain Node
 script that prints its own lines, so you can run one directly when it fails and
 read the assertions instead of a summary. `tests/run-all.mjs` trusts only the exit
 code, because a grep for `FAIL` once matched expected error strings inside tests

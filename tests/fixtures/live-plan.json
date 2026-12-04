@@ -1,0 +1,122 @@
+{
+  "id": "test-graphy-planner-and-publish-it",
+  "title": "Test Graphy Planner and publish it",
+  "nodes": [
+    {
+      "id": "submit",
+      "kind": "task",
+      "title": "Propose this plan for review, once",
+      "instruction": "Submit the plan and confirm the host stores it with a derived layout and lands it in review.",
+      "acceptance": "The file exists on disk with concrete integer positions on every node.",
+      "tools": null,
+      "position": {
+        "x": 80,
+        "y": 80
+      },
+      "note": null
+    },
+    {
+      "id": "edit",
+      "kind": "task",
+      "title": "Edit a node and confirm it sticks",
+      "instruction": "Rename a node and confirm the revision advances and the change survives a re-read.",
+      "acceptance": null,
+      "tools": [
+        "bash",
+        "read_file",
+        "edit_file"
+      ],
+      "position": {
+        "x": 400,
+        "y": 80
+      },
+      "note": null
+    },
+    {
+      "id": "approve",
+      "kind": "human",
+      "title": "Someone approves the plan",
+      "instruction": "The person reviews the graph in the Plan tab and approves it.",
+      "acceptance": null,
+      "tools": null,
+      "position": {
+        "x": 720,
+        "y": 80
+      },
+      "note": null
+    },
+    {
+      "id": "advance",
+      "kind": "check",
+      "title": "Prove advance was refused before approval",
+      "instruction": "Call plan_graph_advance while the graph is still in review.",
+      "acceptance": "The host refuses with PLAN_GRAPH_NOT_RUNNING, and the cursor does not move.",
+      "tools": null,
+      "position": {
+        "x": 1040,
+        "y": 80
+      },
+      "note": null
+    },
+    {
+      "id": "publish",
+      "kind": "delegate",
+      "title": "Publish the repository",
+      "instruction": "Create the GitHub repository and push the history.",
+      "acceptance": "The remote holds all commits and the tree is clean.",
+      "tools": [
+        "bash"
+      ],
+      "position": {
+        "x": 1360,
+        "y": 80
+      },
+      "note": null
+    }
+  ],
+  "edges": [
+    {
+      "id": "e1",
+      "from": "submit",
+      "to": "edit",
+      "kind": "success"
+    },
+    {
+      "id": "e2",
+      "from": "edit",
+      "to": "approve",
+      "kind": "success"
+    },
+    {
+      "id": "e3",
+      "from": "approve",
+      "to": "advance",
+      "kind": "success"
+    },
+    {
+      "id": "e4",
+      "from": "advance",
+      "to": "publish",
+      "kind": "success"
+    }
+  ],
+  "meta": {
+    "start": "The plugin is committed at fb4909b and installed in the desktop profile.",
+    "expectedResult": "A public GitHub repo holds the plugin and the README's claims have been exercised against the running host.",
+    "enforcement": "advisory"
+  },
+  "revision": 1,
+  "createdAt": "2026-12-04T09:34:51.264Z",
+  "updatedAt": "2026-12-04T09:36:07.720Z",
+  "run": {
+    "status": "review",
+    "cursor": null,
+    "seq": 0,
+    "reviewRounds": 1,
+    "startedAt": null,
+    "finishedAt": null,
+    "editedAt": null,
+    "editCount": 0,
+    "path": []
+  }
+}
