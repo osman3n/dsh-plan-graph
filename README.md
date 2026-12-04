@@ -206,10 +206,15 @@ the record; it just does not stop anything.
   rather than appearing on its own.
 - **It is not BPMN and not multi-user.** No swimlanes, timers, message events or
   sub-process libraries; no two people moving one cursor.
-- **It does not write the graph for you.** No model call drafts a graph. The agent
-  proposes one with `plan_graph_submit`, or you press **New plan** and start from a
-  single blank step; either way you reshape it in the editor, which can add, remove,
-  rename and rewire nodes freely.
+- **It does not design your process for you.** The agent proposes a graph with
+  `plan_graph_submit` — and with the mode armed and no graph attached, its prompt
+  says to turn the work into one, which is the whole point of the switch. Two
+  model calls help with the wording and nothing else: **Expand with AI** turns a
+  rough note on one node into a title, instruction and acceptance line, and
+  **Draft start and result** fills the plan's framing. Neither call can add,
+  remove or rewire a node, and neither one submits anything — you press
+  **New plan** to start from a single blank step, or reshape an agent's proposal
+  in the editor, which can add, remove, rename and rewire nodes freely.
 
 ## Opening it
 
@@ -351,6 +356,15 @@ bookkeeping out of the commit:
 These are real captures of the shipped browser files, taken by `scripts/demo.mjs`.
 Every one is decoded after capture, so a blank PNG fails the run instead of being
 committed.
+
+**A plan waiting for a decision.** This is the moment the plugin exists for: the
+agent has proposed a graph, nothing has run, and the top of the window says so and
+asks what should change. The sentence typed there is handed to the model verbatim,
+so "keep planning" is an instruction rather than a dismissal. The plan's own start
+and expected result sit under it, so a plan that cannot state either is visible as
+one.
+
+![A plan in review, with the feedback field above the graph](docs/screenshots/01b-canvas-review.png)
 
 **A running plan.** The cursor is `triage`; everything before it is `done`, the
 deliberately failed branch is red and dashed, and the untouched branch from

@@ -824,6 +824,22 @@ window.__ModuleLoader__.load({
       '.pg-frame-note{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);',
       'max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-frame-note--error{color:var(--dsw-alias-state-error-primary)}',
+      /* The review bar. Amber, not red: nothing is wrong, a person simply has
+         not answered yet. It sits above the framing row so a plan in review
+         says so before it shows its fields. */
+      '.pg-review{display:flex;align-items:center;gap:10px;padding:6px 12px;',
+      'border-bottom:1px solid var(--dsw-alias-border-l1);',
+      'background:var(--dsw-alias-bg-layer-2)}',
+      '.pg-review-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:none}',
+      '.pg-review-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}',
+      '.pg-review-pending{font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-review-input{flex:1 1 auto;min-width:0;height:26px;padding:0 9px;',
+      'font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);',
+      'background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);',
+      'border-radius:7px;outline:none}',
+      '.pg-review-input::placeholder{color:var(--dsw-alias-label-caption)}',
+      '.pg-review-input:hover{border-color:var(--dsw-alias-border-l3)}',
+      '.pg-review-input:focus{border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:5px;font-size:11px;line-height:18px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
       '.pg-chip--brand{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
@@ -961,7 +977,10 @@ window.__ModuleLoader__.load({
       const edgeRows = [
         ['taken', t('editor.takenPath')],
         ['untaken', t('editor.untakenPath')],
-        ['edgefailed', t('nodeState.failed')]
+        /* Not `nodeState.failed`: the legend already lists that word for a node
+         * two rows above, and two rows reading "Failed" in one legend leaves a
+         * reader guessing which one a dashed red line means. */
+        ['edgefailed', t('editor.edgeFailed')]
       ];
       if (place && place.hidden) {
         /* Still reachable when hidden, otherwise "hide" would be a one-way
@@ -1168,6 +1187,12 @@ window.__ModuleLoader__.load({
       const [marquee, setMarquee] = useState(null);
       const [draft, setDraft] = useState(null);
       const [notice, setNotice] = useState(null);
+      /* The one thing the host has always accepted and no surface has ever
+       * sent: a sentence explaining WHY a plan is being kept in review.
+       * `lib/panel.js` reject() already turns it into
+       * `plan-graph: ... and said: <note>` and injects it for the model, so a
+       * rejection without a note is a rejection the model cannot act on. */
+      const [reviewNote, setReviewNote] = useState('');
       const [busy, setBusy] = useState(false);
       const [panning, setPanning] = useState(false);
       const [focusToken, setFocusToken] = useState(0);
@@ -2097,13 +2122,13 @@ window.__ModuleLoader__.load({
         setBusy(true);
         setNotice(null);
         try {
-          await props.onReject('');
+          await props.onReject(reviewNote.trim());
         } catch (error) {
           reportError(error);
         } finally {
           if (mountedRef.current) setBusy(false);
         }
-      }, [busy, props.onReject, reportError]);
+      }, [busy, props.onReject, reportError, reviewNote]);
 
       /* -------- keyboard -------- */
 
@@ -2278,6 +2303,36 @@ window.__ModuleLoader__.load({
           onKeyDown: onKeyDown
         },
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
+        /* A plan waiting for a decision says so first, and takes the sentence
+         * that explains why it was sent back. Without this row the editor
+         * showed `In review` in a chip. */
+        runStatus === 'review'
+          ? h(
+              'div',
+              { className: 'pg-review' },
+              h(
+                'div',
+                { className: 'pg-review-text' },
+                h('span', { className: 'pg-review-title' }, t('review.title')),
+                h('span', { className: 'pg-review-pending' }, t('review.pending'))
+              ),
+              h('input', {
+                type: 'text',
+                className: 'pg-review-input',
+                value: reviewNote,
+                maxLength: 280,
+                placeholder: t('review.feedbackPlaceholder'),
+                'aria-label': t('review.feedbackLabel'),
+                onChange: (event) => setReviewNote(event.target.value),
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter' && !busy) {
+                    event.preventDefault();
+                    reject();
+                  }
+                }
+              })
+            )
+          : null,
         /* The framing: where this plan starts and what it must produce.
          * Above the toolbar because it describes the whole plan, and always
          * present because a plan with no stated start is the thing this

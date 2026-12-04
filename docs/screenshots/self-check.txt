@@ -48,7 +48,7 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x620
+[pass] boot.viewport      viewport 1263x572.67
 [pass] graph.cardCount    5 cards painted, fixture has 5 nodes
 [pass] state.nodes        {"task-example":"pending","check-example":"pending","decide-example":"pending","delegate-example":"pending","human-example":"pending"}
 [pass] state.edges        {"taken":0,"failed":0,"candidate":0,"untaken":3}
@@ -57,8 +57,8 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 [pass] clip.ports         5 in-ports and 5 out-ports clear
 [pass] clip.labels        3 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.727, floor=0.55
-[pass] fit.origin         first card starts at 56,272.21 from the panel corner
-[pass] fit.anchor         bbox 1151x75.57 in 1263x620, gaps L56 R56 (fits, must be centred)
+[pass] fit.origin         first card starts at 56,248.55 from the panel corner
+[pass] fit.anchor         bbox 1151x75.57 in 1263x572.67, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 5 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap

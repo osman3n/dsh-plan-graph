@@ -529,6 +529,49 @@ walks the world group's children and requires that every label group comes after
 visible edge path — an observable property of the tree rather than an inference from
 appearance.
 
+### The plan a person approves is the plan that runs
+
+Four pieces have to line up for this plugin to be plan mode rather than a
+diagram generator, and each of them was missing at some point:
+
+1. **The model can propose a plan without being rejected for arithmetic.**
+   `position` is optional (`lib/graph.js` `validatePosition` returns `null` for
+   an absent one) and `layoutGraph` places whatever arrived without coordinates
+   after validation. The stored file still carries concrete integers, so the
+   renderer keeps one code path; the submitter never has to guess a grid. The
+   layout rule is deliberately the same shape as the client's `autoLayout`
+   (back-edge collection, longest-path depths, column packing) so a graph
+   submitted without coordinates does not jump when someone presses
+   **Auto-layout**.
+2. **The model is told what a valid plan looks like where it reads.**
+   `plan_graph_submit`'s schema describes the real node and edge shape —
+   including that `tools` is the guard and that omitting it leaves the step
+   unguarded — and `renderEmptyPolicy` repeats the three rules that most often
+   cause a refusal: give task nodes an allowlist, leave `position` out, name
+   edges `e1`, `e2`.
+3. **A rejection carries the reason back.** `lib/panel.js` `reject()` has always
+   turned `payload.note` into `plan-graph: the user is still reviewing the graph
+   and said: …` and injected it for the model. Until this pass the browser half
+   sent `''` at the only call site, so the loop was open at exactly the point
+   where a person has the most to say. The review bar now collects that
+   sentence, using the `review.*` keys that had been dead since they were
+   written.
+4. **The party the plan constrains cannot rewrite the constraint.** While a run
+   stands on a node, `applyOps` refuses a patch to that node's `tools` or
+   `kind` (`PLAN_GRAPH_LOCKED`, `lib/graph.js` `update_node`). Everything a
+   person would want to fix mid-run — a title, an instruction, an acceptance
+   line, a note, a position — stays editable, and nodes the run is not standing
+   on keep full freedom. The trade is deliberate: widening a step's permissions
+   means stopping the run, because the moment to decide what a step may do is
+   before it starts, which is what approval means.
+
+What is still open at the time of writing: **no language model has ever been
+asked to submit a graph through this plugin.** Every claim above is proven
+against the real modules by a probe, and the browser half is proven by a
+headless Chrome run of its own chunks (`scripts/demo.mjs`), but the one thing
+that would settle whether the *concept* works — a model proposing a plan a
+person then edits and approves — has not happened yet in this workspace.
+
 **A refusal must survive the re-read that follows it.** The surface store
 (`client.surfaces.js:402`) folds a decision envelope into its cache without a
 re-read (`applyDecision`, `:468`), which is what makes Approve and Continue-the-run

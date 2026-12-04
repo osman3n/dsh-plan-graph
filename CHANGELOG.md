@@ -6,6 +6,33 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The review bar.** A plan waiting for a decision now says so above its own
+  toolbar, and offers the sentence that explains why it is being sent back.
+  `lib/panel.js` has always turned that sentence into an instruction for the
+  model; the only caller had sent an empty string since the day it was written.
+
+### Fixed
+
+- **The model no longer has to invent pixel coordinates.** `position` is
+  optional, and `layoutGraph` places whatever arrives without one, so a plan is
+  judged on its plan rather than on its arithmetic.
+- **The submit schema describes the real node and edge shape.** It used to say
+  `{ type: 'array', items: { type: 'object' } }` and leave the model to guess
+  the three things that most often caused a refusal: the node field names, the
+  `^e[0-9]{1,3}$` edge id, and the `path_exists` / `path_missing` condition
+  enum.
+- **A run can no longer widen its own guard.** Patching `tools` or `kind` on the
+  node the run is standing on is refused with `PLAN_GRAPH_LOCKED`. Before this,
+  an agent could delete its own allowlist, or turn its own `human` gate into a
+  `task`, in one `plan_graph_edit` call.
+- **The legend no longer lists "Failed" twice**, once for a node and once for an
+  edge that did not happen.
+- **`--only` that matches nothing now fails.** `node scripts/demo.mjs
+  --only=canvas` selected zero routes and printed `PASSED — 0 routes`.
+
+
 ### Fixed
 
 - **An edge label is no longer struck through by a later edge.** Each edge was its own

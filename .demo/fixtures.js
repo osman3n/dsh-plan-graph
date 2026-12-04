@@ -557,9 +557,21 @@
     run: { status: 'review', cursor: null, seq: 0, path: [], states: {}, edges: {} }
   }
 
+  /* The state the user actually meets first: a plan the agent proposed and
+   * nobody has approved. Same graph as release-gate, run reset to `review`, so
+   * the screenshot proves the review bar and the feedback field render against
+   * a real seven-node plan rather than a toy.
+   */
+  const inReview = Object.assign({}, releaseGate, {
+    id: 'release-gate-review',
+    title: 'Release the console gate',
+    run: { status: 'review', cursor: null, seq: 0, reviewRounds: 1, startedAt: null, finishedAt: null, editedAt: null, editCount: 0, path: [], states: {}, edges: {} }
+  })
+
   window.__DEMO_FIXTURES__ = {
     'monkey-testing': monkeyTesting,
     'release-gate': releaseGate,
+    'release-gate-review': inReview,
     palette: palette
   }
 })()

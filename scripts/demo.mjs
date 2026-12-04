@@ -58,6 +58,16 @@ const ROUTES = [
     why: 'defects 1, 2 and 3 in one frame'
   },
   {
+    name: '01b-canvas-review.png',
+    title: 'a plan proposed and waiting for a decision',
+    query: 'view=canvas&graph=release-gate-review',
+    viewport: { width: 1600, height: 900 },
+    /* This is the screen plan mode exists to produce: the graph the agent
+     * proposed, its stated start and expected result, and the one field that
+     * turns "keep planning" into something the model can act on. */
+    why: 'the review state, with the feedback field'
+  },
+  {
     name: '02-node-pane.png',
     title: 'the inspector pane for one node',
     query: 'view=node&graph=monkey-testing&node=triage',
@@ -670,6 +680,15 @@ async function captureRoute(cdp, route) {
 async function main() {
   const argv = process.argv.slice(2)
   const selfTest = argv.includes('--self-test')
+  /* `--only` matches the file stem, not just the exact name: `--only=canvas`
+   * was accepted by the flag parser, selected zero routes, and the driver then
+   * printed "PASSED — 0 routes". A filter that matches nothing is a typo, and
+   * reporting it as a green run is the worst possible answer. */
+  function selectedByOnly(route, filters) {
+    const stem = route.name.replace(/\.png$/, '')
+    return filters.some((entry) => entry === route.name || entry === stem || stem.includes(entry))
+  }
+
   const onlyArg = argv.find((entry) => entry.startsWith('--only='))
   const only = onlyArg ? onlyArg.slice('--only='.length).split(',').map((s) => s.trim()).filter(Boolean) : null
 
@@ -730,7 +749,7 @@ async function main() {
       }
     } else {
       for (const route of ROUTES) {
-        if (only && !only.includes(route.name)) continue
+        if (only && !selectedByOnly(route, only)) continue
         const outcome = await captureRoute(cdp, route)
         const info = outcome.info
 
@@ -804,8 +823,13 @@ async function main() {
   console.log(green(bold(
     selfTest
       ? `self-test PASSED — all ${results.length} reintroduced defects turned the check red`
-      : `demo PASSED — ${results.length} routes, every screenshot decoded and non-blank`
+      : results.length === 0
+        ? 'demo FAILED — --only matched no route'
+        : `demo PASSED — ${results.length} routes, every screenshot decoded and non-blank`
   )))
+  /* A green message with a zero status code is not a green run, and a red
+   * message with a zero status code is worse: CI reads the code. */
+  if (results.length === 0) process.exit(1)
 }
 
 main().catch((error) => {
