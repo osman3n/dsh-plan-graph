@@ -493,12 +493,12 @@ packageResult: exitCode 0
 bundle:        "@osman3n/dsh-plan-graph"  version "0.1.0"  warnings []
 restartReason: "package-moved"
 nextStep:      "Tell the user to restart DSH to apply this change…"
-logPath:       C:\Users\osman_lam\.dsh\profiles\desktop\.plugin-manager\logs\operation-YSMmNf\pnpm.log
+logPath:       <profile>\.plugin-manager\logs\operation-YSMmNf\pnpm.log
 ```
 
 The install **succeeded** — no approval block, no error. The profile was wired consistently:
 `~/.dsh/profiles/desktop/package.json:14` gained
-`"@osman3n/dsh-plan-graph": "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"` and the
+`"@osman3n/dsh-plan-graph": "link:<path to this checkout>"` and the
 bundle is listed in the bundle array. The profile's own `cordis.patch.yml` deliberately has no
 plan-graph row, because the bundle's own `cordis.patch.yml` (§1d) supplies it at activation.
 `dsh_safe_status` reports 5 local bundles including `@osman3n/dsh-plan-graph`.

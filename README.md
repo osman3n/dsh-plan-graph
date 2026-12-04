@@ -53,7 +53,7 @@ inserts one plugin row.
 
 ```powershell
 # from a DeepSeek Harness session
-plugin_manager install_bundle "C:\Users\osman_lam\Projects\Basic\plugins\plan-graph"
+plugin_manager install_bundle "<path to this checkout>"
 ```
 
 The package is `@osman3n/dsh-plan-graph`. The patch inserts one plugin row
@@ -61,8 +61,8 @@ The package is `@osman3n/dsh-plan-graph`. The patch inserts one plugin row
 immediately.
 
 If `plugin_manager` is not among your tools, point the desktop app at the same
-directory instead: **Plugins** → **Add plugin**, then choose the folder
-`plugins\plan-graph`.
+directory instead: **Plugins** → **Add plugin**, then choose the folder that holds
+this `package.json`.
 
 The package has no dependencies, no build step and no `node_modules`. Installing
 it is a copy plus one patch row; nothing is compiled.
@@ -73,7 +73,7 @@ You do not need a DSH window to look at the canvas, and you do not need to trust
 screenshot:
 
 ```powershell
-cd plugins\plan-graph
+# from the directory that holds this package.json
 node scripts/demo.mjs            # rebuild docs/screenshots/ from scratch
 node scripts/demo.mjs --keep     # keep the shots that already pass, redo the rest
 node scripts/demo.mjs --self-test # prove the check still has teeth
@@ -489,6 +489,12 @@ Tool names are matched as written, so a node that lists `read_file` allows
 `read_file` and nothing else. The five never-denied tools exist because a guard
 that blocks planning, reading or asking is a guard that traps the model.
 
+## License
+
+`UNLICENSED` for now: the code is public to read and to learn from, but no
+licence has been granted yet. If you want to reuse it, open an issue and ask —
+that is a decision for the owner, not something to infer from a public repo.
+
 ## Requirements and failure modes
 
 DeepSeek Harness 0.2.2-rc.2 or a build with the same plugin surface: `tools`,
@@ -544,6 +550,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   and the panel's nine methods are called against a real store in a temp directory,
   including a gate probe proving the release control appears for a `human` cursor
   and not for a `task` cursor.
+
+All of that is executable rather than asserted:
+
+```powershell
+npm test            # 30 tests, exit non-zero on the first one that fails
+```
+
+`tests/` holds the regression suite, one file per concern — `graph.mjs` for the
+validation problems and the transition table, `layout.mjs` for the derived
+coordinates, `self-guard.mjs` for the refusals that stop a run widening its own
+allowlist, `client.mjs` and `surfaces.cjs` for the browser halves against a React
+shim, `human-gate.mjs` for the release control, and so on. Each is a plain Node
+script that prints its own lines, so you can run one directly when it fails and
+read the assertions instead of a summary. `tests/run-all.mjs` trusts only the exit
+code, because a grep for `FAIL` once matched expected error strings inside tests
+that were passing and sent a whole sweep chasing nothing.
 
 A structural verification pass (`docs/verification.md`) records the parse, manifest
 and install checks once it has run. Until that file exists, the statements above are

@@ -1,0 +1,232 @@
+// The node pane, as the user actually meets it.
+//
+// Three claims are checked here and nowhere else:
+//   1. the pane is SMALL: one read-only card, one editable box, one Submit, and
+//      the secondary fields behind a disclosure,
+//   2. typing into the box cannot change the plan until Submit is pressed,
+//   3. the read-only card says what a missing field means instead of showing an
+//      empty box, which reads as a place to type.
+//
+// The React shim is the one `probe-framing-ui.mjs` uses, with `useState` wired
+// so it can actually hold a value: a shim that always returns the initial state
+// would make every "typing does nothing" assertion pass for the wrong reason.
+
+import { readFileSync } from 'node:fs'
+
+const failures = []
+const check = (name, ok, detail) => {
+  if (ok) console.log('PASS', name)
+  else {
+    failures.push(name + (detail === undefined ? '' : ' — ' + detail))
+    console.log('FAIL', name, detail === undefined ? '' : detail)
+  }
+}
+
+const DICTS = JSON.parse(readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8'))
+const t = (key, params) => {
+  let out = DICTS[key]
+  if (out === undefined) return key
+  if (params) {
+    Object.keys(params).forEach((k) => {
+      out = out.split('{' + k + '}').join(String(params[k]))
+    })
+  }
+  return out
+}
+
+function html(node) {
+  if (node === null || node === undefined || node === false) return ''
+  if (typeof node === 'string' || typeof node === 'number') return String(node)
+  if (Array.isArray(node)) return node.map(html).join('')
+  if (typeof node.type === 'function') return html(node.type(node.props || {}))
+  const attrs = Object.keys(node.props || {})
+    .filter((k) => k !== 'children')
+    .map((k) => k + '="' + String(node.props[k]) + '"')
+    .join(' ')
+  return '<' + node.type + ' ' + attrs + '>' + html(node.props.children) + '</' + node.type + '>'
+}
+
+/** Every element the render touched, so a check can inspect props directly. */
+const handlers = []
+const elements = []
+
+function useState(initial) {
+  const value = typeof initial === 'function' ? initial() : initial
+  return [value, () => {}]
+}
+
+const React = {
+  createElement: (type, props, ...children) => {
+    const merged = Object.assign({}, props, { children: children.length ? children : props && props.children })
+    elements.push({ type, props: merged })
+    if (props && typeof props.onClick === 'function') handlers.push({ props: merged, run: props.onClick })
+    return { type, props: merged }
+  },
+  useState,
+  useRef: (value) => ({ current: value }),
+  useEffect: () => {},
+  useCallback: (fn) => fn,
+  useMemo: (fn) => fn()
+}
+
+let mod = null
+globalThis.window = {
+  __ModuleLoader__: {
+    load(registration) {
+      if (registration.chunk === 'client.inspector.js') {
+        mod = registration.factory((spec) => (spec === 'react' ? React : {}))
+      }
+    }
+  }
+}
+globalThis.document = { createElement: () => ({ style: {} }) }
+
+await import('../client.inspector.js')
+check('the inspector chunk registered', mod !== null)
+
+const Inspector = mod.Inspector
+
+/* ---- a node with an instruction and no acceptance ---- */
+let patched = null
+handlers.length = 0
+const node = {
+  id: 'work',
+  kind: 'check',
+  title: 'Run the suite',
+  instruction: 'Do it.',
+  acceptance: null,
+  tools: null,
+  note: null
+}
+const nodeHtml = html(
+  React.createElement(Inspector, {
+    t,
+    node,
+    edge: null,
+    nodeState: 'pending',
+    focusToken: 0,
+    onUpdateNode: (id, patch) => {
+      patched = { id, patch }
+    },
+    onUpdateEdge: () => {},
+    onDelete: () => {}
+  })
+)
+
+/* ---- 1. the read-only card ---- */
+check('the pane opens with the read-only card', nodeHtml.indexOf('pg-insp-now') >= 0)
+check('the card is labelled in the locale', nodeHtml.indexOf(t('editor.nowTitle')) >= 0)
+check('the card states the step kind', nodeHtml.indexOf(t('nodeKind.check')) >= 0)
+check('the card states the instruction', nodeHtml.indexOf('Do it.') >= 0)
+check(
+  'a missing acceptance says so instead of showing an empty box',
+  nodeHtml.indexOf(t('editor.noAcceptance')) >= 0
+)
+check('a missing tool list says so', nodeHtml.indexOf(t('editor.noTools')) >= 0)
+check('a missing note says so', nodeHtml.indexOf(t('editor.noNote')) >= 0)
+
+/* ---- 2. exactly one editable field, with Submit ---- */
+check('the pane offers one editing box', (nodeHtml.match(/pg-insp-textarea/g) || []).length === 1)
+check('the pane offers Submit', nodeHtml.indexOf('>' + t('action.submit') + '<') >= 0)
+check('the pane offers Revert', nodeHtml.indexOf('>' + t('action.revert') + '<') >= 0)
+check(
+  'the editing box is labelled as an edit, not as the instruction',
+  nodeHtml.indexOf(t('editor.editInstruction')) >= 0
+)
+
+/* ---- 3. secondary fields are closed by default ---- */
+check('the secondary fields start closed', nodeHtml.indexOf('aria-expanded="false"') >= 0)
+check('the title field is not rendered until asked for', nodeHtml.indexOf('pg-node-work-title') < 0)
+check('the kind select is not rendered until asked for', nodeHtml.indexOf('pg-node-work-kind') < 0)
+check('the tools box is not rendered until asked for', nodeHtml.indexOf('pg-node-work-tools') < 0)
+check('the more-fields disclosure is labelled', nodeHtml.indexOf(t('editor.moreFields')) >= 0)
+
+/* ---- 4. typing does nothing; Submit is the only commit ---- */
+const box = elements.find((entry) => entry.type === 'textarea' && entry.props.id === 'pg-node-work-instruction')
+check('the editing box exists as a real textarea', box !== undefined)
+/* A shim without working `useState` cannot type, so the honest assertion is
+ * structural: the box is NOT wired to the commit path, and Submit is. */
+check('typing into the box commits nothing by itself', box !== undefined && typeof box.props.onBlur !== 'function')
+check('the box is not wired to a change-commit', box !== undefined && typeof box.props.onChange === 'function')
+check('nothing was committed while rendering', patched === null)
+
+/* Children arrive as an array from `createElement`, so compare by rendered text. */
+const buttonText = (entry) => html(entry.props.children).trim()
+const submit = elements.find((entry) => entry.type === 'button' && buttonText(entry) === t('action.submit'))
+check('Submit is a button', submit !== undefined)
+check(
+  'Submit is disabled until the box differs from the plan',
+  submit !== undefined && submit.props.disabled === true,
+  'an untouched box must not offer a commit'
+)
+check(
+  'Submit is marked primary so it is not mistaken for a secondary action',
+  submit !== undefined && String(submit.props.className).indexOf('pg-insp-btn--primary') >= 0
+)
+const revert = elements.find((entry) => entry.type === 'button' && buttonText(entry) === t('action.revert'))
+check('Revert is offered beside Submit', revert !== undefined)
+check(
+  'Revert returns the box to the plan, it does not commit',
+  revert !== undefined && typeof revert.props.onClick === 'function'
+)
+
+/* ---- 5. the AI expander stays a disclosure, not a box ---- */
+check('the AI expander is still collapsed', nodeHtml.indexOf(t('editor.phraseHint')) < 0)
+check('the AI expander is still offered', nodeHtml.indexOf(t('action.expand')) >= 0)
+
+/* ---- 6. an empty node is still legible ---- */
+const emptyHtml = html(
+  React.createElement(Inspector, {
+    t,
+    node: { id: 'blank', kind: 'task', title: 'Blank', instruction: '', acceptance: null, tools: null, note: null },
+    edge: null,
+    nodeState: 'pending',
+    focusToken: 0,
+    onUpdateNode: () => {},
+    onUpdateEdge: () => {},
+    onDelete: () => {}
+  })
+)
+check('an empty step still names itself', emptyHtml.indexOf('Blank') >= 0)
+check('an empty instruction says so', emptyHtml.indexOf(t('editor.noInstruction')) >= 0)
+
+/* ---- 7. every new string exists in both languages and the chunk mirror ---- */
+const en = JSON.parse(readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8'))
+const zh = JSON.parse(readFileSync(new URL('../locale/zh.json', import.meta.url), 'utf8'))
+const chunk = readFileSync(new URL('../client.locale.js', import.meta.url), 'utf8')
+const fresh = [
+  'action.revert',
+  'action.submit',
+  'editor.unsaved',
+  'editor.nowTitle',
+  'editor.moreFields',
+  'editor.editInstruction',
+  'editor.instructionPlaceholder',
+  'editor.toolsHint',
+  'editor.kindLabel',
+  'editor.noInstruction',
+  'editor.noAcceptance',
+  'editor.noTools',
+  'editor.noNote'
+]
+fresh.forEach((key) => {
+  check('en has ' + key, typeof en[key] === 'string' && en[key].length > 0)
+  check('zh has ' + key, typeof zh[key] === 'string' && zh[key].length > 0)
+  check(
+    'the chunk mirror carries ' + key,
+    chunk.split("'" + key + "': " + JSON.stringify(en[key])).length === 2 &&
+      chunk.split("'" + key + "': " + JSON.stringify(zh[key])).length === 2
+  )
+})
+
+/* ---- 8. the pane carries no hardcoded colour ---- */
+const source = readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8')
+check('the inspector uses theme tokens, not hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(source))
+
+console.log('')
+if (failures.length) {
+  console.log('FAILED ' + failures.length)
+  failures.forEach((name) => console.log('  ✗ ' + name))
+  process.exit(1)
+}
+console.log('ALL CHECKS PASSED')

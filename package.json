@@ -17,10 +17,12 @@
     "lib/*.js",
     "locale/*.json",
     "cordis.patch.yml",
+    "tests",
     "docs",
     "README.md",
     "CHANGELOG.md",
-    "package.json"
+    "package.json",
+    "scripts"
   ],
   "dsh": {
     "bundle": {
@@ -40,5 +42,9 @@
     "plan-graph",
     "planning"
   ],
-  "license": "UNLICENSED"
+  "license": "UNLICENSED",
+  "scripts": {
+    "test": "node tests/run-all.mjs",
+    "demo": "node scripts/demo.mjs"
+  }
 }
