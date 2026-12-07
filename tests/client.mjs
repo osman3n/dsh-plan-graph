@@ -807,6 +807,18 @@ check('every descriptor is a strict-codec direct invocation',
 check('every descriptor targets the plangraph namespace',
   contribution && contribution.descriptors.every((d) => d.namespace === 'plangraph' && d.service === 'plangraph'))
 
+/* These four names are defined by the gateway's own RemoteNamespaceService —
+ * `remove(kind, method, token)` is the one that shipped a crash: /plangraph/remove
+ * threw "conflicts with its namespace service" while the client was mounting, so
+ * the whole plugin failed to load. A name here is not a style choice. */
+const RESERVED_REMOTE_NAMES = ['ctx', 'empty', 'invokeRemote', 'methods', 'name', 'namespace', 'remove']
+check('no descriptor takes a name the gateway reserves for itself',
+  contribution && contribution.descriptors.every((d) => RESERVED_REMOTE_NAMES.indexOf(d.method) < 0),
+  contribution && contribution.descriptors.map((d) => d.method).join(','))
+check('the shipped method table survives the reserved-name rule',
+  Array.isArray(CLIENT_METHODS) && CLIENT_METHODS.every((m) => RESERVED_REMOTE_NAMES.indexOf(m) < 0),
+  CLIENT_METHODS && CLIENT_METHODS.join(','))
+
 check('the overlay label resolves through the dictionary once the chunks land',
   overlayEntry && overlayEntry.options.label() === locale.EN['mode.title'],
   overlayEntry && String(overlayEntry.options.label()))

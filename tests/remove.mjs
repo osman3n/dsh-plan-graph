@@ -71,14 +71,14 @@ const files = () => (existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith
 // -- a review graph deletes cleanly, index and all --------------------------
 const doomed = await exec('plan_graph_submit', { graph: twoNode('Doomed') })
 check('the graph was written to disk before deleting', files().some((f) => f.includes(doomed.graphId)), files().join(','))
-const removed = await panel.remove({ graphId: doomed.graphId })
+const removed = await panel.discard({ graphId: doomed.graphId })
 check('remove reports ok', removed.ok === true, removed.message)
 check('the file is actually gone', !files().some((f) => f.includes(doomed.graphId)), files().join(','))
 const listed = await panel.list({})
 check('a deleted graph is no longer listed', !(listed.graphs || []).some((g) => g.id === doomed.graphId), (listed.graphs || []).map((g) => g.id).join(','))
 
 // -- deleting twice is "not found", not a second success --------------------
-const again = await panel.remove({ graphId: doomed.graphId })
+const again = await panel.discard({ graphId: doomed.graphId })
 check('deleting an unknown id refuses', again.ok === false && again.code === 'PLAN_GRAPH_NOT_FOUND', again.code)
 
 // -- a RUNNING graph must keep its file -------------------------------------
@@ -89,7 +89,7 @@ const state = await panel.state({ graphId: live.graphId })
    a `run` key — the first draft of this test read `state.run` and measured
    undefined against undefined. */
 check('the live graph really is running', state.status === 'running', state.status)
-const refused = await panel.remove({ graphId: live.graphId })
+const refused = await panel.discard({ graphId: live.graphId })
 check('a running graph refuses to be deleted', refused.ok === false && refused.code === 'PLAN_GRAPH_RUN_ACTIVE', refused.code)
 check('the refusal names the status', /running/i.test(refused.message || ''), refused.message)
 check('the running file is still on disk', files().some((f) => f.includes(live.graphId)), files().join(','))
@@ -99,7 +99,7 @@ await exec('plan_graph_advance', { outcome: 'success' })
 await exec('plan_graph_advance', { outcome: 'success' })
 const done = await panel.state({ graphId: live.graphId })
 check('the run finished', done.status === 'completed', done.status)
-const afterDone = await panel.remove({ graphId: live.graphId })
+const afterDone = await panel.discard({ graphId: live.graphId })
 check('a finished graph deletes', afterDone.ok === true, afterDone.message)
 check('the delete says the run history went with it',
   /completed run history/.test(afterDone.message || ''), afterDone.message)

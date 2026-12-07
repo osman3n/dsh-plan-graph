@@ -59,7 +59,9 @@ window.__ModuleLoader__.load({
     const OVERLAY_SLOT = 'shell.overlay';
     const OVERLAY_ID = 'plan-graph.canvas';
     const OVERLAY_ORDER = 120;
-    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame', 'remove'];
+    /* `discard`, not `remove`: the gateway installs each name as an accessor on
+     * a service that already defines `remove`, so that name throws at mount. */
+    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame', 'discard'];
     const SERVICE_KEY = 'planGraphCanvas';
     /** The always-available launcher, beside the model selector. */
     const LAUNCH_SLOT = 'conversation.input.right';
@@ -864,7 +866,7 @@ window.__ModuleLoader__.load({
               return undefined;
             }
             setDeleting(id);
-            return bridge.remove(id, sessionId).then(
+            return bridge.discard(id, sessionId).then(
               function () {
                 setDeleting('');
                 setRemoving('');
@@ -1450,10 +1452,10 @@ window.__ModuleLoader__.load({
           },
 
           /** Delete a recorded graph. No undo; the caller confirms first. */
-          remove(graphId, sessionId) {
+          discard(graphId, sessionId) {
             const id = str(graphId);
             if (!id) throw makeError('PLAN_GRAPH_NOT_FOUND', 'this graph has no id; there is nothing to delete');
-            return callRemote('remove', withSession({ graphId: id }, sessionId));
+            return callRemote('discard', withSession({ graphId: id }, sessionId));
           },
 
           reject(payload, sessionId) {
@@ -1752,9 +1754,9 @@ window.__ModuleLoader__.load({
           approve: function (payload) {
             return bridge.approve(payload);
           },
-          remove: function (payload) {
+          discard: function (payload) {
             const id = str(payload && payload.graphId);
-            return bridge.remove(id, str(payload && payload.sessionId));
+            return bridge.discard(id, str(payload && payload.sessionId));
           },
           reject: function (payload) {
             return bridge.reject(payload);
