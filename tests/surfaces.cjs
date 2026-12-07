@@ -277,6 +277,17 @@ check('card label is a thunk', typeof card.options.label === 'function');
 eq('card label text', card.options.label(), 'Graphy Planner');
 eq('the deleted strip id is no longer exported', exportsObject.STRIP_ID, undefined);
 check('no component is named after the deleted strip', source.indexOf('PlanGraphStrip') < 0);
+/* The surface API is what a host can call. Everything here had zero callers:
+ * `useGraphProjection` read a projection nothing handed the card,
+ * `useResolveTitle`/`resolveTitle` warmed a title cache keyed on a revision
+ * number the card never had, and `store.clearError` cleared an error that
+ * `setState` and `setFailure` already replace. Two of them were exported, so
+ * they looked like a contract; the check is that they are gone and stay gone. */
+['useGraphProjection', 'useResolveTitle', 'resolveTitle', 'titleKey', 'titlesInFlight']
+  .forEach((gone) => check('the dead ' + gone + ' is deleted', source.indexOf(gone) < 0, source.indexOf(gone)));
+check('the title cache is deleted with the code that wrote to it',
+  !/\btitles\s*\.\s*(?:get|set|has)\b/.test(source));
+eq('clearError is no longer on the store', surface.store.clearError, undefined);
 
 /* the refresh promise resolves asynchronously; await it through a microtask flush */
 (async function runRenderChecks() {

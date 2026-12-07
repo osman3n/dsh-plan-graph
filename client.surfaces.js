@@ -76,7 +76,6 @@ window.__ModuleLoader__.load({
     const CARD_SLOT = 'conversation.chat.turnTail';
     const CARD_ID = 'plan-graph.turn';
     const CARD_ORDER = 30;
-    const PROJECTION_KEY = 'plangraph';
     const MAX_TURNS = 200;
 
     /** Run statuses whose cursor is live on the graph. */
@@ -416,7 +415,6 @@ window.__ModuleLoader__.load({
     function createStore() {
       const listeners = new Set();
       const turns = new Map();
-      const titles = new Map();
       let version = 0;
       let snapshot = { version: 0, slices: new Map() };
 
@@ -463,9 +461,6 @@ window.__ModuleLoader__.load({
           const failure = readFailure(error);
           if (!failure.code && !failure.message) return;
           patch(session, { data: null, error: failure, busy: false });
-        },
-        clearError: function (session) {
-          if ((snapshot.slices.get(str(session)) || NO_SLICE).error) patch(session, { error: null });
         },
         setBusy: function (busy, session) {
           if ((snapshot.slices.get(str(session)) || NO_SLICE).busy !== !!busy) patch(session, { busy: !!busy });
@@ -534,17 +529,6 @@ window.__ModuleLoader__.load({
           if (key && turns.has(key + '/' + base)) return turns.get(key + '/' + base);
           return turns.has(base) ? turns.get(base) : null;
         },
-        setTitle: function (key, title) {
-          if (!key || !title || titles.get(key) === title) return;
-          titles.set(key, title);
-          emit();
-        },
-        getTitle: function (key) {
-          return key && titles.has(key) ? titles.get(key) : '';
-        },
-        hasTitle: function (key) {
-          return !!key && titles.has(key);
-        },
       };
     }
 
@@ -561,12 +545,6 @@ window.__ModuleLoader__.load({
       getTurn: function () {
         return null;
       },
-      getTitle: function () {
-        return '';
-      },
-      hasTitle: function () {
-        return false;
-      },
     };
 
     /* ------------------------------------------------------------------ */
@@ -575,15 +553,10 @@ window.__ModuleLoader__.load({
 
     let current = null;
 
-    function titleKey(graphId, revision, nodeId) {
-      return graphId + '@' + revision + '#' + nodeId;
-    }
-
     function createSurface(ctx, api) {
       const bound = bindTranslator(ctx, api);
       const store = createStore();
       const disposers = [];
-      const titlesInFlight = new Set();
       const inflight = new Map();
       let disposed = false;
 
@@ -741,41 +714,6 @@ window.__ModuleLoader__.load({
           .then(function (raw) {
             if (!disposed) store.setBusy(false, session);
             return raw;
-          });
-      }
-
-      /**
-       * Resolve a cursor node id into its title, once per (graph, revision).
-       * Without `api.load` the strip keeps showing the id, which is honest.
-       */
-      function resolveTitle(graphId, revision, nodeId) {
-        if (!graphId || !nodeId || typeof api.load !== 'function' || disposed) return;
-        const key = titleKey(graphId, revision, nodeId);
-        if (store.hasTitle(key) || titlesInFlight.has(key)) return;
-        titlesInFlight.add(key);
-        Promise.resolve()
-          .then(function () {
-            return api.load({ graphId: graphId });
-          })
-          .then(
-            function (raw) {
-              if (disposed || !raw || raw.ok === false) return;
-              const graph = raw.graph && typeof raw.graph === 'object' ? raw.graph : null;
-              if (!graph || !Array.isArray(graph.nodes)) return;
-              const at = num(graph.revision) || num(revision);
-              graph.nodes.forEach(function (node) {
-                if (!node || typeof node !== 'object') return;
-                const id = str(node.id);
-                const title = str(node.title);
-                if (id && title) store.setTitle(titleKey(graphId, at, id), title);
-              });
-            },
-            function (error) {
-              warn('load failed while resolving node titles', error);
-            },
-          )
-          .then(function () {
-            titlesInFlight.delete(key);
           });
       }
 
@@ -939,7 +877,6 @@ window.__ModuleLoader__.load({
         decide: decide,
         releaseGate: releaseGate,
         openGraph: openGraph,
-        resolveTitle: resolveTitle,
         noteTurn: noteTurn,
         lookupTurn: lookupTurn,
       };
@@ -974,24 +911,6 @@ window.__ModuleLoader__.load({
       return snapshot;
     }
 
-    /**
-     * The `plangraph` projection carries `{ active, graphId, touch }` — the only
-     * session-level signal that the mode is armed. The hook is optional in a
-     * slot entry, so it is probed; the probe is constant for a host build.
-     */
-    function useGraphProjection(props) {
-      const hook = props && typeof props.useProjection === 'function' ? props.useProjection : null;
-      if (!hook) return null;
-      let value;
-      try {
-        value = hook(PROJECTION_KEY);
-      } catch (error) {
-        warn('useProjection failed', error);
-        return null;
-      }
-      return value && typeof value === 'object' ? value : null;
-    }
-
     function useRefresh(surface, session, graphId, touch) {
       React.useEffect(
         function () {
@@ -999,16 +918,6 @@ window.__ModuleLoader__.load({
           surface.refresh(graphId ? { graphId: graphId } : {}, false, session);
         },
         [surface, session, graphId, touch],
-      );
-    }
-
-    function useResolveTitle(surface, graphId, revision, nodeId) {
-      React.useEffect(
-        function () {
-          if (!surface) return;
-          surface.resolveTitle(graphId, revision, nodeId);
-        },
-        [surface, graphId, revision, nodeId],
       );
     }
 

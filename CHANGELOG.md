@@ -85,6 +85,19 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `min(1520px, calc(100vw - 88px))`, and the auto-layout gaps went from 104/64 to
   64/44, which is still enough to clear a 40px edge arrow.
 
+
+### Removed
+
+- **Dead weight in the surfaces chunk, including two exports that looked like a
+  contract.** `useGraphProjection` read the `plangraph` projection nothing ever
+  handed it, `useResolveTitle` and `resolveTitle` warmed a title cache keyed on
+  `graphId@revision#nodeId` when nothing asked for a title, `titleKey` and
+  `titlesInFlight` existed only to serve that pair, and `store.clearError`
+  cleared an error that `setState` and `setFailure` already replace. They were
+  left behind when the composer strip was deleted and the turn card went to
+  `turn.data`. `tests/surfaces.cjs` now asserts the absence, so a later reader
+  cannot reintroduce them by copying an old revision.
+
 ### Fixed
 
 - **A paused run's card claimed the plan had advanced.** The turn card in the
