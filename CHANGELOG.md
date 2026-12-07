@@ -100,6 +100,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The composer rule had never been measured.** The Plan tab hides the composer
+  with a stylesheet keyed on `body.pg-view-open` and `[data-composer-seat]`, and
+  the demo page had no composer at all — so the rule named an element that was
+  never in the document. A correct stylesheet and a dead one look identical when
+  nothing measures them. The page now carries an inert seat and one check reads
+  its computed `display` in the overlay, inside the tab and after leaving.
+
 - **The Plan tab dropped unsaved work on `Escape` without asking.** The overlay's
   `×` has asked since the first pass at this; the tab, which cannot be closed,
   drew no close control at all and left the first time `Escape` reached it.

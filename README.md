@@ -194,7 +194,11 @@ because re-reading the file throws the working copy away. The overlay's `×` ask
 the same question for the same reason: on a dirty plan it becomes
 `Discard changes and close` and needs one more press, while `Escape` backs out of
 the question rather than answering it. The composer is hidden while the Plan tab
-is open, so the graph gets the whole height; closing the tab brings it back.
+is open, so the graph gets the whole height; closing the tab brings it back. That
+rule keys on `body.pg-view-open` plus the one attribute the platform publishes
+beside the composer, and the demo page used to have no composer at all — so for
+as long as the rule existed, nothing measured it. The page now carries an inert
+seat for it and one check reads the computed `display` in both homes.
 
 The tab follows the same rule, which it did not always do. A tab cannot be
 closed, so the editor drew no Close there at all — and `Escape` inside it left
@@ -657,8 +661,14 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   is not blank. What this still does **not** prove: that this DSH build delivers and
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
+- **The composer rule is measured, not just written.** The Plan tab hides the
+  composer with a stylesheet keyed on `body.pg-view-open` and
+  `[data-composer-seat]`. The demo page had no composer, so the rule had nothing
+  to act on and no test could tell a correct rule from a dead one. The page now
+  carries an inert seat and one check reads its computed `display` in the overlay
+  (`block`), inside the tab (`none`), and after leaving (`block` again).
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 63 checks that click the toolbar
+  boots the same page and drives it through CDP: 64 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -718,7 +728,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 42 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
-npm run clickthrough    # 63 controls, each pressed and checked against the host
+npm run clickthrough    # 64 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

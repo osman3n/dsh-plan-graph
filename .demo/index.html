@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
   </head>
   <body>
+    <!-- One composer seat, because the product publishes exactly one and the
+         plugin keys its "hide the composer while the Plan tab is open" rule on
+         it. Without it the page had nothing for that rule to act on, so the
+         rule was never measured — a stylesheet can be perfectly correct and
+         still be untested if the element it names never exists. -->
+    <div data-composer-seat class="composer-seat"
+         style="position:fixed;left:0;bottom:0;width:1px;height:1px;overflow:hidden;opacity:0"></div>
     <!--
       Load order matters and is not negotiable:
 

@@ -290,6 +290,12 @@ function makeContext(cdp) {
 
   const calls = () => evaluate('window.__DEMO_CALLS__.map(function (c) { return c.name })')
 
+  const display = (selector) =>
+    evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      return el ? getComputedStyle(el).display : 'missing';
+    })()`)
+
   const lastCall = (name) =>
     evaluate(`(function(){
       var list = window.__DEMO_CALLS__.filter(function (c) { return c.name === ${JSON.stringify(name)} });
@@ -385,6 +391,7 @@ function makeContext(cdp) {
     click,
     clickAt,
     doubleClickAt,
+    display,
     drag,
     key,
     fill,
@@ -1379,6 +1386,22 @@ check('launcher', 'the inline Plan tab renders the editor and Close leaves the t
   /* Inline means the host's own chrome owns Close: the button is absent and the
    * component reports upward instead of closing itself. */
   assertEqual(await ctx.count('[data-pg="overlay-close"]'), 0, 'the inline view drew the overlay Close')
+})
+
+check('launcher', 'the Plan tab takes the composer room and gives it back', async (ctx) => {
+  /* The plugin hides the composer by keying a rule on `body.pg-view-open` and
+   * the one attribute the platform publishes beside it. The demo page had no
+   * composer seat at all, so for as long as the rule existed nothing measured
+   * it: a stylesheet can be right and still be untested when the element it
+   * names is never in the document. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.display('[data-composer-seat]'), 'block', 'the plain editor already hid the composer')
+  await ctx.open('view=launcher&launcher=view')
+  assertEqual(await ctx.display('[data-composer-seat]'), 'none', 'the Plan tab left the composer in place')
+  /* And hands it back: the marker is the tab's, so leaving it has to clear it
+   * or the composer stays hidden for the rest of the session. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.display('[data-composer-seat]'), 'block', 'the composer never came back')
 })
 
 check('launcher', 'leaving the Plan tab with unsaved work asks first', async (ctx) => {
