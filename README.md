@@ -161,9 +161,21 @@ the model always gets text it can act on rather than a transport error.
 | A turn touched the graph | Below the turn | One card naming what happened: submitted, edited, advanced to node X, or waiting at a human gate. |
 | Afterwards | Editor overlay | The taken path is drawn solid; skipped branches are dimmed. Editing and saving creates revision N+1. |
 
+Mouse in the canvas: drag a card to move it, drag empty space to pan, drag from a
+card's right-hand port to another card to rewire it, Shift-drag empty space to
+select a region, and double-click a card to open the inspector.
+
 Keyboard in the canvas: `n` adds a node, `Enter` opens the inspector, `Delete`
-removes the selected node or edge, `Escape` closes the editor, `Tab` cycles nodes,
-`+` and `-` zoom, `0` fits the graph to the view, `Ctrl+Z` undoes, `Ctrl+S` saves.
+removes the selected node or edge, `Escape` closes the editor (or the `⋯` menu
+first, if it is open), `Tab` cycles nodes, `+` and `-` zoom, `0` fits the graph to
+the view, `L` lays the graph out in ranks, `Ctrl+Z` undoes, `Ctrl+Shift+Z` redoes,
+`Ctrl+S` saves.
+
+The toolbar keeps five controls: **Add node**, **Delete**, **Fit to view**, a
+`⋯` menu holding undo, redo, auto-layout and zoom, and the commit group that
+changes with the run (`Approve` / `Keep planning`, or `Continue the run` at a
+human gate). The composer is hidden while the Plan tab is open, so the graph gets
+the whole height; closing the tab brings it back.
 
 The overlay is a `shell.overlay` surface rather than a page of its own, because a
 plugin has no router. It returns nothing while closed, so the layer stays
