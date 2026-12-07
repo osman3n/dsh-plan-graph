@@ -16,6 +16,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The plugin's client half crashed the whole GUI on load.** The delete method
+  was published as `plangraph/remove`, and the gateway installs every remote
+  method as an accessor on a service that already defines `remove(kind, method,
+  token)` to unmount methods — so mounting threw `client api: method
+  "plangraph/remove" conflicts with its namespace service` and the contribution
+  died. It is now `discard`. A regression test refuses any future method name
+  the gateway reserves (`ctx`, `empty`, `invokeRemote`, `methods`, `name`,
+  `namespace`, `remove`); reintroducing `remove` turns that test red.
 - **The README claimed the demo installs nothing.** It needs React's UMD builds
   on disk. `npm i --no-save react@18 react-dom@18` is now stated, and the claim
   was re-tested from a fresh clone.
