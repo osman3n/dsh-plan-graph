@@ -28,7 +28,7 @@ result of `plan_graph_advance`, which returns the new legal set; and
 `plan_graph_read`, which returns the whole graph on demand.
 
 The host refuses in three places, all in the Node process: `plan_graph_advance`
-validates every move against the transition table and returns one of sixteen
+validates every move against the transition table and returns one of seventeen
 codes instead of moving; a `human` node cannot be advanced by the model at all;
 and a synchronous tool guard denies a tool call that the current node does not
 list.
@@ -599,7 +599,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
-frozen data contract (types, the sixteen error codes, limits, the file layout).
+frozen data contract (types, the seventeen error codes, limits, the file layout).
 [`docs/decisions.md`](docs/decisions.md) records nine ADRs and why each
 alternative was rejected. [`docs/architecture.md`](docs/architecture.md) explains
 the seam between the Node half and the browser half.
@@ -677,8 +677,15 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the browser files parse as scripts. `package.json` resolves all four `exports`
   targets and every `files` glob — `npm pack --dry-run` lists the real artifacts.
 - **The strings match.** `locale/en.json` and `locale/zh.json` hold the same keys
-  with the same `{placeholders}`, all sixteen `error.PLAN_GRAPH_*` codes are present
-  in both, and the browser dictionary is byte-compared against them, so the runtime
+  with the same `{placeholders}`, and the protocol's error table is compared to the engine in both
+  directions: every code `lib/graph.js` can return is a row, every row is a code, every row
+  documents its `details` keys, and all seventeen are rendered from one set of details with a
+  failure on any that leaves a placeholder, prints `undefined`, or comes back empty. That check
+  found the table listing fifteen: `PLAN_GRAPH_NO_MODEL` and `PLAN_GRAPH_RUN_ACTIVE` had been added
+  to the engine after §17.1 was written and never reached it, so the document a reader consults to
+  find out what a refusal means was missing the code on every small model call and the one on
+  **Discard**. Both are rows now. Every `error.PLAN_GRAPH_*` code is present in both tables
+  with the same `{placeholders}`, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
 - **The client files run against a hand-written React shim**, not a browser. That
   proves hook ordering, effect scheduling, re-render on state change and the shape

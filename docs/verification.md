@@ -777,6 +777,7 @@ entry as open.
 | 4g | §15 denial strings byte-exact | PASS |
 | 4h | five command forms | PASS (+ F2 sixth verb) |
 | 5 | locale parity, key **and** value level | PASS |
+| 5d | the protocol's error table matches the engine, both directions, all 17 rendered | PASS |
 | 5a | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
 | 5b | the index recovers from a crash between graph rename and index write | PASS |
 | 5c | a refused write keeps the old plan and throws | PASS |

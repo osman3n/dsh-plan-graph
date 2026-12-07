@@ -8,6 +8,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The error-code table in the protocol was missing two of the seventeen codes.**
+  `docs/protocol.md` §17.1 listed fifteen. `PLAN_GRAPH_NO_MODEL` — the code every one of the
+  inspector's small model calls returns when it cannot answer — and `PLAN_GRAPH_RUN_ACTIVE` — what
+  `discard` says over a graph that is still running — were added to the engine afterwards and never
+  reached the table, so the document a reader consults to find out what a refusal means did not list
+  the two they were most likely to hit. Both are rows now, with their messages; the `details`
+  paragraph gained `RUN_ACTIVE`, `NO_SESSION` (which takes none) and `NO_MODEL` (whose six `reason`
+  values each carry a different sentence, and which the document now explains rather than merely
+  naming). `tests/refusal-text.mjs` compares the table to `lib/graph.js` in both directions and
+  renders all seventeen codes from one set of details, failing on any that leaves a placeholder,
+  prints `undefined` or `NaN`, or comes back empty.
 - **A refusal reached the screen as a template, braces and all.** The canvas and the pane each
   built their own `t('error.' + code)` inside a `.catch` and called the locale formatter with no
   values. A formatter given nothing to substitute returns the template untouched, so a stale

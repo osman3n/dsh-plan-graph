@@ -62,6 +62,59 @@ function extract(file) {
   return 'function refusalText(error, t) {' + '\n' + body.join('\n');
 }
 
+/* The protocol is the spec these sentences come from, so it is checked against
+ * the code rather than trusted. Two codes — `NO_MODEL` and `RUN_ACTIVE` — were
+ * added to the engine after §17.1 was written and never reached the table,
+ * which meant the document a reader would consult to find out what a refusal
+ * means did not list the two most common ones on the editor's own buttons. */
+const protocol = readFileSync('docs/protocol.md', 'utf8');
+{
+  const table = new Set([...protocol.matchAll(/^\| `PLAN_GRAPH_([A-Z_]+)` \|/gm)].map((m) => m[1]));
+  const graphjs = readFileSync('lib/graph.js', 'utf8');
+  const start = graphjs.indexOf('const REFUSAL_MESSAGES');
+  const block = graphjs.slice(start, graphjs.indexOf('})', start));
+  const codes = [...block.matchAll(/PLAN_GRAPH_([A-Z_]+):/g)].map((m) => m[1]);
+  ck('the protocol table is readable', table.size >= 15, 'found ' + table.size + ' rows');
+  ck('every refusal code the engine can return is in §17.1', codes.every((c) => table.has(c)),
+    'missing from the table: ' + codes.filter((c) => !table.has(c)).join(', '));
+  ck('the table lists nothing the engine cannot return', [...table].every((c) => codes.includes(c)),
+    'listed but not implemented: ' + [...table].filter((c) => !codes.includes(c)).join(', '));
+  /* The `details` paragraph is the other half of the contract: a code whose
+   * keys are not written down is a code a client has to guess at. */
+  const detailsLine = protocol.slice(protocol.indexOf('`details` keys per code:'));
+  const documented = detailsLine.slice(0, detailsLine.indexOf('\n\n'));
+  const undocumented = codes.filter((c) => !detailsLine.includes('`' + c + '`'));
+  ck('every code documents its details keys', undocumented.length === 0, undocumented.join(', '));
+
+  /* The table states the sentence; the engine builds it. This renders every
+   * code from one plausible set of details and reads what comes out, because a
+   * template promising a value the builder never fills prints braces at the
+   * user — which is the defect the rest of this file exists for, one layer
+   * further down. */
+  const DETAILS = {
+    problems: ['a', 'b'], count: 2, graphId: 'g', dir: '/d', status: 'running',
+    baseRevision: 2, revision: 4, nodeId: 'n', outcome: 'success', detail: 'x',
+    edgeId: 'e', check: 'path_exists', path: 'a.txt', observed: 'missing',
+    edgeIds: ['e1', 'e2'], targets: ['a', 'b'], operation: 'remove_node',
+    target: 'n', reason: 'no-llm', maxRunSeq: 40,
+  };
+  const graph = await import('../lib/graph.js');
+  const broken = [];
+  for (const code of codes) {
+    let message;
+    try {
+      message = graph.refusal('PLAN_GRAPH_' + code, DETAILS).message;
+    } catch (error) {
+      broken.push(code + ' threw ' + error.message);
+      continue;
+    }
+    if (/\{[A-Za-z0-9_]+\}/.test(message)) broken.push(code + ' left a placeholder in: ' + message);
+    if (/\b(?:undefined|NaN)\b/.test(message)) broken.push(code + ' printed undefined: ' + message);
+    if (typeof message !== 'string' || message.trim() === '') broken.push(code + ' has no message');
+  }
+  ck('every code renders a sentence with no holes in it', broken.length === 0, broken.join('\n       '));
+}
+
 const COPIES = ['client.js', 'client.canvas.js', 'client.inspector.js'];
 const bodies = {};
 for (const file of COPIES) {

@@ -837,6 +837,8 @@ surface show; it is English and not localised.
 | `PLAN_GRAPH_RUN_TOO_LONG` | `run.seq` reached `maxRunSeq` | `The run reached {maxRunSeq} steps at node "{nodeId}". Edit the graph to break the loop, or abort.` |
 | `PLAN_GRAPH_STORE_WRITE` | A file write failed | `Could not write {path} ({reason}). The previous graph is intact and the run state is unchanged.` |
 | `PLAN_GRAPH_NO_SESSION` | No session or no working directory | `No workspace session: the plan graph needs a session with a working directory.` |
+| `PLAN_GRAPH_NO_MODEL` | A small model call was needed and none could produce text | One sentence per reason, chosen by `details.reason`; see the paragraph after this table |
+| `PLAN_GRAPH_RUN_ACTIVE` | `discard` over a graph whose run is running or blocked | `Graph "{graphId}" is {status}, so it cannot be deleted. Finish the run, or stop it first.` |
 
 `details` keys per code: `INVALID` → `problems[]`; `NOT_FOUND` → `graphId`,
 `dir`; `NOT_RUNNING` → `status`; `STALE_REVISION` → `baseRevision`, `revision`;
@@ -845,7 +847,15 @@ surface show; it is English and not localised.
 `edgeId`; `AMBIGUOUS_EDGE` → `nodeId`, `edgeIds[]`; `CHOICE_REQUIRED` → `nodeId`,
 `targets[]`; `HUMAN_GATE` → `nodeId`; `LOCKED` → `operation`, `target`, `reason`;
 `BUSY` → `graphId`, `status`; `RUN_TOO_LONG` → `nodeId`, `maxRunSeq`;
-`STORE_WRITE` → `path`, `reason`.
+`STORE_WRITE` → `path`, `reason`; `RUN_ACTIVE` → `graphId`, `status`;
+`NO_SESSION` → none; `NO_MODEL` → `reason`, one of `no-llm`, `no-provider`,
+`model-failed`, `model-empty`, `unparsable`, `empty`.
+
+`PLAN_GRAPH_NO_MODEL` carries a different sentence per `reason` rather than one
+sentence for all six, because "no usable model reply" covered six situations and
+told the reader nothing: `no-llm` means this host never exposed the model service,
+`no-provider` means none is selected for the session, and the other four mean a
+call was made and came back wrong, so only those four are worth retrying.
 
 `PLAN_GRAPH_CONDITION_FALSE` is only reachable when the failing predicate is the
 sole candidate. When a `success` or `always` edge also exists it is taken and no
