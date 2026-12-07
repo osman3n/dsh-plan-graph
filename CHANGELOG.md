@@ -212,6 +212,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Every advertised validation code can now actually be provoked.** `docs/protocol.md` §11 is a
+  table of 22 problem codes, and `docs/verification.md` claimed each had been "triggered with a
+  crafted fixture" — a claim nothing in the suite could rerun, so it rested on a session the reader
+  had to take on trust. `tests/problem-codes.mjs` does the two halves the claim was made of: it
+  compares the table to the `push()` literals inside `lib/graph.js` **in both directions** (a
+  documented code that can never fire and a live code nobody documented both fail), and then hands
+  `validateGraph()` a graph that is wrong in exactly one way for each of the 22. Fifteen are
+  provoked by an otherwise-valid graph, so the code fires *because* of the single edit; the file
+  records why the other seven cannot be described that way rather than quietly dropping them. Two
+  guards prove it bites: neutering the node-id `duplicate_id` branch reads `codes provoked 21 / 22`,
+  and a `push()` no section documents fails the reverse comparison by name.
+
 - **The limits table is compared to the constants that enforce it.** §18 lists eight numbers; the
   engine keeps them in `LIMIT_SPECS` (`maxNodes` 80/200, `maxEdges` 160/400, `maxRunSeq` 400/2000,
   `revisionHistory` 20/100) and four loose constants (`MAX_OPS` 40, `MAX_JUDGEMENTS` 8,

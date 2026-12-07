@@ -100,10 +100,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `44/44 tests passed, 1 skipped`. With it, `45/45 tests passed`.
+says `45/45 tests passed, 1 skipped`. With it, `46/46 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-43 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+45 tests passed and the Cordis one skipped (that clone had no `node_modules` at
 all), then `npm i --no-save` and all 14 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
@@ -788,6 +788,16 @@ fails if any surface starts spelling an error key of its own again.
 cannot share code — to each other and fails if they drift; the click-through
 presses Draft start with the host refusing and reads the note beside the
 button, and reads the overlay's headline against the table's own string.
+- **Every advertised validation code can actually be provoked.** `docs/protocol.md`
+§11 is a table of 22 problem codes, and the verification document claimed each one had
+been "triggered with a crafted fixture" — a claim no test in the suite could rerun.
+`tests/problem-codes.mjs` compares the table to the `push()` literals in both directions and then
+hands `validateGraph()` a graph that is wrong in exactly one way for each of the 22. Fifteen are
+provoked by an otherwise-valid graph, so the code fires *because* of the single edit; the file
+records why the other seven cannot be (a duplicate id leaves the edge naming an ambiguous node,
+a collapsed self-edge strands its neighbour, the three structural codes describe one shape, and
+the two ceilings are measured against a lowered limit). Neutering one `duplicate_id` branch reads
+`codes provoked 21 / 22`; a `push()` nothing documents fails the reverse comparison.
 
 **The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a
@@ -863,7 +873,7 @@ button, and reads the overlay's headline against the table's own string.
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 45 tests; exit non-zero on the first one that fails
+npm test                # 46 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
 npm run clickthrough    # 67 controls, each pressed and checked against the host
 ```

@@ -283,30 +283,42 @@ No tool is declared but unimplemented; none is implemented but undeclared.
 
 **Verdict: PASS.**
 
-### 4b. The 15 `PLAN_GRAPH_*` refusal codes
+### 4b. The 17 `PLAN_GRAPH_*` refusal codes
 
 ```
-code15 = INVALID, NOT_FOUND, NOT_RUNNING, STALE_REVISION, NO_ELIGIBLE_EDGE, CONDITION_FALSE,
+code17 = INVALID, NOT_FOUND, NOT_RUNNING, STALE_REVISION, NO_ELIGIBLE_EDGE, CONDITION_FALSE,
          JUDGEMENT_REQUIRED, AMBIGUOUS_EDGE, CHOICE_REQUIRED, HUMAN_GATE, LOCKED, BUSY,
-         RUN_TOO_LONG, STORE_WRITE, NO_SESSION
+         RUN_TOO_LONG, STORE_WRITE, NO_SESSION, NO_MODEL, RUN_ACTIVE
 ```
 
 Observed:
 
 ```
-lib/graph.js       : 15 /15     (as PLAN_GRAPH_<CODE>: keys in REFUSAL_MESSAGES, lib/graph.js:291-307)
-docs/protocol.md   : 15 /15
-locale/en.json     : 15 /15     (as error.PLAN_GRAPH_<CODE>)
-locale/zh.json     : 15 /15
+lib/graph.js       : 17 /17     (as PLAN_GRAPH_<CODE>: keys in REFUSAL_MESSAGES)
+docs/protocol.md   : 17 /17     (§17.1 table)
+locale/en.json     : 17 /17     (as error.PLAN_GRAPH_<CODE>)
+locale/zh.json     : 17 /17
+client.locale.js   : 17 /17     (both mirrors — the chunks cannot read the host's tables)
 MISSING ANYWHERE   : []
 ```
+
+> The count was 15 when this was first measured. `NO_MODEL` and `RUN_ACTIVE` were added to the
+> engine later — the first is what every small-model button on the pane says when there is no model,
+> the second is what `discard` says over a running graph — and neither reached §17.1, so the two
+> codes a user is most likely to meet were the two the protocol did not describe. Both are rows now,
+> and `tests/refusal-text.mjs` compares the table to the engine in both directions and renders all
+> seventeen, so the next one cannot go missing quietly.
 
 **Verdict: PASS.**
 
 > Process note, recorded because it is the kind of thing this report exists to prevent: my first
 > run of this check reported `0/15` and I nearly wrote it up as a defect. The cause was my probe
 > matching bare `INVALID:` while the code keys are `PLAN_GRAPH_INVALID:`. The plugin was correct;
-> the probe was wrong. The table above is from the corrected probe.
+> the probe was wrong. Re-measuring it for this revision produced a second false negative of the
+> same kind — the client mirror showed `0/17` because the probe looked for `"error.PLAN_GRAPH_X"`
+> with a leading double quote and the mirror is written single-quoted. Both times the number was
+> wrong and the file was right, which is why every count here is worth re-running before it is
+> believed.
 
 ### 4c. The 22 §11 validator problem codes
 
@@ -325,13 +337,37 @@ The 22: `not_object`, `unknown_key`, `missing`, `type`, `length`, `pattern`, `du
 `decide_shape`, `no_start`, `multiple_starts`, `unreachable`, `too_many_nodes`, `too_many_edges`,
 `path_outside_workspace`.
 
-Earlier in this verification each of the 22 was also **triggered** with a crafted fixture, so the
-codes are reachable, not merely present as strings. Two needed specific fixtures: `no_start`
-(a two-node cycle → detail `every node has an incoming edge; one node must start the graph`) and
-`unreachable` (an isolated node → detail `node "bb" is unreachable from "aa"`). No code was
-emitted that §11 does not list.
+That measurement is now a test rather than a claim. `tests/problem-codes.mjs` compares the
+table to the `push()` literals **in both directions** — a documented code that can never fire and a
+live code nobody documented are both failures — and then **provokes every one of the 22 through
+`validateGraph()`** with a graph that is wrong in exactly one way:
 
-**Verdict: PASS.**
+```
+codes provoked 22 / 22
+ALL CHECKS PASSED
+```
+
+15 of the 22 are provoked by a fixture that is otherwise valid, so the code fires *because* of the
+single edit rather than because the graph is broken all over. The seven that cannot be are honest
+about it in the file's own comments:
+
+- `duplicate_id` also reports `unknown_endpoint`, because two nodes sharing an id leave the edge
+  naming an ambiguous one — a genuinely different fixture was not available;
+- `self_edge` also reports `unreachable`, because collapsing an edge onto its own source leaves the
+  other node with no way in;
+- `no_start`, `multiple_starts` and `unreachable` are structural — the shape that makes one true can
+  make another true — so they are compared by their own first detail instead: `no_start` needs a
+  two-node cycle, and `unreachable` needs a **detached two-node cycle beside a real start** (the
+  obvious isolated node is a second start, so the graph complains about starts instead);
+- `too_many_nodes` and `too_many_edges` fire against a lowered limit, because building 81 nodes
+  proves nothing the smaller number does not.
+
+Two guards prove the test bites rather than passing on an empty table: neutering the node-id
+`duplicate_id` branch turns it red with `codes provoked 21 / 22`, and adding a `push()` no section
+documents turns the reverse comparison red with `every code lib/graph.js emits is documented in
+§11 — brand_new_code`.
+
+**Verdict: PASS — and now re-runnable, which is the part that was missing.**
 
 ### 4d. The `state` payload, including the additive `cursorKind`
 
@@ -769,8 +805,8 @@ entry as open.
 | 3e | no DOM writes outside React, no new session event type | PASS |
 | 3f | no `dsh-client-ui-primitives` dependency | PASS |
 | 4a | four tool names identical to the document | PASS |
-| 4b | 15 refusal codes in graph.js and both locales | PASS |
-| 4c | 22 §11 problem codes, all reachable | PASS |
+| 4b | 17 refusal codes in graph.js, the protocol table and both locales | PASS |
+| 4c | 22 §11 problem codes, each provoked through `validateGraph()` | PASS |
 | 4d | `state` payload incl. additive `cursorKind` | PASS |
 | 4e | enums, three condition tiers, two modes | PASS |
 | 4f | §20 projection fold matches the document | PASS |
