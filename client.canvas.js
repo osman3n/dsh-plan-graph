@@ -965,7 +965,7 @@ window.__ModuleLoader__.load({
       '.pg-node--skipped::before{border-style:dashed}',
       '.pg-node--kind-task{border-radius:8px}',
       /* A check is a predefined process in a flowchart: side bars on a plain box. */
-      '.pg-node--kind-check{border-radius:3px}',
+      '.pg-node--kind-check{--pg-kind-mark:var(--dsw-alias-label-secondary);border-radius:3px}',
       '.pg-node--kind-check::before{border-left-width:3px;border-right-width:3px;border-left-style:double;border-right-style:double}',
       /* A decision and a delegate keep the ordinary card. Their shape used to be
        * a clipped diamond and parallelogram; both were removed because a cut
@@ -975,7 +975,7 @@ window.__ModuleLoader__.load({
       '.pg-node--kind-decide{--pg-kind-mark:var(--dsw-alias-state-warn-primary)}',
       '.pg-node--kind-delegate{--pg-kind-mark:var(--dsw-alias-button-info-fill)}',
       /* A human gate is a terminal in a flowchart: it stops the line. */
-      '.pg-node--kind-human{border-radius:42px;padding:8px 20px}',
+      '.pg-node--kind-human{--pg-kind-mark:var(--dsw-alias-brand-primary);border-radius:42px;padding:8px 20px}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
       '.pg-node-start{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);flex:none;white-space:nowrap}',
       /* The finish is stated in words for the same reason the start is: the
@@ -988,7 +988,13 @@ window.__ModuleLoader__.load({
          long id overhung the card. */
       '.pg-node-end{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);flex:none;white-space:nowrap}',
       '.pg-node-start.pg-node-end{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-secondary)}',
-      '.pg-node-kind{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
+      /* Every kind answers "which one is this" in colour as well as in words,
+         because a plan is scanned before it is read. The chip carries it: dot
+         and label both take the kind's colour, so one colour can be followed
+         down a column to see where the plan forks, hands off, or stops.
+         Deliberately NOT a state colour: the ring already speaks for state,
+         and a green chip on a pending step would read as "done". */
+      '.pg-node-kind{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--pg-kind-mark);border:1px solid var(--pg-kind-mark);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
       '.pg-node-kind::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;background:var(--pg-kind-mark)}',
       '.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--dsw-alias-label-caption)}',
       '.pg-node-id{margin-left:auto;font-size:9px;line-height:1;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}',
