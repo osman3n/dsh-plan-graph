@@ -698,6 +698,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   one another; `tests/kinds.mjs` parses all three lists out of the sources and fails when one drifts.
   Drift there is quiet — a missing `option` would not throw, it would silently rewrite an option edge
   to a kind the engine accepts.
+- **The limits table is compared to the constants that enforce it.** §18's eight numbers are parsed
+  out of the document and checked against `LIMIT_SPECS` and the four loose ceilings, so a table that
+  promises 201 nodes while the plugin clamps at 200 fails the suite instead of failing the user.
 - **The client files run against a hand-written React shim**, not a browser. That
   proves hook ordering, effect scheduling, re-render on state change and the shape
   of the returned DOM — the switch, the Plan tab, the turn card and the canvas

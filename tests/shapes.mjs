@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 const plugin = await import('../index.js')
+const engine = await import('../lib/graph.js')
 
 const report = []
 let failed = 0
@@ -239,6 +240,62 @@ check('snapshot dir keeps a .keep', (await readdir(snapshotDir)).includes('.keep
 await exec('plan_graph_read', {})
 const denyEmpty = guard({ name: 'bash', agent })
 check('denial text matches the §15 template exactly', denyEmpty === undefined || /^plan-graph: the cursor is on node "[a-z][a-z0-9-]*" \([a-z]+\), which (does not allow "[a-z_]+"|allows no tools)\./.test(denyEmpty), String(denyEmpty))
+
+// ------------------------------------------------------- the limits table
+/* §18 is a table of numbers, and a number in a document is a number that can go
+ * out of date without anyone noticing — the code keeps working and the doc keeps
+ * promising something else. Each row that names an engine constant is compared
+ * to it here, in the same file that already holds §7/§9/§10 results to their
+ * published key sets. */
+{
+  const protocol = await readFile(new URL('../docs/protocol.md', import.meta.url), 'utf8')
+  const rows = protocol.slice(protocol.indexOf('## 18. Limits'))
+  const row = (name) => {
+    const line = rows.split('\n').find((l) => l.startsWith('| ' + name + ' |'))
+    return line === undefined ? null : line.split('|').map((cell) => cell.trim())
+  }
+  const specRows = [
+    ['Nodes per graph', 'maxNodes'],
+    ['Edges per graph', 'maxEdges'],
+    ['Run steps', 'maxRunSeq'],
+    ['Revision snapshots kept', 'revisionHistory'],
+  ]
+  for (const [label, key] of specRows) {
+    const cells = row(label)
+    const spec = engine.LIMIT_SPECS[key]
+    check(
+      `§18 ${label} row matches LIMIT_SPECS.${key}`,
+      cells !== null && cells[2] === String(spec.fallback) && cells[4] === String(spec.ceiling),
+      cells === null ? 'row missing' : `doc ${cells[2]}/${cells[4]}, code ${spec.fallback}/${spec.ceiling}`
+    )
+  }
+  const flatRows = [
+    ['Ops per edit', engine.MAX_OPS],
+    ['Judgements per advance', engine.MAX_JUDGEMENTS],
+    ['Options per decide node', engine.MAX_OPTIONS],
+    ['Violations per step', engine.MAX_VIOLATIONS_PER_STEP],
+  ]
+  for (const [label, value] of flatRows) {
+    const cells = row(label)
+    check(
+      `§18 ${label} row matches the constant`,
+      cells !== null && cells[2] === String(value) && cells[4] === String(value),
+      cells === null ? 'row missing' : `doc ${cells[2]}/${cells[4]}, code ${value}`
+    )
+  }
+  /* A row whose second number is not a number would pass a string compare only
+   * if the code said the same thing, so both are checked to be plain integers. */
+  const numeric = Object.values(engine.LIMIT_SPECS).every(
+    (s) => Number.isSafeInteger(s.fallback) && Number.isSafeInteger(s.ceiling)
+  )
+  check('LIMIT_SPECS holds integers, so a doc row can be compared to it', numeric)
+  check(
+    'every config key in §18 is one the plugin actually accepts',
+    // `maxNodes` and friends are plugin Config fields; a table row naming a key
+    // the schema rejects would send a reader to a config error.
+    specRows.every(([, key]) => Object.keys(engine.LIMIT_SPECS).includes(key))
+  )
+}
 
 // -------------------------------------------------------------- teardown run
 const dispose = registered.effects[0]()

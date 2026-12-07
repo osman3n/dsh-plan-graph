@@ -8,6 +8,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The limits table is compared to the constants that enforce it.** §18 lists eight numbers; the
+  engine keeps them in `LIMIT_SPECS` (`maxNodes` 80/200, `maxEdges` 160/400, `maxRunSeq` 400/2000,
+  `revisionHistory` 20/100) and four loose constants (`MAX_OPS` 40, `MAX_JUDGEMENTS` 8,
+  `MAX_OPTIONS` 8, `MAX_VIOLATIONS_PER_STEP` 20). A number in a document goes stale silently: the
+  code keeps clamping and the table keeps promising something else, and the only person who finds
+  out is the one who typed the config value in the middle. `tests/shapes.mjs` now parses the eight
+  rows out of the document and compares each to its constant. Editing the node ceiling to 201 turns
+  it red.
+
+### Added
 - **The chunks' own copies of the two vocabularies are now held to the engine's.** `client.canvas.js`
   and `client.inspector.js` each carry a private `NODE_KINDS` / `EDGE_KINDS` because the chunks cannot
   import from each other, and nothing compared them to `lib/graph.js`. A copy that loses a value is
