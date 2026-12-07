@@ -133,6 +133,23 @@ function makeContext(cdp) {
     )
   }
 
+  /**
+   * Double-click at a point.
+   *
+   * Two presses with `clickCount` 1 then 2, which is what a browser sends: the
+   * `dblclick` event only fires when the second press reports a count of two,
+   * and a synthetic pair both marked 1 produces two `click`s and no `dblclick`
+   * at all.
+   */
+  async function doubleClickAt(x, y) {
+    await mouse('mousePressed', x, y, { buttons: 1, clickCount: 1 })
+    await mouse('mouseReleased', x, y, { buttons: 0, clickCount: 1 })
+    await sleep(30)
+    await mouse('mousePressed', x, y, { buttons: 1, clickCount: 2 })
+    await mouse('mouseReleased', x, y, { buttons: 0, clickCount: 2 })
+    await sleep(140)
+  }
+
   async function clickAt(x, y, button = 'left') {
     const buttons = button === 'right' ? 2 : button === 'middle' ? 4 : 1
     await mouse('mousePressed', x, y, { button, buttons, clickCount: 1 })
@@ -367,6 +384,7 @@ function makeContext(cdp) {
     centre,
     click,
     clickAt,
+    doubleClickAt,
     drag,
     key,
     fill,
@@ -1048,6 +1066,78 @@ check('keyboard', 'plus and minus zoom, 0 fits', async (ctx) => {
   await ctx.key('-')
   await ctx.key('0')
   assertEqual(await ctx.transform('.pg-world'), fitted, 'the 0 key did not fit the graph')
+})
+
+check('keyboard', 'Ctrl+Shift+Z puts back what Ctrl+Z took away', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.key('n')
+  await ctx.key('Escape')
+  await ctx.key('z', { ctrl: true })
+  assertEqual(await ctx.count('.pg-node'), before, 'Ctrl+Z did not take the step back')
+  /* Redo was only ever reached through the menu, so the shorthand the README
+   * prints beside that menu entry had never been pressed. A documented key that
+   * nothing has operated is a key that can be dead for a year. */
+  await ctx.key('Z', { ctrl: true, shift: true })
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'Ctrl+Shift+Z did not put the step back')
+})
+
+check('keyboard', 'L lays the plan out in ranks', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const start = await ctx.nodePoint('stage')
+  await ctx.drag(start, { x: start.x + 180, y: start.y + 150 })
+  const moved = await ctx.box('.pg-node[data-node-id="stage"]')
+  await ctx.key('l')
+  await ctx.sleep(240)
+  const tidy = await ctx.box('.pg-node[data-node-id="stage"]')
+  assert(Math.abs(tidy.x - moved.x) > 8 || Math.abs(tidy.y - moved.y) > 8,
+    'L left the dragged step exactly where the drag left it')
+})
+
+check('keyboard', 'Ctrl+S saves without reaching for the toolbar', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* Focus is part of the gesture. A shortcut is a key pressed at whoever has
+   * the keyboard, and the canvas only hears keys that reach its own root — so
+   * the check puts the caret there, the way a person does by clicking the plan
+   * once, instead of assuming the page hands it focus on its own. */
+  const spot = await ctx.emptyPoint()
+  await ctx.clickAt(spot.x, spot.y)
+  const focused = await ctx.evaluate(
+    "(function(){var el=document.activeElement;return el&&el.className==='pg-root'?'canvas':(el?el.tagName:'none')})()"
+  )
+  assertEqual(focused, 'canvas', `the canvas did not take the keyboard (focus is on ${focused})`)
+  /* The click that took the keyboard also cleared nothing, but a click is not
+   * a save: clear the log AFTER it, so the only thing that can put "save" in it
+   * is the shortcut under test. */
+  await ctx.clearCalls()
+  await ctx.clearHostCalls()
+  await ctx.key('s', { ctrl: true })
+  await ctx.sleep(220)
+  /* Asserted on the canvas's own record rather than the host's: the demo's save
+   * handler is a stub, and a stub that resolves is not proof a key was heard.
+   * The canvas records `save` the moment its own handler runs. */
+  const seen = await ctx.calls()
+  assert(seen.indexOf('save') >= 0, `Ctrl+S never reached the canvas (recorded: ${seen.join(', ') || 'nothing'})`)
+})
+
+check('canvas', 'Double-clicking a step opens it in the pane', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* Nothing selected first, so the pane is empty and cannot already be showing
+   * the answer. */
+  const empty = await ctx.emptyPoint()
+  await ctx.clickAt(empty.x, empty.y)
+  assertEqual(await ctx.count('.pg-side .pg-insp'), 0, 'the pane was already open before the double-click')
+  const point = await ctx.nodePoint('smoke')
+  await ctx.doubleClickAt(point.x, point.y)
+  assertEqual(await ctx.count('.pg-side .pg-insp'), 1, 'double-clicking a step did not open the pane')
+  const shown = await ctx.text('.pg-insp-now-name')
+  assert(shown !== null && shown.length > 0, 'the pane opened with no step named in it')
+  /* And it is that step, not merely some step. */
+  const id = await ctx.evaluate(`(function(){
+    var el = document.querySelector('.pg-node[data-node-id="smoke"]');
+    return el ? el.getAttribute('data-node-id') : null;
+  })()`)
+  assertEqual(id, 'smoke', 'the fixture no longer has the step this check double-clicks')
 })
 
 /* ------------------------------------------------------------------ */

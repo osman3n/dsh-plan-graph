@@ -100,6 +100,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Four gestures the README prints had never been operated.** Double-clicking a
+  card to open it, `L` to lay the plan out, `Ctrl+S` to save and `Ctrl+Shift+Z`
+  to redo were all documented in the keyboard paragraph and all unreachable
+  from the suite: layout was driven through the `⋯` menu and redo through the
+  toolbar, so the shorthands a reader is told to use were never pressed. All
+  four work; the click-through now presses them, which is the difference
+  between a key that works and a key nothing would miss. Measured on the way:
+  `Ctrl+S` needs the canvas to hold the keyboard, because a shortcut is a key
+  pressed at whoever has focus, and the check now clicks the plan first rather
+  than assuming the page hands focus over.
+
 - **A paused run's card claimed the plan had advanced.** The turn card in the
   conversation borrowed the "advanced" headline for a gated turn, so one card
   said the plan moved on and, two lines below, that it was waiting at a human

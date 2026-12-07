@@ -663,6 +663,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the wrong callback paints exactly like one that works. A page that dies mid-run
   fails the sweep instead of leaving the rest "passing" against a blank document.
   What it does not prove: that the real gateway answers the way the fake does.
+- **The four gestures the README prints are the four the driver presses.**
+  Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
+  and all unoperated: the suite reached layout through the `⋯` menu and redo
+  through the toolbar, so the shorthand a reader is told to use had never run.
+  Pressing them found nothing broken, which is the point — a documented key
+  nobody exercises can be dead for a year and no test will say so.
 - **The window size is part of the design, not an afterthought.** Nothing here was
   responsive once: the side pane was a hard 336px, so at 1280px the fit bottomed out at
   its 55% legibility floor and the tail of a long plan sat behind the pane, and at 390px
@@ -704,7 +710,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 42 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
-npm run clickthrough    # 58 controls, each pressed and checked against the host
+npm run clickthrough    # 62 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
