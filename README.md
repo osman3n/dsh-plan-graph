@@ -100,10 +100,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `42/42 tests passed, 1 skipped`. With it, `43/43 tests passed`.
+says `43/43 tests passed, 1 skipped`. With it, `44/44 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-42 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+43 tests passed and the Cordis one skipped (that clone had no `node_modules` at
 all), then `npm i --no-save` and all 14 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
@@ -726,7 +726,22 @@ forward is for the toolbar and `Enter` is for the step you just chose.
   also pins that a leftover `*.json.tmp` from a killed write is never read as a
   graph and is swept once it is a minute old, and that one unreadable file does
   not empty the picker. What this does not prove: two DSH processes writing one
-  workspace at once, or a full disk.
+  workspace at once.
+- **A refused write leaves your plan alone, and that is now observed.** The other
+  half of "atomic" is that a rename which does not happen leaves the old file in
+  place — and every test in the suite made writes that succeeded, so a rename that
+  never happened was invisible: nothing reads back what it did not just write.
+  `tests/write-refused.mjs` makes the target read-only, which is the same shape of
+  refusal as a full disk (temp written, rename refused), and holds the store to
+  ten things: the refusal propagates instead of being swallowed, it names a
+  permission error rather than a generic one, the old bytes are still on disk, the
+  refused revision never appears, the temp file is cleaned up before the throw, the
+  plan stays readable, the picker still lists it at the revision on disk, and the
+  next write after the cause is gone lands. Measured on Windows: `EPERM` from
+  `rename`, `r1 "First"` intact throughout, `r3` once the bit was put back. The
+  test asks the filesystem whether the refusal can be provoked before it trusts the
+  answer, so it cannot pass by skipping on a mount that ignores the read-only bit —
+  and with the exception deliberately swallowed it fails on the first assertion.
 - **The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a
   `--dsw-*` token, so the file looked theme-correct. Measured, 12 of 26 runs of
@@ -801,7 +816,7 @@ forward is for the toolbar and `Enter` is for the step you just chose.
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 43 tests; exit non-zero on the first one that fails
+npm test                # 44 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
 npm run clickthrough    # 66 controls, each pressed and checked against the host
 ```

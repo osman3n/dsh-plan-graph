@@ -887,13 +887,20 @@ harder to notice.
    the chunks beside the harness and `scripts/clickthrough.mjs` boots the real
    entry, so the *files* and the *call shape* are exercised; the packaged install
    taking that path is not.
-3. **Two DSH processes on one workspace, and a full disk.** `tests/index-repair.mjs`
-   covers the crash window §19's write order creates — a graph renamed while the
-   index still describes the old revision — and proves the cache repairs itself.
-   What it cannot cover is two editors writing the same workspace at once, or a
-   write failing because the volume is full. Both are argued from the code
-   (`atomicWrite` retries once, leaves the previous file intact, and `index.json`
-   failure is logged and swallowed because it is a cache) rather than observed.
+3. **Two DSH processes on one workspace.** Two crash-shaped failures are now
+   observed rather than argued. `tests/index-repair.mjs` covers the write order's
+   own window — a graph renamed while the index still describes the old revision —
+   and proves the cache repairs itself from the files. `tests/write-refused.mjs`
+   provokes a real refused rename (a read-only target: `EPERM` on Windows,
+   `EACCES` elsewhere) and proves the half of §19's promise that turns a failed
+   write into a lost plan: the exception propagates instead of being swallowed,
+   the old bytes are still on disk, the refused revision never appears, the temp
+   file is cleaned up before the throw, the plan stays readable and listed at the
+   revision on disk, and the next write after the cause is gone lands. What is
+   still unobserved is two editors writing the same workspace at once: the file is
+   the truth and the last `rename` wins, so the survivor is whichever write landed
+   second — sound per graph, but nothing tells the first editor its work was
+   replaced.
 4. **The two model-backed methods have never seen a real model.** `expand` and
    `frame` (`lib/panel.js:562`, `:596`) reach `ctx.llm` through
    `createExpander` (`index.js:230`) and are exercised end to end only for their

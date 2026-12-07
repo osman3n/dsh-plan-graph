@@ -18,6 +18,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **An abandoned `*.json.tmp` sat in the storage directory forever.** `atomicWrite` unlinks its own
   temp on any failure it sees, so a survivor means the process died mid-write. Files older than a
   minute are swept; younger ones may be another session's live write and are left alone.
+- **The half of the atomic write that protects your plan had never been observed.** §19 promises
+  that a rename which does not happen leaves the old file in place, and every test in the suite
+  only ever made writes that succeeded — a rename that never happens is invisible to a test that
+  reads back what it just wrote. `tests/write-refused.mjs` makes the target read-only, which is a
+  real refusal of the same shape as a full disk, and holds the store to it: the exception
+  propagates instead of being swallowed, the old bytes stay on disk, the refused revision never
+  appears, the temp file is gone, the plan is still readable and still listed at the revision on
+  disk, and the next write after the cause is gone lands. It asks the filesystem whether the
+  refusal can be provoked before trusting the answer, so it cannot pass by skipping on a mount
+  that ignores the read-only bit.
 
 ### Added
 

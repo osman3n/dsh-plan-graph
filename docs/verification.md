@@ -669,10 +669,27 @@ Every item here is something a human must check, with the exact way to check it.
    for `list()` end to end. The same test also covers a leftover `*.json.tmp` from a killed
    process: it is not a graph, and it is swept away once it is a minute old, while a younger one is
    left alone because it may be another session's live write.
-   What is **still** unproven is genuine concurrent writers (two DSH processes on one workspace)
-   and a disk-full condition.
-   *How to check:* kill DSH mid-save — with a real editor open, `taskkill` the app during a save —
-   then reopen the plan list and confirm the revision it reports is the one in the file.
+   **A failed write is now covered by `tests/write-refused.mjs`.** §19's other promise is that a
+   rename which does not happen leaves the old file in place, and that half had never been
+   observed: every write in every other test succeeds, and a rename that does not happen is
+   invisible to a test that reads back what it just wrote. The test makes the target read-only,
+   which is a real refusal of the same shape as a full disk — temp written, rename refused — and
+   then asserts ten things: the first write landed, the filesystem really does refuse a rename
+   onto the read-only target (so the rest cannot pass vacuously), the refusal propagates instead
+   of being swallowed, it names a permission error rather than a generic one, the old bytes are
+   still on disk, the refused revision never appears, the temp file is cleaned up before the
+   throw, the plan stays readable, the picker still lists it at the revision on disk, and the
+   next write after the cause is gone lands. Measured on Windows: `EPERM` from `rename`, r1
+   "First" intact throughout, r3 once the bit is put back. The test asks the filesystem the same
+   question before it trusts the answer, so a store that swallowed the error and a mount that
+   ignored the read-only bit cannot both look like a skip — with the error swallowed it fails, and
+   on a filesystem that does not enforce the bit it skips (exit 77) rather than passing for the
+   wrong reason.
+   What is **still** unproven is genuine concurrent writers: the file is the truth and the last
+   `rename` wins, so the survivor is whichever write landed second, and nothing tells the first
+   editor its work was replaced.
+   *How to check:* with a real editor open, `taskkill` the app during a save, then reopen the plan
+   list and confirm the revision it reports is the one in the file.
 
 7. **Accessibility and keyboard operation of the new surfaces.** ~~No automated check ran on
    focus order, ARIA roles, or contrast.~~ **Contrast is now measured on every run.** The
@@ -733,6 +750,7 @@ Every item here is something a human must check, with the exact way to check it.
 | 5 | locale parity, key **and** value level | PASS |
 | 5a | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
 | 5b | the index recovers from a crash between graph rename and index write | PASS |
+| 5c | a refused write keeps the old plan and throws | PASS |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | **NOT CHECKED** (F3) |
 
