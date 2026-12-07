@@ -1,6 +1,6 @@
 --- 05-selfcheck-canvas.png ---
 DEMO SELF-CHECK  PASS  16/16 assertions (1 skipped)
-route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
+route  view=canvas  graph=monkey-testing  scale=0.6071  cards=7  edges=8
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
@@ -12,9 +12,9 @@ route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         7 in-ports and 7 out-ports clear
 [pass] clip.labels        2 label group(s) painted after every visible edge path
-[pass] fit.scale          k=0.55, floor=0.55
-[pass] fit.origin         first card starts at 56,379.4 from the panel corner
-[pass] fit.anchor         bbox 1174.8x57.2 in 1263x816, gaps L56 R32.2 (overflows, must anchor at 56)
+[pass] fit.scale          k=0.607, floor=0.55
+[pass] fit.origin         first card starts at 56,376.43 from the panel corner
+[pass] fit.anchor         bbox 1151x63.14 in 1263x816, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 7 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap
@@ -22,7 +22,7 @@ route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 
 --- 06-selfcheck-gate.png ---
 DEMO SELF-CHECK  PASS  17/17 assertions
-route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
+route  view=canvas  graph=release-gate  scale=0.7123  cards=6  edges=7
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
@@ -34,9 +34,9 @@ route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         6 in-ports and 6 out-ports clear
 [pass] clip.labels        2 label group(s) painted after every visible edge path
-[pass] fit.scale          k=0.634, floor=0.55
-[pass] fit.origin         first card starts at 56,375.04 from the panel corner
-[pass] fit.anchor         bbox 1151x65.92 in 1263x816, gaps L56 R56 (fits, must be centred)
+[pass] fit.scale          k=0.712, floor=0.55
+[pass] fit.origin         first card starts at 56,370.96 from the panel corner
+[pass] fit.anchor         bbox 1151x74.07 in 1263x816, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 6 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap

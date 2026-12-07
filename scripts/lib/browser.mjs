@@ -48,7 +48,16 @@ export const MIME = {
 /* 1. copy the shipped files into .demo                               */
 /* ------------------------------------------------------------------ */
 
-export const CHUNKS = ['client.canvas.js', 'client.inspector.js', 'client.locale.js']
+/* `client.js` is the plugin entry and `client.surfaces.js` is the chunk it
+ * loads itself; both are copied so the harness can boot the real entry rather
+ * than only the two components it renders. */
+export const CHUNKS = [
+  'client.canvas.js',
+  'client.inspector.js',
+  'client.locale.js',
+  'client.js',
+  'client.surfaces.js'
+]
 
 export const REACT_CANDIDATES = [
   join(DEMO, 'node_modules'),

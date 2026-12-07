@@ -103,12 +103,24 @@ const emptyHtml = html(
   })
 )
 check('the empty pane still names the empty selection', emptyHtml.indexOf(t('editor.emptySelection')) >= 0)
-check('the empty pane shows the plan framing', emptyHtml.indexOf(t('editor.planFraming')) >= 0)
-check('the framing shows the start field', emptyHtml.indexOf(t('editor.startField')) >= 0)
-check('the framing shows the expected result field', emptyHtml.indexOf(t('editor.expectedResult')) >= 0)
-check('the framing offers the drafting action', emptyHtml.indexOf(t('action.framing')) >= 0)
-check('the framing shows the stored start', emptyHtml.indexOf('A checkout that runs.') >= 0)
-check('the framing shows the stored result', emptyHtml.indexOf('A merged pull request.') >= 0)
+
+/* --- exactly ONE owner for the plan's framing ----------------------
+ *
+ * The pane used to carry its own copy of the start / expected-result form, and
+ * the canvas already paints the same two fields in the row above the toolbar.
+ * Both were editable, both wrote the same two `meta` keys through different
+ * paths, and a screenshot of the real overlay showed the form twice, one copy
+ * above the other. The canvas row is the owner: it is visible whether or not
+ * anything is selected, which is the property a plan-wide field needs. */
+check('the empty pane no longer duplicates the plan framing',
+  emptyHtml.indexOf(t('editor.planFraming')) < 0)
+check('the empty pane offers no second copy of the start field',
+  emptyHtml.indexOf('id="pg-plan-start"') < 0)
+check('the empty pane offers no second expected-result field',
+  emptyHtml.indexOf('id="pg-plan-expected"') < 0)
+check('the empty pane offers no second drafting button', emptyHtml.indexOf('data-pg="frame-run"') < 0)
+check('the inspector source has no framing form left to drift',
+  readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8').indexOf('FramingFields') < 0)
 
 /* --- and without a frame callback it degrades rather than exploding --- */
 const bareHtml = html(React.createElement(Inspector, { t, node: null, edge: null, nodeState: null, focusToken: 0, onUpdateNode: noop, onUpdateEdge: noop, onDelete: noop }))

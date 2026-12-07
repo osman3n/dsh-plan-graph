@@ -111,6 +111,37 @@ const ROUTES = [
     why: 'the same assertions against the other fixture'
   },
   {
+    /* The entry, not the two components: this is the overlay the app actually
+     * opens, with the plan index behind it, so a screenshot exists of the screen
+     * a person meets before they have ever opened the canvas. */
+    name: '08-overlay-entry.png',
+    title: 'the editor overlay, opened on the attached plan',
+    query: 'view=launcher&launcher=overlay',
+    viewport: { width: 1600, height: 900 },
+    why: 'the shipped entry, not just the canvas component'
+  },
+  {
+    /* The index is the other half of the entry: what a person sees when the
+     * session has plans on disk but none attached. */
+    name: '09-overlay-index.png',
+    title: 'the plan index, with nothing attached yet',
+    query: 'view=launcher&launcher=pick',
+    viewport: { width: 1600, height: 900 },
+    /* Not a canvas: the index is a list, so `cards` would honestly read 0. The
+     * route names what it does paint and that is what gets counted. */
+    expect: '.pgx-row',
+    why: 'opening a stored plan, deleting one, starting a new one'
+  },
+  {
+    /* The pill is the one control that lives outside every panel. */
+    name: '10-launcher-pill.png',
+    title: 'the switch beside the composer, armed',
+    query: 'view=launcher&launcher=pill',
+    viewport: { width: 900, height: 220 },
+    expect: '[data-pg="launcher-switch"]',
+    why: 'the on/off affordance on its own'
+  },
+  {
     /* The palette sheet is the only place kind distinctness is asserted, so it
      * needs its own reading — otherwise a restyle that collapsed two kinds
      * would only be caught by whichever other route happened to render them. */
@@ -263,7 +294,8 @@ async function captureRoute(cdp, route) {
         failedIds: report ? report.checks.filter(function(c){return c.status==='fail'}).map(function(c){return c.id}) : [],
         text: document.querySelector('#report') ? document.querySelector('#report').textContent : '',
         cards: document.querySelectorAll('.pg-world > .pg-node').length,
-        edges: document.querySelectorAll('svg .pg-edge').length
+        edges: document.querySelectorAll('svg .pg-edge').length,
+        expect: document.querySelectorAll(${JSON.stringify(route.expect || '.pg-world > .pg-node')}).length
       });
     })()`,
     returnByValue: true
@@ -356,8 +388,11 @@ async function main() {
         if (outcome.errors.length) {
           problems.push(`${route.name}: ${outcome.errors[0]}`)
         }
-        if (info.cards === 0) {
-          problems.push(`${route.name}: no cards painted`)
+        /* A route that is not a canvas says what it does paint, and that is
+         * what must be on screen: "no cards" would be a true statement about the
+         * plan index and a useless one. */
+        if (info.expect === 0) {
+          problems.push(`${route.name}: nothing painted for ${route.expect || 'the canvas'}`)
         }
 
         const image = decodePng(outcome.buffer)

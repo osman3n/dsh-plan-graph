@@ -274,7 +274,14 @@ window.__ModuleLoader__.load({
          is the fix, not a bigger z-index. */
       '.pgx-scrim{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;',
       'justify-content:center;padding:20px;pointer-events:auto;background:rgba(15,17,21,0.34)}',
-      '.pgx-dialog{display:flex;flex-direction:column;width:min(1200px,100%);height:min(860px,100%);',
+      /* As wide as the window allows, not a fixed 1200px. The canvas inside
+         has to fit a whole plan at a legible scale, and 1200px of dialogue for
+         a 1600px window spent the difference on a scrim: a seven-card plan
+         needed 2248px and the fit bottomed out at its 55% floor, which put the
+         last two cards behind the side pane. 40px of margin keeps the dialog
+         reading as a layer rather than a takeover. */
+      '.pgx-dialog{display:flex;flex-direction:column;width:min(1520px,calc(100vw - 88px));',
+      'height:min(920px,calc(100vh - 72px));',
       'min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;',
       'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
       'font-size:13px;line-height:1.45}',
@@ -342,6 +349,11 @@ window.__ModuleLoader__.load({
       '.pgx-note--error{color:var(--dsw-alias-state-error-primary);text-align:center}',
 
       '.pgx-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}',
+      /* In the index the buttons come after the rows: 8px is the gap between
+         rows, so without their own separation New plan reads as part of the
+         last plan. The note's actions are centred inside .pgx-center, which is
+         not a .pgx-scroll, so this stays off them. */
+      '.pgx-scroll>.pgx-actions{margin-top:14px}',
       '.pgx-btn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;',
       'border-radius:6px;border:0.5px solid var(--dsw-alias-border-l2);',
       'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-primary);',
@@ -456,6 +468,7 @@ window.__ModuleLoader__.load({
                 {
                   type: 'button',
                   className: 'pgx-head-close',
+                  'data-pg': 'overlay-close',
                   title: t('action.close'),
                   'aria-label': t('action.close'),
                   onClick: props.onClose
@@ -523,6 +536,7 @@ window.__ModuleLoader__.load({
                   {
                     type: 'button',
                     className: 'pgx-btn pgx-btn--primary',
+                    'data-pg': 'note-primary',
                     disabled: props.busy === true,
                     onClick: props.onPrimary
                   },
@@ -532,13 +546,13 @@ window.__ModuleLoader__.load({
             props.onRetry
               ? h(
                   'button',
-                  { type: 'button', className: 'pgx-btn', onClick: props.onRetry },
+                  { type: 'button', className: 'pgx-btn', 'data-pg': 'note-retry', onClick: props.onRetry },
                   t('action.retry')
                 )
               : null,
             h(
               'button',
-              { type: 'button', className: 'pgx-btn', onClick: props.onClose },
+              { type: 'button', className: 'pgx-btn', 'data-pg': 'note-close', onClick: props.onClose },
               t('action.close')
             )
           )
@@ -567,6 +581,7 @@ window.__ModuleLoader__.load({
                   {
                     type: 'button',
                     className: 'pgx-row-main pgx-row-open',
+                    'data-pg': 'row-open',
                     onClick: function () {
                       if (id) store.open(id);
                     }
@@ -591,6 +606,7 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className:
                       'pgx-row-del' + (props.removing === id ? ' pgx-row-del--armed' : ''),
+                    'data-pg': 'row-del',
                     'aria-label': props.removing === id ? t('action.confirmDelete') : t('action.delete'),
                     title: props.removing === id ? t('action.confirmDelete') : t('action.delete'),
                     disabled: props.busy === true || (id !== '' && props.deleting === id),
@@ -611,6 +627,7 @@ window.__ModuleLoader__.load({
               {
                 type: 'button',
                 className: 'pgx-btn pgx-btn--primary',
+                'data-pg': 'index-new',
                 disabled: props.busy === true,
                 onClick: props.onPrimary
               },
@@ -619,7 +636,7 @@ window.__ModuleLoader__.load({
             props.onRefresh
               ? h(
                   'button',
-                  { type: 'button', className: 'pgx-btn', onClick: props.onRefresh },
+                  { type: 'button', className: 'pgx-btn', 'data-pg': 'index-refresh', onClick: props.onRefresh },
                   t('action.refresh')
                 )
               : null
@@ -999,7 +1016,15 @@ window.__ModuleLoader__.load({
         } else if (view.status === 'error') {
           const error = view.error;
           const code = str(error && error.code);
-          const text = code ? t('error.' + code, { count: 0, revision: revisionRef.current }) : t('error.generic');
+          /* `count` comes from the refusal's details, not from a literal. The
+           * first version passed `count: 0` here, so a host refusal that named
+           * two problems was printed as "0 problems" — the one number in the
+           * sentence was the one number it never read. */
+          const details = isObject(error && error.details) ? error.details : {};
+          const count = num(details.count);
+          const text = code
+            ? t('error.' + code, { count: count, revision: revisionRef.current })
+            : t('error.generic');
           body = h(Note, {
             text: text === 'error.' + code ? t('error.generic') : text,
             detail: error && error.message ? String(error.message) : '',
@@ -1216,6 +1241,7 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'pgl' + (armed ? ' is-armed' : ''),
+              'data-pg': 'launcher-switch',
               title: label,
               'aria-label': label,
               'aria-pressed': armed ? 'true' : 'false',

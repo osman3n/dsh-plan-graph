@@ -247,6 +247,32 @@ function makeContext(cdp) {
 
   const clearCalls = () => evaluate('window.__DEMO_CALLS__.length = 0')
 
+  /* The entry route records a second way: `client.js` reaches its host through
+   * the mounted gateway, not through props, so a click there never lands in
+   * `__DEMO_CALLS__`. Both lists are read here so a check can name whichever
+   * channel the control it pressed actually uses. */
+  const hostMethods = () =>
+    evaluate('(window.__DEMO_HOST_CALLS__ || []).map(function (c) { return c.method })')
+
+  const lastHostCall = (method) =>
+    evaluate(`(function(){
+      var list = (window.__DEMO_HOST_CALLS__ || []).filter(function (c) { return c.method === ${JSON.stringify(method)} });
+      return list.length ? list[list.length - 1].payload : null;
+    })()`)
+
+  const clearHostCalls = () => evaluate('(window.__DEMO_HOST_CALLS__ || []).length = 0')
+
+  /** Wait until a host method has been recorded, or fail saying it never was. */
+  async function waitForHost(method, timeoutMs = 1500) {
+    const deadline = Date.now() + timeoutMs
+    while (Date.now() < deadline) {
+      const list = await hostMethods()
+      if (list.indexOf(method) >= 0) return
+      await sleep(60)
+    }
+    throw new Error(`the host never received "${method}" (received: ${(await hostMethods()).join(', ') || 'nothing'})`)
+  }
+
   const transform = (selector) =>
     evaluate(`(function(){
       var el = document.querySelector(${JSON.stringify(selector)});
@@ -316,6 +342,10 @@ function makeContext(cdp) {
     calls,
     lastCall,
     clearCalls,
+    hostMethods,
+    lastHostCall,
+    clearHostCalls,
+    waitForHost,
     transform,
     emptyPoint,
     nodePoint,
@@ -867,9 +897,9 @@ check('inspector', 'Draft start and result reaches the host with both fields', a
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.fillAndBlur('[data-pg="frame-expected"]', 'A signed-off release note')
-  /* `frame-draft` is the canvas row's button; `frame-run` is the inspector's.
-   * They look the same and read different things: the row drafts from what the
-   * fields currently show, the inspector from what the document has committed. */
+  /* One button, one owner: the row drafts from what its own two fields currently
+   * show. It used to be one of two — the inspector's pane carried a second form
+   * over the same two `meta` keys — and the pair is what the check below rules out. */
   await ctx.click('[data-pg="frame-draft"]')
   await ctx.sleep(260)
   const recorded = await ctx.calls()
@@ -879,11 +909,187 @@ check('inspector', 'Draft start and result reaches the host with both fields', a
   assertEqual(input && input.expectedResult, 'A signed-off release note', 'the expected result sent')
 })
 
-check('inspector', 'the empty pane offers the plan framing', async (ctx) => {
+check('inspector', 'the plan framing has one owner, and it is the canvas row', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual((await ctx.selectedIds()).length, 0, 'something was selected at the start')
-  assertEqual(await ctx.count('#pg-plan-start'), 1, 'no framing fields with nothing selected')
-  assertEqual(await ctx.count('[data-pg="frame-run"]'), 1, 'no framing button with nothing selected')
+  /*
+   * Counted rather than read. This pane used to carry its own copy of the start
+   * and expected-result form, so the number the overlay painted twice for a
+   * 1600px window was two — and the two boxes wrote the same two `meta` keys
+   * through different paths, so what the plan said depended on which box you
+   * had last typed in. A duplicate is still a duplicate: it shows up here as a
+   * count of 2.
+   */
+  assertEqual(await ctx.count('#pg-plan-start'), 0, 'the pane still draws a start field')
+  assertEqual(await ctx.count('#pg-plan-expected'), 0, 'the pane still draws an expected-result field')
+  assertEqual(await ctx.count('[data-pg="frame-run"]'), 0, 'the pane still draws a drafting button')
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 1, 'the canvas row does not draw the start field')
+  assertEqual(await ctx.count('[data-pg="frame-draft"]'), 1, 'the canvas row does not draw the drafting button')
+})
+
+/* ------------------------------------------------------------------ */
+/* 5. the plugin entry: overlay, index and launcher pill               */
+/* ------------------------------------------------------------------ */
+
+/* Everything above this line renders `Canvas` and `Inspector` directly. The 18
+ * buttons in `client.js` are in neither: they are the overlay's chrome, the plan
+ * index, and the pill beside the composer. `?view=launcher` boots the real entry
+ * through its own `apply`, so these checks press the shipped buttons against a
+ * fake host and read what the host was asked to do. */
+
+check('launcher', 'the overlay opens on the attached plan and closes back to the host', async (ctx) => {
+  await ctx.open('view=launcher&launcher=overlay')
+  assertEqual(await ctx.count('.pgx-dialog'), 1, 'the overlay dialog did not open')
+  assert((await ctx.text('.pgx-head-title')) === 'Graphy Planner', 'the overlay has no title')
+  assert((await ctx.count('.pg-root')) === 1, 'the editor did not render inside the overlay')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="overlay-close"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pgx-dialog'), 0, 'Close left the dialog on screen')
+})
+
+check('launcher', 'Close is one call to the store, not to the host', async (ctx) => {
+  /* The overlay is local state. A Close that phoned the host would mean the
+   * editor cannot be dismissed while the panel is busy, which is the one moment
+   * a person most wants it gone. */
+  await ctx.open('view=launcher&launcher=overlay')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="overlay-close"]')
+  await ctx.sleep(200)
+  const methods = await ctx.hostMethods()
+  assertEqual(methods.length, 0, `closing called the host (${methods.join(', ')})`)
+})
+
+check('launcher', 'the plan index lists stored plans and opens one', async (ctx) => {
+  await ctx.open('view=launcher&launcher=pick')
+  assertEqual(await ctx.count('.pgx-row'), 2, 'the index did not list both plans')
+  assertEqual(await ctx.count('[data-pg="row-open"]'), 2, 'a row is not openable')
+  assert((await ctx.text('.pgx-row-title')) === 'Monkey test the CEC release', 'the first row has no title')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="row-open"]')
+  await ctx.waitForHost('load')
+  const payload = await ctx.lastHostCall('load')
+  assertEqual(payload && payload.graphId, 'monkey-testing', 'opening a row asked for the wrong graph')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-root'), 1, 'opening a plan did not paint the editor')
+})
+
+check('launcher', 'deleting a plan takes two presses and says so in between', async (ctx) => {
+  await ctx.open('view=launcher&launcher=pick')
+  const label = await ctx.evaluate(
+    '(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")'
+  )
+  assertEqual(label, 'Delete', 'the delete control is not labelled')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="row-del"]')
+  await ctx.sleep(150)
+  assertEqual((await ctx.hostMethods()).indexOf('discard'), -1, 'one press deleted a plan')
+  const armed = await ctx.evaluate(
+    '(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")'
+  )
+  assertEqual(armed, 'Delete for good', 'the second press is not distinguishable from the first')
+  await ctx.click('[data-pg="row-del"]')
+  await ctx.waitForHost('discard')
+  const payload = await ctx.lastHostCall('discard')
+  assertEqual(payload && payload.graphId, 'monkey-testing', 'the wrong plan was discarded')
+})
+
+check('launcher', 'New plan submits a fresh draft and opens it', async (ctx) => {
+  await ctx.open('view=launcher&launcher=empty')
+  assertEqual(await ctx.count('[data-pg="note-primary"]'), 1, 'the empty state offers no way to start')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="note-primary"]')
+  await ctx.waitForHost('submit')
+  const payload = await ctx.lastHostCall('submit')
+  const graph = payload && payload.graph
+  assert(graph && Array.isArray(graph.nodes) && graph.nodes.length >= 1, 'the draft submitted has no steps')
+  await ctx.sleep(300)
+  assertEqual(await ctx.count('.pg-root'), 1, 'the new plan did not open in the editor')
+})
+
+check('launcher', 'a failed load says how many problems and offers a retry', async (ctx) => {
+  await ctx.open('view=launcher&launcher=error')
+  const body = await ctx.text('.pgx-note')
+  /* The count is read from the refusal's details. It used to be the literal 0,
+   * so a host that named two problems was answered with "0 problems". */
+  assert(/2 problems/.test(body), `the banner did not carry the host's count: ${body}`)
+  assertEqual(await ctx.count('[data-pg="note-retry"]'), 1, 'a failed load offers no retry')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="note-retry"]')
+  await ctx.waitForHost('load')
+})
+
+check('launcher', 'the pill reads its state and sends the command that matches it', async (ctx) => {
+  await ctx.open('view=launcher&launcher=pill')
+  const on = '[data-pg="launcher-switch"]'
+  assertEqual(await ctx.count(on), 1, 'the switch is not rendered')
+  assertEqual(
+    await ctx.evaluate(`document.querySelector('${on}').getAttribute('aria-pressed')`),
+    'true',
+    'an armed session does not read as pressed'
+  )
+  assert(/Active for this session/.test(await ctx.evaluate(`document.querySelector('${on}').title`)),
+    'the armed pill does not say what it is')
+  await ctx.clearHostCalls()
+  await ctx.click(on)
+  await ctx.waitForHost('command')
+  let sent = await ctx.lastHostCall('command')
+  assertEqual(sent && sent.command, '/graphy off', 'an armed pill did not send the off command')
+
+  await ctx.open('view=launcher&launcher=pill&armed=0')
+  assertEqual(
+    await ctx.evaluate(`document.querySelector('${on}').getAttribute('aria-pressed')`),
+    'false',
+    'an unarmed session reads as pressed'
+  )
+  await ctx.clearHostCalls()
+  await ctx.click(on)
+  await ctx.waitForHost('command')
+  sent = await ctx.lastHostCall('command')
+  assertEqual(sent && sent.command, '/graphy', 'an unarmed pill did not send the on command')
+})
+
+check('launcher', 'the inline Plan tab renders the editor and Close leaves the tab', async (ctx) => {
+  await ctx.open('view=launcher&launcher=view')
+  assertEqual(await ctx.count('.pgx-embed'), 1, 'the inline view is not laid out inline')
+  assertEqual(await ctx.count('.pgx-scrim'), 0, 'the inline view painted an overlay scrim')
+  assertEqual(await ctx.count('.pg-root'), 1, 'the inline view did not render the editor')
+  /* Inline means the host's own chrome owns Close: the button is absent and the
+   * component reports upward instead of closing itself. */
+  assertEqual(await ctx.count('[data-pg="overlay-close"]'), 0, 'the inline view drew the overlay Close')
+})
+
+check('launcher', 'the index has its own new plan and refresh, and Refresh re-reads', async (ctx) => {
+  /* `index-new` and `note-primary` are two different buttons that start the
+   * same draft — one on the list, one on the empty note. Pressing only the note
+   * version would leave the list's button untested while the host call looked
+   * identical, which is exactly the kind of gap a recorded call cannot reveal
+   * and a hook-by-hook walk can. */
+  await ctx.open('view=launcher&launcher=pick')
+  assertEqual(await ctx.count('[data-pg="index-new"]'), 1, 'the index offers no new plan')
+  assertEqual(await ctx.count('[data-pg="index-refresh"]'), 1, 'the index offers no refresh')
+  /* On the list there is nothing to load, so a refresh re-reads the list rather
+   * than fetching a graph — asserting `load` here would demand a call the screen
+   * has no reason to make. */
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="index-refresh"]')
+  await ctx.waitForHost('list')
+  assertEqual(await ctx.count('.pgx-row'), 2, 'refreshing the list lost the plans')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="index-new"]')
+  await ctx.waitForHost('submit')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-root'), 1, 'the new plan from the list did not open')
+})
+
+check('launcher', 'Close on the empty note closes without touching the host', async (ctx) => {
+  await ctx.open('view=launcher&launcher=empty')
+  assertEqual(await ctx.count('[data-pg="note-close"]'), 1, 'the note has no close control')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="note-close"]')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pgx-dialog'), 0, 'Close left the dialog on screen')
+  assertEqual((await ctx.hostMethods()).length, 0, 'closing the note called the host')
 })
 
 /* ------------------------------------------------------------------ */
@@ -967,8 +1173,14 @@ async function main() {
     }
 
     /* A page that died mid-run would otherwise leave every later check
-     * "passing" against a blank document. */
-    const alive = await ctx.evaluate('Boolean(document.querySelector(".pg-root"))')
+     * "passing" against a blank document. The probe has to be about the PAGE,
+     * not about plugin markup: the last check deliberately closes the overlay,
+     * so ".pg-root is gone" is the expected end and said nothing about health.
+     * The harness mount point and the boot error are the two facts that only a
+     * live page keeps. */
+    const alive = await ctx.evaluate(
+      'Boolean(document.getElementById("stage")) && !window.__DEMO_ERROR__'
+    )
     if (!alive && results.length) {
       console.log(red('the page stopped rendering before the run finished'))
       process.exitCode = 1

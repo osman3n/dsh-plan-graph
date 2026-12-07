@@ -11,6 +11,8 @@ node_modules/
 .demo/client.canvas.js
 .demo/client.inspector.js
 .demo/client.locale.js
+.demo/client.js
+.demo/client.surfaces.js
 .demo/package.json
 .demo/package-lock.json
 

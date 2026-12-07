@@ -32,6 +32,14 @@ window.__ModuleLoader__.load({
 
     const NODE_W = 216;
     const NODE_H = 104;
+    /* Horizontal gap between columns, and vertical gap between the cards of one
+     * column. Both used to be larger (104/64) and the effect was that a long
+     * plan was too wide to fit at a legible scale: seven cards needed 2248px of
+     * canvas for a 1200px dialog, so "fit to view" bottomed out at 55% and the
+     * last two cards sat under the side pane. The gaps only have to clear the
+     * edge arrows, which are 40px long. */
+    const COL_GAP = 64;
+    const ROW_GAP = 44;
     /**
      * Every kind is one card of one size, and the kind is told by the label chip
      * in its head plus a small glyph — not by the silhouette.
@@ -715,9 +723,9 @@ window.__ModuleLoader__.load({
         layers.get(level).forEach((id) => {
           const size = nodeSize(byId.get(id));
           placed.set(id, { x: clamp(x, MIN, MAX), y: clamp(y, MIN, MAX) });
-          y += size.h + 64;
+          y += size.h + ROW_GAP;
         });
-        x += columnW.get(level) + 104;
+        x += columnW.get(level) + COL_GAP;
       });
 
       return Object.assign({}, source, {
@@ -3140,10 +3148,7 @@ window.__ModuleLoader__.load({
                   onUpdateEdge: updateEdge,
                   onDelete: deleteSelection,
                   onExpand: props.onExpand,
-                  onFrame: props.onFrame,
-                  onApplyFraming: updateMeta,
-                  meta: doc.meta || {},
-                  graphTitle: doc.title
+                  onFrame: props.onFrame
                 })
               : h('div', { className: 'pg-side-empty' }, t('editor.emptySelection'))
           )

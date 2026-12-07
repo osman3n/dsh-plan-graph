@@ -29,15 +29,20 @@
  *   ?view=node     the editor with one node selected, so the real Inspector
  *                  paints in `aside.pg-side`; `?node=<id>` picks the node
  *   ?view=palette  one of every node kind in a row — the shape-regression sheet
+ *   ?view=launcher the plugin ENTRY (`client.js`), booted through its own
+ *                  `apply`: the overlay, the plan index, or the launcher pill
  *   ?view=check    any of the above plus the self-check panel underneath
  *
  * Query parameters
- *   view=canvas|node|palette|check
+ *   view=canvas|node|palette|launcher|check
  *   graph=<fixture id>        monkey-testing | release-gate | palette
  *   node=<node id>            which node the node view selects
  *   layout=auto|raw           auto (default) runs the product's own autoLayout
  *   check=1                   run the self-check on any view
  *   legend=shown|hidden       legend corner state
+ *   launcher=overlay|pick|empty|error|pill|view
+ *                             which branch the fake host answers with
+ *   armed=0|1                 whether the session is already switched on
  */
 
 const CHUNKS = {}
@@ -351,6 +356,222 @@ const THEME = `
     }
   }
 
+  /* ------------------------------------------------------------------ */
+  /* the plugin entry, booted the way the app boots it                   */
+  /* ------------------------------------------------------------------ */
+
+  /* The launcher pill, the plan index and the editor overlay live in
+   * `client.js` — not in the two components the other routes render. Until this
+   * block existed, the 18 buttons in that file had never been pressed: a
+   * screenshot of a pill proves it is painted, not that pressing it switches
+   * anything on.
+   *
+   * So the entry is booted for real, through its own `apply`. Four things are
+   * faked and nothing else: `ctx` (service lookup, effects, provision),
+   * `slots` (registration), `remote` (the gateway and its mounted `plangraph`
+   * namespace) and `useProjection` (the host's push channel). Every component,
+   * every handler and every piece of markup below is the shipped one. */
+  function bootEntry() {
+    const registrations = {}
+    const provided = {}
+    const hostCalls = []
+    window.__DEMO_HOST_CALLS__ = hostCalls
+    function recordHost(method, payload) {
+      hostCalls.push({ method: method, payload: payload, at: Date.now() })
+    }
+
+    /* `?launcher=` picks which answer the host would give, because each one
+     * paints a different branch of the overlay and only some of them can be
+     * reached by pressing something. */
+    const mode = params.get('launcher') || 'overlay'
+    const armed = params.get('armed') !== '0'
+
+    const pickGraphs = [
+      { id: 'monkey-testing', title: 'Monkey test the CEC release', revision: 3, nodeCount: 7, edgeCount: 8, lastStatus: 'running' },
+      { id: 'release-gate', title: 'Release the console gate', revision: 7, nodeCount: 6, edgeCount: 7, lastStatus: 'blocked' }
+    ]
+
+    /* The fixture the canvas would edit, stamped the way a stored graph is. */
+    const stored = JSON.parse(JSON.stringify(graph))
+    stored.id = 'monkey-testing'
+    stored.revision = 3
+
+    const plangraph = {
+      state(payload) {
+        recordHost('state', payload)
+        if (mode === 'pick' || mode === 'empty') {
+          return { ok: true, attached: false, mode: 'enforce', open: true }
+        }
+        return { ok: true, graphId: 'monkey-testing', attached: true, mode: 'enforce', open: true }
+      },
+      list(payload) {
+        recordHost('list', payload)
+        return { ok: true, dir: '/demo/plans', graphs: mode === 'empty' ? [] : pickGraphs }
+      },
+      load(payload) {
+        recordHost('load', payload)
+        if (mode === 'error') {
+          /* The gateway's own envelope: a failed call nests under `error`, while
+           * a successful one is flat. `callRemote` reads both, and only this
+           * shape carries the code through to the banner. */
+          return {
+            ok: false,
+            error: {
+              code: 'PLAN_GRAPH_INVALID',
+              message: 'The stored plan no longer passes validation.',
+              details: { count: 2 }
+            }
+          }
+        }
+        return { ok: true, dir: '/demo/plans', graph: stored }
+      },
+      save(payload) {
+        recordHost('save', payload)
+        return { ok: true, graphId: payload.graphId, revision: Number(payload.baseRevision || 0) + 1 }
+      },
+      submit(payload) {
+        recordHost('submit', payload)
+        return { ok: true, graphId: 'submitted-plan', revision: 1 }
+      },
+      approve(payload) {
+        recordHost('approve', payload)
+        return { ok: true }
+      },
+      reject(payload) {
+        recordHost('reject', payload)
+        return { ok: true }
+      },
+      discard(payload) {
+        recordHost('discard', payload)
+        return { ok: true }
+      },
+      expand(payload) {
+        recordHost('expand', payload)
+        return { ok: true, node: { instruction: 'Instruction written by the stub for ' + String(payload.phrase || '').slice(0, 40) } }
+      },
+      frame(payload) {
+        recordHost('frame', payload)
+        return { ok: true, framing: { title: payload.title, start: payload.start, expectedResult: payload.expectedResult } }
+      },
+      glance(payload) {
+        recordHost('glance', payload)
+        return { ok: true, graphId: 'monkey-testing', status: 'review' }
+      }
+    }
+
+    const locale = {
+      register() {
+        return function () {}
+      },
+      /* Answering null keeps `t` on the chunk's own EN table, which is the same
+       * table the screenshots are painted from. */
+      bind() {
+        return null
+      }
+    }
+
+    const slots = {
+      inject(name, factory) {
+        if (typeof factory !== 'function') return
+        registrations[name] = factory()
+      },
+      register(options, Component) {
+        return { options: options, Component: Component }
+      }
+    }
+
+    const remote = {
+      $mount(contribution) {
+        recordHost('mount', Array.isArray(contribution && contribution.descriptors) ? contribution.descriptors.length : 0)
+        return function () {}
+      },
+      plangraph: plangraph,
+      commands: {
+        execute(id, command, args) {
+          recordHost('command', { id: id, command: command, args: args })
+          return Promise.resolve({ ok: true })
+        }
+      }
+    }
+
+    /* Dotted keys resolve, because the entry reads `remote.plangraph` through
+     * `ctx.get` — a gateway namespace is never a property of the gateway. */
+    const services = { slots: slots, locale: locale, remote: remote }
+    function resolve(key) {
+      const parts = String(key).split('.')
+      let value = services[parts[0]]
+      for (let i = 1; i < parts.length && value !== null && value !== undefined; i += 1) {
+        value = value[parts[i]]
+      }
+      return value
+    }
+
+    const ctx = {
+      get: resolve,
+      provide(key, value) {
+        provided[key] = value
+      },
+      effect(fn) {
+        if (typeof fn !== 'function') return
+        const dispose = fn()
+        return typeof dispose === 'function' ? dispose : function () {}
+      }
+    }
+
+    /* `client.js` is the one chunk that registers WITHOUT a `chunk` key — it is
+     * the entry, loaded by the app rather than fetched by the plugin — so its
+     * registry key is the package id rather than a file name. */
+    const registration = registry['client.js'] || registry['@osman3n/dsh-plan-graph']
+    if (!registration) throw new Error('no chunk registered as client.js — did the copy step run?')
+    const plugin = registration.factory(requireSync)
+    if (!plugin || typeof plugin.apply !== 'function') {
+      throw new Error('client.js did not export an apply function')
+    }
+    plugin.apply(ctx)
+
+    /* The plan index, the overlay and the pill are three entries in three
+     * slots; which one is mounted is the whole question at this route. */
+    const slot = mode === 'pill'
+      ? 'conversation.input.right'
+      : mode === 'view'
+        ? 'conversation.view'
+        : 'shell.overlay'
+    const entry = registrations[slot]
+    if (!entry || typeof entry.Component !== 'function') {
+      throw new Error('the entry registered nothing in "' + slot + '" — registered: ' + Object.keys(registrations).join(', '))
+    }
+
+    /* Opening the overlay is the host's move, made through the service the
+     * entry provides. Reach it the way the app does, not by poking the store. */
+    const serviceKey = Object.keys(provided)[0]
+    const service = serviceKey ? provided[serviceKey] : null
+
+    const projection = { active: armed, graphId: armed ? 'monkey-testing' : '' }
+    const props = {
+      sessionId: 'demo-session',
+      useProjection: function () {
+        return projection
+      }
+    }
+    if (mode === 'view') {
+      props.openView = function (...args) {
+        recordHost('openView', args)
+      }
+    }
+
+    return {
+      Component: entry.Component,
+      props: props,
+      hostCalls: hostCalls,
+      open: function () {
+        if (service && typeof service.open === 'function') service.open('')
+        return serviceKey
+      },
+      armed: armed,
+      mode: mode
+    }
+  }
+
   const nodeId = params.get('node') || (graph.nodes[0] && graph.nodes[0].id)
 
   if (route === 'node') {
@@ -378,6 +599,27 @@ const THEME = `
     await settle(240)
     applyInjectedCss()
     await settle(60)
+  } else if (route === 'launcher') {
+    /* `client.js` is the last `<script>` on the page, so it may not have
+     * registered by the time the chunk this boot waited for did. Its registry
+     * key is the package id, because the entry registers without a `chunk`. */
+    for (let attempt = 0; attempt < 150; attempt += 1) {
+      if (registry['client.js'] || registry['@osman3n/dsh-plan-graph']) break
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
+    const entry = bootEntry()
+    root.render(React.createElement(entry.Component, entry.props))
+    applyInjectedCss()
+    await settle(200)
+    /* The overlay starts closed — that is what the store is for, and the host
+     * opens it. Press it open through the service the plugin provides, which is
+     * the same call the app makes. */
+    if (entry.mode !== 'pill' && entry.mode !== 'view') {
+      entry.open()
+      await settle(280)
+    }
+    applyInjectedCss()
+    await settle(80)
   } else {
     throw new Error('unknown view "' + view + '"')
   }

@@ -48,6 +48,21 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   release and completion, asserting the cursor at each step. `tests/live-guard.mjs`
   puts the real `applyOps` against the same graph with a run standing on it. The
   graph is committed as `tests/fixtures/live-plan.json`.
+- **Every control, operated in a real browser.** `scripts/clickthrough.mjs` drives
+  headless Chrome over CDP and presses all 49 things the product offers — the
+  toolbar, the `⋯` menu, the review bar, the legend, the context menu, the whole
+  keyboard map, the inspector, and now the overlay, the plan index and the pill
+  beside the composer — asserting the DOM *and* the host calls each one produces.
+  Screenshots prove what the product looks like; this proves what it does. It has
+  already paid for itself: it found a reachable-in-theory-only framing pane, an
+  Escape key that was swallowed by the typing guard, and an error banner that
+  printed `0 problems` for every refusal.
+- **The dialog uses the window.** The overlay was `min(1200px, 100%)` wide, so a
+  1600px window spent 400px of it on scrim and the canvas inside could not fit a
+  seven-step plan at a legible scale — the fit bottomed out at its 55% floor and
+  the last two steps sat under the side pane. It is now
+  `min(1520px, calc(100vw - 88px))`, and the auto-layout gaps went from 104/64 to
+  64/44, which is still enough to clear a 40px edge arrow.
 
 ### Fixed
 
@@ -62,6 +77,22 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The README claimed the demo installs nothing.** It needs React's UMD builds
   on disk. `npm i --no-save react@18 react-dom@18` is now stated, and the claim
   was re-tested from a fresh clone.
+- **The plan's framing form was painted twice.** The inspector's empty state
+  carried its own `Start` / `Expected result` fields and its own **Draft start and
+  result**, over the same two `meta` keys the canvas row above the toolbar already
+  owns — so the plan said whatever you had typed in last, and a screenshot of the
+  real overlay showed the two forms one above the other. The row is the owner (it
+  is the copy that stays visible whether or not anything is selected); the pane
+  now only says how to proceed. The `editor.planFraming` key went with it.
+- **Escape inside a text field did nothing.** The typing guard returned before the
+  Escape branch, so the blur it guarded was unreachable, and every shortcut stayed
+  dead after you had clicked into a field. Escape now blurs above the guard and
+  hands focus back to the canvas — without that second half, focus lands on
+  `BODY`, which is outside the pane that listens for keys.
+- **The error banner printed `0 problems` for every refusal.** The overlay passed
+  a literal `count: 0` into the message, so a load that named two problems read
+  "The graph was not saved: 0 problems." The one number in the sentence was the
+  one number it never read; it now comes from the refusal's own details.
 
 
 ### Added

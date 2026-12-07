@@ -341,12 +341,16 @@ the field limit instead of failing the whole expansion: a model overshooting by 
 sentence should cost a sentence.
 
 Every plan also has a **framing**: a start line and an expected result, both
-optional, both 400 characters. You will find them twice, deliberately. There is a
-row of two fields directly above the canvas toolbar, so you can read a plan's
-intent without clicking anything, and the same two fields in the inspector
-whenever nothing is selected, next to **Draft start and result**, which fills both
-from what you have written so far. They commit when you leave the field, so a
+optional, both 400 characters. They live in one place — a row of two fields
+directly above the canvas toolbar, so you can read a plan's intent without
+clicking anything — and **Draft start and result** at the end of that row fills
+both from what you have written so far. The fields commit when you leave one, so a
 sentence is one undo step, and clearing one removes it rather than storing a blank.
+There used to be a second, independently editable copy of the same two fields in
+the inspector's empty state. Two boxes over one pair of values means the plan says
+whatever you typed in last, and a screenshot of the real overlay showed both at
+once, one above the other; the row is the copy that survived, because it is the one
+that stays visible whether or not anything is selected.
 
 They are informational — the entry point is still derived from the edges, and the
 `Start` badge on the canvas follows a rewiring immediately — but they reach the
@@ -421,6 +425,27 @@ the toolbar offers **Continue the run** instead of **Approve**, the smoke check 
 its right is dashed red, and the delegate after it is still pending.
 
 ![A run parked on a human gate, with a failed branch beside it](docs/screenshots/04-canvas-gate.png)
+
+**The editor as you actually meet it.** The overlay opens on the plan the session is
+attached to, with the plan's framing across the top and its run state in the header,
+and closes with one press of the `×` or Escape. Everything in this frame — the
+canvas, the side pane, the legend, the toolbar and its overflow menu — is operated
+by `npm run clickthrough`, which presses each control and asserts the host call it
+produced.
+
+![The editor overlay, opened on an attached plan](docs/screenshots/08-overlay-entry.png)
+
+**Choosing which plan to open.** With nothing attached yet the overlay lists what is
+stored: title, revision, size and the last run state, each row opening on press and
+delete asking twice. **New plan** submits a fresh draft and opens it.
+
+![The plan index listing two stored plans](docs/screenshots/09-overlay-index.png)
+
+**The switch beside the composer.** One press turns the mode on for the session; the
+dot says which way it currently stands. The tooltip names the state in words, because
+a six-pixel dot is not a sentence.
+
+![The plan-graph switch beside the composer, armed](docs/screenshots/10-launcher-pill.png)
 
 ## The runtime loop
 
@@ -569,13 +594,25 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   shell prints a process-scoped token on startup, trades it for a signed cookie and
   never repeats it, so `http://127.0.0.1:<port>` answers `dsh web authentication
   required` to anything that did not receive that URL. Rather than claim the editor
-  works, `scripts/demo.mjs` runs the plugin's own three chunks in headless Chrome:
+  works, `scripts/demo.mjs` runs the plugin's own chunks in headless Chrome:
   the components, the dictionary, the theme tokens and the CSS are shipped bytes,
   and only `__ModuleLoader__`, the panel bridge and `localStorage` are faked. It
   captures the screenshots in `docs/screenshots/` and decodes each PNG to prove it
   is not blank. What this still does **not** prove: that this DSH build delivers and
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
+- **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
+  boots the same page and drives it through CDP: 49 checks that click the toolbar
+  and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
+  the legend, open the context menu, walk the whole keyboard map, fill and submit
+  the inspector, and then boot the plugin's real entry with a fake gateway to press
+  the overlay's close, the plan index's rows, delete (twice), new plan, refresh and
+  retry, and the pill beside the composer. Each check asserts what the DOM says
+  *and* which host call it produced — `window.__DEMO_CALLS__` for the canvas props,
+  `window.__DEMO_HOST_CALLS__` for the mounted gateway — because a button wired to
+  the wrong callback paints exactly like one that works. A page that dies mid-run
+  fails the sweep instead of leaving the rest "passing" against a blank document.
+  What it does not prove: that the real gateway answers the way the fake does.
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
   and the panel's nine methods are called against a real store in a temp directory,
@@ -585,7 +622,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test            # 32 tests; exit non-zero on the first one that fails
+npm test                # 39 tests; exit non-zero on the first one that fails
+npm run demo            # 11 screenshots, each decoded and checked for content
+npm run clickthrough    # 49 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
@@ -614,6 +653,15 @@ the whole of the verification claim: nothing is asserted that was not executed.
 
 The demo is not a claim that the canvas is pretty. It is a claim that the canvas
 **paints**, and the way to keep that true is that `--self-test` re-introduces the
-six defects this work was about — a cropped title, a cropped port, a state that
-never paints, a scale that never fits, two cards overlapped, a graph pinned in the
-corner — and fails the run if the in-page check misses any of them.
+seven defects this work was about — a cropped title, a cropped port, a measured
+state colour, a scale that never fits, two cards overlapped, a graph pinned in the
+corner, and a clipped footnote — and fails the run if the in-page check misses any
+of them.
+
+The click-through is not a claim that the product is finished. It is a claim that
+each control **reaches what it says it reaches**, and the way to keep that true is
+that it was written against a product that had never been operated: it found a
+framing pane made unreachable by a branch one line above it, an Escape key the
+typing guard swallowed, an overlay that printed `0 problems` for every refusal, and
+a plan framing form painted twice over the same two values. None of those four were
+visible in a screenshot until a person-shaped sequence of clicks produced them.

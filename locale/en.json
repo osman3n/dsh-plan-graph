@@ -146,7 +146,6 @@
   "editor.phraseHint": "A few words are enough; the model writes the step.",
   "editor.startField": "Start",
   "editor.expectedResult": "Expected result",
-  "editor.planFraming": "Plan framing",
   "editor.startBadge": "Start",
   "editor.endBadge": "Finish",
   "editor.startAndEndBadge": "Start · Finish",

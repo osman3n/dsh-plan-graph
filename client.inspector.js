@@ -325,103 +325,6 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The plan's own framing: where the run starts and what a finished run
-     * should have produced. Shown when nothing is selected, because it belongs
-     * to the plan rather than to any one step.
-     */
-    function FramingFields(props) {
-      const meta = props.meta || {};
-      const [busy, setBusy] = useState(false);
-      const [note, setNote] = useState('');
-      const [failed, setFailed] = useState(false);
-      const aliveRef = useRef(true);
-
-      useEffect(() => {
-        aliveRef.current = true;
-        return () => {
-          aliveRef.current = false;
-        };
-      }, []);
-
-      const draft = useCallback(() => {
-        if (busy) return;
-        setBusy(true);
-        setFailed(false);
-        setNote('');
-        Promise.resolve()
-          .then(() =>
-            props.onFrame({
-              title: props.title,
-              /* Also sent as `goal`: the host prefers an explicit goal when one
-               * is present, and falls back to these two fields otherwise. */
-              goal: [meta.start || '', meta.expectedResult || ''].filter(Boolean).join('\n'),
-              start: meta.start || '',
-              expectedResult: meta.expectedResult || ''
-            })
-          )
-          .then((result) => {
-            if (!aliveRef.current) return;
-            const framing = result && result.framing ? result.framing : null;
-            if (!framing) {
-              setFailed(true);
-              setNote(refusalNote(props, result, 'error.PLAN_GRAPH_NO_MODEL'));
-              return;
-            }
-            props.onApply({
-              start: framing.start,
-              expectedResult: framing.expectedResult
-            });
-            setNote(props.t('editor.phraseApplied'));
-          })
-          .catch((error) => {
-            if (!aliveRef.current) return;
-            const code = error && error.code ? String(error.code) : '';
-            setFailed(true);
-            setNote(
-              (code && props.t('error.' + code)) ||
-                (error && error.message ? String(error.message) : props.t('error.generic'))
-            );
-          })
-          .then(() => {
-            if (aliveRef.current) setBusy(false);
-          });
-      }, [busy, meta.start, meta.expectedResult, props]);
-
-      return h(
-        'div',
-        { className: 'pg-insp' },
-        h(
-          'div',
-          { className: 'pg-insp-head' },
-          h('span', { className: 'pg-insp-title' }, props.t('editor.planFraming')),
-          h('span', { className: 'pg-insp-sub' }, props.t('editor.emptySelection'))
-        ),
-        h(TextField, {
-          id: 'pg-plan-start',
-          label: props.t('editor.startField'),
-          value: meta.start || '',
-          onCommit: (value) => props.onApply({ start: value ? value.slice(0, 400) : null })
-        }),
-        h(TextArea, {
-          id: 'pg-plan-expected',
-          label: props.t('editor.expectedResult'),
-          value: meta.expectedResult || '',
-          onCommit: (value) => props.onApply({ expectedResult: value ? value.slice(0, 400) : null })
-        }),
-        h(
-          'div',
-          { className: 'pg-insp-ai-actions' },
-          h(
-            'button',
-            { type: 'button', className: 'pg-insp-btn', 'data-pg': 'frame-run', disabled: busy, onClick: draft },
-            busy ? props.t('editor.phraseWorking') : props.t('action.framing')
-          ),
-          note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
-        )
-      );
-    }
-
-    /**
      * A text box that changes nothing until the reader says so.
      *
      * `useDraft` above commits on blur, which suits a form where every field is
@@ -802,22 +705,19 @@ window.__ModuleLoader__.load({
       const edge = props.edge && typeof props.edge === 'object' ? props.edge : null;
 
       if (!node && !edge) {
-        /* Nothing selected is where the plan as a whole is edited: its framing
-         * (where the run starts, what it should produce) belongs to no node. */
+        /* Nothing selected is not a place to edit anything.
+         *
+         * The plan's own framing used to live here, and it made the form appear
+         * twice: the canvas row above the toolbar shows the same two fields for
+         * the whole plan, so the pane offered a second, independently editable
+         * copy of the same values. One owner is the canvas row — it is the one
+         * that is always visible, whether or not anything is selected. The pane
+         * says how to proceed instead, which is all it has left to say. */
         return h(
           'div',
           { ref: titleRef },
           h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
-          h('div', { className: 'pg-insp-empty' }, t('editor.emptySelection')),
-          props.onFrame && props.onApplyFraming
-            ? h(FramingFields, {
-                t: t,
-                title: props.graphTitle || '',
-                meta: props.meta || {},
-                onFrame: props.onFrame,
-                onApply: props.onApplyFraming
-              })
-            : null
+          h('div', { className: 'pg-insp-empty' }, t('editor.emptySelection'))
         );
       }
 

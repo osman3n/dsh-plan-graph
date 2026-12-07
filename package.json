@@ -45,6 +45,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "test": "node tests/run-all.mjs",
-    "demo": "node scripts/demo.mjs"
+    "demo": "node scripts/demo.mjs",
+    "clickthrough": "node scripts/clickthrough.mjs"
   }
 }
