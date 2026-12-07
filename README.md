@@ -232,8 +232,8 @@ the record; it just does not stop anything.
   `plan_graph_submit` — and with the mode armed and no graph attached, its prompt
   says to turn the work into one, which is the whole point of the switch. Two
   model calls help with the wording and nothing else: **Expand with AI** turns a
-  rough note on one node into a title, instruction and acceptance line, and
-  **Draft start and result** fills the plan's framing. Neither call can add,
+  rough note on one node into that step's instruction — the name and the kind stay
+  yours — and **Draft start and result** fills the plan's framing. Neither call can add,
   remove or rewire a node, and neither one submits anything — you press
   **New plan** to start from a single blank step, or reshape an agent's proposal
   in the editor, which can add, remove, rename and rewire nodes freely.
@@ -302,34 +302,43 @@ the plan — moving it does not dirty the graph or create a revision.
 
 ## Reading a step
 
-Click a node and the sidebar opens on what that step does now, plus one field: the
-instruction, with **Submit**. Nothing is saved until you press it, and **Revert** puts the old
-text back. Everything else about the step — its title, its kind, the verdict a `check` step
-must reach, the tools it may use, its note — is behind **More fields**, which starts
-collapsed, so the common edit is one box and a button.
+Click a node and the sidebar opens on that step. A short card names the kind and the step,
+prints the verdict, the note and the tool allowlist only when the step sets them, and folds
+everything it does not set into one quiet line — so the pane is a list, not a form. Under it
+is the one field most edits want: the instruction, with **Submit**. Nothing is saved until
+you press it, and **Revert** puts the old text back. The title, the acceptance line, the
+tools and the note are behind **More**, which starts collapsed.
+
+The step kind is deliberately *not* a field there. Retyping a step has rules — a `decide`
+needs two branches to exist at all, and leaving one rewrites each branch — so the way to do
+it is to right-click the step on the canvas, where those rules are enforced.
 
 Nodes are drawn as a flowchart rather than a uniform list of boxes: a `task` is a rectangle, a
-`check` has the doubled edges of a document, a `decide` is a diamond, a `delegate` is a
-parallelogram and a `human` gate is a stadium. Run state and kind are separate signals — the
-colour says where the run is, the shape says what kind of step it is.
+`check` has the doubled edges of a document, a `decide` has amber trim, a `delegate` has
+blue trim and a `human` gate is a stadium with black trim. Run state and kind are separate
+signals — the ring says where the run is, the kind chip (dot, border and label) says what
+kind of step it is.
 
 ## Writing steps, with or without help
 
-A step is three fields: a title, an instruction, and an acceptance line that says
-how you will know it is done. You can type all three. If you would rather not,
-select the node, type a few words into **Rough note**, and press **Expand with
-AI**: one small model call turns the note into the three fields, and the result
+A step carries a title, a kind, an instruction, and an optional acceptance line
+that says how you will know it is done. You can type all of them. If you would
+rather not, select the node, type a few words into **Rough note**, and press
+**Expand with AI**: one small model call writes the instruction, and the result
 lands as a single undo step. Nothing is saved by the expansion itself, so
 rejecting it costs one `Ctrl+Z` and no revision.
 
-What a step should say depends on what kind of step it is, so the prompt carries
-one sentence per kind. A `check` step is told its acceptance has to be a verdict
-rather than an activity; a `delegate` step is asked what must come back. The
-parser tolerates the wrappers models add around JSON — code fences, "Sure! Here
-you go:" — because that is conversational noise, and is strict about the three
-values, because those are the plan. Over-long values are trimmed to the field
-limit instead of failing the whole expansion: a model overshooting by a sentence
-should cost a sentence.
+The model writes the instruction and nothing else. The step already has a name and
+a kind that you chose, and a reply that renames the step you are reading is a
+surprise, not a service — so the prompt asks for one field, and the parser returns
+one field even when a model answers with three. The prompt carries a sentence per
+kind, because what an instruction should say depends on what kind of step it is: a
+`check` is told what verdict counts as passing, a `delegate` is asked what must
+come back. The parser tolerates the wrappers models add around JSON — code fences,
+"Sure! Here you go:" — because that is conversational noise, and is strict about
+the instruction, because that is the plan. An over-long instruction is trimmed to
+the field limit instead of failing the whole expansion: a model overshooting by a
+sentence should cost a sentence.
 
 Every plan also has a **framing**: a start line and an expected result, both
 optional, both 400 characters. You will find them twice, deliberately. There is a

@@ -118,12 +118,35 @@ check('the pane opens with the read-only card', nodeHtml.indexOf('pg-insp-now') 
 check('the card is labelled in the locale', nodeHtml.indexOf(t('editor.nowTitle')) >= 0)
 check('the card states the step kind', nodeHtml.indexOf(t('nodeKind.check')) >= 0)
 check('the card states the instruction', nodeHtml.indexOf('Do it.') >= 0)
+/* The card stopped printing a labelled row per empty field, because three
+ * lines of "you did not fill this in" is the noise the reader complained
+ * about. Unset things collapse into ONE quiet line instead. */
 check(
-  'a missing acceptance says so instead of showing an empty box',
-  nodeHtml.indexOf(t('editor.noAcceptance')) >= 0
+  'unset fields collapse into one line instead of three rows',
+  nodeHtml.indexOf(t('editor.notSet')) >= 0,
+  'a reader should see one sentence about what is missing, not a form'
 )
-check('a missing tool list says so', nodeHtml.indexOf(t('editor.noTools')) >= 0)
-check('a missing note says so', nodeHtml.indexOf(t('editor.noNote')) >= 0)
+check(
+  'the collapse names what is missing',
+  nodeHtml.indexOf(t('editor.acceptance')) >= 0 &&
+    nodeHtml.indexOf(t('editor.tools')) >= 0 &&
+    nodeHtml.indexOf(t('editor.note')) >= 0
+)
+/* Asserting the absence of a translated string is worthless once the key is
+ * deleted: `t()` echoes the key back, so the assertion passes for the wrong
+ * reason forever. Check the dictionary and the source instead. */
+const retired = ['editor.noAcceptance', 'editor.noTools', 'editor.noNote', 'editor.kindLabel']
+check(
+  'the retired per-field sentences are gone from the dictionaries',
+  retired.every((key) => DICTS[key] === undefined),
+  retired.filter((key) => DICTS[key] !== undefined).join(', ')
+)
+const inspectorSource = readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8')
+check(
+  'and nothing renders them any more',
+  retired.every((key) => inspectorSource.indexOf("'" + key + "'") < 0),
+  'a key that is still rendered would print raw once deleted'
+)
 
 /* ---- 2. exactly one editable field, with Submit ---- */
 check('the pane offers one editing box', (nodeHtml.match(/pg-insp-textarea/g) || []).length === 1)
@@ -137,7 +160,11 @@ check(
 /* ---- 3. secondary fields are closed by default ---- */
 check('the secondary fields start closed', nodeHtml.indexOf('aria-expanded="false"') >= 0)
 check('the title field is not rendered until asked for', nodeHtml.indexOf('pg-node-work-title') < 0)
-check('the kind select is not rendered until asked for', nodeHtml.indexOf('pg-node-work-kind') < 0)
+check(
+  'the pane offers no kind select',
+  nodeHtml.indexOf('pg-node-work-kind') < 0,
+  'retyping a step has rules the canvas enforces, so it lives on the right-click menu'
+)
 check('the tools box is not rendered until asked for', nodeHtml.indexOf('pg-node-work-tools') < 0)
 check('the more-fields disclosure is labelled', nodeHtml.indexOf(t('editor.moreFields')) >= 0)
 
@@ -203,11 +230,12 @@ const fresh = [
   'editor.editInstruction',
   'editor.instructionPlaceholder',
   'editor.toolsHint',
-  'editor.kindLabel',
   'editor.noInstruction',
-  'editor.noAcceptance',
-  'editor.noTools',
-  'editor.noNote'
+  'editor.notSet',
+  'editor.rightClickHint',
+  'editor.acceptance',
+  'editor.tools',
+  'editor.note'
 ]
 fresh.forEach((key) => {
   check('en has ' + key, typeof en[key] === 'string' && en[key].length > 0)

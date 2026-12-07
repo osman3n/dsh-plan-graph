@@ -34,7 +34,6 @@ window.__ModuleLoader__.load({
     const h = React.createElement;
     const { useState, useRef, useEffect, useCallback } = React;
 
-    const NODE_KINDS = ['task', 'check', 'decide', 'delegate', 'human'];
     const EDGE_KINDS = ['always', 'success', 'failure', 'predicate', 'option'];
 
     const CSS = `
@@ -50,7 +49,7 @@ window.__ModuleLoader__.load({
   border: 0.5px solid var(--dsw-alias-border-l2); border-radius: 6px; padding: 5px 8px; width: 100%;
   box-sizing: border-box;
 }
-.pg-insp-textarea { min-height: 64px; resize: vertical; }
+.pg-insp-textarea { min-height: 52px; resize: vertical; }
 .pg-insp-input:focus-visible, .pg-insp-textarea:focus-visible, .pg-insp-select:focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; border-color: var(--dsw-alias-brand-primary);
 }
@@ -79,10 +78,12 @@ window.__ModuleLoader__.load({
 .pg-insp-btn--primary:hover:not(:disabled) { background: var(--dsw-alias-brand-primary); opacity: 0.88; }
 .pg-insp-framing { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
 .pg-insp-state { font-size: 11px; color: var(--dsw-alias-label-secondary); }
-.pg-insp-now { display: flex; flex-direction: column; gap: 6px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
-.pg-insp-now-row { display: grid; grid-template-columns: 74px 1fr; gap: 8px; align-items: baseline; }
-.pg-insp-now-label { font-size: 11px; color: var(--dsw-alias-label-tertiary); }
-.pg-insp-now-text { font-size: 12px; line-height: 1.45; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
+.pg-insp-now { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
+.pg-insp-now-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.pg-insp-now-name { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pg-insp-now-body { font-size: 12px; line-height: 1.45; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
+.pg-insp-now-fact { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
+.pg-insp-now-missing { font-size: 10px; line-height: 1.4; color: var(--dsw-alias-label-caption); }
 .pg-insp-now-text--quiet { color: var(--dsw-alias-label-secondary); }
 .pg-insp-edit { display: flex; flex-direction: column; gap: 6px; }
 .pg-insp-edit-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
@@ -239,11 +240,10 @@ window.__ModuleLoader__.load({
               setNote(refusalNote(props, result, 'error.PLAN_GRAPH_NO_MODEL'));
               return;
             }
-            props.onApply({
-              title: node.title,
-              instruction: node.instruction,
-              acceptance: node.acceptance === undefined ? null : node.acceptance
-            });
+            /* Only the instruction comes back. The name and the kind are the
+             * person's, so a reply can never quietly rename the step they are
+             * looking at. */
+            props.onApply({ instruction: node.instruction });
             setPhrase('');
             setNote(props.t('editor.phraseApplied'));
           })
@@ -442,6 +442,14 @@ window.__ModuleLoader__.load({
         props.onSubmit(draft);
       }, [dirty, draft, props.onSubmit]);
 
+      /* The box is as tall as what is in it. A fixed 64px box holding a six
+       * line instruction shows three lines and a clipped edge, which reads as
+       * "there is more text but you cannot reach it" rather than as a field. */
+      const rows = Math.min(14, Math.max(3, draft.split('\n').reduce(
+        (count, line) => count + Math.max(1, Math.ceil(line.length / 46)),
+        0
+      )));
+
       return h(
         'div',
         { className: 'pg-insp-edit' },
@@ -449,6 +457,7 @@ window.__ModuleLoader__.load({
         h('textarea', {
           id: props.id,
           className: 'pg-insp-textarea',
+          rows: rows,
           value: draft,
           placeholder: props.placeholder || '',
           onChange: (event) => setDraft(event.target.value)
@@ -472,56 +481,50 @@ window.__ModuleLoader__.load({
     }
 
     /**
-     * The node as the run experiences it, read-only.
+     * The step in one glance: who it is, and the facts the box below cannot
+     * show.
      *
-     * The point of this card is that a person can look at one step and answer
-     * "what am I being asked to do here" without opening anything. A field that
-     * is absent says so in a word rather than rendering an empty box, because an
-     * empty box reads as a place to type.
+     * Three versions of this card were too long. Six labelled rows is a form; a
+     * row per empty field is three lines of "you did not fill this in"; and the
+     * third repeated the instruction that the editable box directly underneath
+     * was already showing, word for word, which is the worst of the three — the
+     * same sentence twice reads as two different things you must reconcile.
+     *
+     * So the instruction is printed ONCE, by the box that edits it. This card
+     * carries only what that box cannot: the kind, the name, and the facts the
+     * step does not set, collapsed into one quiet line.
      */
     function NowCard(props) {
       const node = props.node;
       const t = props.t;
-      const rows = [
-        { key: 'kind', label: t('editor.kindLabel'), text: t('nodeKind.' + node.kind), quiet: false },
-        { key: 'title', label: t('editor.titleField'), text: node.title || node.id, quiet: false },
-        {
-          key: 'instruction',
-          label: t('editor.instruction'),
-          text: node.instruction || t('editor.noInstruction'),
-          quiet: !node.instruction
-        },
-        {
-          key: 'acceptance',
-          label: t('editor.acceptance'),
-          text: node.acceptance || t('editor.noAcceptance'),
-          quiet: !node.acceptance
-        },
-        {
-          key: 'tools',
-          label: t('editor.tools'),
-          text: Array.isArray(node.tools) ? node.tools.join(', ') : t('editor.noTools'),
-          quiet: !Array.isArray(node.tools) || node.tools.length === 0
-        },
-        { key: 'note', label: t('editor.note'), text: node.note || t('editor.noNote'), quiet: !node.note }
-      ];
+      const missing = [];
+      if (!node.acceptance) missing.push(t('editor.acceptance'));
+      if (!Array.isArray(node.tools) || node.tools.length === 0) missing.push(t('editor.tools'));
+      if (!node.note) missing.push(t('editor.note'));
 
       return h(
         'div',
         { className: 'pg-insp-now', 'aria-label': t('editor.nowTitle') },
-        h('span', { className: 'pg-insp-ai-title' }, t('editor.nowTitle')),
-        rows.map((row) =>
-          h(
-            'div',
-            { key: row.key, className: 'pg-insp-now-row' },
-            h('span', { className: 'pg-insp-now-label' }, row.label),
-            h(
-              'span',
-              { className: 'pg-insp-now-text' + (row.quiet ? ' pg-insp-now-text--quiet' : '') },
-              row.text
-            )
-          )
-        )
+        h(
+          'div',
+          { className: 'pg-insp-now-line' },
+          h('span', { className: 'pg-insp-sub' }, t('nodeKind.' + node.kind)),
+          h('span', { className: 'pg-insp-now-name' }, node.title || node.id)
+        ),
+        /* The box below shows the instruction, so this card only speaks when
+         * there is none to show — otherwise the reader sees the same sentence
+         * twice and has to work out whether they differ. */
+        node.instruction
+          ? null
+          : h('div', { className: 'pg-insp-now-body pg-insp-now-text--quiet' }, t('editor.noInstruction')),
+        node.acceptance ? h('div', { className: 'pg-insp-now-fact' }, t('editor.acceptance') + ': ' + node.acceptance) : null,
+        node.note ? h('div', { className: 'pg-insp-now-fact' }, t('editor.note') + ': ' + node.note) : null,
+        Array.isArray(node.tools) && node.tools.length > 0
+          ? h('div', { className: 'pg-insp-now-fact' }, t('editor.tools') + ': ' + node.tools.join(', '))
+          : null,
+        missing.length > 0
+          ? h('div', { className: 'pg-insp-now-missing' }, t('editor.notSet') + ' ' + missing.join(' \u00b7 '))
+          : null
       );
     }
 
@@ -575,13 +578,6 @@ window.__ModuleLoader__.load({
                 value: node.title,
                 onCommit: (value) => props.onUpdateNode(node.id, { title: value.slice(0, 80) })
               }),
-              h(SelectField, {
-                id: idPrefix + '-kind',
-                label: t('editor.kindLabel'),
-                value: node.kind,
-                options: NODE_KINDS.map((kind) => ({ value: kind, label: t('nodeKind.' + kind) })),
-                onChange: (value) => props.onUpdateNode(node.id, { kind: value })
-              }),
               h(TextField, {
                 id: idPrefix + '-acceptance',
                 label: t('editor.acceptance'),
@@ -622,11 +618,8 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'pg-insp-head' },
-          h('span', { className: 'pg-insp-title' }, t('editor.inspector')),
-          h('span', { className: 'pg-insp-sub' }, node.id),
-          props.nodeState
-            ? h('span', { className: 'pg-insp-state' }, t('nodeState.' + props.nodeState))
-            : null
+          h('span', { className: 'pg-insp-state' }, t('nodeState.' + (props.nodeState || 'pending'))),
+          h('span', { className: 'pg-insp-sub' }, node.id)
         ),
         h(NowCard, { node: node, t: t }),
         h(SubmittedField, {
@@ -645,6 +638,11 @@ window.__ModuleLoader__.load({
           onApply: (patch) => props.onUpdateNode(node.id, patch)
         }),
         h(MoreFields, { node: node, t: t, onUpdateNode: props.onUpdateNode }),
+        /* The step kind is not a field. Retyping a step has rules — leaving a
+         * decision rewrites its branches — and the canvas already enforces them
+         * for every entry point, so the way to do it is to right-click the step
+         * rather than to pick from a list here that cannot. */
+        h('div', { className: 'pg-insp-hint' }, t('editor.rightClickHint')),
         h('div', { className: 'pg-insp-sep' }),
         h(
           'div',

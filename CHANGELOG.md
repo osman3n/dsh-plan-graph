@@ -24,6 +24,23 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - **The composer is hidden inside the Plan tab on request.** The dock is marked
   from the tab frame, never styled through another component's hashed class
   names, and the mark is always torn down.
+- **A step can be built where you point, and retyped there.** Right-click on
+  empty canvas offers all five kinds at that spot; right-click on a step retypes
+  it in place, keeping its wiring. Both the toolbar button and the menu go
+  through one constructor, so no kind is reachable from one entry point and not
+  the other. A decision's branches survive leaving a decision: each label becomes
+  the text of a judged predicate.
+- **Every kind states itself in colour.** The kind chip's dot, border and label
+  all take the kind's colour, so a column of steps reads as a shape — grey plain
+  steps, amber forks, blue hand-offs, black gates. Kind colour is deliberately
+  not a state colour: the ring already speaks for run state.
+- **The node pane is a list again, and the AI writes only the instruction.** The
+  read-only card prints the verdict, note and allowlist only when they are set and
+  collapses the rest into one quiet line, instead of six labelled rows: an empty
+  field now costs one word, not a line and a label. The step kind left the pane —
+  it is retyped on the canvas, where the rules are enforced. **Expand with AI**
+  still exists and still lands as one undo step, but it now returns the
+  instruction alone, so a model reply can never rename the step you are reading.
 
 
 - **Two tests that run against a real plan.** `tests/live-run.mjs` walks a

@@ -285,7 +285,7 @@ function createExpander(ctx, log) {
   }
 
   return {
-    /** A rough note plus a step kind becomes `{title, instruction, acceptance}`. */
+    /** A rough note plus a step becomes `{instruction}` — nothing else. */
     async node(input, signal) {
       const prompt = buildExpandPrompt(input)
       const reply = await collect(prompt.system, prompt.user, signal)
