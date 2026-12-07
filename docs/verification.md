@@ -654,11 +654,25 @@ Every item here is something a human must check, with the exact way to check it.
 
 6. **The store under long use.** Revision pruning was probed with `revisionHistory: 2`
    (`revisions/demo` → `[".keep","r3.json","r4.json"]`), and `index.json` was deleted and rebuilt
-   from the snapshot files. What was **not** exercised is concurrent access, a crash between the
-   temp write and the rename, or a disk-full condition.
-   *How to check:* the atomic write is temp→fsync→rename with one 50 ms retry; to test the
-   recovery path, kill DSH mid-save and confirm `index.json` rebuilds from `*.json` on next
-   `plan_graph_read`.
+   from the snapshot files.
+   ~~What was not exercised is a crash between the temp write and the rename.~~
+   **The window a crash leaves is now covered by `tests/index-repair.mjs`.** §19 orders a write as
+   graph file first, index second, so the state to reason about is not a half-written file (that is
+   what the rename prevents) but a renamed graph whose index update never happened. Measured before
+   the fix: the picker answered revision 1 while the file on disk held 2, and it went on doing that
+   for every later call, because `list()` compared only entry count and ids — the one case §19
+   named. `list()` now also rebuilds when any graph file is newer than `index.json` (proof the
+   index never caught up, straight from the write order) or when a file and the index share a
+   timestamp and their summaries differ (equality proves nothing, so a tied file is read and
+   compared; a tie that agrees is left alone). The cost of the check is one `stat` per graph issued
+   together — 0.82 ms for 50 graphs against 9.55 ms for comparing every file's contents, and 1.56 ms
+   for `list()` end to end. The same test also covers a leftover `*.json.tmp` from a killed
+   process: it is not a graph, and it is swept away once it is a minute old, while a younger one is
+   left alone because it may be another session's live write.
+   What is **still** unproven is genuine concurrent writers (two DSH processes on one workspace)
+   and a disk-full condition.
+   *How to check:* kill DSH mid-save — with a real editor open, `taskkill` the app during a save —
+   then reopen the plan list and confirm the revision it reports is the one in the file.
 
 7. **Accessibility and keyboard operation of the new surfaces.** ~~No automated check ran on
    focus order, ARIA roles, or contrast.~~ **Contrast is now measured on every run.** The
@@ -718,6 +732,7 @@ Every item here is something a human must check, with the exact way to check it.
 | 4h | five command forms | PASS (+ F2 sixth verb) |
 | 5 | locale parity, key **and** value level | PASS |
 | 5a | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
+| 5b | the index recovers from a crash between graph rename and index write | PASS |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | **NOT CHECKED** (F3) |
 

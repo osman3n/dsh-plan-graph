@@ -100,10 +100,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `41/41 tests passed, 1 skipped`. With it, `42/42 tests passed`.
+says `42/42 tests passed, 1 skipped`. With it, `43/43 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-41 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+42 tests passed and the Cordis one skipped (that clone had no `node_modules` at
 all), then `npm i --no-save` and all 14 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
@@ -583,7 +583,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | --- | --- | --- |
 | `index.js` | 1065 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
 | `lib/graph.js` | 1497 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
-| `lib/store.js` | 451 | The file store: read, write, temp+rename, revisions, `index.json` rebuild. Filesystem only. |
+| `lib/store.js` | 566 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
 | `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
 | `lib/panel.js` | 658 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
@@ -712,7 +712,22 @@ written down as a limitation: the inspector pane does sit after the canvas in DO
 `Enter` reaches it in one keypress even when the press has to pick a selection first, so tabbing
 forward is for the toolbar and `Enter` is for the step you just chose.
 
-**The text is readable, and that is now measured rather than assumed.** A
+**The plan list survives the crash it was designed around.** `index.json` is a
+  cache of what is beside it, and the write order that makes a save atomic — graph
+  file renamed first, index rewritten second — leaves one specific wreck: the
+  graph moved, the index did not. `list()` used to trust the cache whenever its
+  entry count matched the files, which is precisely that state. Measured: the
+  picker answered `r1` while the file held `r2`, and it kept answering `r1` on
+  every later call. It now also rebuilds when a graph file is newer than the
+  index, and when a tied timestamp hides a different summary — equality is not
+  evidence, so a tied file is read and compared, while a tie that agrees is left
+  alone. The check costs one `stat` per graph issued together: 1.56 ms for a list
+  of fifty, against 9.55 ms for comparing every file's contents. `tests/index-repair.mjs`
+  also pins that a leftover `*.json.tmp` from a killed write is never read as a
+  graph and is swept once it is a minute old, and that one unreadable file does
+  not empty the picker. What this does not prove: two DSH processes writing one
+  workspace at once, or a full disk.
+- **The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a
   `--dsw-*` token, so the file looked theme-correct. Measured, 12 of 26 runs of
   text on one screen sat under the WCAG AA floor for their size, because the CSS
@@ -786,7 +801,7 @@ forward is for the toolbar and `Enter` is for the step you just chose.
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 42 tests; exit non-zero on the first one that fails
+npm test                # 43 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
 npm run clickthrough    # 66 controls, each pressed and checked against the host
 ```

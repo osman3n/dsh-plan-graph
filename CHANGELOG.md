@@ -6,6 +6,19 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- **The plan list could report a revision the file no longer had.** `index.json` is a cache, and
+  `list()` trusted it whenever its entry count matched the files beside it — which is exactly the
+  state a crash leaves, because §19 orders a write as graph file first, index second. Measured: the
+  picker answered `r1` while the file held `r2`, and went on doing so for every later call. It now
+  also rebuilds when a graph file is newer than the index, or when a tied timestamp hides a
+  different summary; a tie that agrees is left alone. One `stat` per graph, issued together:
+  1.56 ms for `list()` over 50 graphs.
+- **An abandoned `*.json.tmp` sat in the storage directory forever.** `atomicWrite` unlinks its own
+  temp on any failure it sees, so a survivor means the process died mid-write. Files older than a
+  minute are swept; younger ones may be another session's live write and are left alone.
+
 ### Added
 
 **The dialog traps Tab, because `aria-modal` was a claim and not a fact.** A Tab walk over the
