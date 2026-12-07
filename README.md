@@ -100,10 +100,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `40/40 tests passed, 1 skipped`. With it, `41/41 tests passed`.
+says `41/41 tests passed, 1 skipped`. With it, `42/42 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-40 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+41 tests passed and the Cordis one skipped (that clone had no `node_modules` at
 all), then `npm i --no-save` and all 13 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
@@ -480,6 +480,19 @@ plan, where the run stands, and one button that opens the editor on it. It is th
 surface at chat scale, so it stays four lines — a gate is a pause rather than a failure,
 and the card says so in its own words instead of borrowing the "advanced" headline.
 
+It took a second pass to make that true. The card shipped reading a store that nothing in
+the product ever wrote to: `noteTurn` existed, was exported twice, and was called only by
+tests, so `lookupTurn` answered `null` for every turn of every real session and the card
+declined to render — a dead feature shaped exactly like a working one, under a paragraph
+promising it. The feeder is now the same one the shipped schedule plugin uses. Each
+mutating tool persists a four-field record through `presentationMeta`, the core keeps it
+on `tool/result.meta`, and a state-only `ConversationNodeDefinition` folds it into
+`turn.data`. Nothing has to survive in memory, because the session's own events do: the
+card reads the same record after a reload. `plan_graph_advance` names no graph in its
+result — §10 is the wire format and a card is not a reason to change it — so the record
+carries whatever the caller said, and the card finishes the sentence from the projection
+that already knows which plan is attached.
+
 ![The turn card for a plan paused at a human gate](docs/screenshots/12-turn-card.png)
 
 ## The runtime loop
@@ -669,6 +682,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   pins all four shapes (a chain, a loop through the start, a loop back to a middle
   step, two roots), and the click-through draws the loop in a real browser and
   asserts the save never reaches the host.
+- **The turn card's feeder is proved on both sides of the seam.** `tests/turn-card.mjs`
+  drives the real tools through a fake `ctx` and reads back what `presentationMeta`
+  returns for a submit, an edit, an advance, a gate and a refusal; it then loads the
+  real `client.surfaces.js` and folds the same records through the Definition, checks
+  the location data it publishes, and paints the card from it — headline, node,
+  progress, and the Open button. The gap it closes was invisible to every earlier
+  check because both halves were tested, and nothing tested the wire between them.
+  What it does not prove: that this DSH build dispatches `tool/result` to a
+  registered Definition with `meta` intact. That is the schedule plugin's contract
+  as read out of the shipped bundle, not something this repository can exercise.
+
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
   and the panel's nine methods are called against a real store in a temp directory,
@@ -678,7 +702,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 41 tests; exit non-zero on the first one that fails
+npm test                # 42 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
 npm run clickthrough    # 58 controls, each pressed and checked against the host
 ```

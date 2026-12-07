@@ -8,6 +8,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The turn card is actually fed, and it says when a run stopped.** Every
+  mutating tool now persists a four-field record through `presentationMeta`, a
+  state-only `ConversationNodeDefinition` folds it back into `turn.data`, and
+  the card reads that first. Before this the card read a store that nothing in
+  the product wrote to: `noteTurn` was exported twice and called only by tests,
+  so `lookupTurn` answered `null` for every real turn and the card quietly
+  declined to render, under a README paragraph promising it. A blocked run also
+  gets its own headline now — it used to borrow "advanced", which argued with
+  the line underneath saying the run had stopped.
 - **A narrow window gives the canvas its width back, then stacks the pane.**
   There were no media queries at all: the side pane was a hard 336px, so at
   1280px the fit bottomed out at its legibility floor and the last cards sat

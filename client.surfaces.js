@@ -105,8 +105,8 @@ window.__ModuleLoader__.load({
       aborted: true,
     };
     /** Turn-card kinds; anything else is ignored rather than guessed. */
-    const CARD_KINDS = { submitted: true, edited: true, advanced: true, gated: true };
-    /** Turn-card headline per kind; `gated` names its node in the detail line. */
+    const CARD_KINDS = { submitted: true, edited: true, advanced: true, gated: true, blocked: true };
+    /** Turn-card headline per kind; `gated` and `blocked` name the node they stopped at. */
     const CARD_HEADLINE = {
       submitted: 'card.submitted',
       edited: 'card.edited',
@@ -116,7 +116,21 @@ window.__ModuleLoader__.load({
        * and, two lines later, "Waiting at the human gate", which is the card
        * arguing with itself. */
       gated: 'card.gatedHeadline',
+      /* Blocked is the other way a turn ends without advancing: the run is
+       * still open, and nothing may move it until a person acts. Same reason as
+       * `gated` — a card that claims progress while the run is stuck is a card
+       * arguing with itself. */
+      blocked: 'card.blockedHeadline',
     };
+
+    /** The detail line that names the node a turn stopped at, per kind. */
+    const CARD_DETAIL = { gated: 'card.gated', blocked: 'card.blocked' };
+
+    /**
+     * The key this file owns in `turn.data`. The Node Definition below publishes
+     * under it and the card reads it back, so the two cannot drift apart.
+     */
+    const LOCATION_KIND = 'plan-graph-turn';
 
     /**
      * English mirror of the keys this file paints, used only while the canvas
@@ -146,6 +160,8 @@ window.__ModuleLoader__.load({
       'card.advancedTo': 'Moved to {node}',
       'card.gatedHeadline': 'Paused the plan graph',
       'card.gated': 'Waiting at the human gate: {node}',
+      'card.blockedHeadline': 'Stopped the plan graph',
+      'card.blocked': 'Blocked at {node}',
       'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
       'error.generic': 'Something went wrong.',
     };
@@ -367,9 +383,13 @@ window.__ModuleLoader__.load({
       if (!record || typeof record !== 'object') return null;
       const kind = str(record.kind);
       if (!own(CARD_KINDS, kind)) return null;
+      /* Identity is optional here on purpose. A record says what happened; the
+         session projection says which graph it happened to. §10's advance
+         result names no graph at all, so an advance record would never have
+         survived a stricter check — and the card, which can read the
+         projection, is the place that knows how to finish the sentence. */
       const graphId = str(record.graphId);
       const title = str(record.title);
-      if (!graphId && !title) return null;
       const done = record.done;
       const total = record.total;
       return {
@@ -822,6 +842,37 @@ window.__ModuleLoader__.load({
         }
       }
 
+      /**
+       * Teach the conversation engine how to fold a turn that touched a graph.
+       * Deliberately guarded rather than declared in `inject`: this is the one
+       * service whose absence must not cost the reader the editor as well, and
+       * a declared dependency that never commits withholds the whole browser
+       * half of the plugin.
+       */
+      function registerDefinition() {
+        const conversation = lookup(ctx, 'uiConversation');
+        if (!conversation) {
+          warn('uiConversation unavailable; the turn card has no feeder');
+          return;
+        }
+        const events = conversation.events;
+        if (!events || typeof events.register !== 'function') {
+          warn('uiConversation.events.register unavailable; the turn card has no feeder');
+          return;
+        }
+        try {
+          const off = events.register(turnDefinition());
+          if (typeof off === 'function') disposers.push(off);
+          else if (off && typeof off.dispose === 'function') {
+            disposers.push(function () {
+              off.dispose();
+            });
+          }
+        } catch (error) {
+          warn('turn definition registration failed', error);
+        }
+      }
+
       function label() {
         return t('mode.title');
       }
@@ -838,6 +889,7 @@ window.__ModuleLoader__.load({
           { name: CARD_SLOT, id: CARD_ID, order: CARD_ORDER, locale: NS, label: label },
           PlanGraphTurnCard,
         );
+        registerDefinition();
         if (typeof api.subscribe === 'function') {
           try {
             const off = api.subscribe(function (raw) {
@@ -1027,17 +1079,29 @@ window.__ModuleLoader__.load({
       const t = surface ? surface.t : fallbackT;
       const session = props && typeof props.sessionId === 'string' ? props.sessionId : '';
       const key = turnKey(props ? props.turn : null);
-      const record = surface ? surface.lookupTurn(props ? props.turn : null, session) : null;
-      const graphId = record ? record.graphId : '';
+      const record =
+        recordFromTurn(props ? props.turn : null) ||
+        (surface ? surface.lookupTurn(props ? props.turn : null, session) : null);
       const slice = snapshot.slices.get(session) || NO_SLICE;
+      const known = slice.data;
+      /* §10's advance result carries no graph id, so an advance record can
+         arrive without one. The session's own projection already knows which
+         graph is attached, and it is the same source the strip reads, so the
+         card finishes the sentence from it instead of offering an Open that
+         opens nothing. */
+      const graphId = (record ? record.graphId : '') || (known ? known.graphId : '');
+      const title = (record ? record.title : '') || (known ? known.title : '');
 
       useRefresh(surface, session, graphId, 0);
 
       if (!surface || !record || !key) return null;
+      /* Nothing names a graph: not the record, not the session. A card with a
+         headline and no subject is a card about nothing, so it stays away. */
+      if (!graphId && !title) return null;
 
       const headline = t(CARD_HEADLINE[record.kind] || 'card.advanced');
       const detail = record.node
-        ? t(record.kind === 'gated' ? 'card.gated' : 'card.advancedTo', { node: record.node })
+        ? t(CARD_DETAIL[record.kind] || 'card.advancedTo', { node: record.node })
         : '';
       const progress = progressText(t, record.done, record.total);
 
@@ -1065,8 +1129,8 @@ window.__ModuleLoader__.load({
           h('span', { key: 'badge', className: 'pgs-card__badge' }, t('mode.title')),
           h('span', { key: 'kind', className: 'pgs-card__kind' }, headline),
         ),
-        record.title || record.graphId
-          ? h('div', { className: 'pgs-card__title', title: record.title || record.graphId }, record.title || record.graphId)
+        title || graphId
+          ? h('div', { className: 'pgs-card__title', title: title || graphId }, title || graphId)
           : null,
         meta.length ? h('div', { className: 'pgs-card__meta' }, meta) : null,
         h(
@@ -1075,7 +1139,7 @@ window.__ModuleLoader__.load({
           button(
             t('action.open'),
             function () {
-              surface.openGraph(record.graphId);
+              surface.openGraph(graphId);
             },
             { hook: 'card-open' },
           ),
@@ -1086,6 +1150,97 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
     /* entry point                                                        */
     /* ------------------------------------------------------------------ */
+
+    /**
+     * The record a turn's card paints, lifted out of `turn.data`.
+     *
+     * This is the only channel the card reads first. Everything below it in
+     * `lookupTurn` is the old store, kept because tests and an embedding host
+     * can still push a record in by hand.
+     */
+    function recordFromTurn(turn) {
+      if (!turn || typeof turn !== 'object') return null;
+      const data = turn.data;
+      if (!data || typeof data.get !== 'function') return null;
+      try {
+        return readTurnRecord(data.get(LOCATION_KIND));
+      } catch (error) {
+        return null;
+      }
+    }
+
+    /**
+     * The Node Definition that carries a turn's record to its card.
+     *
+     * The card used to depend on `noteTurn` alone, and nothing in the product
+     * ever called it: the store stayed empty, the card returned null, and the
+     * one surface that lives in the conversation could never appear while the
+     * README promised it. The shipped schedule plugin shows the shape that
+     * works: a Definition folds the session's own events, `tool/result` carries
+     * the JSON the tool persisted through `presentationMeta`, and `turn.data`
+     * hands it to the card. Nothing has to survive a reload in memory, because
+     * the events do.
+     *
+     * There is no `target` and no `buildViewNode`: this publishes business
+     * values only, never a view of its own. A state-only Definition must
+     * declare neither, and the registry refuses one without the other.
+     */
+    function turnDefinition() {
+      return {
+        kind: LOCATION_KIND,
+        match: function (event) {
+          if (!event || typeof event !== 'object') return null;
+          const data = event.data;
+          if (!data || typeof data !== 'object') return null;
+          if (typeof data.turn !== 'number' || !isFinite(data.turn)) return null;
+          if (event.type === 'turn/start') return { id: String(data.turn), role: 'start' };
+          /* Only a settled result can carry the record, and `meta` is opaque to
+             the core: the producing tool owns its shape, and the marker is what
+             says so. A result without one belongs to some other tool. */
+          if (event.type === 'tool/result' && data.meta && typeof data.meta === 'object') {
+            return { id: String(data.turn), role: 'update' };
+          }
+          return null;
+        },
+        start: function (context, match) {
+          return { turn: match.event.data.turn, record: null };
+        },
+        update: function (context, match) {
+          const state = context.state;
+          if (!state) return state;
+          const event = match && match.event;
+          if (!event || event.type !== 'tool/result') return state;
+          /* `meta` is optional on `tool/result` and the shape inside it is the
+             tool's business, so every level is checked before it is read. A
+             Definition that trusts the event shape throws on the first tool
+             that settles without one, and takes the whole turn's card with it. */
+          const data = event.data;
+          if (!data || typeof data !== 'object') return state;
+          const meta = data.meta;
+          if (!meta || typeof meta !== 'object') return state;
+          const record = readTurnRecord(meta.planGraph);
+          if (!record) return state;
+          return { turn: state.turn, record: record };
+        },
+        /* Same object for unchanged state: the assembler skips rebuilding a
+           location whose data it has already seen, and a fresh one every time
+           would make every following turn re-render for nothing. */
+        buildLocationData: function (context, scope, previous) {
+          const state = context.state;
+          if (scope !== 'turn' || !state || !state.record) return null;
+          if (
+            previous &&
+            previous.kind === 'turn' &&
+            previous.turn === state.turn &&
+            previous.key === LOCATION_KIND &&
+            previous.value === state.record
+          ) {
+            return previous;
+          }
+          return { kind: 'turn', turn: state.turn, key: LOCATION_KIND, value: state.record };
+        },
+      };
+    }
 
     /**
      * Called once by `client.js` inside `apply`. Registers both entries through

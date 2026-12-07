@@ -121,6 +121,8 @@
   "card.advancedTo": "Moved to {node}",
   "card.gatedHeadline": "Paused the plan graph",
   "card.gated": "Waiting at the human gate: {node}",
+  "card.blockedHeadline": "Stopped the plan graph",
+  "card.blocked": "Blocked at {node}",
   "empty.noGraphs": "No plan graphs yet.",
   "empty.noGraphsBody": "Turn the mode on and ask for a plan, or open a stored graph.",
   "empty.noGraph": "This session has no plan graph attached.",

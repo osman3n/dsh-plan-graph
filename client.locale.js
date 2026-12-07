@@ -163,6 +163,8 @@ window.__ModuleLoader__.load({
       'card.advancedTo': 'Moved to {node}',
       'card.gatedHeadline': 'Paused the plan graph',
       'card.gated': 'Waiting at the human gate: {node}',
+      'card.blockedHeadline': 'Stopped the plan graph',
+      'card.blocked': 'Blocked at {node}',
 
       'empty.noGraphs': 'No plan graphs yet.',
       'empty.noGraphsBody': 'Turn the mode on and ask for a plan, or open a stored graph.',
@@ -345,6 +347,8 @@ window.__ModuleLoader__.load({
       'card.advancedTo': '移动到 {node}',
       'card.gatedHeadline': '暂停了计划图',
       'card.gated': '停在人工确认节点：{node}',
+      'card.blockedHeadline': '停下了计划图',
+      'card.blocked': '卡在 {node}',
 
       'empty.noGraphs': '还没有计划图。',
       'empty.noGraphsBody': '开启该模式并请求一份计划，或打开一张已保存的图。',
