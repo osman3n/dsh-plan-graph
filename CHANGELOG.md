@@ -8,6 +8,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The chunks' own copies of the two vocabularies are now held to the engine's.** `client.canvas.js`
+  and `client.inspector.js` each carry a private `NODE_KINDS` / `EDGE_KINDS` because the chunks cannot
+  import from each other, and nothing compared them to `lib/graph.js`. A copy that loses a value is
+  quiet: the inspector's edge dropdown would simply stop offering `option`, and an existing option
+  edge opened in it would be rewritten to a kind the engine does accept — no error, no refusal, just
+  a different graph. `tests/kinds.mjs` now parses all three lists out of the chunk sources and fails
+  when one differs from the engine's.
+
+### Added
 - **Every value an enum can take now has a sentence, and the list comes from the engine.**
   The client chunks build these keys by concatenation — `t('nodeKind.' + node.kind)`,
   `t('runStatus.' + runStatus)`, `t('mode.' + props.mode)` — so a kind, a status or a mode with no

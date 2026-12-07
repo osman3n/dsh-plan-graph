@@ -693,6 +693,11 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   to each other, never to the vocabularies feeding them. It now imports the four vocabularies from
   `lib/graph.js`, reads `NODE_STATES` out of the canvas, and prints the coverage it checked
   (`nodeKind=5 edgeKind=5 runStatus=6 mode=2 nodeState=5`) so it cannot pass on an empty list.
+- **The chunks' private copies of the vocabularies are pinned to the engine's.** The palette and the
+  edge dropdown each carry their own `NODE_KINDS`/`EDGE_KINDS`, because the chunks cannot import from
+  one another; `tests/kinds.mjs` parses all three lists out of the sources and fails when one drifts.
+  Drift there is quiet — a missing `option` would not throw, it would silently rewrite an option edge
+  to a kind the engine accepts.
 - **The client files run against a hand-written React shim**, not a browser. That
   proves hook ordering, effect scheduling, re-render on state change and the shape
   of the returned DOM — the switch, the Plan tab, the turn card and the canvas

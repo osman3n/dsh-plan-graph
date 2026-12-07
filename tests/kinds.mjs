@@ -18,6 +18,33 @@ const check = (name, ok, detail) => {
   }
 }
 
+/* The canvas and the inspector each carry their own copy of the two vocabularies,
+ * because the chunks cannot import from each other. A copy that drifts is worse
+ * than no copy: the palette would offer a kind the engine rejects, or the
+ * inspector's edge dropdown would open on a value `lib/graph.js` does not accept,
+ * and neither would throw — the first is caught by validation at save time, the
+ * second silently rewrites the edge kind. So all four lists are held to the
+ * engine's own. */
+{
+  const engine = await import('../lib/graph.js')
+  const lists = {
+    'client.canvas.js NODE_KINDS': ['client.canvas.js', 'NODE_KINDS'],
+    'client.canvas.js EDGE_KINDS': ['client.canvas.js', 'EDGE_KINDS'],
+    'client.inspector.js EDGE_KINDS': ['client.inspector.js', 'EDGE_KINDS'],
+  }
+  for (const [label, [file, name]] of Object.entries(lists)) {
+    const source = readFileSync(new URL('../' + file, import.meta.url), 'utf8')
+    const match = source.match(new RegExp('const ' + name + ' = \\[([^\\]]+)\\]'))
+    const values = match ? [...match[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]) : []
+    const expected = name === 'NODE_KINDS' ? engine.NODE_KINDS : engine.EDGE_KINDS
+    check(
+      'the ' + label + ' copy matches the engine',
+      values.join(',') === expected.join(','),
+      'chunk has [' + values.join(', ') + '], engine has [' + expected.join(', ') + ']'
+    )
+  }
+}
+
 const DICTS = JSON.parse(readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8'))
 const t = (key, params) => {
   let out = DICTS[key]
