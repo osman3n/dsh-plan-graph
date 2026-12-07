@@ -773,6 +773,32 @@ window.__ModuleLoader__.load({
       return nodes.length ? nodes[0].id : null;
     }
 
+    /**
+     * Where the plan finishes: every node with no outgoing edge.
+     *
+     * Derived the same way the start is, and for the same reason — an edge is
+     * the only thing that can prove a step is last, so storing an "end" flag
+     * would let the badge disagree with the wiring on screen. This returns a
+     * SET because a plan may legitimately branch into several finishes, and a
+     * `decide` with a `failure` edge out of it may have none at all; the caller
+     * decides whether to draw one or several. A single node with no edges is
+     * both the start and the finish, and is marked as such.
+     */
+    function endNodeIds(doc) {
+      const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
+      const edges = doc && Array.isArray(doc.edges) ? doc.edges : [];
+      const sources = new Set(edges.map((edge) => edge.from));
+      const ids = new Set();
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (!sources.has(nodes[i].id)) ids.add(nodes[i].id);
+      }
+      /* A graph whose every node has an outgoing edge is a cycle: the host
+       * refuses to run it, but it must still paint, so fall back to the node
+       * the start would have chosen rather than marking nothing. */
+      if (!ids.size && nodes.length) ids.add(nodes[nodes.length - 1].id);
+      return ids;
+    }
+
     /** The edge kind a fresh connection should start with. */
     function defaultEdgeKind(doc, fromNode) {
       const outgoing = ((doc && doc.edges) || []).filter((edge) => edge.from === fromNode.id);
@@ -791,7 +817,7 @@ window.__ModuleLoader__.load({
 
     const CSS = [
       '.pg-root{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;outline:none;background:var(--dsw-alias-bg-base)}',
-      '.pg-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-bar{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-bar-lead{display:flex;align-items:center;gap:6px;min-width:0}',
       '.pg-bar-meta{font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;',
       'overflow:hidden;text-overflow:ellipsis;max-width:34ch}',
@@ -854,6 +880,22 @@ window.__ModuleLoader__.load({
       '.pg-btn[disabled]{opacity:0.45;cursor:default}',
       '.pg-btn--primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
       '.pg-btn--icon{padding:3px 7px}',
+      '.pg-btn.is-on{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l3)}',
+      /* The overflow menu. Absolute so it drops over the canvas instead of
+         pushing the toolbar taller, and capped so a zoomed-in window cannot
+         push it off screen. */
+      '.pg-menu{position:absolute;right:12px;top:calc(100% - 2px);z-index:20;display:flex;flex-direction:column;min-width:196px;max-height:70vh;overflow:auto;padding:4px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,0.16)}',
+      '.pg-menu-item{appearance:none;font:inherit;font-size:12px;line-height:22px;padding:3px 8px;border-radius:5px;border:none;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left}',
+      '.pg-menu-item:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pg-menu-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
+      '.pg-menu-item[disabled]{opacity:0.45;cursor:default}',
+      '.pg-menu-key{font-size:10px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}',
+      '.pg-menu-sep{height:1px;margin:4px 2px;background:var(--dsw-alias-border-l1)}',
+      '.pg-menu-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px}',
+      '.pg-menu-step{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;appearance:none;font:inherit;font-size:13px;line-height:1;border-radius:5px;border:0.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer}',
+      '.pg-menu-step:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pg-menu-step:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      '.pg-menu-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}',
       '.pg-banner{display:flex;align-items:flex-start;gap:8px;padding:6px 12px;font-size:12px;border-bottom:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-banner--error{color:var(--dsw-alias-state-error-primary);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
@@ -908,11 +950,21 @@ window.__ModuleLoader__.load({
       /* A human gate is a terminal in a flowchart: it stops the line. */
       '.pg-node--kind-human{border-radius:42px;padding:8px 20px}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
-      '.pg-node-start{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary)}',
+      '.pg-node-start{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-brand-primary);color:var(--dsw-alias-brand-primary);flex:none;white-space:nowrap}',
+      /* The finish is stated in words for the same reason the start is: the
+       * shape of a node already means its KIND (task/check/decide/…), so a
+       * second meaning for shape would be ambiguous. A solid badge where the
+       * start is outlined, because "done" is the stronger statement. */
+      /* Both badges are fixed-size chips; the id is the only thing in this row
+         allowed to shrink, and it truncates with an ellipsis when it must.
+         Without `flex:none` on the chips the row squeezed the id instead and a
+         long id overhung the card. */
+      '.pg-node-end{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);flex:none;white-space:nowrap}',
+      '.pg-node-start.pg-node-end{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-secondary)}',
       '.pg-node-kind{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--dsw-alias-label-tertiary);border:1px solid var(--dsw-alias-border-l2);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
       '.pg-node-kind::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;background:var(--pg-kind-mark)}',
       '.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--dsw-alias-label-caption)}',
-      '.pg-node-id{font-size:10px;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-node-id{margin-left:auto;font-size:9px;line-height:1;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}',
       '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
       '.pg-node-branches{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}',
       '.pg-branch{font-size:10px;line-height:15px;padding:0 6px;border-radius:4px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -1049,6 +1101,10 @@ window.__ModuleLoader__.load({
       const t = props.t;
       const branches = props.branches || [];
       const size = nodeSize(node);
+      /* One badge when a lone node is both the entry and the exit, which is
+         what a one-step plan looks like. Two chips reading "Start" and "Finish"
+         on a 216px card would push the node id out entirely. */
+      const both = props.isStart && props.isEnd;
       return h(
         'div',
         {
@@ -1065,10 +1121,19 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pg-node-head' },
           h('span', { className: 'pg-node-kind' }, t('nodeKind.' + node.kind)),
-          /* Where the run begins is derived from the edges, never stored — so
-           * the badge follows a rewiring without anything being saved. */
-          props.isStart ? h('span', { className: 'pg-node-start' }, t('editor.startBadge')) : null,
-          h('span', { className: 'pg-node-id' }, node.id)
+          /* Where the run begins and ends is derived from the edges, never
+           * stored — so a badge follows a rewiring without anything saved. */
+          props.isStart
+            ? h(
+                'span',
+                { className: both ? 'pg-node-start pg-node-end' : 'pg-node-start' },
+                t(both ? 'editor.startAndEndBadge' : 'editor.startBadge')
+              )
+            : null,
+          props.isEnd && !both
+            ? h('span', { className: 'pg-node-end' }, t('editor.endBadge'))
+            : null,
+
         ),
         h('div', { className: 'pg-node-title' }, node.title || node.id),
         node.kind === 'decide' && branches.length
@@ -1084,7 +1149,12 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pg-node-foot' },
           h('span', { className: 'pg-dot' }),
-          h('span', null, t('nodeState.' + props.state))
+          h('span', null, t('nodeState.' + props.state)),
+          /* The id moved down here when the head row had to fit a second
+           * badge: kind + "Start" + "Finish" + id overran 216px on the widest
+           * kind. It is an internal handle, so it belongs beside the run state
+           * rather than competing with the labels a reader scans. */
+          h('span', { className: 'pg-node-id', title: node.id }, node.id)
         ),
         props.violation ? h('span', { className: 'pg-warn', title: t('editor.outsideAllowlist') }, '!') : null,
         h('span', { className: 'pg-port pg-port--in', 'aria-hidden': 'true' }),
@@ -1840,26 +1910,46 @@ window.__ModuleLoader__.load({
         (event) => {
           if (event.button === 2) return;
           const start = localPoint(event);
-          const pan = event.button === 1 || event.altKey || spaceRef.current;
+          /* A plain drag on the background PANS. It used to start a marquee,
+             which meant the graph never moved on the gesture every diagram
+             tool uses for exactly that, and people had to know about Alt or a
+             held space bar before they could look around their own plan.
+             Shift is now the marquee: selecting is the deliberate act, moving
+             the view is not. Middle-drag, Alt-drag and space-drag stay as
+             well, so nobody who learned the old way is stranded. */
+          const pan =
+            event.button === 1 ||
+            event.altKey ||
+            spaceRef.current ||
+            (event.button === 0 && !event.shiftKey);
           if (pan) {
             event.preventDefault();
             userMovedRef.current = true;
             const base = Object.assign({}, viewRef.current);
             setPanning(true);
+            /* A press that never travels is a CLICK, and a click on the
+               background has always cleared the selection. Panning took that
+               gesture over, so the deselect has to ride along with it —
+               otherwise the inspector stays open on a node the person is no
+               longer pointing at and there is no way to close it. */
+            let travelled = false;
             startSession({
               move: (moveEvent) => {
-                setView({
-                  tx: base.tx + (moveEvent.clientX - event.clientX),
-                  ty: base.ty + (moveEvent.clientY - event.clientY),
-                  k: base.k
-                });
+                const dx = moveEvent.clientX - event.clientX;
+                const dy = moveEvent.clientY - event.clientY;
+                if (!travelled && Math.abs(dx) < 3 && Math.abs(dy) < 3) return;
+                travelled = true;
+                setView({ tx: base.tx + dx, ty: base.ty + dy, k: base.k });
               },
-              end: () => setPanning(false)
+              end: () => {
+                setPanning(false);
+                if (!travelled) setSelection({ kind: 'node', ids: [], primary: null });
+              }
             });
             return;
           }
-          const additive = event.shiftKey;
-          const baseIds = additive && selRef.current.kind === 'node' ? selRef.current.ids.slice() : [];
+          const additive = true;
+          const baseIds = selRef.current.kind === 'node' ? selRef.current.ids.slice() : [];
           setMarquee({ x: start.x, y: start.y, w: 0, h: 0 });
           startSession({
             move: (moveEvent) => {
@@ -2170,6 +2260,11 @@ window.__ModuleLoader__.load({
             addNode();
             return;
           }
+          if ((event.key === 'l' || event.key === 'L') && !mod && !event.altKey) {
+            event.preventDefault();
+            runAutoLayout();
+            return;
+          }
           if (event.key === 'Enter') {
             event.preventDefault();
             if (!selRef.current.primary) cycleSelection(1);
@@ -2186,6 +2281,13 @@ window.__ModuleLoader__.load({
             event.stopPropagation();
             if (typing && target && typeof target.blur === 'function') {
               target.blur();
+              return;
+            }
+            /* A menu over the canvas swallows the first Escape: closing the
+             * whole editor because a person meant "close that menu" is a
+             * destructive reading of an ambiguous key. */
+            if (menuRef.current) {
+              setMoreMenu(false);
               return;
             }
             props.onClose();
@@ -2206,7 +2308,18 @@ window.__ModuleLoader__.load({
             fitFromButton();
           }
         },
-        [addNode, cycleSelection, deleteSelection, fitFromButton, props, redo, save, undo, zoomBy]
+        [
+          addNode,
+          cycleSelection,
+          deleteSelection,
+          fitFromButton,
+          props,
+          redo,
+          runAutoLayout,
+          save,
+          undo,
+          zoomBy
+        ]
       );
 
       /* -------- derived -------- */
@@ -2217,6 +2330,9 @@ window.__ModuleLoader__.load({
        * on the node and the `meta.start` line can never disagree with the
        * wiring the user is looking at. */
       const startId = useMemo(() => startNodeId(doc), [doc]);
+      /* Every place the plan can finish. A set, because a fork may leave more
+       * than one leaf behind and the canvas has to say so on each of them. */
+      const endIds = useMemo(() => endNodeIds(doc), [doc]);
       const flagged = useMemo(() => violationNodes(doc), [doc]);
       const nodeMap = useMemo(() => {
         const map = new Map();
@@ -2280,6 +2396,13 @@ window.__ModuleLoader__.load({
       const cursorNode = doc.run && doc.run.cursor ? nodeMap.get(doc.run.cursor) || null : null;
       const onGate = runStatus === 'running' || runStatus === 'blocked';
       const waitingOnHuman = onGate && cursorNode !== null && cursorNode.kind === 'human';
+      /* The overflow menu is view state, held here rather than in the document:
+       * opening it must not dirty the plan. */
+      const [moreMenu, setMoreMenu] = useState(false);
+      /* The key handler is installed once and must still see the CURRENT menu
+       * state when a key arrives, so it reads a ref rather than the render
+       * value it closed over. */
+      const menuRef = useRef(false);
       const noticeText = notice
         ? notice.code && notice.code.indexOf('PLAN_GRAPH_') === 0
           ? t('error.' + notice.code, {
@@ -2428,7 +2551,10 @@ window.__ModuleLoader__.load({
               (dirty ? t('editor.dirty') : t('editor.saved'))
           ),
           h('span', { className: 'pg-bar-gap' }),
-          /* tools: the things you do TO the graph */
+          /* The bar keeps only what a person reaches for while looking at the
+             plan: add, delete, fit, and the commit actions. Undo/redo, layout
+             and zoom moved into one overflow menu — every one of them already
+             has a keyboard shortcut, so nothing lost its only way in. */
           h(
             'div',
             { className: 'pg-group' },
@@ -2438,50 +2564,98 @@ window.__ModuleLoader__.load({
               { type: 'button', className: 'pg-btn', onClick: deleteSelection, disabled: !sel.ids.length },
               t('action.delete')
             ),
-            h(
-              'button',
-              { type: 'button', className: 'pg-btn', onClick: undo, disabled: !history.past.length },
-              t('action.undo')
-            ),
-            h(
-              'button',
-              { type: 'button', className: 'pg-btn', onClick: redo, disabled: !history.future.length },
-              t('action.redo')
-            )
-          ),
-          /* view: where you are looking, one compound control for zoom */
-          h(
-            'div',
-            { className: 'pg-group' },
-            h('button', { type: 'button', className: 'pg-btn', onClick: runAutoLayout }, t('action.autoLayout')),
             h('button', { type: 'button', className: 'pg-btn', onClick: fitFromButton }, t('action.fitToView')),
             h(
-              'div',
-              { className: 'pg-zoomctl' },
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'pg-zoomctl__step',
-                  onClick: () => zoomBy(1 / 1.15),
-                  title: t('action.zoomOut'),
-                  'aria-label': t('action.zoomOut')
-                },
-                '\u2212'
-              ),
-              h('span', { className: 'pg-zoom' }, Math.round(view.k * 100) + '%'),
-              h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'pg-zoomctl__step',
-                  onClick: () => zoomBy(1.15),
-                  title: t('action.zoomIn'),
-                  'aria-label': t('action.zoomIn')
-                },
-                '+'
-              )
-            )
+              'button',
+              {
+                type: 'button',
+                className: cx('pg-btn', 'pg-btn--icon', moreMenu && 'is-on'),
+                onClick: () => setMoreMenu(!moreMenu),
+                title: t('action.more'),
+                'aria-label': t('action.more'),
+                'aria-expanded': moreMenu,
+                'aria-haspopup': 'menu'
+              },
+              '\u22ef'
+            ),
+            moreMenu
+              ? h(
+                  'div',
+                  { className: 'pg-menu', role: 'menu' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-menu-item',
+                      role: 'menuitem',
+                      onClick: () => {
+                        setMoreMenu(false);
+                        undo();
+                      },
+                      disabled: !history.past.length
+                    },
+                    t('action.undo'),
+                    h('span', { className: 'pg-menu-key' }, 'Ctrl+Z')
+                  ),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-menu-item',
+                      role: 'menuitem',
+                      onClick: () => {
+                        setMoreMenu(false);
+                        redo();
+                      },
+                      disabled: !history.future.length
+                    },
+                    t('action.redo'),
+                    h('span', { className: 'pg-menu-key' }, 'Ctrl+Shift+Z')
+                  ),
+                  h('div', { className: 'pg-menu-sep' }),
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-menu-item',
+                      role: 'menuitem',
+                      onClick: () => {
+                        setMoreMenu(false);
+                        runAutoLayout();
+                      }
+                    },
+                    t('action.autoLayout'),
+                    h('span', { className: 'pg-menu-key' }, 'L')
+                  ),
+                  h(
+                    'div',
+                    { className: 'pg-menu-row' },
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'pg-menu-step',
+                        onClick: () => zoomBy(1 / 1.15),
+                        title: t('action.zoomOut'),
+                        'aria-label': t('action.zoomOut')
+                      },
+                      '\u2212'
+                    ),
+                    h('span', { className: 'pg-menu-zoom' }, Math.round(view.k * 100) + '%'),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'pg-menu-step',
+                        onClick: () => zoomBy(1.15),
+                        title: t('action.zoomIn'),
+                        'aria-label': t('action.zoomIn')
+                      },
+                      '+'
+                    )
+                  )
+                )
+              : null
           ),
           /* commit: the two actions that change the stored graph, last so the
              eye lands on them after reading the state above */
@@ -2641,6 +2815,7 @@ window.__ModuleLoader__.load({
                   node: node,
                   t: t,
                   isStart: node.id === startId,
+                  isEnd: endIds.has(node.id),
                   state: nodeStates.get(node.id) || 'pending',
                   selected: sel.kind === 'node' && sel.ids.indexOf(node.id) >= 0,
                   violation: flagged.has(node.id),
@@ -2709,6 +2884,7 @@ window.__ModuleLoader__.load({
       autoLayout: autoLayout,
       validateGraph: validateGraph,
       startNodeId: startNodeId,
+      endNodeIds: endNodeIds,
       nextNodeId: nextNodeId,
       nextEdgeId: nextEdgeId,
       defaultEdgeKind: defaultEdgeKind,

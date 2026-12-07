@@ -289,6 +289,12 @@ window.__ModuleLoader__.load({
       'height:100%;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
       'font-size:13px;line-height:1.45}',
 
+      /* The composer leaves the screen while the plan holds the view tab. The
+         marker class is set by the INLINE frame only — the overlay never sets
+         it — so the input comes straight back the moment the user leaves this
+         tab, and a plugin can never leave the conversation mute by accident. */
+      'body.pg-view-open [data-composer-seat]{display:none}',
+
       '.pgx-head{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none;',
       'border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}',
       '.pgx-head-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
@@ -419,6 +425,24 @@ window.__ModuleLoader__.load({
            block that fills the tab, with no close control — the tab itself is
            the way out, and a second affordance would be a lie. */
         const inline = props.inline === true;
+
+        /* Marking the body, not styling the composer from here: the dock's own
+           classes are hashed, and the one stable hook is `data-composer-seat`.
+           The hook runs for both homes and only the inline one sets the class,
+           so the input is hidden in the tab and untouched in the overlay. A
+           teardown always removes it — a class left behind would mute the
+           conversation for good. */
+        useEffect(
+          function () {
+            const body = typeof document !== 'undefined' ? document.body : null;
+            if (!body || !body.classList || !inline) return function () {};
+            body.classList.add('pg-view-open');
+            return function () {
+              body.classList.remove('pg-view-open');
+            };
+          },
+          [inline]
+        );
 
         const head = h(
           'div',

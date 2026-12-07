@@ -8,6 +8,24 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A start and a finish you can see at a glance.** Every step that nothing
+  leads out of now carries a `Finish` badge, derived from the wiring the same
+  way the start already was — an edge is the only proof that a step is last, so
+  a stored flag would let the badge disagree with the graph. A plan that is a
+  single node reads `Start · Finish` on one badge instead of two.
+- **A quieter toolbar.** Eleven controls became five: Add node, Delete, Fit to
+  view, `⋯` and the commit group. Undo, redo, auto-layout and zoom moved into
+  the `⋯` menu, which prints the shortcut beside each of them, and `L` was added
+  so the auto-layout label is not a promise the app does not keep.
+- **Plain click-drag pans the canvas.** Dragging empty space used to start a
+  selection box, so the most natural way to look around a large plan did
+  nothing; Shift-drag still selects a region, and a click that never moved still
+  clears the selection.
+- **The composer is hidden inside the Plan tab on request.** The dock is marked
+  from the tab frame, never styled through another component's hashed class
+  names, and the mark is always torn down.
+
+
 - **Two tests that run against a real plan.** `tests/live-run.mjs` walks a
   five-node graph through approval, three advances, a `human` gate, a user
   release and completion, asserting the cursor at each step. `tests/live-guard.mjs`

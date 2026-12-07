@@ -116,10 +116,27 @@ check('no frame callback still renders the empty pane', bareHtml.indexOf(t('edit
 check('no frame callback draws no framing block', bareHtml.indexOf(t('editor.planFraming')) < 0)
 
 /* --- the start badge is a canvas concept --- */
+/*
+ * These read the source rather than a rendered tree because the badge is a
+ * one-line conditional inside the node card, and the previous form of this
+ * check pinned the literal call `t('editor.startBadge')` — which broke the
+ * moment a node could also be the finish, since that key is then chosen by a
+ * ternary. Assert the KEY is used, not the exact expression that picks it.
+ */
 const canvasSrc = readFileSync(new URL('../client.canvas.js', import.meta.url), 'utf8')
-check('the canvas renders a start badge', canvasSrc.indexOf("t('editor.startBadge')") >= 0)
+check('the canvas renders a start badge', canvasSrc.indexOf("'editor.startBadge'") >= 0)
 check('the canvas derives the start from the edges', /const startId = useMemo\(\(\) => startNodeId\(doc\)/.test(canvasSrc))
 check('the badge rides on the node card', /isStart: node\.id === startId/.test(canvasSrc))
+
+/* --- the finish is derived the same way, and a lone node is both --- */
+check('the canvas renders a finish badge', canvasSrc.indexOf("'editor.endBadge'") >= 0)
+check('the canvas derives the finish from the edges', /const endIds = useMemo\(\(\) => endNodeIds\(doc\)/.test(canvasSrc))
+check('the finish badge rides on the node card', /isEnd: endIds\.has\(node\.id\)/.test(canvasSrc))
+check(
+  'a node that is both shows one badge, not two',
+  /both \? 'pg-node-start pg-node-end' : 'pg-node-start'/.test(canvasSrc) &&
+    /props\.isEnd && !both/.test(canvasSrc)
+)
 check('the framing patch merges instead of replacing meta', /const meta = Object\.assign\(\{\}, base\.meta \|\| \{\}\)/.test(canvasSrc))
 check('an emptied framing field is deleted, not stored blank', /delete meta\[key\]/.test(canvasSrc))
 
