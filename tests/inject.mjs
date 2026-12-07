@@ -33,15 +33,22 @@ import { pathToFileURL } from 'node:url'
 
 /* This is the one test that needs a real Cordis to mean anything: the whole
  * point is that `ctx.remote` throws without a declaration, and a stub cannot
- * throw the real error. Cordis ships inside the DSH application bundle rather
- * than on npm, so the path comes from the environment when it is not beside
- * this checkout — and the test SKIPS, loudly, rather than pretending to pass.
- * Set CORDIS_ENTRY to run it. */
+ * throw the real error. Cordis is an ordinary package on npm, and this
+ * checkout does not depend on it — the plugin has no dependencies at all — so
+ * it is present in node_modules only after `npm i --no-save`. When it is
+ * absent the test SKIPS, loudly, rather than pretending to pass; set
+ * CORDIS_ENTRY to point at any copy without installing one.
+ *
+ * The paragraph above used to say Cordis shipped only inside the DSH app
+ * bundle. That was false, and it cost this file its only real coverage:
+ * `npm view @deepseek-ai/cordis version` answers 4.1.0 from the registry, so
+ * the skip was a false negative that had been running for as long as the test
+ * has existed. The version installed here is the version the app bundles. */
 const CORDIS_PATH = process.env.CORDIS_ENTRY || './node_modules/@deepseek-ai/cordis/lib/index.js'
 if (!existsSync(CORDIS_PATH)) {
   console.log('SKIP the cordis inject test: no Cordis at ' + CORDIS_PATH)
-  console.log('     Cordis ships inside the DSH app bundle; point CORDIS_ENTRY at')
-  console.log('     @deepseek-ai/cordis/lib/index.js from that bundle to run this.')
+  console.log('     Install it once with: npm i --no-save @deepseek-ai/cordis')
+  console.log('     or point CORDIS_ENTRY at an existing lib/index.js.')
   console.log('\nthe inject test did not run')
   // Exit 77 is the "skipped" convention, so the runner can say so instead of
   // counting a test that never executed as a pass.

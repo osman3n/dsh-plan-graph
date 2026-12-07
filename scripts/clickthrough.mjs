@@ -1370,9 +1370,16 @@ async function main() {
     `plan-graph click-through — ${results.length} checks`,
     '',
     ...results.map((entry) =>
+      /* `results` holds {entry, ok, ms}, not the check itself, so both halves
+       * of the label come off `entry.entry`. The name did and the group did
+       * not, which is how this file shipped a report where every canvas line
+       * read "undefined · Add node puts one step on the canvas" — the group
+       * was the only part that was wrong, so nothing looked broken enough to
+       * check. A label that reads `undefined` is a report that cannot be
+       * trusted to name what failed. */
       entry.ok
-        ? `PASS  ${entry.group} · ${entry.entry.name} (${entry.ms} ms)`
-        : `FAIL  ${entry.group} · ${entry.entry.name} (${entry.ms} ms)\n        ${entry.message}`
+        ? `PASS  ${entry.entry.group} · ${entry.entry.name} (${entry.ms} ms)`
+        : `FAIL  ${entry.entry.group} · ${entry.entry.name} (${entry.ms} ms)\n        ${entry.message}`
     ),
     '',
     failed.length

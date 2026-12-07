@@ -78,6 +78,20 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The click-through report named no group.** It printed
+  `undefined · Add node puts one step on the canvas` for all 53 lines, because
+  the report read `entry.group` off a record whose shape is `{entry, ok, ms}`.
+  The name half happened to read `entry.entry`, so the only visibly wrong part
+  was the word `undefined` — and a report that cannot name what failed is a
+  report that will not be trusted when something does.
+- **A test that never ran, and the false claim that kept it skipped.** The
+  Cordis probe — the only test that proves `ctx.remote` throws without an
+  `inject` declaration, which is the bug that once made the switch do nothing
+  while every fake-ctx harness stayed green — skipped itself on the grounds
+  that "Cordis ships inside the DSH app bundle rather than on npm". Cordis is
+  on npm (`npm view @deepseek-ai/cordis version` answers 4.1.0), so on a plain
+  checkout the skip was permanent. It now runs after one `npm i --no-save`,
+  and the suite reports 40/40 instead of 39/39 with a skip.
 - **The overflow hint promised something it did not do.** It called the ordinary
   fit, which stops at the same 55% floor the automatic fit had already reached,
   so pressing it changed nothing — a button that exists for exactly the case it

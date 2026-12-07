@@ -91,8 +91,20 @@ No Playwright, no Puppeteer, no test framework: Node 24 has a global `WebSocket`
 and that is the only browser automation it uses. `npm i --no-save` deliberately
 does not touch `package.json`, so installing the plugin is still a copy.
 
+One test needs a real Cordis rather than a stub — the one that proves `ctx.remote`
+throws without an `inject` declaration, which is the bug that once made the switch
+do nothing while every fake-ctx test stayed green. Cordis is on npm, so:
+
+```powershell
+npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually run
+```
+
+Without it that test skips loudly (exit 77) instead of passing, and the count
+says `39/39 tests passed, 1 skipped`. With it, `40/40 tests passed`.
+
 Verified from a fresh `git clone` on a machine that had never run the demo:
-39 tests passed with one skip, then `npm i --no-save` and all 12 routes capture. It copies the five browser chunks and the React UMD builds into
+39 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+all), then `npm i --no-save` and all 12 routes capture. It copies the five browser chunks and the React UMD builds into
 `.demo/`, serves that folder, drives headless Chrome over the DevTools protocol,
 runs the in-page check, and captures one PNG per route.
 
