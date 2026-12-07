@@ -1,0 +1,1022 @@
+#!/usr/bin/env node
+/**
+ * Click-through: operates every control in a real browser and says which ones
+ * did nothing.
+ *
+ * `scripts/demo.mjs` photographs the product. A photograph proves what it looks
+ * like; it proves nothing about whether a button WORKS — a button whose handler
+ * was never wired, or wired to the wrong callback, paints exactly like one that
+ * works. So this file drives the real chunks in real headless Chrome with real
+ * mouse and key events, and then asks two questions after each press:
+ *
+ *   1. did the DOM change the way the control says it should?
+ *   2. did the call reach the host? (`window.__DEMO_CALLS__` records every
+ *      callback the Canvas fires — see `.demo/harness.js`.)
+ *
+ * Question 2 matters because several controls exist only to hand something to
+ * the host, and a repaint would otherwise look identical to a successful save.
+ *
+ * Every check starts from a fresh page load, because a check that inherits the
+ * previous one's edits cannot tell "this button worked" from "something earlier
+ * left the document in this state".
+ *
+ * Run: node scripts/clickthrough.mjs [--only=toolbar] [--keep]
+ */
+import { writeFileSync, mkdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import {
+  ORIGIN,
+  SHOTS,
+  green,
+  red,
+  dim,
+  bold,
+  launchChrome,
+  openPage,
+  startServer,
+  copySources,
+  waitForBoot
+} from './lib/browser.mjs'
+
+const VIEWPORT = { width: 1280, height: 800 }
+
+/* ------------------------------------------------------------------ */
+/* checks                                                             */
+/* ------------------------------------------------------------------ */
+
+const CHECKS = []
+
+/** Register one check. `run(ctx)` throws a message on failure. */
+function check(group, name, run) {
+  CHECKS.push({ group, name, run })
+}
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message)
+}
+
+function assertEqual(actual, expected, what) {
+  if (actual !== expected) {
+    throw new Error(`${what}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`)
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* page helpers                                                       */
+/* ------------------------------------------------------------------ */
+
+function makeContext(cdp) {
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+
+  async function evaluate(expression) {
+    const result = await cdp.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true
+    })
+    if (result.exceptionDetails) {
+      const detail = result.exceptionDetails
+      throw new Error('page error: ' + (detail.exception ? detail.exception.description : detail.text))
+    }
+    return result.result.value
+  }
+
+  async function open(query, settleMs = 320) {
+    await cdp.send('Page.navigate', { url: `${ORIGIN}/index.html?${query}` })
+    await waitForBoot(cdp, query)
+    await sleep(settleMs)
+  }
+
+  async function box(selector) {
+    const rect = await evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) return null;
+      return { x: r.left, y: r.top, width: r.width, height: r.height };
+    })()`)
+    return rect
+  }
+
+  async function centre(selector) {
+    const rect = await box(selector)
+    if (!rect) throw new Error(`no visible element for ${selector}`)
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 }
+  }
+
+  async function mouse(type, x, y, extra = {}) {
+    await cdp.send(
+      'Input.dispatchMouseEvent',
+      Object.assign({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 }, extra)
+    )
+  }
+
+  async function clickAt(x, y, button = 'left') {
+    const buttons = button === 'right' ? 2 : button === 'middle' ? 4 : 1
+    await mouse('mousePressed', x, y, { button, buttons, clickCount: 1 })
+    await sleep(16)
+    await mouse('mouseReleased', x, y, { button, buttons: 0, clickCount: 1 })
+    await sleep(90)
+  }
+
+  async function click(selector, button = 'left') {
+    const point = await centre(selector)
+    await clickAt(point.x, point.y, button)
+  }
+
+  /** Press at `from`, move through to `to`, release. Real drag, real pointer events. */
+  async function drag(from, to, steps = 8) {
+    await mouse('mousePressed', from.x, from.y, { buttons: 1, clickCount: 1 })
+    await sleep(16)
+    for (let step = 1; step <= steps; step += 1) {
+      const t = step / steps
+      await mouse('mouseMoved', from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, {
+        buttons: 1
+      })
+      await sleep(12)
+    }
+    await mouse('mouseReleased', to.x, to.y, { buttons: 0, clickCount: 1 })
+    await sleep(110)
+  }
+
+  const MODIFIERS = { alt: 1, ctrl: 2, meta: 4, shift: 8 }
+
+  async function key(name, options = {}) {
+    const modifiers = Object.keys(MODIFIERS).reduce(
+      (total, part) => (options[part] ? total | MODIFIERS[part] : total),
+      0
+    )
+    const base = { modifiers, key: name, code: name, windowsVirtualKeyCode: 0, nativeVirtualKeyCode: 0 }
+    if (name.length === 1 && /[a-z0-9]/i.test(name)) {
+      base.code = /[a-z]/i.test(name) ? 'Key' + name.toUpperCase() : 'Digit' + name
+      base.windowsVirtualKeyCode = name.toUpperCase().charCodeAt(0)
+      base.nativeVirtualKeyCode = base.windowsVirtualKeyCode
+      if (modifiers === 0) base.text = name
+    } else if (name === 'Tab') {
+      base.windowsVirtualKeyCode = 9
+      base.code = 'Tab'
+    } else if (name === 'Enter') {
+      base.windowsVirtualKeyCode = 13
+      base.code = 'Enter'
+      base.text = '\r'
+    } else if (name === 'Escape') {
+      base.windowsVirtualKeyCode = 27
+      base.code = 'Escape'
+    } else if (name === 'Backspace') {
+      base.windowsVirtualKeyCode = 8
+      base.code = 'Backspace'
+    } else if (name === 'Delete') {
+      base.windowsVirtualKeyCode = 46
+      base.code = 'Delete'
+    } else if (name === '+' || name === '=') {
+      base.key = '+'
+      base.code = 'Equal'
+      base.windowsVirtualKeyCode = 187
+      base.text = '+'
+    } else if (name === '-') {
+      base.code = 'Minus'
+      base.windowsVirtualKeyCode = 189
+      base.text = '-'
+    } else if (name === '0') {
+      base.code = 'Digit0'
+      base.windowsVirtualKeyCode = 48
+      base.text = '0'
+    }
+    await cdp.send('Input.dispatchKeyEvent', Object.assign({ type: base.text ? 'keyDown' : 'rawKeyDown' }, base))
+    await cdp.send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, base, { text: undefined }))
+    await sleep(110)
+  }
+
+  /**
+   * Set a React-controlled field the way a keystroke would.
+   *
+   * Assigning `.value` directly is invisible to React, which tracks the last
+   * value it wrote; the native setter plus a real `input` event is what a
+   * person's typing produces, so this exercises the component's own onChange.
+   */
+  async function fill(selector, text) {
+    const outcome = await evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return 'missing';
+      /* Focus first. A useDraft field commits on BLUR, and blur() on an
+       * element that never had focus does not fire a blur event - so without
+       * this the value lands in the box and never reaches the document. */
+      el.focus();
+      var proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+      var setter = Object.getOwnPropertyDescriptor(proto, 'value').set;
+      setter.call(el, ${JSON.stringify(text)});
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return 'ok';
+    })()`)
+    if (outcome !== 'ok') throw new Error(`no field for ${selector}`)
+    await sleep(90)
+  }
+
+  /** Set a field then blur it, which is when `useDraft` fields commit. */
+  async function fillAndBlur(selector, text) {
+    await fill(selector, text)
+    await evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      if (el) el.blur();
+    })()`)
+    await sleep(150)
+  }
+
+  const value = (selector) =>
+    evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      return el ? el.value : null;
+    })()`)
+
+  const text = (selector) =>
+    evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      return el ? el.textContent.trim() : null;
+    })()`)
+
+  const count = (selector) =>
+    evaluate(`document.querySelectorAll(${JSON.stringify(selector)}).length`)
+
+  const calls = () => evaluate('window.__DEMO_CALLS__.map(function (c) { return c.name })')
+
+  const lastCall = (name) =>
+    evaluate(`(function(){
+      var list = window.__DEMO_CALLS__.filter(function (c) { return c.name === ${JSON.stringify(name)} });
+      return list.length ? list[list.length - 1].payload : null;
+    })()`)
+
+  const clearCalls = () => evaluate('window.__DEMO_CALLS__.length = 0')
+
+  const transform = (selector) =>
+    evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      return el ? getComputedStyle(el).transform : null;
+    })()`)
+
+  /** A point on the canvas background with no card, legend or menu under it. */
+  async function emptyPoint() {
+    const point = await evaluate(`(function(){
+      var view = document.querySelector('.pg-viewport');
+      if (!view) return null;
+      var r = view.getBoundingClientRect();
+      for (var y = r.top + 30; y < r.bottom - 30; y += 24) {
+        for (var x = r.left + 30; x < r.right - 30; x += 24) {
+          var el = document.elementFromPoint(x, y);
+          if (!el) continue;
+          if (el.closest('.pg-node') || el.closest('.pg-legend') || el.closest('.pg-ctx')) continue;
+          if (!el.closest('.pg-viewport')) continue;
+          return { x: x, y: y };
+        }
+      }
+      return null;
+    })()`)
+    if (!point) throw new Error('no empty canvas point found')
+    return point
+  }
+
+  /** Centre of a node card, in viewport pixels. */
+  async function nodePoint(id) {
+    return centre(`.pg-node[data-node-id="${id}"]`)
+  }
+
+  const nodeIds = () =>
+    evaluate(
+      'Array.prototype.map.call(document.querySelectorAll(".pg-node"), function (el) { return el.getAttribute("data-node-id") })'
+    )
+
+  const selectedIds = () =>
+    evaluate(
+      'Array.prototype.map.call(document.querySelectorAll(\'.pg-node[aria-selected="true"]\'), function (el) { return el.getAttribute("data-node-id") })'
+    )
+
+  /** Open the overflow menu the way a person does, and wait for it. */
+  async function openMenu() {
+    await click('[data-pg="more"]')
+    const open = await evaluate(
+      'document.querySelector(\'[data-pg="more"]\').getAttribute("aria-expanded") === "true"'
+    )
+    if (!open) throw new Error('the overflow menu did not open')
+  }
+
+  return {
+    sleep,
+    evaluate,
+    open,
+    box,
+    centre,
+    click,
+    clickAt,
+    drag,
+    key,
+    fill,
+    fillAndBlur,
+    value,
+    text,
+    count,
+    calls,
+    lastCall,
+    clearCalls,
+    transform,
+    emptyPoint,
+    nodePoint,
+    nodeIds,
+    selectedIds,
+    openMenu
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 1. the toolbar                                                     */
+/* ------------------------------------------------------------------ */
+
+check('toolbar', 'Add node puts one step on the canvas and selects it', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  const after = await ctx.count('.pg-node')
+  assertEqual(after, before + 1, 'node count after Add node')
+  const selected = await ctx.selectedIds()
+  assertEqual(selected.length, 1, 'exactly one step is selected after Add node')
+  assert((await ctx.text('.pg-insp-title')) !== null || (await ctx.count('.pg-side .pg-insp')) === 1,
+    'the new step did not open in the inspector')
+})
+
+check('toolbar', 'Delete removes the selected step and its edges', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('.pg-node[data-node-id="stage"]')
+  assert((await ctx.selectedIds()).indexOf('stage') >= 0, 'clicking a step did not select it')
+  await ctx.click('[data-pg="delete"]')
+  const after = await ctx.count('.pg-node')
+  assertEqual(after, before - 1, 'node count after Delete')
+  assertEqual(await ctx.count('.pg-node[data-node-id="stage"]'), 0, 'the deleted step is gone')
+})
+
+check('toolbar', 'Delete is disabled until something is selected', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const disabled = await ctx.evaluate(
+    'document.querySelector(\'[data-pg="delete"]\').disabled === true'
+  )
+  assert(disabled, 'Delete is pressable with nothing selected')
+  await ctx.click('.pg-node[data-node-id="stage"]')
+  const enabled = await ctx.evaluate(
+    'document.querySelector(\'[data-pg="delete"]\').disabled === false'
+  )
+  assert(enabled, 'Delete stayed disabled after selecting a step')
+})
+
+check('toolbar', 'Fit to view brings the graph back after zooming away', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const fitted = await ctx.transform('.pg-world')
+  await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport');
+    var r = view.getBoundingClientRect();
+    return null;
+  })()`)
+  await ctx.click('[data-pg="more"]')
+  await ctx.click('[data-pg="zoom-in"]')
+  await ctx.click('[data-pg="zoom-in"]')
+  const zoomed = await ctx.transform('.pg-world')
+  assert(zoomed !== fitted, 'two zoom-ins did not change the view')
+  await ctx.click('[data-pg="fit"]')
+  const back = await ctx.transform('.pg-world')
+  assertEqual(back, fitted, 'view transform after Fit to view')
+})
+
+check('toolbar', 'the overflow menu reports its own state, and Escape closes it', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.openMenu()
+  assertEqual(await ctx.count('.pg-menu'), 1, 'menu items visible while open')
+  await ctx.key('Escape')
+  assertEqual(await ctx.count('.pg-menu'), 0, 'menu items after Escape')
+  const expanded = await ctx.evaluate(
+    'document.querySelector(\'[data-pg="more"]\').getAttribute("aria-expanded")'
+  )
+  assertEqual(expanded, 'false', 'aria-expanded after Escape')
+})
+
+check('toolbar', 'Undo takes back an added step', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'step was not added')
+  await ctx.openMenu()
+  await ctx.click('[data-pg="undo"]')
+  assertEqual(await ctx.count('.pg-node'), before, 'node count after Undo')
+})
+
+check('toolbar', 'Redo puts the step back', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.openMenu()
+  await ctx.click('[data-pg="undo"]')
+  assertEqual(await ctx.count('.pg-node'), before, 'Undo did not take the step back')
+  await ctx.openMenu()
+  await ctx.click('[data-pg="redo"]')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'node count after Redo')
+})
+
+check('toolbar', 'Auto-layout tidies a step that was dragged away', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const start = await ctx.nodePoint('stage')
+  await ctx.drag(start, { x: start.x + 180, y: start.y + 150 })
+  const moved = await ctx.box('.pg-node[data-node-id="stage"]')
+  assert(Math.abs(moved.x - (start.x - 108)) > 40 || Math.abs(moved.y - (start.y - 52)) > 40,
+    'the drag did not move the step')
+  await ctx.openMenu()
+  await ctx.click('[data-pg="auto-layout"]')
+  await ctx.sleep(220)
+  const tidy = await ctx.box('.pg-node[data-node-id="stage"]')
+  assert(Math.abs(tidy.x - moved.x) > 8 || Math.abs(tidy.y - moved.y) > 8,
+    'auto-layout left the dragged step exactly where the drag left it')
+})
+
+check('toolbar', 'the zoom readout follows the zoom buttons', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.openMenu()
+  const before = await ctx.text('.pg-menu-zoom')
+  /* A zoom step deliberately leaves the menu open so a person can click it
+   * twice; clicking `more` again would TOGGLE it shut and read null. */
+  await ctx.click('[data-pg="zoom-in"]')
+  await ctx.sleep(120)
+  const after = await ctx.text('.pg-menu-zoom')
+  assert(/^\d+%$/.test(after || ''), `zoom readout is not a percentage: ${after}`)
+  assert(parseInt(after, 10) > parseInt(before, 10), `zoom readout did not go up: ${before} then ${after}`)
+})
+
+check('toolbar', 'Zoom out lowers the readout', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.openMenu()
+  const before = await ctx.text('.pg-menu-zoom')
+  await ctx.click('[data-pg="zoom-out"]')
+  await ctx.sleep(120)
+  const after = await ctx.text('.pg-menu-zoom')
+  assert(parseInt(after, 10) < parseInt(before, 10), `zoom readout did not go down: ${before} then ${after}`)
+})
+
+check('toolbar', 'Save refuses an unfinished step and says why', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="add-node"]')
+  /* A step starts with no instruction, which the protocol forbids. Save must
+   * stop at the door rather than hand the host a graph it will reject. */
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(200)
+  const banner = await ctx.text('.pg-banner')
+  assert(banner && /was not saved/i.test(banner), `no refusal banner: ${banner}`)
+  const recorded = await ctx.calls()
+  assertEqual(recorded.indexOf('save'), -1, 'Save reached the host with an invalid graph')
+  assertEqual(await ctx.count('.pg-banner-list li'), 1, 'the banner did not list the problem')
+})
+
+check('toolbar', 'Save hands the edited graph to the host', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  /* The instruction box is a deliberate one: it holds a draft until Submit, so
+   * typing into it can never change the plan by accident. Blurring is not a
+   * commit here — the button is. */
+  await ctx.fill('#pg-node-brief-instruction', 'Say what the release is for.')
+  await ctx.click('[data-pg="submit"]')
+  await ctx.sleep(140)
+  assert((await ctx.calls()).indexOf('save') === -1, 'the host was called before Save was pressed')
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(260)
+  const recorded = await ctx.calls()
+  assert(recorded.indexOf('save') >= 0, 'Save never reached the host')
+  const doc = await ctx.lastCall('save')
+  const node = doc && doc.nodes ? doc.nodes.find((entry) => entry.id === 'brief') : null
+  assert(node, 'the saved graph has no "brief" step')
+  assertEqual(node.instruction, 'Say what the release is for.', 'the saved instruction')
+  const banner = await ctx.text('.pg-banner')
+  assert(!banner || !/was not saved/i.test(banner), `Save refused a valid graph: ${banner}`)
+})
+
+check('toolbar', 'Refresh asks the host for the graph again', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="refresh"]')
+  await ctx.sleep(180)
+  assert((await ctx.calls()).indexOf('refresh') >= 0, 'Refresh never reached the host')
+})
+
+check('commit', 'Approve sends the reviewed plan to the host', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(260)
+  const recorded = await ctx.calls()
+  assert(recorded.indexOf('approve') >= 0, 'Approve never reached the host')
+  const doc = await ctx.lastCall('approve')
+  assert(doc && Array.isArray(doc.nodes) && doc.nodes.length === 6,
+    'the approved document did not carry the six steps')
+})
+
+check('commit', 'Keep planning sends the sentence that was typed', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.fill('[data-pg="review-note"]', 'The gate needs a rollback line.')
+  await ctx.click('[data-pg="keep-planning"]')
+  await ctx.sleep(260)
+  const recorded = await ctx.calls()
+  assert(recorded.indexOf('reject') >= 0, 'Keep planning never reached the host')
+  assertEqual(await ctx.lastCall('reject'), 'The gate needs a rollback line.', 'the note sent back')
+})
+
+check('commit', 'Enter in the feedback box keeps planning', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const point = await ctx.centre('[data-pg="review-note"]')
+  await ctx.clickAt(point.x, point.y)
+  await ctx.fill('[data-pg="review-note"]', 'Say who signs off.')
+  await ctx.key('Enter')
+  await ctx.sleep(240)
+  assert((await ctx.calls()).indexOf('reject') >= 0, 'Enter in the feedback box did nothing')
+  assertEqual(await ctx.lastCall('reject'), 'Say who signs off.', 'the note sent by Enter')
+})
+
+check('commit', 'Continue the run appears only when the run waits on a person', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.count('[data-pg="release-gate"]'), 0,
+    'a plan in review offered to continue a run that is not running')
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  assertEqual(await ctx.count('[data-pg="release-gate"]'), 1,
+    'a run waiting on a human gate did not offer to continue')
+  await ctx.click('[data-pg="release-gate"]')
+  await ctx.sleep(260)
+  assert((await ctx.calls()).indexOf('approve') >= 0, 'Continue the run never reached the host')
+})
+
+/* ------------------------------------------------------------------ */
+/* 2. the canvas                                                      */
+/* ------------------------------------------------------------------ */
+
+check('canvas', 'Right-click on empty canvas offers every kind, and creates one', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  const point = await ctx.emptyPoint()
+  await ctx.clickAt(point.x, point.y, 'right')
+  assertEqual(await ctx.count('.pg-ctx'), 1, 'the context menu did not open')
+  assertEqual(await ctx.count('.pg-ctx-item'), 5, 'the menu does not offer all five kinds')
+  assertEqual(await ctx.count('.pg-ctx-check'), 0, 'a kind was marked current on empty canvas')
+  const heading = await ctx.text('.pg-ctx-head')
+  assert(/add a step here/i.test(heading || ''), `unexpected menu heading: ${heading}`)
+  await ctx.click('[data-pg="ctx-check"]')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'no step was created')
+  assertEqual(await ctx.count('.pg-ctx'), 0, 'the menu stayed open after choosing')
+  const selected = await ctx.selectedIds()
+  assertEqual(selected.length, 1, 'the created step was not selected')
+  const kind = await ctx.text(`.pg-node[data-node-id="${selected[0]}"] .pg-node-kind`)
+  assert(/check/i.test(kind || ''), `the created step is not the kind that was chosen: ${kind}`)
+})
+
+check('canvas', 'Right-click on a step retypes it in place', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const point = await ctx.nodePoint('stage')
+  await ctx.clickAt(point.x, point.y, 'right')
+  assertEqual(await ctx.count('.pg-ctx'), 1, 'the context menu did not open on a step')
+  assertEqual(await ctx.count('.pg-ctx-check'), 1, 'the current kind is not marked')
+  const heading = await ctx.text('.pg-ctx-head')
+  assert(/change this step/i.test(heading || ''), `unexpected menu heading: ${heading}`)
+  await ctx.click('[data-pg="ctx-delegate"]')
+  await ctx.sleep(160)
+  const kind = await ctx.text('.pg-node[data-node-id="stage"] .pg-node-kind')
+  assert(/delegate/i.test(kind || ''), `the step did not become a delegate: ${kind}`)
+  assertEqual(await ctx.count('.pg-node'), 6, 'retyping a step changed how many steps there are')
+})
+
+check('canvas', 'Choosable kinds cannot make a decision with no branches', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* `brief` has exactly one way out, so it cannot become a decision: a
+   * decision with one branch is not a decision. */
+  const point = await ctx.nodePoint('brief')
+  await ctx.clickAt(point.x, point.y, 'right')
+  await ctx.click('[data-pg="ctx-decide"]')
+  await ctx.sleep(200)
+  const banner = await ctx.text('.pg-banner')
+  assert(banner && /two branches/i.test(banner), `no refusal for a one-branch decision: ${banner}`)
+  const kind = await ctx.text('.pg-node[data-node-id="brief"] .pg-node-kind')
+  assert(!/decision/i.test(kind || ''), 'the step became a decision anyway')
+})
+
+check('canvas', 'Dragging a step moves it', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.box('.pg-node[data-node-id="stage"]')
+  const point = await ctx.nodePoint('stage')
+  await ctx.drag(point, { x: point.x + 120, y: point.y + 90 })
+  const after = await ctx.box('.pg-node[data-node-id="stage"]')
+  assert(Math.abs(after.x - before.x) > 60, `the step did not move horizontally: ${before.x} to ${after.x}`)
+  assert(Math.abs(after.y - before.y) > 40, `the step did not move vertically: ${before.y} to ${after.y}`)
+})
+
+check('canvas', 'Dragging from a port draws a new edge', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const edgesBefore = await ctx.count('.pg-edge-line')
+  /* This plan is wide enough that the fit stops at its legibility floor (55%)
+   * and overflows to the right, where the side pane covers the last card's
+   * out-port — measured: the port sits at x=946 and the pane starts at 943.
+   * A person zooms out one step, so that is what this does; a pan large enough
+   * to clear it would push the drop target off the left edge instead. */
+  await ctx.key('-')
+  const reachable = await ctx.evaluate(`(function(){
+    var p = document.querySelector('.pg-node[data-node-id="handoff"] .pg-port--out');
+    if (!p) return null;
+    var r = p.getBoundingClientRect();
+    var el = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+    return el ? el.className : null;
+  })()`)
+  assert(/pg-port/.test(reachable || ''), `the out-port is not reachable after zooming out: ${reachable}`)
+  const from = await ctx.centre('.pg-node[data-node-id="handoff"] .pg-port--out')
+  const viewport = await ctx.box('.pg-viewport')
+  const to = await ctx.nodePoint('brief')
+  assert(to.x > viewport.x && to.x < viewport.x + viewport.width,
+    `the drop target is outside the canvas: ${Math.round(to.x)} vs ${Math.round(viewport.x)}..${Math.round(viewport.x + viewport.width)}`)
+  /* Drop on the card itself, not at an offset from it: `nodePoint` already
+   * returns the card's CENTRE, and at 55% zoom a card is only ~57px tall, so
+   * an extra +30/+30 lands just outside the bottom edge and the drop finds no
+   * target. Measured: release at centre+30 created no edge; release at the
+   * centre created one. */
+  await ctx.drag(from, to, 12)
+  const edgesAfter = await ctx.count('.pg-edge-line')
+  assertEqual(edgesAfter, edgesBefore + 1, 'edge count after dragging from a port')
+  const selected = await ctx.evaluate('document.querySelectorAll(\'.pg-edge--selected\').length')
+  assertEqual(selected, 1, 'the new edge was not selected')
+})
+
+check('canvas', 'A plain drag on the background pans the view', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.transform('.pg-world')
+  const point = await ctx.emptyPoint()
+  await ctx.drag(point, { x: point.x + 90, y: point.y + 70 })
+  const after = await ctx.transform('.pg-world')
+  assert(after !== before, 'a plain drag did not pan the view')
+  assertEqual(await ctx.count('.pg-marquee'), 0, 'a plain drag drew a selection box')
+})
+
+check('canvas', 'A click that never moved clears the selection', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('.pg-node[data-node-id="stage"]')
+  assertEqual((await ctx.selectedIds()).length, 1, 'clicking a step did not select it')
+  const point = await ctx.emptyPoint()
+  await ctx.clickAt(point.x, point.y)
+  assertEqual((await ctx.selectedIds()).length, 0, 'clicking empty canvas left the step selected')
+})
+
+check('canvas', 'Shift and drag selects several steps', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const first = await ctx.box('.pg-node[data-node-id="brief"]')
+  const second = await ctx.box('.pg-node[data-node-id="gate"]')
+  const left = Math.min(first.x, second.x) - 40
+  const top = Math.min(first.y, second.y) - 40
+  const right = Math.max(first.x + first.width, second.x + second.width) + 40
+  const bottom = Math.max(first.y + first.height, second.y + second.height) + 40
+  await ctx.key('Shift')
+  await cdpShiftDrag(ctx, left, top, right, bottom)
+  const chosen = await ctx.selectedIds()
+  assert(chosen.length >= 2, `shift-drag selected ${chosen.length} step(s)`)
+})
+
+/** Shift-drag through a rectangle. Kept out of the main helper list because it
+ *  is the one drag that must carry a modifier from press to release. */
+async function cdpShiftDrag(ctx, left, top, right, bottom) {
+  await ctx.evaluate(`(function(){
+    var el = document.querySelector('.pg-viewport');
+    var r = el.getBoundingClientRect();
+    var opts = { bubbles: true, cancelable: true, button: 0, buttons: 1, pointerId: 7, isPrimary: true, shiftKey: true };
+    el.dispatchEvent(new PointerEvent('pointerdown', Object.assign({}, opts, { clientX: ${Math.round(left)}, clientY: ${Math.round(top)} })));
+    var steps = 10;
+    for (var i = 1; i <= steps; i += 1) {
+      var t = i / steps;
+      window.dispatchEvent(new PointerEvent('pointermove', Object.assign({}, opts, {
+        clientX: ${Math.round(left)} + (${Math.round(right)} - ${Math.round(left)}) * t,
+        clientY: ${Math.round(top)} + (${Math.round(bottom)} - ${Math.round(top)}) * t
+      })));
+    }
+    window.dispatchEvent(new PointerEvent('pointerup', Object.assign({}, opts, { buttons: 0, clientX: ${Math.round(right)}, clientY: ${Math.round(bottom)} })));
+    return 'ok';
+  })()`)
+  await ctx.sleep(200)
+}
+
+check('canvas', 'The legend hides, comes back, and can be dragged', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.count('.pg-legend'), 1, 'the legend is not on screen to begin with')
+  await ctx.click('[data-pg="legend-hide"]')
+  assertEqual(await ctx.count('.pg-legend'), 0, 'the legend did not hide')
+  assertEqual(await ctx.count('[data-pg="legend-show"]'), 1, 'no way back appeared after hiding')
+  await ctx.click('[data-pg="legend-show"]')
+  assertEqual(await ctx.count('.pg-legend'), 1, 'the legend did not come back')
+  const before = await ctx.box('.pg-legend')
+  const grip = await ctx.centre('[data-pg="legend-grip"]')
+  await ctx.drag(grip, { x: grip.x - 150, y: grip.y - 90 })
+  const after = await ctx.box('.pg-legend')
+  assert(Math.abs(after.x - before.x) > 60, `the legend did not move: ${before.x} to ${after.x}`)
+  /* The harness clears the stored place before each load so screenshots are
+   * reproducible; `keeplegend=1` is the honest opt-out for the one check that
+   * is ABOUT remembering. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw&keeplegend=1')
+  const remembered = await ctx.box('.pg-legend')
+  assert(Math.abs(remembered.x - after.x) < 8,
+    'the legend forgot where it was put across a reload')
+})
+
+/* ------------------------------------------------------------------ */
+/* 3. the keyboard                                                    */
+/* ------------------------------------------------------------------ */
+
+check('keyboard', 'n adds a step', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.key('n')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'node count after pressing n')
+})
+
+check('keyboard', 'Tab cycles the selection and Escape closes the editor', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.key('Tab')
+  assertEqual((await ctx.selectedIds()).length, 1, 'Tab selected nothing')
+  await ctx.key('Escape')
+  await ctx.sleep(200)
+  assert((await ctx.calls()).indexOf('close') >= 0, 'Escape never told the host to close')
+})
+
+check('keyboard', 'Ctrl+Z takes back an added step', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  await ctx.key('n')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'n did not add a step')
+  /* Adding a step puts the caret in its instruction box on purpose — you just
+   * named a step, so type what it does. Inside a text box Ctrl+Z is the
+   * browser's text undo, not the plan's, so leave the box first. */
+  await ctx.key('Escape')
+  /* Escape leaves the box AND hands the keyboard back to the canvas. Landing
+   * on the document body would leave the root's handler deaf: the body is
+   * outside it, so every later shortcut would be ignored. */
+  const focused = await ctx.evaluate(`(function(){
+    var el = document.activeElement;
+    if (!el) return 'none';
+    return el.className === 'pg-root' ? 'canvas' : el.tagName;
+  })()`)
+  assertEqual(focused, 'canvas', `Escape did not hand focus back to the canvas (focus is on ${focused})`)
+  await ctx.key('z', { ctrl: true })
+  assertEqual(await ctx.count('.pg-node'), before, 'node count after Ctrl+Z')
+})
+
+check('keyboard', 'Control+key while typing does not fire a shortcut', async (ctx) => {
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  const before = await ctx.count('.pg-node')
+  const point = await ctx.centre('#pg-node-triage-instruction')
+  await ctx.clickAt(point.x, point.y)
+  await ctx.key('n')
+  assertEqual(await ctx.count('.pg-node'), before, 'typing "n" in a text box added a step')
+})
+
+check('keyboard', 'Delete removes the selected step', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('.pg-node[data-node-id="smoke"]')
+  const before = await ctx.count('.pg-node')
+  await ctx.key('Delete')
+  assertEqual(await ctx.count('.pg-node'), before - 1, 'node count after pressing Delete')
+})
+
+check('keyboard', 'plus and minus zoom, 0 fits', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const fitted = await ctx.transform('.pg-world')
+  await ctx.key('+')
+  const zoomed = await ctx.transform('.pg-world')
+  assert(zoomed !== fitted, 'the plus key did not zoom')
+  await ctx.key('-')
+  const back = await ctx.transform('.pg-world')
+  assert(back !== zoomed, 'the minus key did not zoom back')
+  await ctx.key('-')
+  await ctx.key('0')
+  assertEqual(await ctx.transform('.pg-world'), fitted, 'the 0 key did not fit the graph')
+})
+
+/* ------------------------------------------------------------------ */
+/* 4. the inspector                                                   */
+/* ------------------------------------------------------------------ */
+
+check('inspector', 'Submit writes the instruction and Revert throws the draft away', async (ctx) => {
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  const original = await ctx.value('#pg-node-triage-instruction')
+  await ctx.fill('#pg-node-triage-instruction', 'Replace this sentence entirely.')
+  const submitDisabled = await ctx.evaluate(
+    'document.querySelector(\'[data-pg="submit"]\').disabled === false'
+  )
+  assert(submitDisabled, 'Submit stayed disabled while the box held a change')
+  await ctx.click('[data-pg="revert"]')
+  assertEqual(await ctx.value('#pg-node-triage-instruction'), original, 'Revert did not restore the box')
+  await ctx.fill('#pg-node-triage-instruction', 'Replace this sentence entirely.')
+  await ctx.click('[data-pg="submit"]')
+  await ctx.sleep(160)
+  assertEqual(await ctx.value('#pg-node-triage-instruction'), 'Replace this sentence entirely.',
+    'Submit did not keep the new instruction')
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(240)
+  const doc = await ctx.lastCall('save')
+  const node = doc && doc.nodes ? doc.nodes.find((entry) => entry.id === 'triage') : null
+  assertEqual(node && node.instruction, 'Replace this sentence entirely.', 'the saved instruction')
+})
+
+check('inspector', 'Expand with AI sends the rough note and applies only the instruction', async (ctx) => {
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  const titleBefore = await ctx.text('.pg-insp-now-name')
+  await ctx.click('[data-pg="expand-toggle"]')
+  const point = await ctx.centre('textarea[aria-label]')
+  await ctx.clickAt(point.x, point.y)
+  await ctx.fill('textarea[aria-label]', 'triage what came back')
+  await ctx.click('[data-pg="expand-run"]')
+  await ctx.sleep(260)
+  const recorded = await ctx.calls()
+  assert(recorded.indexOf('expand') >= 0, 'Expand never reached the host')
+  const input = await ctx.lastCall('expand')
+  assertEqual(input && input.phrase, 'triage what came back', 'the phrase sent to the model')
+  assertEqual(input && input.kind, 'check', 'the kind sent to the model')
+  assertEqual(input && input.title, titleBefore, 'the title sent to the model')
+  const written = await ctx.value('#pg-node-triage-instruction')
+  assert(/Instruction written by the stub/.test(written || ''), `the reply was not applied: ${written}`)
+  assertEqual(await ctx.text('.pg-insp-now-name'), titleBefore,
+    'the AI reply renamed the step, which it must not be able to do')
+})
+
+check('inspector', 'Expand with AI refuses an empty note without calling the model', async (ctx) => {
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  await ctx.click('[data-pg="expand-toggle"]')
+  await ctx.click('[data-pg="expand-run"]')
+  await ctx.sleep(200)
+  assertEqual((await ctx.calls()).indexOf('expand'), -1, 'an empty note still called the model')
+  const note = await ctx.text('.pg-insp-ai-error')
+  assert(note, 'no note explained why nothing happened')
+})
+
+check('inspector', 'More reveals the remaining fields and a rename sticks to the card', async (ctx) => {
+  await ctx.open('view=node&graph=monkey-testing&node=scope')
+  assertEqual(await ctx.count('#pg-node-scope-title'), 0, 'the title field is open before it was asked for')
+  await ctx.click('[data-pg="more-toggle"]')
+  assert((await ctx.count('#pg-node-scope-title')) === 1, 'More did not reveal the other fields')
+  await ctx.fillAndBlur('#pg-node-scope-title', 'Scope the run')
+  await ctx.sleep(160)
+  const card = await ctx.text('.pg-node[data-node-id="scope"] .pg-node-title')
+  assertEqual(card, 'Scope the run', 'the card title after a rename')
+})
+
+check('inspector', 'Delete in the pane removes the step', async (ctx) => {
+  await ctx.open('view=node&graph=monkey-testing&node=scope')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="delete-node"]')
+  assertEqual(await ctx.count('.pg-node'), before - 1, 'node count after Delete in the pane')
+})
+
+check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
+  await ctx.fillAndBlur('[data-pg="frame-expected"]', 'A signed-off release note')
+  /* `frame-draft` is the canvas row's button; `frame-run` is the inspector's.
+   * They look the same and read different things: the row drafts from what the
+   * fields currently show, the inspector from what the document has committed. */
+  await ctx.click('[data-pg="frame-draft"]')
+  await ctx.sleep(260)
+  const recorded = await ctx.calls()
+  assert(recorded.indexOf('frame') >= 0, 'the framing button never reached the host')
+  const input = await ctx.lastCall('frame')
+  assertEqual(input && input.start, 'A green main branch', 'the start sent to the model')
+  assertEqual(input && input.expectedResult, 'A signed-off release note', 'the expected result sent')
+})
+
+check('inspector', 'the empty pane offers the plan framing', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual((await ctx.selectedIds()).length, 0, 'something was selected at the start')
+  assertEqual(await ctx.count('#pg-plan-start'), 1, 'no framing fields with nothing selected')
+  assertEqual(await ctx.count('[data-pg="frame-run"]'), 1, 'no framing button with nothing selected')
+})
+
+/* ------------------------------------------------------------------ */
+/* driver                                                             */
+/* ------------------------------------------------------------------ */
+
+function selectedByOnly(entry, filters) {
+  if (!filters.length) return true
+  for (const filter of filters) {
+    if (entry.group === filter) return true
+    if (entry.name.toLowerCase().includes(filter.toLowerCase())) return true
+  }
+  return false
+}
+
+async function main() {
+  const argv = process.argv.slice(2)
+  const only = argv
+    .filter((entry) => entry.startsWith('--only='))
+    .flatMap((entry) => entry.slice('--only='.length).split(','))
+    .filter(Boolean)
+  const keep = argv.includes('--keep')
+
+  const selected = CHECKS.filter((entry) => selectedByOnly(entry, only))
+  if (!selected.length) {
+    console.error(red('no checks matched ') + (only.join(', ') || '(nothing)'))
+    process.exitCode = 1
+    return
+  }
+
+  console.log(bold(`plan-graph click-through: ${selected.length} checks`))
+  if (only.length) console.log(dim(`  filtered by ${only.join(', ')}`))
+
+  copySources()
+  const server = await startServer()
+  const chrome = await launchChrome()
+  let cdp = null
+  const results = []
+
+  try {
+    cdp = await openPage(chrome.port)
+    await cdp.send('Page.enable')
+    await cdp.send('Runtime.enable')
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: VIEWPORT.width,
+      height: VIEWPORT.height,
+      deviceScaleFactor: 1,
+      mobile: false
+    })
+
+    const ctx = makeContext(cdp)
+    const errors = []
+    cdp.on((message) => {
+      if (message.method === 'Runtime.exceptionThrown') {
+        const detail = message.params.exceptionDetails
+        errors.push(
+          'exception: ' +
+            (detail.exception && detail.exception.description ? detail.exception.description : detail.text)
+        )
+      } else if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push('console.error: ' + message.params.args.map((arg) => arg.value ?? arg.description ?? '').join(' '))
+      }
+    })
+
+    let current = null
+    for (const entry of selected) {
+      current = entry
+      errors.length = 0
+      const started = Date.now()
+      try {
+        await entry.run(ctx)
+        const noise = errors.filter((line) => !/Download the React DevTools/.test(line))
+        if (noise.length) throw new Error(noise[0])
+        results.push({ entry, ok: true, ms: Date.now() - started })
+        console.log(green('PASS ') + dim(entry.group.padEnd(9)) + entry.name)
+      } catch (error) {
+        results.push({ entry, ok: false, message: error.message, ms: Date.now() - started })
+        console.log(red('FAIL ') + dim(entry.group.padEnd(9)) + entry.name)
+        console.log('       ' + red(error.message.split('\n')[0]))
+      }
+    }
+
+    /* A page that died mid-run would otherwise leave every later check
+     * "passing" against a blank document. */
+    const alive = await ctx.evaluate('Boolean(document.querySelector(".pg-root"))')
+    if (!alive && results.length) {
+      console.log(red('the page stopped rendering before the run finished'))
+      process.exitCode = 1
+    }
+  } finally {
+    if (cdp) cdp.close()
+    chrome.child.kill()
+    server.close()
+    if (!keep) {
+      try {
+        rmSync(chrome.userDataDir, { recursive: true, force: true, maxRetries: 3, retryDelay: 120 })
+      } catch {
+        /* Windows keeps a handle for a moment after the process dies. */
+      }
+    }
+  }
+
+  const failed = results.filter((entry) => !entry.ok)
+  const passed = results.length - failed.length
+
+  mkdirSync(SHOTS, { recursive: true })
+  const report = [
+    `plan-graph click-through — ${results.length} checks`,
+    '',
+    ...results.map((entry) =>
+      entry.ok
+        ? `PASS  ${entry.group} · ${entry.entry.name} (${entry.ms} ms)`
+        : `FAIL  ${entry.group} · ${entry.entry.name} (${entry.ms} ms)\n        ${entry.message}`
+    ),
+    '',
+    failed.length
+      ? `${failed.length} failed, ${passed} passed`
+      : `${passed}/${results.length} passed`
+  ].join('\n')
+  writeFileSync(join(SHOTS, 'clickthrough.txt'), report + '\n', 'utf8')
+
+  console.log('')
+  if (failed.length) {
+    console.log(red(`${failed.length} failed`) + `, ${passed} passed`)
+    for (const entry of failed) console.log(red('  ' + entry.entry.name))
+    process.exitCode = 1
+  } else {
+    console.log(green(`${passed}/${results.length} passed`) + dim(' — every control was operated'))
+  }
+  if (results.length === 0) process.exitCode = 1
+}
+
+main().catch((error) => {
+  console.error(red('click-through crashed: ') + (error && error.stack ? error.stack : error))
+  process.exitCode = 1
+})

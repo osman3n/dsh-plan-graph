@@ -4,7 +4,7 @@ route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x820
+[pass] boot.viewport      viewport 1263x816
 [pass] graph.cardCount    7 cards painted, fixture has 7 nodes
 [pass] state.nodes        {"preflight":"done","pick-tier":"done","scope":"done","acknowledge":"done","loop":"done","triage":"current","report":"skipped"}
 [pass] state.edges        {"taken":5,"failed":0,"candidate":2,"untaken":1}
@@ -13,8 +13,8 @@ route  view=canvas  graph=monkey-testing  scale=0.55  cards=7  edges=8
 [pass] clip.ports         7 in-ports and 7 out-ports clear
 [pass] clip.labels        2 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.55, floor=0.55
-[pass] fit.origin         first card starts at 56,381.4 from the panel corner
-[pass] fit.anchor         bbox 1174.8x57.2 in 1263x820, gaps L56 R32.2 (overflows, must anchor at 56)
+[pass] fit.origin         first card starts at 56,379.4 from the panel corner
+[pass] fit.anchor         bbox 1174.8x57.2 in 1263x816, gaps L56 R32.2 (overflows, must anchor at 56)
 [pass] fit.visible        all 7 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap
@@ -26,7 +26,7 @@ route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x820
+[pass] boot.viewport      viewport 1263x816
 [pass] graph.cardCount    6 cards painted, fixture has 6 nodes
 [pass] state.nodes        {"brief":"done","choose":"done","stage":"done","gate":"current","smoke":"failed","handoff":"pending"}
 [pass] state.edges        {"taken":3,"failed":1,"candidate":1,"untaken":2}
@@ -35,8 +35,8 @@ route  view=canvas  graph=release-gate  scale=0.6338  cards=6  edges=7
 [pass] clip.ports         6 in-ports and 6 out-ports clear
 [pass] clip.labels        2 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.634, floor=0.55
-[pass] fit.origin         first card starts at 56,377.04 from the panel corner
-[pass] fit.anchor         bbox 1151x65.92 in 1263x820, gaps L56 R56 (fits, must be centred)
+[pass] fit.origin         first card starts at 56,375.04 from the panel corner
+[pass] fit.anchor         bbox 1151x65.92 in 1263x816, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 6 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap
@@ -48,7 +48,7 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x572.67
+[pass] boot.viewport      viewport 1263x568.67
 [pass] graph.cardCount    5 cards painted, fixture has 5 nodes
 [pass] state.nodes        {"task-example":"pending","check-example":"pending","decide-example":"pending","delegate-example":"pending","human-example":"pending"}
 [pass] state.edges        {"taken":0,"failed":0,"candidate":0,"untaken":3}
@@ -57,8 +57,8 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 [pass] clip.ports         5 in-ports and 5 out-ports clear
 [pass] clip.labels        3 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.727, floor=0.55
-[pass] fit.origin         first card starts at 56,248.55 from the panel corner
-[pass] fit.anchor         bbox 1151x75.57 in 1263x572.67, gaps L56 R56 (fits, must be centred)
+[pass] fit.origin         first card starts at 56,246.55 from the panel corner
+[pass] fit.anchor         bbox 1151x75.57 in 1263x568.67, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 5 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap

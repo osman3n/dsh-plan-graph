@@ -135,10 +135,17 @@ const THEME = `
 
   /* A screenshot has to be reproducible, so the legend starts in its home
    * corner on every route instead of inheriting whatever a previous run left
-   * behind. The hidden variant is a different fixture-independent view. */
+   * behind. The hidden variant is a different fixture-independent view.
+   *
+   * `keeplegend=1` is the opt-out, and it exists because one click-through
+   * check is ABOUT the legend remembering where it was put: clearing the store
+   * before that load would test the harness rather than the product. */
   const legendMode = params.get('legend') === 'hidden' ? 'hidden' : 'shown'
+  const keepLegend = params.get('keeplegend') === '1'
   try {
-    if (legendMode === 'hidden') {
+    if (keepLegend) {
+      /* leave whatever a previous drag stored */
+    } else if (legendMode === 'hidden') {
       window.localStorage.setItem('dsh.plan-graph.legend', JSON.stringify({ hidden: true }))
     } else {
       window.localStorage.removeItem('dsh.plan-graph.legend')
@@ -293,18 +300,55 @@ const THEME = `
   document.body.appendChild(stage)
 
   const root = ReactDOM.createRoot(stage)
+
+  /* Every callback the Canvas can fire lands here.
+   *
+   * The screenshots prove what the product LOOKS like; they never press
+   * anything, so until `scripts/clickthrough.mjs` arrived no button had been
+   * operated even once. A click that repaints is not the same as a click that
+   * reached the host, and only a recorded call can tell them apart: "Save did
+   * something" is unprovable from pixels, "Save called onSave with this graph"
+   * is not. */
+  const calls = []
+  window.__DEMO_CALLS__ = calls
+  function record(name, payload) {
+    calls.push({ name: name, payload: payload, at: Date.now() })
+  }
+
   const common = {
     graph: graph,
     t: t,
     mode: 'enforce',
     Inspector: insp.Inspector,
-    onSave: () => Promise.resolve({ graphId: graph.id, revision: graph.revision }),
-    onApprove: () => Promise.resolve({}),
-    onReject: () => Promise.resolve({}),
-    onRefresh: () => {},
-    onClose: () => {},
-    onExpand: null,
-    onFrame: null
+    onSave: (doc) => {
+      record('save', doc)
+      return Promise.resolve({ graphId: doc.id, revision: doc.revision + 1 })
+    },
+    onApprove: (doc) => {
+      record('approve', doc)
+      return Promise.resolve({})
+    },
+    onReject: (note) => {
+      record('reject', note)
+      return Promise.resolve({})
+    },
+    onRefresh: () => record('refresh'),
+    onClose: () => record('close'),
+    /* The AI call is replaced, never performed: a click-through run must not
+     * depend on a model being reachable, and the parser already has its own
+     * test. What this proves is that pressing the button reaches the host with
+     * the phrase the person typed. */
+    onExpand: (input) => {
+      record('expand', input)
+      return Promise.resolve({
+        ok: true,
+        node: { instruction: 'Instruction written by the stub for ' + String(input.phrase || '').slice(0, 40) }
+      })
+    },
+    onFrame: (input) => {
+      record('frame', input)
+      return Promise.resolve({ ok: true, framing: { title: input.title, start: input.start, expectedResult: input.expectedResult } })
+    }
   }
 
   const nodeId = params.get('node') || (graph.nodes[0] && graph.nodes[0].id)

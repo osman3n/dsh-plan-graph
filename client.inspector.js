@@ -272,6 +272,7 @@ window.__ModuleLoader__.load({
           {
             type: 'button',
             className: 'pg-insp-ai-toggle',
+            'data-pg': 'expand-toggle',
             'aria-expanded': showing ? 'true' : 'false',
             disabled: busy,
             onClick: () => {
@@ -310,6 +311,7 @@ window.__ModuleLoader__.load({
                   {
                     type: 'button',
                     className: 'pg-insp-btn',
+                    'data-pg': 'expand-run',
                     disabled: busy,
                     onClick: run
                   },
@@ -411,7 +413,7 @@ window.__ModuleLoader__.load({
           { className: 'pg-insp-ai-actions' },
           h(
             'button',
-            { type: 'button', className: 'pg-insp-btn', disabled: busy, onClick: draft },
+            { type: 'button', className: 'pg-insp-btn', 'data-pg': 'frame-run', disabled: busy, onClick: draft },
             busy ? props.t('editor.phraseWorking') : props.t('action.framing')
           ),
           note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
@@ -468,12 +470,12 @@ window.__ModuleLoader__.load({
           dirty ? h('span', { className: 'pg-insp-hint' }, props.t('editor.unsaved')) : null,
           h(
             'button',
-            { type: 'button', className: 'pg-insp-btn', disabled: !dirty, onClick: () => setDraft(current) },
+            { type: 'button', className: 'pg-insp-btn', 'data-pg': 'revert', disabled: !dirty, onClick: () => setDraft(current) },
             props.t('action.revert')
           ),
           h(
             'button',
-            { type: 'button', className: 'pg-insp-btn pg-insp-btn--primary', disabled: !dirty, onClick: submit },
+            { type: 'button', className: 'pg-insp-btn pg-insp-btn--primary', 'data-pg': 'submit', disabled: !dirty, onClick: submit },
             props.t('action.submit')
           )
         )
@@ -562,6 +564,7 @@ window.__ModuleLoader__.load({
           {
             type: 'button',
             className: 'pg-insp-more-toggle',
+            'data-pg': 'more-toggle',
             'aria-expanded': showing ? 'true' : 'false',
             onClick: () => setShowing(!showing)
           },
@@ -647,7 +650,7 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'pg-insp-foot' },
-          h('button', { type: 'button', className: 'pg-btn', onClick: props.onDelete }, t('action.delete'))
+          h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'delete-node', onClick: props.onDelete }, t('action.delete'))
         )
       );
     }

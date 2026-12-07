@@ -1110,6 +1110,7 @@ window.__ModuleLoader__.load({
           {
             type: 'button',
             className: 'pg-legend-tab',
+            'data-pg': 'legend-show',
             onClick: () => props.onShow(),
             title: t('action.showLegend'),
             'aria-label': t('action.showLegend')
@@ -1131,6 +1132,7 @@ window.__ModuleLoader__.load({
             'span',
             {
               className: 'pg-legend-title pg-legend-grip',
+              'data-pg': 'legend-grip',
               title: t('action.moveLegend'),
               onPointerDown: (event) => props.onDragStart(event)
             },
@@ -1141,6 +1143,7 @@ window.__ModuleLoader__.load({
             {
               type: 'button',
               className: 'pg-legend-hide',
+              'data-pg': 'legend-hide',
               onClick: () => props.onHide(),
               title: t('action.hideLegend'),
               'aria-label': t('action.hideLegend')
@@ -1308,6 +1311,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               role: 'menuitemradio',
               className: cx('pg-ctx-item', item.on && 'is-on'),
+              'data-pg': 'ctx-' + item.kind,
               'aria-checked': item.on ? 'true' : 'false',
               onClick: () => props.onPick(item.kind)
             },
@@ -2465,6 +2469,36 @@ window.__ModuleLoader__.load({
             save();
             return;
           }
+          /* Escape is the one key a text field cannot keep. It leaves the field
+           * first, and only then does the next Escape mean "close the editor".
+           * This has to sit ABOVE the typing guard: that guard exists so that
+           * typing an "n" into an instruction does not add a step, and Escape
+           * is not typing. Below the guard, the blur branch was unreachable —
+           * measured in a real browser, Escape with the caret in a box did
+           * nothing at all, and every shortcut stayed dead until the person
+           * clicked somewhere else.
+           *
+           * Blur alone is not enough, and this is the second half of the same
+           * defect: `blur()` hands focus to the document body, which is OUTSIDE
+           * this root, so the root's keydown handler stops receiving keys. The
+           * first Escape left a reader with a field they had left and a canvas
+           * that no longer answered any shortcut — measured live, Ctrl+Z after
+           * Escape did nothing. Taking focus back to the root is what makes
+           * "leave the field" mean "and now the canvas is yours again". */
+          if (event.key === 'Escape' && typing) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (target && typeof target.blur === 'function') target.blur();
+            const root = rootRef.current;
+            if (root && typeof root.focus === 'function') {
+              try {
+                root.focus();
+              } catch (error) {
+                /* focus is a nicety, never a failure */
+              }
+            }
+            return;
+          }
           if (typing) return;
           if (event.key === 'Tab') {
             if (!docRef.current.nodes.length) return;
@@ -2496,10 +2530,6 @@ window.__ModuleLoader__.load({
           if (event.key === 'Escape') {
             event.preventDefault();
             event.stopPropagation();
-            if (typing && target && typeof target.blur === 'function') {
-              target.blur();
-              return;
-            }
             /* A menu over the canvas swallows the first Escape: closing the
              * whole editor because a person meant "close that menu" is a
              * destructive reading of an ambiguous key. */
@@ -2658,6 +2688,7 @@ window.__ModuleLoader__.load({
               h('input', {
                 type: 'text',
                 className: 'pg-review-input',
+                'data-pg': 'review-note',
                 value: reviewNote,
                 maxLength: 280,
                 placeholder: t('review.feedbackPlaceholder'),
@@ -2685,6 +2716,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pg-frame-label' }, t('editor.startField')),
             h('input', {
               className: 'pg-frame-input',
+              'data-pg': 'frame-start',
               type: 'text',
               value: framing.start,
               placeholder: t('editor.startHint'),
@@ -2709,6 +2741,7 @@ window.__ModuleLoader__.load({
             h('span', { className: 'pg-frame-label' }, t('editor.expectedResult')),
             h('input', {
               className: 'pg-frame-input',
+              'data-pg': 'frame-expected',
               type: 'text',
               value: framing.expectedResult,
               placeholder: t('editor.expectedResultHint'),
@@ -2734,6 +2767,11 @@ window.__ModuleLoader__.load({
                 {
                   type: 'button',
                   className: 'pg-btn',
+                  /* Its own hook, distinct from the inspector's `frame-run`: the
+                   * two buttons look identical and do different things. This one
+                   * drafts from what the row above is showing; the inspector's
+                   * drafts from what the document has committed. */
+                  'data-pg': 'frame-draft',
                   onClick: draftFraming,
                   disabled: framingBusy,
                   title: t('action.framing')
@@ -2774,18 +2812,19 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pg-group' },
-            h('button', { type: 'button', className: 'pg-btn', onClick: addNode }, t('action.addNode')),
+            h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'add-node', onClick: addNode }, t('action.addNode')),
             h(
               'button',
-              { type: 'button', className: 'pg-btn', onClick: deleteSelection, disabled: !sel.ids.length },
+              { type: 'button', className: 'pg-btn', 'data-pg': 'delete', onClick: deleteSelection, disabled: !sel.ids.length },
               t('action.delete')
             ),
-            h('button', { type: 'button', className: 'pg-btn', onClick: fitFromButton }, t('action.fitToView')),
+            h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'fit', onClick: fitFromButton }, t('action.fitToView')),
             h(
               'button',
               {
                 type: 'button',
                 className: cx('pg-btn', 'pg-btn--icon', moreMenu && 'is-on'),
+                'data-pg': 'more',
                 onClick: () => setMoreMenu(!moreMenu),
                 title: t('action.more'),
                 'aria-label': t('action.more'),
@@ -2803,6 +2842,7 @@ window.__ModuleLoader__.load({
                     {
                       type: 'button',
                       className: 'pg-menu-item',
+                      'data-pg': 'undo',
                       role: 'menuitem',
                       onClick: () => {
                         setMoreMenu(false);
@@ -2818,6 +2858,7 @@ window.__ModuleLoader__.load({
                     {
                       type: 'button',
                       className: 'pg-menu-item',
+                      'data-pg': 'redo',
                       role: 'menuitem',
                       onClick: () => {
                         setMoreMenu(false);
@@ -2834,6 +2875,7 @@ window.__ModuleLoader__.load({
                     {
                       type: 'button',
                       className: 'pg-menu-item',
+                      'data-pg': 'auto-layout',
                       role: 'menuitem',
                       onClick: () => {
                         setMoreMenu(false);
@@ -2851,6 +2893,7 @@ window.__ModuleLoader__.load({
                       {
                         type: 'button',
                         className: 'pg-menu-step',
+                        'data-pg': 'zoom-out',
                         onClick: () => zoomBy(1 / 1.15),
                         title: t('action.zoomOut'),
                         'aria-label': t('action.zoomOut')
@@ -2863,6 +2906,7 @@ window.__ModuleLoader__.load({
                       {
                         type: 'button',
                         className: 'pg-menu-step',
+                        'data-pg': 'zoom-in',
                         onClick: () => zoomBy(1.15),
                         title: t('action.zoomIn'),
                         'aria-label': t('action.zoomIn')
@@ -2886,27 +2930,27 @@ window.__ModuleLoader__.load({
             waitingOnHuman
               ? h(
                   'button',
-                  { type: 'button', className: 'pg-btn pg-btn--primary', onClick: approve, disabled: busy },
+                  { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'release-gate', onClick: approve, disabled: busy },
                   t('action.releaseGate')
                 )
               : null,
             runStatus === 'review'
               ? h(
                   'button',
-                  { type: 'button', className: 'pg-btn', onClick: reject, disabled: busy },
+                  { type: 'button', className: 'pg-btn', 'data-pg': 'keep-planning', onClick: reject, disabled: busy },
                   t('action.keepPlanning')
                 )
               : null,
             runStatus === 'review'
               ? h(
                   'button',
-                  { type: 'button', className: 'pg-btn pg-btn--primary', onClick: approve, disabled: busy },
+                  { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'approve', onClick: approve, disabled: busy },
                   t('action.approve')
                 )
               : null,
             h(
               'button',
-              { type: 'button', className: 'pg-btn pg-btn--primary', onClick: save, disabled: busy || !dirty },
+              { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'save', onClick: save, disabled: busy || !dirty },
               busy ? t('action.saving') : t('action.save')
             ),
             h(
@@ -2914,6 +2958,7 @@ window.__ModuleLoader__.load({
               {
                 type: 'button',
                 className: 'pg-btn pg-btn--icon',
+                'data-pg': 'refresh',
                 onClick: props.onRefresh,
                 title: t('action.refresh'),
                 'aria-label': t('action.refresh')
@@ -3077,7 +3122,14 @@ window.__ModuleLoader__.load({
           h(
             'aside',
             { className: 'pg-side' },
-            Inspector && (selectionNode || selectionEdge)
+            /*
+             * The Inspector owns its own empty state: with nothing selected it
+             * shows the plan as a whole (where the run starts, what it should
+             * produce), which belongs to no node. Gating this on a selection
+             * made that pane unreachable — the framing fields existed and no
+             * person could ever see them.
+             */
+            Inspector
               ? h(Inspector, {
                   t: t,
                   node: selectionNode,
