@@ -181,9 +181,10 @@ select a region, and double-click a card to open the inspector.
 
 Keyboard in the canvas: `n` adds a node, `Enter` opens the inspector, `Delete`
 removes the selected node or edge, `Escape` closes the editor (or the `⋯` menu
-first, if it is open), `Tab` cycles nodes, `+` and `-` zoom, `0` fits the graph to
-the view, `L` lays the graph out in ranks, `Ctrl+Z` undoes, `Ctrl+Shift+Z` redoes,
-`Ctrl+S` saves.
+first, if it is open), the arrow keys move between nodes, `+` and `-` zoom, `0`
+fits the graph to the view, `L` lays the graph out in ranks, `Ctrl+Z` undoes,
+`Ctrl+Shift+Z` redoes, `Ctrl+S` saves. `Tab` is not a canvas shortcut: it moves
+between the editor's controls like it does anywhere else.
 
 The toolbar keeps five controls: **Add node**, **Delete**, **Fit to view**, a
 `⋯` menu holding undo, redo, auto-layout and zoom, and the commit group that
@@ -624,12 +625,14 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 54 checks that click the toolbar
+  boots the same page and drives it through CDP: 55 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
   the overlay's close, the plan index's rows, delete (twice), new plan, refresh and
-  retry, and the pill beside the composer. Each check asserts what the DOM says
+  retry, and the pill beside the composer. It also proves the dialog can be left
+  with the keyboard: one lap of `Tab` visits every control in it and comes back.
+  Each check asserts what the DOM says
   *and* which host call it produced — `window.__DEMO_CALLS__` for the canvas props,
   `window.__DEMO_HOST_CALLS__` for the mounted gateway — because a button wired to
   the wrong callback paints exactly like one that works. A page that dies mid-run
@@ -665,7 +668,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 41 tests; exit non-zero on the first one that fails
 npm run demo            # 12 screenshots, each decoded and checked for content
-npm run clickthrough    # 54 controls, each pressed and checked against the host
+npm run clickthrough    # 55 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

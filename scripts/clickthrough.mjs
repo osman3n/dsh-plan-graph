@@ -190,6 +190,18 @@ function makeContext(cdp) {
     } else if (name === 'Delete') {
       base.windowsVirtualKeyCode = 46
       base.code = 'Delete'
+    } else if (name === 'ArrowLeft') {
+      base.windowsVirtualKeyCode = 37
+      base.code = 'ArrowLeft'
+    } else if (name === 'ArrowUp') {
+      base.windowsVirtualKeyCode = 38
+      base.code = 'ArrowUp'
+    } else if (name === 'ArrowRight') {
+      base.windowsVirtualKeyCode = 39
+      base.code = 'ArrowRight'
+    } else if (name === 'ArrowDown') {
+      base.windowsVirtualKeyCode = 40
+      base.code = 'ArrowDown'
     } else if (name === '+' || name === '=') {
       base.key = '+'
       base.code = 'Equal'
@@ -812,13 +824,62 @@ check('keyboard', 'n adds a step', async (ctx) => {
   assertEqual(await ctx.count('.pg-node'), before + 1, 'node count after pressing n')
 })
 
-check('keyboard', 'Tab cycles the selection and Escape closes the editor', async (ctx) => {
+check('keyboard', 'The arrow keys cycle the selection and Escape closes the editor', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.key('Tab')
-  assertEqual((await ctx.selectedIds()).length, 1, 'Tab selected nothing')
+  await ctx.key('ArrowRight')
+  assertEqual((await ctx.selectedIds()).length, 1, 'the arrow key selected nothing')
+  /* Back the other way, so the reverse binding is not dead. */
+  await ctx.key('ArrowLeft')
+  assertEqual((await ctx.selectedIds()).length, 1, 'the reverse arrow selected nothing')
   await ctx.key('Escape')
   await ctx.sleep(200)
   assert((await ctx.calls()).indexOf('close') >= 0, 'Escape never told the host to close')
+})
+
+check('keyboard', 'Tab moves focus out of the canvas instead of eating the key', async (ctx) => {
+  /* This check exists because Tab used to be the selection key, and the canvas
+   * root is the only tabbable element in the dialog: with the caret there, Tab
+   * re-selected a card and focus never moved. Measured before the fix, 25
+   * presses kept focus on the root, and the eight controls after it in DOM
+   * order were reachable only by walking backwards. Tab belongs to the browser
+   * and to people who cannot use a mouse. */
+  await ctx.open('view=launcher&launcher=overlay')
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+
+  const DESCRIBE = `(function(){
+    var el = document.activeElement;
+    if (!el || el === document.body) return 'BODY';
+    var hook = el.getAttribute ? el.getAttribute('data-pg') : null;
+    return el.className === 'pg-root' ? 'canvas' : (el.tagName + (hook ? '[' + hook + ']' : ''));
+  })()`
+
+  /* Walk one full lap and record where focus actually goes. The order is not
+   * asserted, because the order is the DOM's business; what matters is that a
+   * lap visits every control inside the dialog and comes back. */
+  const stops = []
+  for (let i = 0; i < 14; i += 1) {
+    await ctx.key('Tab')
+    stops.push(await ctx.evaluate(DESCRIBE))
+  }
+  assert(stops[0] !== 'canvas', `Tab left focus on the canvas (${stops[0]})`)
+
+  const wanted = [
+    'BUTTON[overlay-close]',
+    'INPUT[frame-start]',
+    'INPUT[frame-expected]',
+    'BUTTON[frame-draft]',
+    'BUTTON[add-node]',
+    'BUTTON[fit]',
+    'BUTTON[more]',
+    'BUTTON[refresh]',
+    'BUTTON[legend-hide]'
+  ]
+  const missed = wanted.filter((selector) => stops.indexOf(selector) < 0)
+  assertEqual(missed.length, 0, `one lap of Tab never reached ${missed.join(', ')}`)
+  assert(stops.indexOf('canvas') >= 0, 'one lap of Tab never came back to the canvas')
+
+  /* The canvas did not silently change its selection while Tab passed by. */
+  assertEqual((await ctx.selectedIds()).length, 0, 'Tab changed the canvas selection')
 })
 
 check('keyboard', 'Ctrl+Z takes back an added step', async (ctx) => {

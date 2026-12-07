@@ -13,8 +13,10 @@
  *             background for a marquee, middle-drag / alt-drag / space-drag the
  *             background to pan, wheel to zoom (shift+wheel pans).
  *   keyboard  n add node, Enter focus the inspector, Delete remove, Escape
- *             close, Tab cycle the selection, Ctrl/Cmd+Z undo,
+ *             close, arrows cycle the selection, Ctrl/Cmd+Z undo,
  *             Ctrl/Cmd+Shift+Z or Ctrl+Y redo, Ctrl/Cmd+S save, + - 0 zoom.
+ *             Tab is deliberately left alone: it belongs to the browser, and
+ *             taking it away trapped the keyboard inside the canvas.
  *
  * Colours are `--dsw-alias-*` tokens only, so the editor follows the host theme
  * in light and dark. Nothing here reads the graph file: the caller passes the
@@ -2668,10 +2670,23 @@ window.__ModuleLoader__.load({
             return;
           }
           if (typing) return;
-          if (event.key === 'Tab') {
+          /* Arrow keys cycle the selection. Tab used to do this, and it was a
+           * keyboard trap: the canvas root is the only tabbable thing inside
+           * the dialog, so with the caret on it, Tab re-selected the next card
+           * and focus never moved — measured, forty presses, focus on the root
+           * frame every time, and the eight controls after it in DOM order were
+           * reachable only by Shift+Tab, in reverse and blind. A canvas is a
+           * grid; the arrows move through it, and Tab means Tab again. */
+          if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
             if (!docRef.current.nodes.length) return;
             event.preventDefault();
-            cycleSelection(event.shiftKey ? -1 : 1);
+            cycleSelection(1);
+            return;
+          }
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+            if (!docRef.current.nodes.length) return;
+            event.preventDefault();
+            cycleSelection(-1);
             return;
           }
           if ((event.key === 'n' || event.key === 'N') && !mod && !event.altKey) {

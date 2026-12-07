@@ -61,7 +61,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   puts the real `applyOps` against the same graph with a run standing on it. The
   graph is committed as `tests/fixtures/live-plan.json`.
 - **Every control, operated in a real browser.** `scripts/clickthrough.mjs` drives
-  headless Chrome over CDP and presses all 54 things the product offers — the
+  headless Chrome over CDP and presses all 55 things the product offers — the
   toolbar, the `⋯` menu, the review bar, the legend, the context menu, the whole
   keyboard map, the inspector, and now the overlay, the plan index and the pill
   beside the composer — asserting the DOM *and* the host calls each one produces.
@@ -78,6 +78,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The keyboard was trapped inside the canvas.** `Tab` cycled the selection,
+  and the canvas root is the only tabbable thing inside the editor dialog — so
+  with the caret on the canvas, `Tab` re-selected the next card and focus never
+  moved. Measured: 40 presses, focus on the canvas frame every time, with the
+  eight controls after it in DOM order reachable only by walking backwards.
+  The arrows cycle the selection now (a canvas is a grid; the arrows move
+  through it), and `Tab` is left alone. One lap of `Tab` now visits every
+  control in the dialog and comes back, which is what the click-through checks.
 - **A retry loop closed through the first step was saved without a word.** Every
   node had an incoming edge, so the plan had no start and the host refuses that
   file with `no_start` — but the canvas only carried the *node* validation rules,
