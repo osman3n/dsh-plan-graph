@@ -8,6 +8,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Every value an enum can take now has a sentence, and the list comes from the engine.**
+  The client chunks build these keys by concatenation — `t('nodeKind.' + node.kind)`,
+  `t('runStatus.' + runStatus)`, `t('mode.' + props.mode)` — so a kind, a status or a mode with no
+  entry in the dictionary paints `nodeKind.<new>` at the user and no existing check notices: the
+  parity test compares the two tables to each other, not to the vocabularies that feed them.
+  `tests/locale-parity.mjs` now imports `NODE_KINDS`, `EDGE_KINDS`, `RUN_STATUSES` and `MODES` from
+  `lib/graph.js`, reads `NODE_STATES` out of `client.canvas.js`, and fails when any value has no
+  English or no Chinese sentence. It prints what it covered (`nodeKind=5 edgeKind=5 runStatus=6
+  mode=2 nodeState=5`) so the guard cannot pass by reading an empty list. Deleting one Chinese
+  sentence turns it red.
+
+### Added
 - **The error-code table in the protocol was missing two of the seventeen codes.**
   `docs/protocol.md` §17.1 listed fifteen. `PLAN_GRAPH_NO_MODEL` — the code every one of the
   inspector's small model calls returns when it cannot answer — and `PLAN_GRAPH_RUN_ACTIVE` — what

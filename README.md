@@ -687,6 +687,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   **Discard**. Both are rows now. Every `error.PLAN_GRAPH_*` code is present in both tables
   with the same `{placeholders}`, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
+- **Every value an enum can take has a sentence in both languages, and the list is not hand-written.**
+  The chunks build these keys by concatenation, so a new node kind or run status with no entry would
+  paint `nodeKind.<new>` and nothing would catch it: the parity test compared the two dictionaries
+  to each other, never to the vocabularies feeding them. It now imports the four vocabularies from
+  `lib/graph.js`, reads `NODE_STATES` out of the canvas, and prints the coverage it checked
+  (`nodeKind=5 edgeKind=5 runStatus=6 mode=2 nodeState=5`) so it cannot pass on an empty list.
 - **The client files run against a hand-written React shim**, not a browser. That
   proves hook ordering, effect scheduling, re-render on state change and the shape
   of the returned DOM — the switch, the Plan tab, the turn card and the canvas

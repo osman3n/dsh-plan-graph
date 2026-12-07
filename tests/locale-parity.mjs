@@ -53,6 +53,36 @@ for (const k of Object.keys(E)) {
   if (pa !== pb) fails.push('placeholder mismatch on ' + k + ': {' + pa + '} vs {' + pb + '}')
 }
 
+let groupsSeen = []
+
+/* Every value an enum can take must have a sentence, derived from the engine
+ * rather than hand-listed — a hand-written list is exactly what let two refusal
+ * codes go undocumented for months. The client chunks build these keys by
+ * concatenation (`t('nodeKind.' + node.kind)`), so a new kind would paint
+ * `nodeKind.<new>` at the user and no existing check would notice. */
+{
+  const graph = await import('../lib/graph.js')
+  const clientCanvas = readFileSync('client.canvas.js', 'utf8')
+  const statesMatch = clientCanvas.match(/const NODE_STATES = \[([^\]]+)\]/)
+  const states = statesMatch ? [...statesMatch[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]) : []
+  const groups = [
+    ['nodeKind', graph.NODE_KINDS],
+    ['edgeKind', graph.EDGE_KINDS],
+    ['runStatus', graph.RUN_STATUSES],
+    ['mode', graph.MODES],
+    ['nodeState', states],
+  ]
+  if (states.length < 5) fails.push('could not read NODE_STATES out of client.canvas.js')
+  for (const [prefix, values] of groups) {
+    const missing = values.filter((value) => !(prefix + '.' + value in E))
+    if (missing.length) fails.push(prefix + ': no sentence for ' + missing.join(', '))
+    const untranslated = values.filter((value) => !(prefix + '.' + value in Z))
+    if (untranslated.length) fails.push(prefix + ': no Chinese sentence for ' + untranslated.join(', '))
+  }
+  if (groups.some(([, values]) => values.length === 0)) fails.push('an engine vocabulary read back empty')
+  groupsSeen = groups.map(([prefix, values]) => prefix + '=' + values.length)
+}
+
 /* Every refusal the engine can return must have a sentence in both tables.
  *
  * `client.canvas.js` turns a notice into `t('error.' + notice.code)` with no
@@ -79,6 +109,7 @@ for (const k of Object.keys(E)) {
   console.log('refusal codes', codes.length, '| all have a sentence in both tables:', missing.length === 0 && missingZh.length === 0)
 }
 
+console.log('vocabularies', groupsSeen.join(' '))
 console.log('en keys', nEn, '| zh keys', nZh)
 if (fails.length) { console.log('FAILED', fails.length); fails.forEach((f) => console.log('  ✗', f)); process.exitCode = 1 }
 else console.log('ALL CHECKS PASSED')
