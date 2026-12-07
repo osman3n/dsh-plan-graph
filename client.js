@@ -447,6 +447,63 @@ window.__ModuleLoader__.load({
            the way out, and a second affordance would be a lie. */
         const inline = props.inline === true;
 
+        /* Focus never leaves the dialog while it is up.
+         *
+         * `aria-modal="true"` is a promise to assistive technology that the
+         * rest of the page is inert. It was not true: measured on the open
+         * overlay, nine presses of Tab put focus on `document.body`, one past
+         * the last control, and a tenth walked into the demo page behind the
+         * scrim. A dialog that says it traps focus and does not is worse than
+         * one that never claimed to.
+         *
+         * The inline tab gets no trap: it is a page, not a modal, and Tab has
+         * to be able to leave it. */
+        const dialogRef = useRef(null);
+
+        useEffect(
+          function () {
+            if (inline) return undefined;
+            const node = dialogRef.current;
+            if (!node) return undefined;
+
+            const FOCUSABLE =
+              'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+
+            const onKeyDown = function (event) {
+              if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+              const all = Array.prototype.filter.call(node.querySelectorAll(FOCUSABLE), function (element) {
+                return element.offsetWidth > 0 || element.offsetHeight > 0 || element === document.activeElement;
+              });
+              if (all.length === 0) return;
+              const first = all[0];
+              const last = all[all.length - 1];
+              const active = document.activeElement;
+              /* Wrap at both ends. Anything already outside the dialog — the
+                 body, a node the canvas put focus on after unmounting — is
+                 pulled back in, so a single Tab is never a leak. */
+              const inside = node.contains(active);
+              if (!inside) {
+                event.preventDefault();
+                first.focus();
+                return;
+              }
+              if (active === last && !event.shiftKey) {
+                event.preventDefault();
+                first.focus();
+              } else if (active === first && event.shiftKey) {
+                event.preventDefault();
+                last.focus();
+              }
+            };
+
+            node.addEventListener('keydown', onKeyDown, true);
+            return function () {
+              node.removeEventListener('keydown', onKeyDown, true);
+            };
+          },
+          [inline]
+        );
+
         /* Marking the body, not styling the composer from here: the dock's own
            classes are hashed, and the one stable hook is `data-composer-seat`.
            The hook runs for both homes and only the inline one sets the class,
@@ -518,6 +575,7 @@ window.__ModuleLoader__.load({
         const dialog = h(
           'div',
           {
+            ref: dialogRef,
             className: 'pgx-dialog',
             role: 'dialog',
             'aria-modal': 'true',

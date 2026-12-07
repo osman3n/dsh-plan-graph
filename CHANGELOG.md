@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+**The dialog traps Tab, because `aria-modal` was a claim and not a fact.** A Tab walk over the
+open overlay found that nine presses put focus on `document.body` and a tenth walked into the page
+behind the scrim. `Frame` now wraps at both ends and pulls focus back in if it is found outside; the
+inline tab keeps no trap because it is a page, not a modal. The same walk retired a limitation I had
+written down: the pane does come after the canvas in DOM order, but `Enter` reaches the selected
+step's instruction box in one keypress, so nothing needed moving.
+
 - **The dark palette is rendered, and every label is now measured for
   contrast.** Both were listed as unproven in `docs/verification.md`, and both
   turned out to be hiding a real defect. Every screenshot ever taken was light:

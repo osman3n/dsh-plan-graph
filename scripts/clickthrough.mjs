@@ -1132,6 +1132,46 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
   assertEqual((await ctx.selectedIds()).length, 0, 'Tab changed the canvas selection')
 })
 
+check('keyboard', 'Tab never leaves the dialog while it is up', async (ctx) => {
+  /* `aria-modal="true"` is a promise that the rest of the page is inert. It was
+   * not: measured on the open overlay, nine presses of Tab put focus on
+   * `document.body` and a tenth walked into the demo page behind the scrim, so
+   * a keyboard user could operate a page they were told was unavailable. A
+   * dialog that claims a trap and does not have one is worse than one that
+   * never claimed it. Both ends wrap now. */
+  await ctx.open('view=launcher&launcher=overlay&graph=monkey-testing')
+
+  const INSIDE = `(function(){
+    var el = document.activeElement;
+    if (!el || el === document.body) return false;
+    return !!(el.closest && el.closest('.pgx-dialog'));
+  })()`
+
+  /* Forward past the last control, which is where the leak was: twelve
+   * focusable children, so the thirteenth Tab is the wrap. */
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  const leaked = []
+  for (let i = 0; i < 15; i += 1) {
+    await ctx.key('Tab')
+    if (!(await ctx.evaluate(INSIDE))) leaked.push('Tab #' + (i + 1))
+  }
+  assertEqual(leaked.length, 0, `focus escaped the dialog on ${leaked.join(', ')}`)
+
+  /* And backwards off the front, where a wrap is just as necessary. */
+  const leakedBack = []
+  for (let i = 0; i < 4; i += 1) {
+    await ctx.key('Tab', { shift: true })
+    if (!(await ctx.evaluate(INSIDE))) leakedBack.push('Shift+Tab #' + (i + 1))
+  }
+  assertEqual(leakedBack.length, 0, `focus escaped the dialog backwards on ${leakedBack.join(', ')}`)
+
+  /* The trap must not have eaten anything else: Escape still closes, which is
+   * the check that the handler skipped keys other than Tab. */
+  await ctx.key('Escape')
+  await ctx.sleep(400)
+  assertEqual(await ctx.count('.pgx-dialog'), 0, 'Escape stopped closing the dialog once the trap was added')
+})
+
 check('keyboard', 'Ctrl+Z takes back an added step', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.count('.pg-node')

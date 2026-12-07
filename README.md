@@ -184,7 +184,16 @@ removes the selected node or edge, `Escape` closes the editor (or the `⋯` menu
 first, if it is open), the arrow keys move between nodes, `+` and `-` zoom, `0`
 fits the graph to the view, `L` lays the graph out in ranks, `Ctrl+Z` undoes,
 `Ctrl+Shift+Z` redoes, `Ctrl+S` saves. `Tab` is not a canvas shortcut: it moves
-between the editor's controls like it does anywhere else.
+between the editor's controls like it does anywhere else, and in the overlay it
+wraps at both ends — the dialog says the page behind it is inert, so it keeps
+that promise.
+
+`Enter` is how the step you just selected is reached. The pane is a sibling of
+the canvas, so tabbing from the top of the editor crosses nine canvas controls
+before it arrives; `Enter` puts the caret in the selected step's instruction box
+in one keypress, which is the path the keyboard actually uses. Measured, not
+assumed: with nothing selected, `Enter` picks the first step and focuses its
+instruction box in the same press.
 
 The toolbar keeps five controls: **Add node**, **Delete**, **Fit to view**, a
 `⋯` menu holding undo, redo, auto-layout and zoom, and the commit group that
@@ -693,7 +702,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   to act on and no test could tell a correct rule from a dead one. The page now
   carries an inert seat and one check reads its computed `display` in the overlay
   (`block`), inside the tab (`none`), and after leaving (`block` again).
-- **The text is readable, and that is now measured rather than assumed.** A
+- **The dialog's `aria-modal` is true, and a check now proves it.** A Tab walk over the open
+overlay found that nine presses put focus on `document.body` and a tenth walked into the demo
+page behind the scrim — the dialog claimed the rest of the page was inert and nothing made it so.
+`Frame` wraps `Tab` at both ends and pulls focus back in if it is ever found outside; the check
+drives fifteen presses forward and four backward and then asserts `Escape` still closes, which is
+what proves the handler only ever intercepted `Tab`. The same walk settled a question I had
+written down as a limitation: the inspector pane does sit after the canvas in DOM order, but
+`Enter` reaches it in one keypress even when the press has to pick a selection first, so tabbing
+forward is for the toolbar and `Enter` is for the step you just chose.
+
+**The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a
   `--dsw-*` token, so the file looked theme-correct. Measured, 12 of 26 runs of
   text on one screen sat under the WCAG AA floor for their size, because the CSS
@@ -709,7 +728,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 65 checks that click the toolbar
+  boots the same page and drives it through CDP: 66 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -769,7 +788,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 42 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
-npm run clickthrough    # 65 controls, each pressed and checked against the host
+npm run clickthrough    # 66 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

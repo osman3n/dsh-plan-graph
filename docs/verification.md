@@ -671,10 +671,22 @@ Every item here is something a human must check, with the exact way to check it.
    `--pg-text-dim` / `--pg-text-dimmer` once per Frame root as a `color-mix` toward the primary
    label, which darkens in the light palette and lightens in the dark one, so the same declaration
    holds in both themes.
-   **Focus order** was probed with a real Tab walk and is a known limitation rather than a pass:
-   the inspector pane comes after the canvas in DOM order, so a keyboard user reaches twelve canvas
-   controls before the first field of the step they just selected. That is `docs/architecture.md`
-   known gap #1, not a regression.
+   **Focus order** was probed with a real Tab walk, twice. The first walk measured the frame order
+   and nothing else: the inspector pane comes after the canvas in DOM order, so a keyboard user
+   tabbing from the top reaches nine canvas controls before the pane's first field. That reads like
+   a limitation and is not one, because `Enter` is the way into the pane — it was probed with the
+   same walk and focus lands in the selected step's instruction box in one keypress, on the first
+   press even when the press also had to pick a selection. Tabbing forward is for reaching the
+   toolbar; reaching the step you just selected is `Enter`, and the README says so.
+   The second walk found the opposite problem: with `aria-modal="true"` on the overlay, nine
+   presses of `Tab` put focus on `document.body` and a tenth walked into the demo page behind the
+   scrim. The dialog claimed the rest of the page was inert and nothing made it so. `Frame` now
+   wraps at both ends — `Tab` off the last control goes to the first, `Shift+Tab` off the first
+   goes to the last, and focus found outside the dialog is pulled back in — and the new
+   `Tab never leaves the dialog while it is up` check drives fifteen presses forward and four
+   backward, then asserts `Escape` still closes (which proves the handler skipped every key but
+   `Tab`). The inline tab has no trap on purpose: it is a page, not a modal, and `Tab` must be able
+   to leave it.
    **ARIA roles** are exercised where a role carries behaviour: the dialog is `role="dialog"`
    `aria-modal="true"`, the inline tab is `role="region"` with a label, and the keyboard checks
    drive `Escape`, `Enter`, `Tab` and the four documented shortcuts. What is still unproven is
