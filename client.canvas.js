@@ -802,18 +802,80 @@ window.__ModuleLoader__.load({
           problems.push('node "' + node.id + '" has option edges but is not a decision');
         }
       });
+      /* Where the run starts, and whether every step can be reached from it.
+       *
+       * These are the host's own rules, and the reason they belong here is a
+       * loop closed through the first step. Before this the canvas accepted
+       * one, painted the Start badge anyway (the derivation fell back to "the
+       * first node"), saved, and let the host refuse the file afterwards —
+       * nothing on screen had said a word until the save came back with a
+       * problem the person could not connect to the edge they had just drawn.
+       * Checked here, the refusal names the rule while the edge is still the
+       * obvious suspect.
+       *
+       * The rules are skipped when node ids are already broken: "which node is
+       * the start" is meaningless while two nodes claim the same id, and piling
+       * a second, wrong diagnosis on top of the first is worse than one. */
+      const idsSound = !problems.some((problem) => problem.indexOf('duplicate node id') === 0);
+      if (idsSound && nodes.length) {
+        const incoming = new Map();
+        nodes.forEach((node) => {
+          if (typeof node.id === 'string' && node.id.length) incoming.set(node.id, 0);
+        });
+        edges.forEach((edge) => {
+          if (incoming.has(edge.from) && incoming.has(edge.to)) {
+            incoming.set(edge.to, incoming.get(edge.to) + 1);
+          }
+        });
+        const roots = [];
+        incoming.forEach((count, id) => {
+          if (count === 0) roots.push(id);
+        });
+        if (roots.length === 0) {
+          problems.push('every node has an incoming edge; one node must start the graph');
+        } else if (roots.length > 1) {
+          problems.push(
+            roots.slice(0, -1).join(', ') + ' and ' + roots[roots.length - 1] + ' both have no incoming edge'
+          );
+        } else {
+          const seen = new Set();
+          const queue = [roots[0]];
+          while (queue.length > 0) {
+            const id = queue.shift();
+            if (seen.has(id)) continue;
+            seen.add(id);
+            for (let i = 0; i < edges.length; i += 1) {
+              if (edges[i].from === id && !seen.has(edges[i].to)) queue.push(edges[i].to);
+            }
+          }
+          incoming.forEach((count, id) => {
+            if (!seen.has(id)) problems.push('node "' + id + '" is unreachable from "' + roots[0] + '"');
+          });
+        }
+      }
       return problems;
     }
 
-    /** First node with no incoming edge, else the first node. */
+    /**
+     * The one node with no incoming edge, or null when the wiring proves none.
+     *
+     * This used to fall back to "the first node" whenever every node had an
+     * incoming edge, which is exactly the shape a loop through the start
+     * makes. The fallback kept the Start badge painted over a plan that cannot
+     * run, so the one visual signal a person had was the one lying to them.
+     * Nothing is a truthful answer: with no start, no card claims to be one.
+     */
     function startNodeId(doc) {
       const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
       const edges = doc && Array.isArray(doc.edges) ? doc.edges : [];
-      const targets = new Set(edges.map((edge) => edge.to));
-      for (let i = 0; i < nodes.length; i += 1) {
-        if (!targets.has(nodes[i].id)) return nodes[i].id;
+      const targets = new Set();
+      for (let i = 0; i < edges.length; i += 1) {
+        if (edges[i] && typeof edges[i].to === 'string') targets.add(edges[i].to);
       }
-      return nodes.length ? nodes[0].id : null;
+      for (let i = 0; i < nodes.length; i += 1) {
+        if (nodes[i] && typeof nodes[i].id === 'string' && !targets.has(nodes[i].id)) return nodes[i].id;
+      }
+      return null;
     }
 
     /**

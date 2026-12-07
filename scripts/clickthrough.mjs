@@ -519,7 +519,13 @@ check('toolbar', 'Save refuses an unfinished step and says why', async (ctx) => 
   assert(banner && /was not saved/i.test(banner), `no refusal banner: ${banner}`)
   const recorded = await ctx.calls()
   assertEqual(recorded.indexOf('save'), -1, 'Save reached the host with an invalid graph')
-  assertEqual(await ctx.count('.pg-banner-list li'), 1, 'the banner did not list the problem')
+  /* Two problems, not one: the step has no instruction, and it also has no
+   * incoming edge — a loose card is a second start, which the host refuses
+   * too. The count is asserted rather than the bare list length so a refusal
+   * that silently stops mentioning the wiring would be caught here. */
+  assertEqual(await ctx.count('.pg-banner-list li'), 2, 'the banner did not list both problems')
+  const listed = await ctx.text('.pg-banner-list')
+  assert(/incoming edge/.test(listed || ''), `the wiring was not among the problems: ${listed}`)
 })
 
 check('toolbar', 'Save hands the edited graph to the host', async (ctx) => {
@@ -689,6 +695,33 @@ check('canvas', 'Dragging from a port draws a new edge', async (ctx) => {
   assertEqual(edgesAfter, edgesBefore + 1, 'edge count after dragging from a port')
   const selected = await ctx.evaluate('document.querySelectorAll(\'.pg-edge--selected\').length')
   assertEqual(selected, 1, 'the new edge was not selected')
+})
+
+check('canvas', 'A loop drawn through the first step is refused, not saved', async (ctx) => {
+  /* The defect this closes: draw a back-edge into the start and the editor said
+   * nothing. It painted the Start badge anyway (the derivation fell back to
+   * "the first node"), took the save, and the host refused the file afterwards.
+   * Now the wiring rules are checked here, in the same list as the missing
+   * instruction, so the refusal appears while the edge is still the obvious
+   * suspect. */
+  await ctx.open('view=canvas&graph=monkey-testing&layout=raw')
+  await ctx.key('-')
+  const from = await ctx.centre('.pg-node[data-node-id="report"] .pg-port--out')
+  const to = await ctx.nodePoint('preflight')
+  await ctx.drag(from, to, 12)
+  await ctx.sleep(160)
+
+  /* The badge must be gone before Save is pressed: a plan with no start has no
+   * card claiming to be one. */
+  assertEqual(await ctx.count('.pg-node-start'), 0, 'a card still claims to be the start')
+
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(240)
+  assertEqual((await ctx.calls()).indexOf('save'), -1, 'the loop was handed to the host')
+  const banner = await ctx.text('.pg-banner')
+  assert(banner && /was not saved/i.test(banner), `no refusal banner: ${banner}`)
+  const listed = await ctx.text('.pg-banner-list')
+  assert(/one node must start the graph/.test(listed || ''), `the refusal did not name the rule: ${listed}`)
 })
 
 check('canvas', 'A plain drag on the background pans the view', async (ctx) => {

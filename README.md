@@ -100,13 +100,14 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `39/39 tests passed, 1 skipped`. With it, `40/40 tests passed`.
+says `40/40 tests passed, 1 skipped`. With it, `41/41 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-39 tests passed and the Cordis one skipped (that clone had no `node_modules` at
-all), then `npm i --no-save` and all 12 routes capture. It copies the five browser chunks and the React UMD builds into
-`.demo/`, serves that folder, drives headless Chrome over the DevTools protocol,
-runs the in-page check, and captures one PNG per route.
+40 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+all), then `npm i --no-save` and all 12 routes capture. It copies the five
+browser chunks and the React UMD builds into `.demo/`, serves that folder,
+drives headless Chrome over the DevTools protocol, runs the in-page check, and
+captures one PNG per route.
 
 It exits non-zero on a blank or truncated PNG, on an uncaught console error, on a
 failed self-check, or on a route whose assertion count dropped — so a broken canvas
@@ -623,7 +624,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 53 checks that click the toolbar
+  boots the same page and drives it through CDP: 54 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -643,6 +644,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   still cannot fit legibly, so the editor says so in the corner rather than silently
   cropping — and the same three sizes run in the click-through, because a stylesheet
   cannot tell you whether the cards are actually inside the viewport.
+- **The canvas refuses what the host would refuse.** The editor keeps a copy of the
+  host's rules so a mistake is caught while the edge is still in your hand, not
+  after a save the host rejects. That copy was missing the wiring rules, so a retry
+  loop closed through the first step left the plan with no start and Save went out
+  silently — the Start badge stayed painted because the derivation fell back to
+  "the first node". Both are fixed: the canvas now reports no start, two starts and
+  an unreachable step, and the derivation can answer `null`. `tests/start-node.mjs`
+  pins all four shapes (a chain, a loop through the start, a loop back to a middle
+  step, two roots), and the click-through draws the loop in a real browser and
+  asserts the save never reaches the host.
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
   and the panel's nine methods are called against a real store in a temp directory,
@@ -652,9 +663,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 39 tests; exit non-zero on the first one that fails
+npm test                # 41 tests; exit non-zero on the first one that fails
 npm run demo            # 12 screenshots, each decoded and checked for content
-npm run clickthrough    # 53 controls, each pressed and checked against the host
+npm run clickthrough    # 54 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

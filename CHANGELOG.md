@@ -61,7 +61,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   puts the real `applyOps` against the same graph with a run standing on it. The
   graph is committed as `tests/fixtures/live-plan.json`.
 - **Every control, operated in a real browser.** `scripts/clickthrough.mjs` drives
-  headless Chrome over CDP and presses all 49 things the product offers — the
+  headless Chrome over CDP and presses all 54 things the product offers — the
   toolbar, the `⋯` menu, the review bar, the legend, the context menu, the whole
   keyboard map, the inspector, and now the overlay, the plan index and the pill
   beside the composer — asserting the DOM *and* the host calls each one produces.
@@ -78,8 +78,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A retry loop closed through the first step was saved without a word.** Every
+  node had an incoming edge, so the plan had no start and the host refuses that
+  file with `no_start` — but the canvas only carried the *node* validation rules,
+  not the *wiring* ones, and its start derivation fell back to "the first node".
+  So the Start badge stayed painted over an unrunnable plan and Save went out
+  silently. The canvas now checks the same three wiring rules the host does
+  (no start, two starts, an unreachable step) and the derivation can answer
+  `null`, which paints no badge. A loop back to a middle step is untouched: it
+  is a retry loop, and it still runs.
 - **The click-through report named no group.** It printed
-  `undefined · Add node puts one step on the canvas` for all 53 lines, because
+  `undefined · Add node puts one step on the canvas` for all 53 lines it had
+  then, because
   the report read `entry.group` off a record whose shape is `{entry, ok, ms}`.
   The name half happened to read `entry.entry`, so the only visibly wrong part
   was the word `undefined` — and a report that cannot name what failed is a
