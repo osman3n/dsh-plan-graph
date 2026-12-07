@@ -92,7 +92,7 @@ and that is the only browser automation it uses. `npm i --no-save` deliberately
 does not touch `package.json`, so installing the plugin is still a copy.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-30 tests passed with one skip, then `npm i --no-save` and all 8 routes capture. It copies the three browser chunks and the React UMD builds into
+39 tests passed with one skip, then `npm i --no-save` and all 12 routes capture. It copies the five browser chunks and the React UMD builds into
 `.demo/`, serves that folder, drives headless Chrome over the DevTools protocol,
 runs the in-page check, and captures one PNG per route.
 
@@ -100,7 +100,7 @@ It exits non-zero on a blank or truncated PNG, on an uncaught console error, on 
 failed self-check, or on a route whose assertion count dropped — so a broken canvas
 fails CI instead of shipping a picture of nothing.
 
-`--self-test` is the part worth trusting. It re-introduces the six defects this
+`--self-test` is the part worth trusting. It re-introduces the seven defects this
 work existed to fix, one at a time, and fails if the check does not go red for each:
 
 | reintroduced defect | must turn red |
@@ -111,6 +111,7 @@ work existed to fix, one at a time, and fails if the check does not go red for e
 | the world pinned to 30%, as if fit never ran | `fit.scale`, `fit.anchor` |
 | two cards stacked on each other | `layout.overlap` |
 | a legal scale, but pinned top-left | `fit.anchor` |
+| all five kinds flattened to one silhouette | `palette.distinct` |
 
 ## Use
 
@@ -672,8 +673,8 @@ The demo is not a claim that the canvas is pretty. It is a claim that the canvas
 **paints**, and the way to keep that true is that `--self-test` re-introduces the
 seven defects this work was about — a cropped title, a cropped port, a measured
 state colour, a scale that never fits, two cards overlapped, a graph pinned in the
-corner, and a clipped footnote — and fails the run if the in-page check misses any
-of them.
+corner, and five kinds flattened to one silhouette — and fails the run if the
+in-page check misses any of them.
 
 The click-through is not a claim that the product is finished. It is a claim that
 each control **reaches what it says it reaches**, and the way to keep that true is
@@ -681,4 +682,6 @@ that it was written against a product that had never been operated: it found a
 framing pane made unreachable by a branch one line above it, an Escape key the
 typing guard swallowed, an overlay that printed `0 problems` for every refusal, and
 a plan framing form painted twice over the same two values. None of those four were
-visible in a screenshot until a person-shaped sequence of clicks produced them.
+visible in a screenshot until a person-shaped sequence of clicks produced them, and
+the responsive work added two more the same way: an overflow hint that called the
+very fit it existed to improve on, and a legend that covered that hint on a phone.
