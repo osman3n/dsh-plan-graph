@@ -97,6 +97,39 @@ window.__ModuleLoader__.load({
       return parts.join(' ');
     }
 
+            /* A refusal arrives as a thrown Error carrying the host's `code`.
+     *
+     * Building the sentence here, as `t('error.' + <the code>)` used to be, is wrong
+     * twice over: the entries that take values came out with the braces still
+     * on screen, because the locale formatter leaves a template alone when it
+     * is handed no values; and a code with no sentence in the table painted
+     * the key. The values are not all top-level either — `count` is the length
+     * of `details.problems` on an INVALID refusal — so both spellings are read
+     * before the template is filled.
+     *
+     * The chunks cannot share code, so this function exists twice, once here
+     * and once in `client.inspector.js`. `tests/refusal-text.mjs` holds the two copies to
+     * each other and fails if they drift. */
+    function refusalText(error, t) {
+      const code = error && error.code ? String(error.code) : '';
+      const details = error && error.details && typeof error.details === 'object' ? error.details : null;
+      const template = code ? t('error.' + code) : '';
+      if (template && template !== 'error.' + code) {
+        return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+          if (name === 'count') {
+            if (Number.isSafeInteger(details && details.count)) return String(details.count);
+            if (details && Array.isArray(details.problems)) return String(details.problems.length);
+            if (Number.isSafeInteger(error && error.count)) return String(error.count);
+            return '0';
+          }
+          const value = details ? details[name] : undefined;
+          return value === undefined || value === null ? match : String(value);
+        });
+      }
+      return (error && error.message ? String(error.message) : '') || t('error.generic');
+    }
+
+
     function clamp(value, low, high) {
       if (!Number.isFinite(value)) return low;
       return value < low ? low : value > high ? high : value;
@@ -791,6 +824,21 @@ window.__ModuleLoader__.load({
      * `details.problems`; the headline the user reads is the localised
      * `error.PLAN_GRAPH_INVALID`.
      */
+    /**
+     * One bullet in the validation banner. The two producers disagree on shape:
+     * the canvas pushes plain strings, while the host returns §17 problems as
+     * `{path, code, detail}`. Rendering the object directly would print
+     * "[object Object]", so the structured form is spelled out.
+     */
+    function problemLabel(problem) {
+      if (typeof problem === 'string') return problem;
+      if (!problem || typeof problem !== 'object') return String(problem);
+      const detail = typeof problem.detail === 'string' ? problem.detail : '';
+      const path = typeof problem.path === 'string' ? problem.path : '';
+      if (!detail) return path;
+      return path ? path + ' — ' + detail : detail;
+    }
+
     function validateGraph(doc) {
       const problems = [];
       const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
@@ -2600,11 +2648,7 @@ window.__ModuleLoader__.load({
           })
           .catch((error) => {
             if (!framingAliveRef.current) return;
-            const code = error && error.code ? String(error.code) : '';
-            setFramingNote(
-              (code && t('error.' + code)) ||
-                (error && error.message ? String(error.message) : t('error.generic'))
-            );
+            setFramingNote(refusalText(error, t));
           })
           .then(() => {
             if (framingAliveRef.current) setFramingBusy(false);
@@ -2954,10 +2998,25 @@ window.__ModuleLoader__.load({
       const cursorNode = doc.run && doc.run.cursor ? nodeMap.get(doc.run.cursor) || null : null;
       const onGate = runStatus === 'running' || runStatus === 'blocked';
       const waitingOnHuman = onGate && cursorNode !== null && cursorNode.kind === 'human';
+      /* A host refusal arrives as `{code, message, details}` from `reportError`,
+       * while a local validation failure arrives as `{code, count, problems}`.
+       * Reading only `notice.count` meant the host's INVALID painted
+       * "The graph was not saved: 0 problems." above a message that said
+       * "2 problem(s)" — a banner arguing with itself. The count is taken from
+       * whichever producer supplied it, and only then defaulted. */
+      const noticeProblems = Array.isArray(notice && notice.problems)
+        ? notice.problems
+        : notice && notice.details && Array.isArray(notice.details.problems)
+          ? notice.details.problems
+          : null;
       const noticeText = notice
         ? notice.code && notice.code.indexOf('PLAN_GRAPH_') === 0
           ? t('error.' + notice.code, {
-              count: notice.count || 0,
+              count: Number.isSafeInteger(notice.count)
+                ? notice.count
+                : noticeProblems !== null
+                  ? noticeProblems.length
+                  : 0,
               revision:
                 notice.details && notice.details.revision !== undefined
                   ? notice.details.revision
@@ -3281,12 +3340,12 @@ window.__ModuleLoader__.load({
                 'div',
                 null,
                 h('div', null, noticeText),
-                notice.code === 'PLAN_GRAPH_INVALID' && notice.problems && notice.problems.length
+                notice.code === 'PLAN_GRAPH_INVALID' && noticeProblems !== null && noticeProblems.length
                   ? h(
                       'ul',
                       { className: 'pg-banner-list' },
-                      notice.problems.slice(0, 8).map((problem, index) =>
-                        h('li', { key: 'problem-' + index }, problem)
+                      noticeProblems.slice(0, 8).map((problem, index) =>
+                        h('li', { key: 'problem-' + index }, problemLabel(problem))
                       )
                     )
                   : null,

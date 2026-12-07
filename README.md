@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `43/43 tests passed, 1 skipped`. With it, `44/44 tests passed`.
+says `44/44 tests passed, 1 skipped`. With it, `45/45 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 43 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -742,7 +742,21 @@ forward is for the toolbar and `Enter` is for the step you just chose.
   test asks the filesystem whether the refusal can be provoked before it trusts the
   answer, so it cannot pass by skipping on a mount that ignores the read-only bit —
   and with the exception deliberately swallowed it fails on the first assertion.
-- **The text is readable, and that is now measured rather than assumed.** A
+- **A refusal arrives as a sentence, with its values filled in.** Two `.catch`
+blocks in the canvas and the pane used to build their own
+`t('error.' + code)` and call the formatter with no values. The formatter
+leaves a template alone when it is given nothing to substitute, so a stale
+revision read "Revision {revision} is no longer current." — braces, on screen,
+at the one moment the text has to carry facts. Both now go through a
+`refusalText` helper that reads the host's `details` (including `count`, which
+on an invalid graph is the length of `details.problems` rather than a field of
+its own), falls back to the host's own sentence for a code with no entry, and
+never paints the key. `tests/refusal-text.mjs` holds the two copies of the
+helper — the chunks cannot share code — to each other and fails if they drift;
+the click-through presses Draft start with the host refusing and reads the note
+beside the button.
+
+**The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a
   `--dsw-*` token, so the file looked theme-correct. Measured, 12 of 26 runs of
   text on one screen sat under the WCAG AA floor for their size, because the CSS
@@ -758,7 +772,7 @@ forward is for the toolbar and `Enter` is for the step you just chose.
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 66 checks that click the toolbar
+  boots the same page and drives it through CDP: 67 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -816,9 +830,9 @@ forward is for the toolbar and `Enter` is for the step you just chose.
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 44 tests; exit non-zero on the first one that fails
+npm test                # 45 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
-npm run clickthrough    # 66 controls, each pressed and checked against the host
+npm run clickthrough    # 67 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

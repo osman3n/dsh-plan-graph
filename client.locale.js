@@ -193,6 +193,8 @@ window.__ModuleLoader__.load({
         'The run reached its step limit. Edit the graph to break the loop, or abort.',
       'error.PLAN_GRAPH_STORE_WRITE':
         'The graph file could not be written. The previous file is intact.',
+      'error.PLAN_GRAPH_RUN_ACTIVE':
+        'This plan is still running or paused, so it cannot be deleted. Finish the run, or stop it first.',
       'error.PLAN_GRAPH_NO_SESSION': 'No workspace session, so there is nowhere to store a graph.',
       'action.expand': 'Expand with AI',
       'action.framing': 'Draft start and result',
@@ -374,6 +376,7 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_BUSY': '这张图上已经有运行在进行。',
       'error.PLAN_GRAPH_RUN_TOO_LONG': '运行已达到步数上限。编辑图以打破循环，或中止运行。',
       'error.PLAN_GRAPH_STORE_WRITE': '计划图文件写入失败。原文件保持完整。',
+      'error.PLAN_GRAPH_RUN_ACTIVE': '这张图仍在运行或已暂停，无法删除。请先结束或停止这次运行。',
       'error.PLAN_GRAPH_NO_SESSION': '没有工作区会话，计划图无处存放。',
       'action.expand': '用 AI 展开',
       'action.framing': '起草起点与结果',

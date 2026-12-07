@@ -1388,6 +1388,22 @@ check('inspector', 'Draft start and result reaches the host with both fields', a
   assertEqual(input && input.expectedResult, 'A signed-off release note', 'the expected result sent')
 })
 
+check('inspector', 'a refusal with a value in it is filled in, not printed with braces', async (ctx) => {
+  /* The host refuses with `PLAN_GRAPH_STALE_REVISION`, whose sentence is
+   * written against `{revision}`. The two catches that paint it used to build
+   * the key themselves and call the formatter with no values — which leaves a
+   * template alone — so the person read "Revision {revision} is no longer
+   * current." A refusal is the one moment the text has to carry facts. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw&refuse=revision')
+  await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
+  await ctx.click('[data-pg="frame-draft"]')
+  await ctx.sleep(260)
+  const note = await ctx.text('.pg-frame-note')
+  assert(/4/.test(note), `the refusal did not carry the revision: ${note}`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(note), `a placeholder survived to the screen: ${note}`)
+  assert(!/error\.PLAN_GRAPH_/.test(note), `the key was printed instead of the sentence: ${note}`)
+})
+
 check('inspector', 'the plan framing has one owner, and it is the canvas row', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual((await ctx.selectedIds()).length, 0, 'something was selected at the start')
@@ -1486,12 +1502,19 @@ check('launcher', 'New plan submits a fresh draft and opens it', async (ctx) => 
   assertEqual(await ctx.count('.pg-root'), 1, 'the new plan did not open in the editor')
 })
 
-check('launcher', 'a failed load says how many problems and offers a retry', async (ctx) => {
+check('launcher', 'a load the host refuses says which plan is gone and offers a retry', async (ctx) => {
   await ctx.open('view=launcher&launcher=error')
-  const body = await ctx.text('.pgx-note')
-  /* The count is read from the refusal's details. It used to be the literal 0,
-   * so a host that named two problems was answered with "0 problems". */
-  assert(/2 problems/.test(body), `the banner did not carry the host's count: ${body}`)
+  /* The fixture answers the way the real host does. `load` can only return
+   * `PLAN_GRAPH_NOT_FOUND` or `PLAN_GRAPH_NO_SESSION` — never `INVALID`, which
+   * is reserved for a graph that failed validation on the way in — and its
+   * details carry `{graphId, dir}`, not a problem count. An earlier version of
+   * this fixture invented an INVALID-with-a-count refusal, so the check was
+   * asserting against a reply the product cannot produce. */
+  const headline = await ctx.text('.pgx-note')
+  assert(/no longer exists/i.test(headline), `the note did not name the refusal: ${headline}`)
+  const body = await ctx.text('.pgx-dialog')
+  assert(/deleted-elsewhere/.test(body), `the host's own sentence was dropped: ${body}`)
+  assert(!/\{count\}|\[object Object\]/.test(body), `a raw template or object reached the screen: ${body}`)
   assertEqual(await ctx.count('[data-pg="note-retry"]'), 1, 'a failed load offers no retry')
   await ctx.clearHostCalls()
   await ctx.click('[data-pg="note-retry"]')

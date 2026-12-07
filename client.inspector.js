@@ -6,6 +6,39 @@
  * Falling back to a generic sentence is correct only when the host said nothing
  * at all, which is why the fallback is last rather than first.
  */
+    /* A refusal arrives as a thrown Error carrying the host's `code`.
+ *
+ * Building the sentence here, as `t('error.' + <the code>)` used to be, is wrong
+ * twice over: the entries that take values came out with the braces still
+ * on screen, because the locale formatter leaves a template alone when it
+ * is handed no values; and a code with no sentence in the table painted
+ * the key. The values are not all top-level either — `count` is the length
+ * of `details.problems` on an INVALID refusal — so both spellings are read
+ * before the template is filled.
+ *
+ * The chunks cannot share code, so this function exists twice, once here
+ * and once in `client.inspector.js`. `tests/refusal-text.mjs` holds the two copies to
+ * each other and fails if they drift. */
+function refusalText(error, t) {
+  const code = error && error.code ? String(error.code) : '';
+  const details = error && error.details && typeof error.details === 'object' ? error.details : null;
+  const template = code ? t('error.' + code) : '';
+  if (template && template !== 'error.' + code) {
+    return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+      if (name === 'count') {
+        if (Number.isSafeInteger(details && details.count)) return String(details.count);
+        if (details && Array.isArray(details.problems)) return String(details.problems.length);
+        if (Number.isSafeInteger(error && error.count)) return String(error.count);
+        return '0';
+      }
+      const value = details ? details[name] : undefined;
+      return value === undefined || value === null ? match : String(value);
+    });
+  }
+  return (error && error.message ? String(error.message) : '') || t('error.generic');
+}
+
+
 function refusalNote(props, result, fallbackKey) {
   const message = result && typeof result.message === 'string' ? result.message.trim() : '';
   if (message.length > 0) return message;
@@ -249,12 +282,8 @@ window.__ModuleLoader__.load({
           })
           .catch((error) => {
             if (!aliveRef.current) return;
-            const code = error && error.code ? String(error.code) : '';
             setFailed(true);
-            setNote(
-              (code && props.t('error.' + code)) ||
-                (error && error.message ? String(error.message) : props.t('error.generic'))
-            );
+            setNote(refusalText(error, props.t));
           })
           .then(() => {
             if (aliveRef.current) setBusy(false);

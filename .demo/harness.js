@@ -406,6 +406,21 @@ const THEME_DARK = `
     },
     onFrame: (input) => {
       record('frame', input)
+      /* The same refusal the entry route can produce, for the canvas route:
+       * `?refuse=revision` makes this call fail the way a stale revision does.
+       * The note beside the button has to carry the number, not the template
+       * it was written in. */
+      if (params.get('refuse') === 'revision') {
+        /* A REJECTION, not a resolved `{ok:false}`: the real prop is
+         * `client.js`'s `callRemote`, which turns the host's envelope into a
+         * thrown error before the canvas ever sees it. A stub that resolved
+         * instead would send the refusal down the success branch and the catch
+         * under test would never run. */
+        const refusal = new Error('Revision 4 is no longer current. Reload to continue.');
+        refusal.code = 'PLAN_GRAPH_STALE_REVISION';
+        refusal.details = { revision: 4, current: 9 };
+        return Promise.reject(refusal)
+      }
       return Promise.resolve({ ok: true, framing: { title: input.title, start: input.start, expectedResult: input.expectedResult } })
     }
   }
@@ -438,6 +453,9 @@ const THEME_DARK = `
      * paints a different branch of the overlay and only some of them can be
      * reached by pressing something. */
     const mode = params.get('launcher') || 'overlay'
+    /* A switch for refusals, kept beside `mode` because both choose what the
+     * stubbed host answers. */
+    const refuse = params.get('refuse') || ''
     const armed = params.get('armed') !== '0'
 
     const pickGraphs = [
@@ -467,13 +485,20 @@ const THEME_DARK = `
         if (mode === 'error') {
           /* The gateway's own envelope: a failed call nests under `error`, while
            * a successful one is flat. `callRemote` reads both, and only this
-           * shape carries the code through to the banner. */
+           * shape carries the code through to the banner.
+           *
+           * The code here used to be `PLAN_GRAPH_INVALID` with
+           * `details: { count: 2 }`, which the real host never produces for a
+           * load — `load` can only answer `PLAN_GRAPH_NOT_FOUND` or
+           * `PLAN_GRAPH_NO_SESSION`, and `notFound` carries `{graphId, dir}`,
+           * not a count. The stub was inventing a refusal the host cannot send,
+           * so the "2 problems" assertion was testing the fixture. */
           return {
             ok: false,
             error: {
-              code: 'PLAN_GRAPH_INVALID',
-              message: 'The stored plan no longer passes validation.',
-              details: { count: 2 }
+              code: 'PLAN_GRAPH_NOT_FOUND',
+              message: 'No plan graph "deleted-elsewhere" in /demo/plans. Nothing was changed.',
+              details: { graphId: 'deleted-elsewhere', dir: '/demo/plans' }
             }
           }
         }
@@ -505,6 +530,21 @@ const THEME_DARK = `
       },
       frame(payload) {
         recordHost('frame', payload)
+        /* `?launcher=refuse` makes this call fail the way a stale revision
+         * does, so the sentence the person sees is measured rather than
+         * assumed. The details are the host's own bag: the locale entry is
+         * written against `{revision}`, and a client that forgets to fill it
+         * paints the braces. */
+        if (refuse === 'revision') {
+          return {
+            ok: false,
+            error: {
+              code: 'PLAN_GRAPH_STALE_REVISION',
+              message: 'Revision 4 is no longer current. Reload to continue.',
+              details: { revision: 4, current: 9 }
+            }
+          }
+        }
         return { ok: true, framing: { title: payload.title, start: payload.start, expectedResult: payload.expectedResult } }
       },
       glance(payload) {

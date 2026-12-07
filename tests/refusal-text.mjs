@@ -1,0 +1,128 @@
+/* A refusal has to reach the screen as a sentence, not as a template.
+ *
+ * Two call sites — the inspector's phrase failure and the canvas's framing
+ * failure — used to build their own `t('error.' + code)`. That was wrong twice:
+ * the entries that take values came back with the braces still in them, because
+ * the locale formatter leaves a template alone when it is handed no values, and
+ * a code with no sentence in the table painted the key. Both now go through a
+ * `refusalText` helper. The chunks cannot share code, so the helper exists twice
+ * and this file holds the two copies to each other.
+ */
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+
+let pass = 0;
+let fail = 0;
+function ck(label, ok, detail) {
+  if (ok) {
+    pass += 1;
+    console.log('  ok  ' + label);
+  } else {
+    fail += 1;
+    console.log('  FAIL ' + label + (detail ? '\n       ' + detail : ''));
+  }
+}
+
+/* The real tables, so a sentence that changes shape is still the one tested. */
+const en = JSON.parse(readFileSync('locale/en.json', 'utf8'));
+
+/* The real formatter's contract: no values, no substitution. */
+function t(key, values) {
+  const template = en[key];
+  if (template === undefined) return key;
+  if (values == null) return template;
+  return String(template).replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+    const value = values[name];
+    return value === undefined || value === null ? match : String(value);
+  });
+}
+
+function extract(file) {
+  const source = readFileSync(file, 'utf8');
+  const start = source.indexOf('function refusalText(error, t) {');
+  if (start < 0) return null;
+  let depth = 0;
+  let i = source.indexOf('{', start);
+  const from = i;
+  for (; i < source.length; i += 1) {
+    if (source[i] === '{') depth += 1;
+    else if (source[i] === '}') {
+      depth -= 1;
+      if (depth === 0) break;
+    }
+  }
+  /* One copy sits inside a `useCallback`-heavy closure and is indented four
+   * spaces further than the other. The comparison is about the body, so the
+   * common indent comes off before anyone looks at it. */
+  const block = source.slice(start, i + 1);
+  const lines = block.split('\n').slice(1);
+  const indents = lines.filter((line) => line.trim()).map((line) => line.match(/^ */)[0].length);
+  const common = indents.length ? Math.min(...indents) : 0;
+  const body = lines.map((line) => (line.length >= common ? line.slice(common) : line));
+  return 'function refusalText(error, t) {' + '\n' + body.join('\n');
+}
+
+const canvasSource = extract('client.canvas.js');
+const inspectorSource = extract('client.inspector.js');
+
+ck('the canvas has the helper', typeof canvasSource === 'string');
+ck('the inspector has the helper', typeof inspectorSource === 'string');
+ck(
+  'the two copies are identical',
+  canvasSource === inspectorSource,
+  canvasSource === inspectorSource ? '' : 'the chunks drifted apart; they are kept in step on purpose'
+);
+
+function load(source) {
+  const sandbox = { t };
+  vm.createContext(sandbox);
+  return vm.runInContext('(' + source + ')', sandbox);
+}
+const refusalText = load(canvasSource);
+
+/* ---- the two failures the old code got wrong --------------------------- */
+const invalid = refusalText(
+  { code: 'PLAN_GRAPH_INVALID', message: 'The graph was not saved: 2 problems.', details: { problems: ['a', 'b'] } },
+  t
+);
+ck('an INVALID refusal names the count, not the braces', /\b2\b/.test(invalid), invalid);
+ck('and no template survives', !/\{[A-Za-z0-9_]+\}/.test(invalid), invalid);
+
+const stale = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', message: 'old', details: { revision: 7 } }, t);
+ck('a stale revision names the revision', /\b7\b/.test(stale), stale);
+ck('and no template survives', !/\{[A-Za-z0-9_]+\}/.test(stale), stale);
+
+/* A sentence with no placeholders is left exactly as written. */
+const missing = refusalText({ code: 'PLAN_GRAPH_NOT_FOUND', message: 'x' }, t);
+ck('a plain refusal is the table sentence', missing === en['error.PLAN_GRAPH_NOT_FOUND'], missing);
+
+/* ---- the shapes that must not regress ---------------------------------- */
+const unknown = refusalText({ code: 'PLAN_GRAPH_NOT_A_CODE', message: 'The host said this.' }, t);
+ck('an unknown code falls back to what the host said', unknown === 'The host said this.', unknown);
+ck('never the key', !/^error\./.test(unknown), unknown);
+
+const bare = refusalText({}, t);
+ck('an error with nothing on it gets a generic sentence', bare === en['error.generic'], bare);
+
+const nothing = refusalText(null, t);
+ck('a non-error does not throw', nothing === en['error.generic'], nothing);
+
+/* values that are not strings still read as text */
+const numeric = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', details: { revision: 0 }, message: 'm' }, t);
+ck('a zero revision is printed, not swallowed', /\b0\b/.test(numeric) && !/\{/.test(numeric), numeric);
+
+/* ---- the call sites ------------------------------------------------ */
+for (const [file, name] of [
+  ['client.inspector.js', 'inspector'],
+  ['client.canvas.js', 'canvas']
+]) {
+  const source = readFileSync(file, 'utf8');
+  /* The helper is the one place allowed to spell the key. A second one is a
+   * `.catch` that forgot to ask it, which is the defect this file exists for. */
+  const spellings = source.split("t('error.' + code)").length - 1;
+  ck(`${name}: the key is spelled in exactly one place`, spellings === 1, `found ${spellings}`);
+  ck(`${name}: the catch routes through the helper`, source.includes('refusalText(error,'));
+}
+
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail === 0 ? 0 : 1);

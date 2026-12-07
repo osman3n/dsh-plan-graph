@@ -8,6 +8,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A refusal reached the screen as a template, braces and all.** The canvas and the pane each
+  built their own `t('error.' + code)` inside a `.catch` and called the locale formatter with no
+  values. A formatter given nothing to substitute returns the template untouched, so a stale
+  revision read "Revision {revision} is no longer current." — braces, on screen, at the one moment
+  the text has to carry facts. Both go through one `refusalText` helper now, which fills the values
+  from the host's `details` (including `count`, which on an invalid graph is the length of
+  `details.problems` rather than a field of its own), falls back to the host's own sentence when
+  the table has no entry for the code, and never paints the key. `tests/refusal-text.mjs` holds the
+  two copies of the helper to each other, since the chunks cannot share code, and the click-through
+  presses Draft start against a refusing host and reads the sentence beside the button.
 - **The plan list could report a revision the file no longer had.** `index.json` is a cache, and
   `list()` trusted it whenever its entry count matched the files beside it — which is exactly the
   state a crash leaves, because §19 orders a write as graph file first, index second. Measured: the

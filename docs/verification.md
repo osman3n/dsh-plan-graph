@@ -183,12 +183,12 @@ count is misleading: in each case the second hit is a **header comment** that me
 Verified by listing the actual lines:
 
 ```
-client.js:4:         * This is the ONLY `__ModuleLoader__.load` entry for the package. The other
-client.js:34:        window.__ModuleLoader__.load({            <- the real call
-client.locale.js:6:  * client module loader requires: one `__ModuleLoader__.load` call carrying the
-client.locale.js:18: window.__ModuleLoader__.load({            <- the real call
-client.surfaces.js:8:* one `__ModuleLoader__.load` call carrying the package id and the `chunk` name.
-client.surfaces.js:71:window.__ModuleLoader__.load({           <- the real call
+client.js:4:          * This is the ONLY `__ModuleLoader__.load` entry for the package. The other
+client.js:38:         window.__ModuleLoader__.load({            <- the real call
+client.locale.js:6:   * client module loader requires: one `__ModuleLoader__.load` call carrying the
+client.locale.js:18:  window.__ModuleLoader__.load({            <- the real call
+client.surfaces.js:8: * one `__ModuleLoader__.load` call carrying the package id and the `chunk` name.
+client.surfaces.js:67:window.__ModuleLoader__.load({           <- the real call
 ```
 
 The definitive check is execution, not grep: each file was run in a sandbox whose
@@ -240,8 +240,9 @@ Observed: `NONE` for every alternative.
 
 Note on `createPortal`: the brief's exemption was "outside a portal comment". There is **no
 `createPortal` anywhere in the package**, so nothing needs exempting — the surfaces render in the
-slot tree React gives them. `window`/`document` do appear at runtime (`client.js:491/498`
-`document.activeElement`/`contains`, `client.js:524/526` `window.addEventListener('keydown')`,
+slot tree React gives them. `window`/`document` do appear at runtime
+(`client.js:475/480/484` `document.activeElement` and `node.contains(active)` in the dialog's focus
+helper, `client.js:908` `window.addEventListener('keydown', onKeyDown, true)`,
 `client.canvas.js` pointer handlers), but all of those are inside components/effects, not at
 module scope. A `Proxy`-trapped `window`/`document` was used while evaluating each file and
 recorded **zero** top-level touches, so loading the module has no global side effects.
@@ -530,7 +531,10 @@ See "What this does not prove" and finding **F3**.
 
 ## Findings
 
-### F1 — MEDIUM — the browser half cannot create a graph, although `README.md:174` says it can
+### F1 — CLOSED — the browser half could not create a graph, although `README.md:174` said it could
+
+> Kept as written history, with its line citations re-checked against the current tree. The
+> resolution note at the end is what the code does today.
 
 **Problem.** `README.md:174` tells the reader "The agent proposes one with `plan_graph_submit`, or
 you build one in the editor." The first half is true. The second half is not: there is no path
@@ -538,22 +542,27 @@ from the browser that persists a *new* graph.
 
 Evidence, each line verified:
 
-- `client.js:864` — the `bridge` object the overlay talks through exposes
-  `loadView`, `save`, `approve`, `reject`, `state`, `load`, `notify`. **There is no `submit`.**
-- `client.js:46` — `const METHODS = ['list','load','save','submit','approve','reject','state']`
-  mounts all seven descriptors; `lib/panel.js:226 async submit(payload = {})` implements the host
-  side. So `submit` exists on both the mount table and the host — but not on the bridge.
-- Every `callRemote(...)` site: `client.js:847` `state`, `:867` `state`, `:874` `list`,
-  `:885` `load`, `:916` `save`, `:923` `approve`, `:927` `reject`, `:931` `state`, `:942` `load`.
-  The string `'submit'` never appears as an argument.
-- `client.js:913-915` — `save()` begins `const id = str(graphId); if (!id) throw
-  makeError('PLAN_GRAPH_NOT_FOUND', 'this graph has no id yet; submit it first');`
-- `lib/panel.js:181-182` — even if a caller reached `save`, the host refuses a graph that is not
-  already on disk: `const existing = await store.read(graphId)…; if (existing === undefined)
+- `client.js:1580` — the `bridge` object the overlay talks through exposes
+  `loadView`, `save`, `approve`, `reject`, `state`, `load`, `notify`. **There is no `submit`.** As
+  written, the builder could not start a graph, because `save` needs an id and only `submit` mints
+  one.
+- `client.js:64` — `const METHODS = ['list','load','save','submit','approve','reject','state',
+  'expand','frame','discard','glance']` mounts all eleven descriptors (the finding said seven; the
+  list has since grown); `lib/panel.js:244 async submit(payload = {})` implements the host side. So
+  `submit` existed on both the mount table and the host — but not on the bridge.
+- Every `callRemote(...)` site at the time: `state`, `list`, `load`, `save`, `approve`, `reject`,
+  `state`, `load`. The string `'submit'` never appeared as an argument.
+- `client.js:1630` — `save(graphId, baseRevision, doc, sessionId)` begins
+  `const id = str(graphId); if (!id) throw makeError('PLAN_GRAPH_NOT_FOUND', 'this graph has no id
+  yet; submit it first');`
+- `lib/panel.js:192` — even if a caller reached `save`, the host refuses a graph that is not
+  already on disk: `const graphId = …; if (graphId === '') return notFound('', store.displayDir);
+  const existing = await store.read(graphId)…; if (existing === undefined)
   return notFound(graphId, store.displayDir)`.
-- The overlay's states are only `error` / `loading` / `pick` / `empty` / `ready`
-  (`client.js:646-674`), and `grep -niE "onCreate|newGraph|createGraph|action\.create|addGraph"`
-  over all five client files returns **no hits**. The `empty` state shows
+- The overlay's states were only `error` / `loading` / `pick` / `empty` / `ready`
+  (`client.js:839`/`:859`/`:1611`/`:1148`/`:1160`, assigned at `:1593`), and
+  `grep -niE "onCreate|newGraph|createGraph|action\.create|addGraph"` over all five client files
+  returned **no hits**. The `empty` state shows
   `empty.noGraphsBody` = *"Turn the mode on and ask for a plan, or open a stored graph."* — which
   is accurate, and is itself the admission.
 
@@ -590,38 +599,56 @@ itself was left as it is; the primary action sits above it.
 
 ### F2 — LOW — `/graphy status` is a sixth command form, outside the frozen five
 
-`index.js:776-798` implements `status`, and the registered description (`index.js:678`) and input
-hint (`index.js:679`, `'[open <id>|list|status|off [--force]]'`) advertise it. Protocol §20.1
-freezes five forms and does not include `status`.
+`index.js:982` implements `status`, and the registered description (`index.js:884`) and input hint
+(`index.js:885`, `'[open <id>|list|status|off [--force]]'`) advertise it. Protocol §20.1 freezes
+five forms and does not include `status`.
 
-This is a **documented deviation, not undisclosed drift**: `README.md:90-93` carries a blockquote
-naming it, `docs/architecture.md:486-490` lists it as known gap #1, and `CHANGELOG.md:86` records
-it. Its fold behaviour is that of `list` (keeps the attachment), which matches the code's intent.
+This is a **documented deviation, not undisclosed drift**: `README.md:149` carries a blockquote
+naming it, `docs/architecture.md:875` lists it as known gap #1, and `CHANGELOG.md:588` records it.
+Its fold behaviour is that of `list` (keeps the attachment), which matches the code's intent.
 
 Smallest honest fix: none required for correctness. If strict conformance is wanted, either add the
 sixth form to §20.1 or drop it from the advertised hint; if not, this report is the disclosure.
 
-### F3 — LOW (process) — activation is unproven, not failed
+### F3 — CLOSED — activation was pending, and has since been observed
 
-The install is correct on disk (§6a) but the running process has not loaded it (§6b). This is a
-verification limit, not a defect in the plugin: `application: "restart-required"` is the expected
-answer for a profile dependency change, and DSH must not be restarted by an agent mid-session.
+The install was correct on disk (§6a) while the running process had not yet loaded it (§6b), because
+`application: "restart-required"` is the expected answer for a profile dependency change and DSH
+must not be restarted by an agent mid-session. After the restart this finding is closed by reading
+the live process, not by inference:
+
+- `cordis_inspect_query(platform:"host", provider:"Tool", method:"listTools")` lists all four —
+  `plan_graph_submit`, `plan_graph_edit`, `plan_graph_advance`, `plan_graph_read` — among the tools
+  actually callable in this session.
+- `cordis_inspect_query(platform:"client", provider:"Slots", method:"listSubTree",
+  root:"conversation.chat.turnTail")` shows `plan-graph.turn` as an occupant of the real
+  `conversation.chat.turnTail` slot at `order: 30`, alongside the shipped entries, `active: true`.
+
+Both halves of the plugin are therefore loaded in the process that is running this session. What
+this still does not prove is a fresh install on a machine that has never had the plugin: that path
+is §6a plus the restart, and it stays a human procedure.
 
 ---
 
 ## What this does not prove
 
-Every item here is something a human must check, with the exact way to check it.
+Some of these are still things a human must check; several have since been closed by an automated
+check and say so at the top of their entry. Read the struck-through opening line before treating an
+entry as open.
 
 1. **Visual behaviour of the canvas, the inspector, the Plan tab and the turn card.**
-   Nothing in this report was rendered. The client half was *executed* in a Node VM with a fake
-   loader and a hand-written `react` stand-in (that is how §3c proved one call per file and §3d
-   proved no hardcoded colours), but no browser ever laid out a pixel.
-   *How to check:* restart DSH, open a session, run `/graphy`, ask the agent for a plan, then
-   look at the mode switch beside the model selector, the Plan tab, and the card under the turn;
-   open the Plan tab and drag a node.
-   Confirm the editor reads correctly in **both** light and dark theme — that is the whole point
-   of the `--dsw-alias-*` tokens in §3d, and only eyes can verify them.
+   ~~Nothing in this report was rendered.~~ **This is now the best-covered area instead.**
+   `scripts/demo.mjs` serves the client chunks beside a harness and drives headless Chrome over the
+   DevTools protocol, capturing fourteen screens and refusing any PNG that is blank or truncated:
+   the canvas mid-run, the review bar, the node pane, all five node kinds, the gate, the three
+   self-check screens, the overlay's entry and index, the narrow window, the turn card, and the same
+   running plan in the dark palette beside its light twin. `scripts/clickthrough.mjs` boots the real
+   entry, presses sixty-six controls, and asserts what each one did. What neither can tell you is
+   whether a person finds it pleasant. The dark-palette screenshot is still checked by eyes rather
+   than by a rule, and the plugin only names `--dsw-*` tokens so it should follow any theme the app
+   grows.
+   *How to check:* look at `docs/screenshots/` and compare `01-canvas-running.png` with
+   `13-canvas-dark.png`.
 
 2. **Real model compliance with the four tools.** The protocol was verified as a *contract*
    (§4a-4h) and the transition engine was probed directly, but no language model was asked to
@@ -638,19 +665,21 @@ Every item here is something a human must check, with the exact way to check it.
    *How to check:* `dsh-safe snapshot` first, then a throwaway profile, install from the same
    absolute path, restart, and confirm `plan_graph_submit` appears in the tool list.
 
-4. **That activation succeeds at all.** §6b is a negative result against a process that predates
-   the install. On the next restart either the four tools appear (and §6b becomes obsolete) or the
-   plugin fails to activate and the failure lands in
-   `~\.dsh\profiles\desktop\.plugin-manager\logs\` and the dsh-safe startup-failure log.
-   *How to check:* restart, then `cordis_inspect_query(host, Tool, listTools)` and grep for
-   `plan_graph`; if absent, read `dsh_safe_status`'s "newest startup-failure log" section.
+4. ~~**That activation succeeds at all.**~~ **Closed.** §6b was a negative result against a
+   process that predated the install. After the restart the four tools are in the callable list
+   (`cordis_inspect_query(host, Tool, listTools)` → `plan_graph_submit`, `plan_graph_edit`,
+   `plan_graph_advance`, `plan_graph_read`) and `plan-graph.turn` occupies the real
+   `conversation.chat.turnTail` slot at `order: 30` with `active: true`. Both halves are loaded in
+   the running process.
 
-5. **The chunk loader under the real client runtime.** `require.async('./client.<name>.js')`
-   (`client.js:750-755`) is correct against the loader's source and the chunk files are at the
-   package root (§2), but no other package in this profile exercises that path, so the first
-   `Open` click is the first real test of it.
-   *How to check:* open the editor once and watch the browser console; a chunk-resolution failure
-   surfaces there and as the overlay's `loading`/`error` state.
+5. **A packaged install taking the chunk-loader path.** `require.async('./client.<name>.js')`
+   (`client.js:1471`) is correct against the loader's source, the chunk files are at the package
+   root (§2), and `scripts/clickthrough.mjs` boots the real entry so the *files* and the *call
+   shape* are exercised. What is still unproven is the packaged profile resolving those chunks at
+   runtime: no other package in this profile uses that path, and the demo harness copies the chunks
+   beside itself rather than loading them the way an install does.
+   *How to check:* in an installed DSH, run `/graphy`, press **Open**, and watch the browser console;
+   a chunk-resolution failure surfaces there and as the overlay's `loading`/`error` state.
 
 6. **The store under long use.** Revision pruning was probed with `revisionHistory: 2`
    (`revisions/demo` → `[".keep","r3.json","r4.json"]`), and `index.json` was deleted and rebuilt
@@ -752,19 +781,27 @@ Every item here is something a human must check, with the exact way to check it.
 | 5b | the index recovers from a crash between graph rename and index write | PASS |
 | 5c | a refused write keeps the old plan and throws | PASS |
 | 6a | install mechanics | PASS |
-| 6b | activation in the running process | **NOT CHECKED** (F3) |
+| 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 
-One medium finding (F1: no browser create path, contradicting `README.md:174`), two low findings
-(F2 documented sixth verb, F3 activation pending restart), and seven explicitly unproven areas
-listed above with a human procedure for each.
+One medium finding (F1: no browser create path, contradicting the README — **since closed**, the
+canvas has a New plan path), two low findings (F2, the documented sixth command verb, remains as a
+disclosed deviation; F3, activation pending restart, is **closed** by reading the live process), and
+the remaining unproven areas listed above with a human procedure for each.
 
 **Status of those findings since this file was written.** F1 is closed by route 1 (bridge
 `submit` + **New plan**), and F3 is closed: the plugin activated after a restart, with the four
 `plan_graph_*` tools in the host list and `plan-graph.launch`, `plan-graph`,
 `plan-graph.turn` and `plan-graph.canvas` all reporting `active: true` in their slots
 (the composer strip, `plan-graph.strip`, was later deleted on request). F2 stands
-as documented. The unproven areas stand too, and one of them — *no visual evidence* — is now the
-most important, because the editor was restructured after this file was written.
+as documented. Of the seven areas this file called unproven, the one that mattered most at the time
+was *no visual evidence*, because the editor was restructured after the report was written. That is
+now the best-covered area instead: `scripts/demo.mjs` captures fourteen screens from a real headless
+Chrome (including the same plan in both palettes), `scripts/clickthrough.mjs` presses sixty-six
+controls in a real browser and checks what each one did, and the `contrast` group measures every run
+of text against the background actually painted behind it. What remains unproven is listed above,
+and it is narrower than it was: a real model behind `expand` and `frame`, two DSH processes on one
+workspace, a packaged install taking the chunk-loader path, screen-reader output, and a future host
+build changing its tokens.
 
 ---
 

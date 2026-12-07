@@ -145,6 +145,7 @@
   "error.PLAN_GRAPH_BUSY": "This graph already has a run in progress.",
   "error.PLAN_GRAPH_RUN_TOO_LONG": "The run reached its step limit. Edit the graph to break the loop, or abort.",
   "error.PLAN_GRAPH_STORE_WRITE": "The graph file could not be written. The previous file is intact.",
+  "error.PLAN_GRAPH_RUN_ACTIVE": "This plan is still running or paused, so it cannot be deleted. Finish the run, or stop it first.",
   "error.PLAN_GRAPH_NO_SESSION": "No workspace session, so there is nowhere to store a graph.",
   "error.generic": "Something went wrong.",
   "action.expand": "Expand with AI",

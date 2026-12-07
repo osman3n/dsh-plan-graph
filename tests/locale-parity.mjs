@@ -53,6 +53,32 @@ for (const k of Object.keys(E)) {
   if (pa !== pb) fails.push('placeholder mismatch on ' + k + ': {' + pa + '} vs {' + pb + '}')
 }
 
+/* Every refusal the engine can return must have a sentence in both tables.
+ *
+ * `client.canvas.js` turns a notice into `t('error.' + notice.code)` with no
+ * fallback, so a code with no entry paints the raw key — `error.PLAN_GRAPH_RUN_ACTIVE`
+ * — straight into the error banner. That is exactly what happened: the code was
+ * added to REFUSAL_MESSAGES and to the host's `discard` refusal, the two locale
+ * tables were never updated, and the banner read `error.PLAN_GRAPH_RUN_ACTIVE`.
+ * Key-set parity between the tables cannot catch it, because the key was missing
+ * from both. This reads the vocabulary out of the engine and demands a sentence
+ * for each one. */
+{
+  const engine = readFileSync('lib/graph.js', 'utf8')
+  const table = engine.slice(engine.indexOf('const REFUSAL_MESSAGES'))
+  const body = table.slice(0, table.indexOf('})'))
+  const codes = [...body.matchAll(/PLAN_GRAPH_([A-Z_]+):/g)].map((m) => m[1])
+  if (codes.length < 15) fails.push('could not read REFUSAL_MESSAGES out of lib/graph.js: ' + codes.length + ' codes')
+  const missing = codes.filter((code) => !('error.PLAN_GRAPH_' + code in E))
+  const missingZh = codes.filter((code) => !('error.PLAN_GRAPH_' + code in Z))
+  if (missing.length) fails.push('refusal codes with no en sentence: ' + missing.join(', '))
+  if (missingZh.length) fails.push('refusal codes with no zh sentence: ' + missingZh.join(', '))
+  /* A sentence that is only the key is the same bug wearing a disguise. */
+  const echoes = codes.filter((code) => E['error.PLAN_GRAPH_' + code] === 'error.PLAN_GRAPH_' + code)
+  if (echoes.length) fails.push('en sentences that echo their own key: ' + echoes.join(', '))
+  console.log('refusal codes', codes.length, '| all have a sentence in both tables:', missing.length === 0 && missingZh.length === 0)
+}
+
 console.log('en keys', nEn, '| zh keys', nZh)
 if (fails.length) { console.log('FAILED', fails.length); fails.forEach((f) => console.log('  ✗', f)); process.exitCode = 1 }
 else console.log('ALL CHECKS PASSED')
