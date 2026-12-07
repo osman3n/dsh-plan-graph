@@ -142,6 +142,19 @@ const ROUTES = [
     why: 'the on/off affordance on its own'
   },
   {
+    /* The narrow window, caught on purpose. This is the size where a seven-card
+     * plan cannot be shown at the 55% legibility floor, so the editor stops
+     * pretending it can: the pane gives width back and the hint in the corner
+     * says the plan continues past the edge. A screenshot is the only way to
+     * check that the hint is readable and does not collide with the legend. */
+    name: '11-narrow-window.png',
+    title: 'a 1280px window, where the plan does not fit',
+    query: 'view=launcher&launcher=overlay',
+    viewport: { width: 1280, height: 800 },
+    expect: '[data-pg="clipped"]',
+    why: 'the narrow case says what it cannot show, instead of hiding it'
+  },
+  {
     /* The palette sheet is the only place kind distinctness is asserted, so it
      * needs its own reading — otherwise a restyle that collapsed two kinds
      * would only be caught by whichever other route happened to render them. */

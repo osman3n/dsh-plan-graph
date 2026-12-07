@@ -8,6 +8,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A narrow window gives the canvas its width back, then stacks the pane.**
+  There were no media queries at all: the side pane was a hard 336px, so at
+  1280px the fit bottomed out at its legibility floor and the last cards sat
+  behind the pane, and at 390px the pane filled the dialog and the canvas
+  measured zero width. Below 1380px and 1100px the pane narrows, and below
+  960px it moves under the canvas.
+- **A plan that does not fit says so.** Below about 1300px a seven-step plan
+  cannot be shown at the 55% floor where card titles stay readable, so the
+  canvas keeps the plan legible and shows a hint in the corner; pressing it
+  fits past the floor, because a reader who asks for the rest of the plan has
+  already chosen to trade legibility for seeing it. The hint vanishes when the
+  plan does fit, since it is a statement about geometry.
 - **A start and a finish you can see at a glance.** Every step that nothing
   leads out of now carries a `Finish` badge, derived from the wiring the same
   way the start already was — an edge is the only proof that a step is last, so
@@ -66,6 +78,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The overflow hint promised something it did not do.** It called the ordinary
+  fit, which stops at the same 55% floor the automatic fit had already reached,
+  so pressing it changed nothing — a button that exists for exactly the case it
+  could not handle. It now fits past the floor.
+- **Two floating chips collided on a phone.** At 390px the legend grew to most
+  of the canvas and covered the overflow hint by 2169px²; the hint moves to the
+  top-left below 560px rather than either one shrinking.
 - **The plugin's client half crashed the whole GUI on load.** The delete method
   was published as `plangraph/remove`, and the gateway installs every remote
   method as an accessor on a service that already defines `remove(kind, method,

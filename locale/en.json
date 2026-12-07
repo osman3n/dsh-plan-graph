@@ -94,6 +94,7 @@
   "editor.changeKind": "Change this step",
   "editor.emptyGraph": "This graph has no nodes yet. Use Add node to start one.",
   "editor.emptySelection": "Select a node to edit it.",
+  "editor.clipped": "Part of this plan is off screen",
   "editor.keyboard": "n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, Tab cycles nodes, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes and Ctrl+S saves.",
   "editor.staleRevision": "Revision {revision} is no longer current. Reload to see the latest.",
   "editor.edgeFailed": "Failed edge",

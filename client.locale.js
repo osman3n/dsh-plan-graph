@@ -133,6 +133,7 @@ window.__ModuleLoader__.load({
       'editor.changeKind': 'Change this step',
       'editor.emptyGraph': 'This graph has no nodes yet. Use Add node to start one.',
       'editor.emptySelection': 'Select a node to edit it.',
+      'editor.clipped': 'Part of this plan is off screen',
       'editor.keyboard':
         'n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, Tab cycles nodes, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes and Ctrl+S saves.',
       'editor.staleRevision': 'Revision {revision} is no longer current. Reload to see the latest.',
@@ -312,6 +313,7 @@ window.__ModuleLoader__.load({
       'editor.changeKind': '改成别的步骤',
       'editor.emptyGraph': '这张图还没有节点。用「添加节点」开始。',
       'editor.emptySelection': '选择一个节点来编辑它。',
+      'editor.clipped': '这张图有一部分在屏幕外',
       'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，Tab 切换节点，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+S 保存。',
       'editor.staleRevision': '修订 {revision} 已不是最新。请重新加载。',
       'editor.edgeFailed': '失败连线',

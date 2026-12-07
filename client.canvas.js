@@ -1056,6 +1056,20 @@ window.__ModuleLoader__.load({
       '.pg-warn{position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-bg-base);font-size:10px;line-height:14px;text-align:center;font-weight:700}',
       '.pg-marquee{position:absolute;border:1px solid var(--dsw-alias-brand-primary);background:var(--dsw-alias-interactive-bg-hover);pointer-events:none;border-radius:2px}',
       '.pg-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:13px;pointer-events:none;text-align:center;padding:24px}',
+      /* The overflow hint. Bottom-LEFT deliberately: the legend owns the
+       * bottom-right corner, and two floating chips in one corner is a
+       * collision waiting for the first small window. */
+      '.pg-clipped{position:absolute;left:12px;bottom:10px;display:inline-flex;align-items:center;gap:6px;',
+      'height:22px;padding:0 9px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;',
+      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:11px;',
+      'cursor:pointer;white-space:nowrap}',
+      '.pg-clipped:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pg-clipped:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+      /* On a narrow window the legend grows to most of the canvas width, and the
+       * two chips met in the middle: measured at 390px they overlapped by
+       * 2169px². Rather than shrink either one, the hint moves to the top-left,
+       * which the fit leaves empty (cards start at the 56px padding). */
+      '@media (max-width:560px){.pg-clipped{top:8px;bottom:auto}}',
       '.pg-legend{position:absolute;right:12px;bottom:10px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--dsw-alias-label-secondary);max-width:240px}',
       '.pg-legend-head{display:flex;align-items:center;gap:6px}',
       '.pg-legend-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}',
@@ -1085,6 +1099,23 @@ window.__ModuleLoader__.load({
       '.pg-legend-foot{margin-top:6px;color:var(--dsw-alias-label-caption);line-height:1.35}',
       '.pg-side{flex:none;width:336px;border-left:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);overflow:auto}',
       '.pg-side-empty{padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px}',
+      /* Narrow windows. Nothing here was responsive: the side pane was a hard
+       * 336px and the canvas took whatever was left, so the fit bottomed out at
+       * its 55% legibility floor and the tail of a long plan sat behind the
+       * pane. Measured on the same seven-card plan: 1600px showed all of it,
+       * 1440px hid one card, 1280px two, 1024px four, and at 390px the pane
+       * filled the dialog and the viewport measured 0px wide. Two answers, in
+       * this order: give the canvas back some of the pane's width, then, when
+       * there is no width left to give, stack the pane under the canvas. */
+      '@media (max-width:1380px){.pg-side{width:300px}}',
+      '@media (max-width:1100px){.pg-side{width:264px}}',
+      '@media (max-width:960px){',
+      '.pg-body{flex-direction:column}',
+      '.pg-side{flex:0 0 auto;width:auto;max-height:44%;border-left:0;',
+      'border-top:0.5px solid var(--dsw-alias-border-l1)}',
+      '.pg-frame{flex-wrap:wrap}',
+      '.pg-legend{max-width:200px}',
+      '}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');
 
@@ -1604,7 +1635,7 @@ window.__ModuleLoader__.load({
         return Math.min(legend.height + 18, box.height * 0.5);
       }, []);
 
-      const fitToView = useCallback(() => {
+      const fitToView = useCallback((force) => {
         const viewport = viewportRef.current;
         const nodes = docRef.current.nodes;
         if (!viewport) return;
@@ -1650,7 +1681,14 @@ window.__ModuleLoader__.load({
            * shrinking and the graph simply overflows, which is the correct
            * trade: a reader can pan a legible graph, and cannot zoom a thumbnail
            * by eye. */
-          const floor = Math.max(ZOOM_MIN, FIT_MIN);
+          /* The floor is about legibility, and a reader who asks for the rest
+           * of the plan has already chosen to trade legibility for seeing it.
+           * `force` is that request — it drops the floor to the hard zoom
+           * minimum. Without it, this button was a no-op in exactly the case it
+           * exists for: the plan was already fitted to the floor, so fitting
+           * again produced the same view and the promise ("fit the rest") was
+           * never kept. */
+          const floor = force ? ZOOM_MIN : Math.max(ZOOM_MIN, FIT_MIN);
           const ceiling = Math.min(ZOOM_MAX, 1);
           const k = clamp(raw, Math.min(floor, ceiling), ceiling);
           const bw = (maxX - minX) * k;
@@ -1709,6 +1747,66 @@ window.__ModuleLoader__.load({
         userMovedRef.current = false;
         fitToView();
       }, [fitToView]);
+
+      /* The hint's own action. It exists to show what is off screen, so it
+       * fits past the legibility floor; if even that leaves cards outside, the
+       * hint stays and keeps telling the truth. */
+      const showEverything = useCallback(() => {
+        userMovedRef.current = true;
+        fitToView(true);
+      }, [fitToView]);
+
+      /* Does the plan, at the scale on screen, reach past the viewport?
+       *
+       * This exists because "fit" has a legibility floor (`FIT_MIN`), and below
+       * roughly 1300px of window that floor is reached before the plan fits:
+       * measured on the seven-card fixture, a 1280px window put one card
+       * outside a canvas with no scrollbar to hint at it, and a 1024px window
+       * put three. A reader cannot tell "that is the whole plan" from "the rest
+       * is over there", and the missing part is exactly where a plan ends.
+       *
+       * Recomputed from the live box rather than stored in the fit, because the
+       * window can be resized and the reader can zoom: either changes the
+       * answer without re-running a fit. */
+      const [clipped, setClipped] = useState(false);
+      useEffect(() => {
+        const viewport = viewportRef.current;
+        if (!viewport) return undefined;
+        const measure = () => {
+          const nodes = docRef.current.nodes;
+          const box = viewport.getBoundingClientRect();
+          if (!nodes.length || !box.width || !box.height) {
+            setClipped(false);
+            return;
+          }
+          let minX = Infinity;
+          let minY = Infinity;
+          let maxX = -Infinity;
+          let maxY = -Infinity;
+          nodes.forEach((node) => {
+            const size = nodeSize(node);
+            minX = Math.min(minX, node.position.x);
+            minY = Math.min(minY, node.position.y);
+            maxX = Math.max(maxX, node.position.x + size.w);
+            maxY = Math.max(maxY, node.position.y + size.h);
+          });
+          const k = viewRef.current.k;
+          const left = viewRef.current.tx + minX * k;
+          const top = viewRef.current.ty + minY * k;
+          const right = viewRef.current.tx + maxX * k;
+          const bottom = viewRef.current.ty + maxY * k;
+          /* One pixel of slack: a plan that ends exactly on the edge is not
+           * clipped, and sub-pixel rounding must not claim otherwise. */
+          setClipped(
+            left < -1 || top < -1 || right > box.width + 1 || bottom > box.height + 1
+          );
+        };
+        measure();
+        if (typeof ResizeObserver !== 'function') return undefined;
+        const observer = new ResizeObserver(measure);
+        observer.observe(viewport);
+        return () => observer.disconnect();
+      }, [view, props.reloadToken, doc.nodes.length]);
 
       const zoomBy = useCallback((factor) => {
         const viewport = viewportRef.current;
@@ -3107,6 +3205,23 @@ window.__ModuleLoader__.load({
                 })
               : null,
             doc.nodes.length ? null : h('div', { className: 'pg-empty' }, t('editor.emptyGraph')),
+            /* A plan wider than the canvas says so, and offers the one action
+             * that shows the rest. Without it "fit" looks broken in a small
+             * window: it stops at a legible scale and the plan keeps going
+             * under the edge with nothing to say it does. */
+            clipped && doc.nodes.length
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pg-clipped',
+                    'data-pg': 'clipped',
+                    onClick: showEverything,
+                    title: t('action.fitToView')
+                  },
+                  t('editor.clipped')
+                )
+              : null,
             h(CtxMenu, {
               menu: ctxMenu,
               t: t,

@@ -447,6 +447,14 @@ a six-pixel dot is not a sentence.
 
 ![The plan-graph switch beside the composer, armed](docs/screenshots/10-launcher-pill.png)
 
+**A narrow window that admits it.** Below about 1300px a seven-step plan cannot be shown
+at the 55% floor where card titles are still readable. Rather than shrink the text into a
+smear, the editor keeps the plan legible and says in the corner that part of it is off
+screen; pressing that says it shows the rest. Above 1300px the hint is not there, because
+nothing is hidden — it is a statement about geometry, and geometry can make it false.
+
+![A 1280px window with the overflow hint in the corner](docs/screenshots/11-narrow-window.png)
+
 ## The runtime loop
 
 ```mermaid
@@ -602,7 +610,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 49 checks that click the toolbar
+  boots the same page and drives it through CDP: 53 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -613,6 +621,15 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the wrong callback paints exactly like one that works. A page that dies mid-run
   fails the sweep instead of leaving the rest "passing" against a blank document.
   What it does not prove: that the real gateway answers the way the fake does.
+- **The window size is part of the design, not an afterthought.** Nothing here was
+  responsive once: the side pane was a hard 336px, so at 1280px the fit bottomed out at
+  its 55% legibility floor and the tail of a long plan sat behind the pane, and at 390px
+  the pane filled the dialog and the canvas measured zero width. There are now media
+  queries that give the canvas width back (1380px, 1100px) and then, when there is none
+  left to give, stack the pane under it (960px). Below about 1300px a seven-step plan
+  still cannot fit legibly, so the editor says so in the corner rather than silently
+  cropping — and the same three sizes run in the click-through, because a stylesheet
+  cannot tell you whether the cards are actually inside the viewport.
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
   and the panel's nine methods are called against a real store in a temp directory,
@@ -623,8 +640,8 @@ All of that is executable rather than asserted:
 
 ```powershell
 npm test                # 39 tests; exit non-zero on the first one that fails
-npm run demo            # 11 screenshots, each decoded and checked for content
-npm run clickthrough    # 49 controls, each pressed and checked against the host
+npm run demo            # 12 screenshots, each decoded and checked for content
+npm run clickthrough    # 53 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

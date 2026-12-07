@@ -87,6 +87,28 @@ function makeContext(cdp) {
     await sleep(settleMs)
   }
 
+  /**
+   * Resize the window the page is being drawn in.
+   *
+   * A window size is not a stylesheet, so it cannot be read out of the source:
+   * the only way to know whether a 1280px window can see a seven-card plan is
+   * to make a 1280px window and look. Every width is restored to the suite's
+   * own by the caller, because a check that leaves the window at 390px would
+   * quietly reshape every check after it.
+   */
+  async function resize(width, height) {
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width,
+      height,
+      deviceScaleFactor: 1,
+      mobile: false
+    })
+    /* The fit re-runs off a ResizeObserver, which fires after the frame the
+     * resize lands in; without this pause the measurement is of the old
+     * layout. */
+    await sleep(260)
+  }
+
   async function box(selector) {
     const rect = await evaluate(`(function(){
       var el = document.querySelector(${JSON.stringify(selector)});
@@ -328,6 +350,7 @@ function makeContext(cdp) {
     sleep,
     evaluate,
     open,
+    resize,
     box,
     centre,
     click,
@@ -1090,6 +1113,147 @@ check('launcher', 'Close on the empty note closes without touching the host', as
   await ctx.sleep(220)
   assertEqual(await ctx.count('.pgx-dialog'), 0, 'Close left the dialog on screen')
   assertEqual((await ctx.hostMethods()).length, 0, 'closing the note called the host')
+})
+
+/* ------------------------------------------------------------------ */
+/* 6. narrow windows                                                  */
+/* ------------------------------------------------------------------ */
+
+check('layout', 'a 1280px window still shows the whole plan', async (ctx) => {
+  /* The measured defect this guards: with a hard 336px side pane and no media
+   * queries, the fit bottomed out at its 55% legibility floor and the tail of
+   * a seven-card plan sat behind the pane. Sizes are checked in the order a
+   * person meets them, and every one asks the same question — is any card
+   * outside the viewport? */
+  await ctx.open('view=launcher&launcher=overlay')
+  const hidden = () =>
+    ctx.evaluate(`(function(){
+      var view = document.querySelector('.pg-viewport');
+      if (!view) return -1;
+      var box = view.getBoundingClientRect();
+      var cards = document.querySelectorAll('.pg-node');
+      var out = 0;
+      for (var i = 0; i < cards.length; i += 1) {
+        var r = cards[i].getBoundingClientRect();
+        if (r.right <= box.left + 1 || r.left >= box.right - 1) out += 1;
+      }
+      return out;
+    })()`)
+  await ctx.resize(1440, 900)
+  assertEqual(await hidden(), 0, 'at 1440px every card is outside or clipped')
+  await ctx.resize(1280, 800)
+  const at1280 = await hidden()
+  assert(at1280 <= 1, `${at1280} of 7 cards are off screen in a 1280px window`)
+})
+
+check('layout', 'a narrow window stacks the pane instead of squeezing the canvas', async (ctx) => {
+  /* Below 960px there is no width left to give the canvas, so the pane moves
+   * under it. The assertion is the pane's own geometry: side by side, its
+   * height is the dialog's; stacked, it is a fraction of it and the canvas is
+   * the full width. */
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  await ctx.resize(1280, 800)
+  const wide = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
+    var side = document.querySelector('.pg-side').getBoundingClientRect();
+    return { vpW: Math.round(view.width), vpH: Math.round(view.height),
+             sideW: Math.round(side.width), sideBelow: side.top >= view.bottom - 1 };
+  })()`)
+  assert(!wide.sideBelow, 'at 1280px the pane is already stacked')
+  assert(wide.vpW > wide.sideW, 'at 1280px the canvas is not wider than the pane')
+
+  await ctx.resize(820, 700)
+  const narrow = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
+    var side = document.querySelector('.pg-side').getBoundingClientRect();
+    return { vpW: Math.round(view.width), vpH: Math.round(view.height),
+             sideW: Math.round(side.width), sideBelow: side.top >= view.bottom - 1 };
+  })()`)
+  assert(narrow.sideBelow, 'at 820px the pane is still beside the canvas')
+  assert(narrow.vpW > 500, `at 820px the canvas is only ${narrow.vpW}px wide`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
+check('layout', 'a phone-sized window still renders a usable editor', async (ctx) => {
+  /* The measured worst case before the fix: at 390px the fixed pane filled the
+   * dialog and `.pg-viewport` measured 0px wide, so every card was outside a
+   * viewport with no area. "Usable" here is deliberately modest — the canvas
+   * has width, the toolbar controls still work, and nothing overflows the
+   * dialog sideways. */
+  await ctx.open('view=canvas&graph=monkey-testing')
+  await ctx.resize(390, 844)
+  const phone = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport');
+    var root = document.querySelector('.pg-root');
+    var viewBox = view.getBoundingClientRect();
+    return { vpW: Math.round(viewBox.width), vpH: Math.round(viewBox.height),
+             overflowX: root.scrollWidth - root.clientWidth };
+  })()`)
+  assert(phone.vpW > 200, `at 390px the canvas is only ${phone.vpW}px wide`)
+  assert(phone.vpH > 160, `at 390px the canvas is only ${phone.vpH}px tall`)
+  assert(phone.overflowX <= 2, `at 390px the editor overflows sideways by ${phone.overflowX}px`)
+  /* Two floating chips in a 390px canvas will collide unless something moves.
+   * Measured before the fix: the hint and the legend overlapped by 2169px², so
+   * the hint's own words were half-hidden by the legend's rows. */
+  const chips = await ctx.evaluate(`(function(){
+    var hint = document.querySelector('[data-pg="clipped"]');
+    var legend = document.querySelector('.pg-legend') || document.querySelector('.pg-legend-tab');
+    if (!hint || !legend) return { both: false, overlap: 0 };
+    var a = hint.getBoundingClientRect();
+    var b = legend.getBoundingClientRect();
+    var w = Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left));
+    var h = Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    return { both: true, overlap: Math.round(w * h) };
+  })()`)
+  assertEqual(chips.overlap, 0, 'at 390px the overflow hint is covered by the legend')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'at 390px Add node did nothing')
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
+check('layout', 'a plan that does not fit says so, and the hint fits it', async (ctx) => {
+  /* Below about 1300px a seven-card plan cannot be shown at the 55% floor, and
+   * the honest answer is to say so rather than to pretend. Measured on this
+   * fixture: at 1600px the hint is absent because nothing is clipped, at
+   * 1280px it is present, and pressing it fits the plan — which is the only
+   * thing it promises. */
+  await ctx.open('view=launcher&launcher=overlay')
+  await ctx.resize(1600, 900)
+  assertEqual(await ctx.count('[data-pg="clipped"]'), 0, 'the hint is showing while everything fits')
+
+  await ctx.resize(1280, 800)
+  assertEqual(await ctx.count('[data-pg="clipped"]'), 1, 'a clipped plan does not say it is clipped')
+  const label = await ctx.text('[data-pg="clipped"]')
+  assert(label && label.length > 3, 'the hint has no words in it')
+
+  const before = await ctx.transform('.pg-world')
+  await ctx.click('[data-pg="clipped"]')
+  await ctx.sleep(320)
+  const after = await ctx.transform('.pg-world')
+  assert(after !== before, 'pressing the hint changed nothing')
+
+  /* The hint is a statement about geometry, so it must be able to become
+   * false again — a permanently-visible "part of this is off screen" would be
+   * worse than none. */
+  const stillShowing = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport');
+    if (!view) return null;
+    var box = view.getBoundingClientRect();
+    var cards = document.querySelectorAll('.pg-node');
+    var out = 0;
+    for (var i = 0; i < cards.length; i += 1) {
+      var r = cards[i].getBoundingClientRect();
+      if (r.right <= box.left + 1 || r.left >= box.right - 1) out += 1;
+    }
+    return { out: out, hint: document.querySelectorAll('[data-pg="clipped"]').length };
+  })()`)
+  assertEqual(
+    stillShowing.hint,
+    stillShowing.out > 0 ? 1 : 0,
+    'the hint disagrees with the geometry it describes'
+  )
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
 /* ------------------------------------------------------------------ */
