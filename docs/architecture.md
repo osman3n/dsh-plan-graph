@@ -896,11 +896,19 @@ harder to notice.
    write into a lost plan: the exception propagates instead of being swallowed,
    the old bytes are still on disk, the refused revision never appears, the temp
    file is cleaned up before the throw, the plan stays readable and listed at the
-   revision on disk, and the next write after the cause is gone lands. What is
-   still unobserved is two editors writing the same workspace at once: the file is
-   the truth and the last `rename` wins, so the survivor is whichever write landed
-   second — sound per graph, but nothing tells the first editor its work was
-   replaced.
+   revision on disk, and the next write after the cause is gone lands.
+   Two editors of one graph inside one process are now handled too, and this entry
+   previously described the opposite of what happened: it said "nothing tells the
+   first editor its work was replaced", but measured, the loser was told
+   `{ ok: true, revision: 2 }` — an affirmative claim that its work had been saved.
+   `save` read the file, compared `baseRevision` and wrote it back with two awaits
+   in between. `GraphStore.write(graph, { expect })` now re-reads the revision under
+   a per-store mutex, so the comparison and the rename are one step, and `save`,
+   `approve`, `reject` and `submit` all pass `expect` (`0` meaning "no file yet").
+   `tests/lost-update.mjs` proves the race is lost without the guard, then that two
+   saves give exactly one winner and ten give exactly one. What is still unobserved
+   is two **processes** writing the same file: the mutex is per store instance, so
+   it closes the window inside the plugin and not the one between windows.
 4. **The two model-backed methods have never seen a real model.** `expand` and
    `frame` (`lib/panel.js:562`, `:596`) reach `ctx.llm` through
    `createExpander` (`index.js:230`) and are exercised end to end only for their

@@ -922,6 +922,7 @@ this document says so out loud rather than leaving it to be discovered.
 | --- | --- |
 | Path safety | `<id>` matches `^[a-z][a-z0-9-]{0,47}$`, so it cannot contain `/`, `\`, `..` or a drive letter. The store additionally refuses any resolved path outside `<cwd>/.dsh/plan-graph`. |
 | Atomic write | Write `<id>.json.tmp`, `fsync` where the platform allows it, then rename over `<id>.json`. One retry after 50 ms. A failed rename leaves the old file. |
+| Conditional write | `GraphStore.write(graph, { expect })` re-reads the revision of the file it is about to replace **inside** a per-store mutex, and answers `{ stored: false, actual }` rather than writing when it moved. `expect` is the revision the caller read; `expect: 0` means "I believe there is no file yet". `save`, `approve`, `reject` and `submit` pass it, so a read-then-write cannot lose a concurrent edit. The mutex serialises one store instance: two DSH processes on one workspace are not covered by it, and the file stays the truth for them. |
 | Snapshot order | Snapshot first, then the live file. A failed snapshot is logged and does not block the write: the live file is the contract, the snapshot is history. |
 | Snapshot pruning | After a successful write, keep the 20 highest `N` in `revisions/<id>/`; delete lower ones by ascending `N`. |
 | `revision` vs `run.seq` | `revision` counts authoring writes (`submit`, `edit`, `save`); `run.seq` counts execution steps. A 30-step run on an unedited graph is revision 1, seq 30. |
