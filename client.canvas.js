@@ -1002,6 +1002,9 @@ window.__ModuleLoader__.load({
       '.pg-btn--primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
       '.pg-btn--icon{padding:3px 7px}',
       '.pg-btn.is-on{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l3)}',
+      /* The second press of a destructive control: it stops looking like a
+       * button you pressed and starts looking like the thing that will happen. */
+      '.pg-btn--danger{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary);padding:3px 9px}',
       /* The overflow menu. Absolute so it drops over the canvas instead of
          pushing the toolbar taller, and capped so a zoomed-in window cannot
          push it off screen. */
@@ -1472,6 +1475,13 @@ window.__ModuleLoader__.load({
       const [marquee, setMarquee] = useState(null);
       const [draft, setDraft] = useState(null);
       const [notice, setNotice] = useState(null);
+      /* Refresh throws away the working copy and re-reads the file, so on a
+       * dirty document it is a destructive control and asks once. Measured
+       * before this existed: adding a step and pressing the arrows-looking
+       * button beside Save dropped it with no word — eight nodes became seven,
+       * the banner stayed empty, and nothing was recorded on the host, because
+       * the loss happened before any request. */
+      const [confirmRefresh, setConfirmRefresh] = useState(false);
       /* The right-click menu: where it opened, and what it opened ON. A plan
        * is built by pointing at the place the step belongs, so the menu both
        * creates a step there and, over an existing one, retypes it. Held in
@@ -1610,6 +1620,12 @@ window.__ModuleLoader__.load({
         docRef.current = next;
         setDoc(next);
       }, []);
+
+      /* A confirmation armed for a document that is no longer dirty would
+       * fire on the next innocent press, so it disarms with the dirtiness. */
+      useEffect(() => {
+        if (!dirty) setConfirmRefresh(false);
+      }, [dirty]);
 
       const commit = useCallback(
         (mutator) => {
@@ -2585,6 +2601,25 @@ window.__ModuleLoader__.load({
         }
       }, [busy, props.onSave, reportError]);
 
+      /* Leaving the document replaces the working copy wholesale, so the two
+       * presses are: the first says what is about to go, the second goes.
+       * Mirrors the plan index's row delete, which has the same shape for the
+       * same reason — there is no undo for a reload. */
+      const refresh = useCallback(() => {
+        if (busy) return;
+        if (!dirtyRef.current) {
+          setConfirmRefresh(false);
+          if (typeof props.onRefresh === 'function') props.onRefresh();
+          return;
+        }
+        if (!confirmRefresh) {
+          setConfirmRefresh(true);
+          return;
+        }
+        setConfirmRefresh(false);
+        if (typeof props.onRefresh === 'function') props.onRefresh();
+      }, [busy, confirmRefresh, props.onRefresh]);
+
       const approve = useCallback(async () => {
         if (busy) return;
         setBusy(true);
@@ -2724,6 +2759,13 @@ window.__ModuleLoader__.load({
               setMoreMenu(false);
               return;
             }
+            /* An armed discard is also a thing to back out of, and it is the
+             * most destructive of the three: closing the editor instead would
+             * both throw away the plan and look like the confirmation worked. */
+            if (confirmRefresh) {
+              setConfirmRefresh(false);
+              return;
+            }
             props.onClose();
             return;
           }
@@ -2744,6 +2786,7 @@ window.__ModuleLoader__.load({
         },
         [
           addNode,
+          confirmRefresh,
           ctxMenu,
           cycleSelection,
           deleteSelection,
@@ -3140,13 +3183,14 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: 'pg-btn pg-btn--icon',
-                'data-pg': 'refresh',
-                onClick: props.onRefresh,
-                title: t('action.refresh'),
-                'aria-label': t('action.refresh')
+                className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : 'pg-btn--icon'),
+                'data-pg': confirmRefresh ? 'refresh-confirm' : 'refresh',
+                onClick: refresh,
+                disabled: busy,
+                title: confirmRefresh ? t('action.discardChanges') : t('action.refresh'),
+                'aria-label': confirmRefresh ? t('action.discardChanges') : t('action.refresh')
               },
-              '\u21bb'
+              confirmRefresh ? t('action.discardChanges') : '\u21bb'
             )
           )
         ),

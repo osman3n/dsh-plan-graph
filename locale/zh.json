@@ -58,6 +58,7 @@
   "action.retry": "重试",
   "action.releaseGate": "继续运行",
   "action.refresh": "刷新",
+  "action.discardChanges": "丢弃修改并重新加载",
   "action.fitToView": "适配视图",
   "action.zoomIn": "放大",
   "action.zoomOut": "缩小",

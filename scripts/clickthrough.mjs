@@ -569,6 +569,46 @@ check('toolbar', 'Refresh asks the host for the graph again', async (ctx) => {
   assert((await ctx.calls()).indexOf('refresh') >= 0, 'Refresh never reached the host')
 })
 
+check('toolbar', 'Refresh does not throw away unsaved work without asking', async (ctx) => {
+  await ctx.open('view=canvas&graph=monkey-testing&layout=raw')
+
+  /* One press on a clean document is one press: there is nothing to lose. */
+  await ctx.clearCalls()
+  await ctx.click('[data-pg="refresh"]')
+  await ctx.sleep(200)
+  assertEqual((await ctx.calls()).indexOf('refresh') >= 0, true, 'Refresh did not reload a clean plan')
+
+  /* Dirty it, then press. Measured before the fix: the added node vanished,
+   * eight cards became seven, and nothing was recorded anywhere - the loss
+   * happened before a request, so only the DOM could say it happened. */
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'Add node added nothing, so this proves nothing')
+  await ctx.clearCalls()
+
+  await ctx.click('[data-pg="refresh"]')
+  await ctx.sleep(240)
+  assertEqual((await ctx.calls()).indexOf('refresh'), -1, 'Refresh reloaded a dirty plan without asking')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'the plan was replaced before the second press')
+  assertEqual(await ctx.count('[data-pg="refresh-confirm"]'), 1, 'nothing on screen says a press is armed')
+  const armed = await ctx.text('[data-pg="refresh-confirm"]')
+  assert(armed && /discard/i.test(armed), `the armed button does not say what it does: ${armed}`)
+
+  /* Escape backs out of it, like every other overlay in this editor. */
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  await ctx.key('Escape')
+  await ctx.sleep(180)
+  assertEqual(await ctx.count('[data-pg="refresh-confirm"]'), 0, 'Escape left the discard armed')
+
+  /* Arm it again and mean it. */
+  await ctx.click('[data-pg="refresh"]')
+  await ctx.sleep(180)
+  await ctx.click('[data-pg="refresh-confirm"]')
+  await ctx.sleep(220)
+  assertEqual((await ctx.calls()).indexOf('refresh') >= 0, true, 'the second press never reloaded')
+})
+
 check('commit', 'Approve sends the reviewed plan to the host', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.click('[data-pg="approve"]')

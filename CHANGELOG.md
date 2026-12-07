@@ -61,7 +61,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   puts the real `applyOps` against the same graph with a run standing on it. The
   graph is committed as `tests/fixtures/live-plan.json`.
 - **Every control, operated in a real browser.** `scripts/clickthrough.mjs` drives
-  headless Chrome over CDP and presses all 55 things the product offers — the
+  headless Chrome over CDP and presses all 56 things the product offers — the
   toolbar, the `⋯` menu, the review bar, the legend, the context menu, the whole
   keyboard map, the inspector, and now the overlay, the plan index and the pill
   beside the composer — asserting the DOM *and* the host calls each one produces.
@@ -78,6 +78,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Refresh threw away unsaved work without asking.** It re-read the file and
+  replaced the working copy, so a press meant "discard everything since the
+  last save" — measured: one added step, eight cards, one press, seven cards,
+  no banner, no request. The button now asks once when the plan is dirty,
+  changing its own label to `Discard changes and reload`, and `Escape` backs
+  out of that the same way it backs out of a menu. A clean plan still reloads
+  on one press, because there is nothing to lose.
 - **The keyboard was trapped inside the canvas.** `Tab` cycled the selection,
   and the canvas root is the only tabbable thing inside the editor dialog — so
   with the caret on the canvas, `Tab` re-selected the next card and focus never

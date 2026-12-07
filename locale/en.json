@@ -58,6 +58,7 @@
   "action.retry": "Try again",
   "action.releaseGate": "Continue the run",
   "action.refresh": "Refresh",
+  "action.discardChanges": "Discard changes and reload",
   "action.fitToView": "Fit to view",
   "action.zoomIn": "Zoom in",
   "action.zoomOut": "Zoom out",
