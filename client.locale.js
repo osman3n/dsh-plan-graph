@@ -131,6 +131,8 @@ window.__ModuleLoader__.load({
       'editor.label': 'Label',
       'editor.revision': 'Revision {revision}',
       'editor.nodeCount': '{nodes} nodes, {edges} edges',
+      'editor.addHere': 'Add a step here',
+      'editor.changeKind': 'Change this step',
       'editor.emptyGraph': 'This graph has no nodes yet. Use Add node to start one.',
       'editor.emptySelection': 'Select a node to edit it.',
       'editor.keyboard':
@@ -180,6 +182,7 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_CHOICE_REQUIRED': 'This node is a decision. Pick an option to continue.',
       'error.PLAN_GRAPH_HUMAN_GATE': 'This node waits for a person. Only the user can release it.',
       'error.PLAN_GRAPH_LOCKED': 'The run needs this node. Nothing was written.',
+      'error.PLAN_GRAPH_DECIDE_NEEDS_BRANCHES': 'A decision needs at least two branches. Add them first.',
       'error.PLAN_GRAPH_BUSY': 'This graph already has a run in progress.',
       'error.PLAN_GRAPH_RUN_TOO_LONG':
         'The run reached its step limit. Edit the graph to break the loop, or abort.',
@@ -310,6 +313,8 @@ window.__ModuleLoader__.load({
       'editor.label': '标签',
       'editor.revision': '修订 {revision}',
       'editor.nodeCount': '{nodes} 个节点、{edges} 条边',
+      'editor.addHere': '在这里加一步',
+      'editor.changeKind': '改成别的步骤',
       'editor.emptyGraph': '这张图还没有节点。用「添加节点」开始。',
       'editor.emptySelection': '选择一个节点来编辑它。',
       'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，Tab 切换节点，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+S 保存。',
@@ -356,6 +361,7 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_CHOICE_REQUIRED': '该节点是一个选择点。请挑一个选项继续。',
       'error.PLAN_GRAPH_HUMAN_GATE': '该节点在等人。只有用户可以放行。',
       'error.PLAN_GRAPH_LOCKED': '运行还需要这个节点。没有写入任何内容。',
+      'error.PLAN_GRAPH_DECIDE_NEEDS_BRANCHES': '决策节点至少需要两条分支，请先添加分支。',
       'error.PLAN_GRAPH_BUSY': '这张图上已经有运行在进行。',
       'error.PLAN_GRAPH_RUN_TOO_LONG': '运行已达到步数上限。编辑图以打破循环，或中止运行。',
       'error.PLAN_GRAPH_STORE_WRITE': '计划图文件写入失败。原文件保持完整。',

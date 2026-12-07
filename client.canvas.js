@@ -784,6 +784,20 @@ window.__ModuleLoader__.load({
      * decides whether to draw one or several. A single node with no edges is
      * both the start and the finish, and is marked as such.
      */
+    /* What the right-click menu offers, derived from what was pointed at: an
+       empty spot asks "which kind of step goes here?", a step asks "what else
+       could it be?". Pure, so the answers are checkable without a browser. */
+    function ctxMenuItems(menu, t) {
+      if (!menu) return [];
+      const retyping = Boolean(menu.nodeId);
+      return NODE_KINDS.map((kind) => ({
+        key: (retyping ? 'kind-' : 'new-') + kind,
+        label: t('nodeKind.' + kind),
+        kind: kind,
+        on: retyping && kind === menu.nodeKind
+      }));
+    }
+
     function endNodeIds(doc) {
       const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
       const edges = doc && Array.isArray(doc.edges) ? doc.edges : [];
@@ -901,6 +915,19 @@ window.__ModuleLoader__.load({
       '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
       '.pg-body{flex:1 1 auto;display:flex;min-height:0}',
       '.pg-viewport{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;background:var(--dsw-alias-bg-base);touch-action:none;cursor:default}',
+      /* The right-click menu: built where the pointer is, so a person points
+         at the place a step belongs instead of dropping one in the middle and
+         dragging it somewhere. Absolute inside the viewport for that reason. */
+      '.pg-ctx{position:absolute;z-index:30;display:flex;flex-direction:column;gap:1px;min-width:168px;padding:4px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:8px;background:var(--dsw-alias-bg-layer-1);box-shadow:0 8px 24px rgba(0,0,0,0.16)}',
+      '.pg-ctx-head{font-size:10px;letter-spacing:0.04em;text-transform:uppercase;color:var(--dsw-alias-label-caption);padding:2px 8px 4px}',
+      '.pg-ctx-item{appearance:none;font:inherit;font-size:12px;line-height:22px;padding:3px 8px;border-radius:5px;border:none;background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left}',
+      '.pg-ctx-item:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+      '.pg-ctx-item:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:-1px}',
+      '.pg-ctx-item.is-on{background:var(--dsw-alias-interactive-bg-active)}',
+      '.pg-ctx-mark{width:5px;height:5px;border-radius:50%;flex:none;background:var(--pg-kind-mark,var(--dsw-alias-label-caption))}',
+      '.pg-ctx-item .pg-ctx-mark--task{background:transparent;border:1px solid var(--dsw-alias-label-caption)}',
+      '.pg-ctx-check{margin-left:auto;font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-ctx-sep{height:1px;margin:4px 2px;background:var(--dsw-alias-border-l1)}',
       '.pg-viewport.is-panning{cursor:grabbing}',
       '.pg-grid{position:absolute;inset:0;pointer-events:none}',
       '.pg-edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}',
@@ -1211,6 +1238,46 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /* The right-click menu. Same shape as the overflow menu on purpose: one
+       kind of popup behaviour in the whole editor, not two. It closes itself on
+       any choice, because every row here is a choice, not a setting. */
+    function CtxMenu(props) {
+      const menu = props.menu;
+      if (!menu) return null;
+      const t = props.t;
+      const items = props.items;
+      return h(
+        'div',
+        {
+          className: 'pg-ctx',
+          role: 'menu',
+          style: { left: menu.x, top: menu.y },
+          onPointerDown: (event) => {
+            /* The viewport press that dismisses the menu also starts a pan;
+               a press INSIDE the menu is not a press on the background. */
+            event.stopPropagation();
+          }
+        },
+        h('div', { className: 'pg-ctx-head' }, t(menu.nodeId ? 'editor.changeKind' : 'editor.addHere')),
+        items.map((item) =>
+          h(
+            'button',
+            {
+              key: item.key,
+              type: 'button',
+              role: 'menuitemradio',
+              className: cx('pg-ctx-item', item.on && 'is-on'),
+              'aria-checked': item.on ? 'true' : 'false',
+              onClick: () => props.onPick(item.kind)
+            },
+            h('span', { className: cx('pg-ctx-mark', 'pg-ctx-mark--' + item.kind) }),
+            h('span', null, item.label),
+            item.on ? h('span', { className: 'pg-ctx-check' }, '\u2713') : null
+          )
+        )
+      );
+    }
+
     function EdgeShape(props) {
       const edge = props.edge;
       const geometry = props.geometry;
@@ -1257,6 +1324,17 @@ window.__ModuleLoader__.load({
       const [marquee, setMarquee] = useState(null);
       const [draft, setDraft] = useState(null);
       const [notice, setNotice] = useState(null);
+      /* The right-click menu: where it opened, and what it opened ON. A plan
+       * is built by pointing at the place the step belongs, so the menu both
+       * creates a step there and, over an existing one, retypes it. Held in
+       * view state for the same reason the overflow menu is: opening a menu
+       * must not dirty the document. */
+      const [ctxMenu, setCtxMenu] = useState(null);
+      /* The overflow menu is view state too, and it is declared HERE rather
+         than next to the toolbar it controls: the key handler's dependency
+         array is evaluated above that point, so a list declared beside the
+         toolbar would be read before it exists. */
+      const [moreMenu, setMoreMenu] = useState(false);
       /* The one thing the host has always accepted and no surface has ever
        * sent: a sentence explaining WHY a plan is being kept in review.
        * `lib/panel.js` reject() already turns it into
@@ -1909,6 +1987,9 @@ window.__ModuleLoader__.load({
       const onBackgroundPointerDown = useCallback(
         (event) => {
           if (event.button === 2) return;
+          /* Any press on the background dismisses the menu it may have opened:
+             the menu is a question about a POINT, and the person has moved on. */
+          setCtxMenu(null);
           const start = localPoint(event);
           /* A plain drag on the background PANS. It used to start a marquee,
              which meant the graph never moved on the gesture every diagram
@@ -1991,35 +2072,130 @@ window.__ModuleLoader__.load({
 
       /* -------- mutations -------- */
 
+      /**
+       * Right-click builds the plan where the pointer already is.
+       *
+       * Before this the only way to add a step was a toolbar button that put a
+       * task in the middle of the screen and left the person to drag it, and
+       * the only way to change a step's kind was two disclosure clicks into the
+       * inspector. Both are the same question - "what kind of step goes here
+       * instead?" - so both are answered from one menu, at the target.
+       */
+      const onContextMenu = useCallback(
+        (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          const point = worldPoint(event);
+          const node = hitTest(point);
+          const local = localPoint(event);
+          setCtxMenu({
+            x: local.x,
+            y: local.y,
+            world: point,
+            nodeId: node ? node.id : null,
+            nodeKind: node ? node.kind : null
+          });
+        },
+        [hitTest, localPoint, worldPoint]
+      );
+
+      const closeCtxMenu = useCallback(() => setCtxMenu(null), []);
+
+      const ctxItems = useCallback((menu) => ctxMenuItems(menu, t), [t]);
+
+      /**
+       * One step, of a stated kind, centred on a point in WORLD space. The
+       * toolbar button and the right-click menu both come through here, so a
+       * new step is built one way: a person should never be able to reach a
+       * kind from one entry point and not the other.
+       */
+      const createNodeAt = useCallback(
+        (world, kind) => {
+          const previous = docRef.current;
+          if (previous.nodes.length >= MAX_NODES) return;
+          const want = NODE_KINDS.indexOf(kind) >= 0 ? kind : 'task';
+          const center = world || { x: 120, y: 120 };
+          const title = t('nodeKind.' + want);
+          const id = nextNodeId(previous, title);
+          const offset = (previous.nodes.length % 6) * 28;
+          const node = {
+            id: id,
+            kind: want,
+            title: title,
+            instruction: '',
+            acceptance: null,
+            tools: null,
+            position: {
+              x: clamp(Math.round(center.x - NODE_W / 2 + offset), MIN, MAX),
+              y: clamp(Math.round(center.y - NODE_H / 2 + offset), MIN, MAX)
+            },
+            note: null
+          };
+          commit((base) => Object.assign({}, base, { nodes: base.nodes.concat([node]) }));
+          setSelection({ kind: 'node', ids: [node.id], primary: node.id });
+          setFocusToken((value) => value + 1);
+        },
+        [commit, setSelection, t]
+      );
+
       const addNode = useCallback(() => {
-        const previous = docRef.current;
-        if (previous.nodes.length >= MAX_NODES) return;
         const viewport = viewportRef.current;
         let center = { x: 120, y: 120 };
         if (viewport) {
           const box = viewport.getBoundingClientRect();
           center = viewToWorld({ x: box.width / 2, y: box.height / 2 }, viewRef.current);
         }
-        const title = t('nodeKind.task');
-        const id = nextNodeId(previous, title);
-        const offset = (previous.nodes.length % 6) * 28;
-        const node = {
-          id: id,
-          kind: 'task',
-          title: title,
-          instruction: '',
-          acceptance: null,
-          tools: null,
-          position: {
-            x: clamp(Math.round(center.x - NODE_W / 2 + offset), MIN, MAX),
-            y: clamp(Math.round(center.y - NODE_H / 2 + offset), MIN, MAX)
-          },
-          note: null
-        };
-        commit((base) => Object.assign({}, base, { nodes: base.nodes.concat([node]) }));
-        setSelection({ kind: 'node', ids: [node.id], primary: node.id });
-        setFocusToken((value) => value + 1);
-      }, [commit, setSelection, t]);
+        createNodeAt(center, 'task');
+      }, [createNodeAt, viewToWorld]);
+
+      /**
+       * Turn one step into another kind without losing its wiring.
+       *
+       * A decision's branches are only legal ON a decision, and every other
+       * kind may hold at most one success/failure/always edge — so the two
+       * directions need different repairs:
+       *
+       *   * leaving a decision: each branch keeps its label as the TEXT of a
+       *     judged predicate, which is what "take this edge when the check
+       *     named here holds" means. Nothing is dropped and nothing refuses.
+       *   * becoming a decision: a decision with fewer than two branches is
+       *     not a decision, so this is the one change that is refused, with a
+       *     sentence that says what to add first.
+       */
+      const changeKind = useCallback(
+        (id, kind) => {
+          const previous = docRef.current;
+          if (NODE_KINDS.indexOf(kind) < 0) return;
+          const node = previous.nodes.find((entry) => entry.id === id);
+          if (!node || node.kind === kind) return;
+          const exits = previous.edges.filter((edge) => edge.from === id);
+          if (kind === 'decide' && exits.length < 2) {
+            setNotice({ code: 'PLAN_GRAPH_DECIDE_NEEDS_BRANCHES' });
+            return;
+          }
+          commit((base) =>
+            Object.assign({}, base, {
+              nodes: base.nodes.map((entry) =>
+                entry.id === id ? cloneNode(Object.assign({}, entry, { kind })) : entry
+              ),
+              edges:
+                node.kind === 'decide'
+                  ? base.edges.map((edge) => {
+                      if (edge.from !== id || edge.kind !== 'option') return edge;
+                      const label = typeof edge.label === 'string' ? edge.label.trim() : '';
+                      const next = Object.assign({}, edge, {
+                        kind: 'predicate',
+                        condition: { tier: 'judged', text: label }
+                      });
+                      delete next.label;
+                      return cloneEdge(next);
+                    })
+                  : base.edges
+            })
+          );
+        },
+        [commit]
+      );
 
       const deleteSelection = useCallback(() => {
         const current = selRef.current;
@@ -2286,7 +2462,11 @@ window.__ModuleLoader__.load({
             /* A menu over the canvas swallows the first Escape: closing the
              * whole editor because a person meant "close that menu" is a
              * destructive reading of an ambiguous key. */
-            if (menuRef.current) {
+            if (ctxMenu) {
+              setCtxMenu(null);
+              return;
+            }
+            if (moreMenu) {
               setMoreMenu(false);
               return;
             }
@@ -2310,9 +2490,11 @@ window.__ModuleLoader__.load({
         },
         [
           addNode,
+          ctxMenu,
           cycleSelection,
           deleteSelection,
           fitFromButton,
+          moreMenu,
           props,
           redo,
           runAutoLayout,
@@ -2396,13 +2578,6 @@ window.__ModuleLoader__.load({
       const cursorNode = doc.run && doc.run.cursor ? nodeMap.get(doc.run.cursor) || null : null;
       const onGate = runStatus === 'running' || runStatus === 'blocked';
       const waitingOnHuman = onGate && cursorNode !== null && cursorNode.kind === 'human';
-      /* The overflow menu is view state, held here rather than in the document:
-       * opening it must not dirty the plan. */
-      const [moreMenu, setMoreMenu] = useState(false);
-      /* The key handler is installed once and must still see the CURRENT menu
-       * state when a key arrives, so it reads a ref rather than the render
-       * value it closed over. */
-      const menuRef = useRef(false);
       const noticeText = notice
         ? notice.code && notice.code.indexOf('PLAN_GRAPH_') === 0
           ? t('error.' + notice.code, {
@@ -2737,7 +2912,8 @@ window.__ModuleLoader__.load({
             {
               className: cx('pg-viewport', panning && 'is-panning'),
               ref: viewportRef,
-              onPointerDown: onBackgroundPointerDown
+              onPointerDown: onBackgroundPointerDown,
+              onContextMenu: onContextMenu
             },
             h('div', { className: 'pg-grid', style: gridStyle }),
             h(
@@ -2837,6 +3013,18 @@ window.__ModuleLoader__.load({
                 })
               : null,
             doc.nodes.length ? null : h('div', { className: 'pg-empty' }, t('editor.emptyGraph')),
+            h(CtxMenu, {
+              menu: ctxMenu,
+              t: t,
+              items: ctxItems(ctxMenu),
+              onPick: (kind) => {
+                const menu = ctxMenu;
+                closeCtxMenu();
+                if (!menu) return;
+                if (menu.nodeId) changeKind(menu.nodeId, kind);
+                else createNodeAt(menu.world, kind);
+              }
+            }),
             h(Legend, {
               t: t,
               place: legend,
@@ -2876,6 +3064,8 @@ window.__ModuleLoader__.load({
       Canvas: Canvas,
       NODE_W: NODE_W,
       NODE_H: NODE_H,
+      CtxMenu: CtxMenu,
+      ctxMenuItems: ctxMenuItems,
       normaliseDoc: normaliseDoc,
       cloneDoc: cloneDoc,
       deriveNodeStates: deriveNodeStates,
