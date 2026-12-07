@@ -865,65 +865,66 @@ overlap fails a working feature.
 
 ## Known gaps between the code and the documents
 
-Recorded here rather than smoothed over:
+Recorded here rather than smoothed over. Every entry names what was actually
+observed, because the earlier version of this list still said "no screenshot
+exists" long after `scripts/demo.mjs` was capturing fourteen of them and
+`scripts/clickthrough.mjs` was pressing sixty-six controls in a real browser. A
+document that undersells the work is as wrong as one that oversells it, and it is
+harder to notice.
 
 1. **`/graphy status` exists in code, not in the frozen command surface.**
-   `index.js:674` registers a description and an input hint that both advertise
-   `status`, and the handler implements it (`index.js:776`), returning the attached
+   `index.js:884` registers a description and `index.js:885` an input hint that
+   both advertise `status`, and the handler implements it (`index.js:982`), returning the attached
    graph's run summary. `docs/protocol.md` §20.1 freezes five forms without it. The
-   README documents all six and marks the extra one.
-2. **Chunks are unexercised at runtime** (see above). The packaging is right; the
-   delivery is unproven in this install.
-3. **The verification harness is not a browser.** Behaviour of the client files is
-   checked by executing them against a hand-written React shim: that proves hook
-   ordering, effect scheduling, re-render on state change and the shape of the DOM
-   the components return. It does not prove that real React reconciles the tree the
-   way the shim does, and it cannot prove anything visual.
-4. **No visual evidence exists.** No screenshot, no recording, no GUI session. Any
-   claim about how the canvas *looks* is a claim about code that has not been seen
-   running.
-5. **The browser half can now create a graph, and that path is newer and less
-   travelled than editing one.** The panel service implements `submit`
-   (`lib/panel.js:226`) and the client mounts all nine Remote descriptors
-   (`client.js:46`); the overlay's `bridge` object now mirrors `save` as
-   `submit(doc, sessionId)`, and the "New plan" control in the empty and pick
-   states submits `blankDraft()` — one task node, no edges, which
-   `validateGraph` accepts (proven by `.tmp/probe-blank.mjs`). Before this, the
-   empty state could only say "ask the agent for a plan". Node-level editing is
-   unchanged: adding, deleting, renaming and rewiring nodes inside an existing
-   graph all work (`client.canvas.js:1414` `n`, `:1425` Delete/Backspace).
-   The new path is covered by harness assertions and by the host's own validator,
-   but no GUI session has pressed it (gap 4).
-6. **The editor was restructured for the portal and has not been seen running.**
-   The panel is a scrim plus a centred dialog portalled to `document.body`,
-   the toolbar is grouped into identity / tools / view / commit, and the node
-   and edge chrome was flattened (no pill badges, no uppercase kind tags, no
-   inset shadow on the current node). Every one of those is a claim about
-   appearance, and gap 4 still applies: no screenshot exists.
-8. **The two model-backed methods have never seen a real model.** `expand` and
-   `frame` (`lib/panel.js:453`, `:479`) reach `ctx.llm` through
-   `createExpander` (`index.js:213`) and are exercised end to end only for their
-   *refusal* path, against a context with no `llm` service
-   (`.tmp/probe-model.mjs`, 14 checks: correct code, honest message, and a graph
-   file whose mtime and bytes are unchanged). `lib/expand.js` — the prompts and
-   both parsers — is covered by 26 offline checks including a round trip through
-   the real `validateGraph`, but a parser test cannot tell you whether a given
-   provider's model actually emits the JSON the parser wants. The transport loop
-   (`for await` over `llm.stream`, accumulating `text-delta`, failing on an
-   `error`/`aborted` finish) follows the documented `GenerateOptions`/`StreamChunk`
-   contract and nothing more. If a provider streams reasoning deltas, ignores
-   `temperature`, or answers in prose, the user sees `PLAN_GRAPH_NO_MODEL` and
-   nothing is written — which is the intended failure, but it is a failure nobody
-   has watched happen against a live route.
-
-7. **The `human`-gate release control arrived late and is newer than the rest of
-   the client.** For most of the build the host implemented `releaseHumanGate`
-   (`lib/graph.js:1071`) and refused model advances, while every rendered Approve
-   button sat inside the `review` branch — so a run that reached a `human` node
-   had no way out from the UI. The control first landed in a composer strip; when
-   that strip was deleted on request it moved into the canvas toolbar, where it
-   appears only while the cursor is a `human` node and calls `approve` with that
-   node. It is the least-travelled path in the
-   plugin: no GUI session has pressed it, so treat it as code-reviewed rather than
-   field-proven. The release accepts an optional note that the host injects into
-   the agent; no surface collects one, so every release in 0.1.0 is bare.
+   README documents all six and marks the extra one. Left as a disclosed deviation
+   rather than removed: the verb is useful and the protocol is the thing that
+   should decide, not the code.
+2. **The chunk loader is only proven against the loader's source.** Behaviour of
+   the client files is checked two ways now — a hand-written React shim for hook
+   ordering and returned DOM, and real Chrome for anything visual — but
+   `require.async('./client.<name>.js')` (`client.js:1471`) resolves through a
+   loader no other package in this profile exercises. `scripts/demo.mjs` copies
+   the chunks beside the harness and `scripts/clickthrough.mjs` boots the real
+   entry, so the *files* and the *call shape* are exercised; the packaged install
+   taking that path is not.
+3. **Two DSH processes on one workspace, and a full disk.** `tests/index-repair.mjs`
+   covers the crash window §19's write order creates — a graph renamed while the
+   index still describes the old revision — and proves the cache repairs itself.
+   What it cannot cover is two editors writing the same workspace at once, or a
+   write failing because the volume is full. Both are argued from the code
+   (`atomicWrite` retries once, leaves the previous file intact, and `index.json`
+   failure is logged and swallowed because it is a cache) rather than observed.
+4. **The two model-backed methods have never seen a real model.** `expand` and
+   `frame` (`lib/panel.js:562`, `:596`) reach `ctx.llm` through
+   `createExpander` (`index.js:230`) and are exercised end to end only for their
+   *refusal* path, against a context with no `llm` service (14 checks: correct
+   code, honest message, and a graph file whose mtime and bytes are unchanged).
+   `lib/expand.js` — the prompts and both parsers — is covered by 26 offline checks
+   including a round trip through the real `validateGraph`, but a parser test
+   cannot tell you whether a given provider's model emits the JSON the parser
+   wants. If a provider streams reasoning deltas, ignores `temperature`, or answers
+   in prose, the user sees `PLAN_GRAPH_NO_MODEL` and nothing is written — the
+   intended failure, but one nobody has watched happen against a live route.
+5. **Screen-reader output.** Roles are exercised where a role carries behaviour
+   (the dialog is `role="dialog" aria-modal="true"` and Tab is trapped inside it;
+   the inline tab is `role="region"` with a label), keyboard operation is driven
+   key by key, and text contrast is measured on eight screens in both palettes.
+   What no check here can measure is what a screen reader actually announces.
+6. **Future host builds.** The stylesheet names only `--dsw-*` tokens, with one
+   deliberate exception (`--pg-text-dim` / `--pg-text-dimmer`, declared per Frame
+   root as a `color-mix` toward the primary label, because two host tokens are
+   below WCAG AA at 9–13px). If a future build changes those token values, the
+   contrast check is what would catch it — but only in a build where the demo page
+   is run again.
+7. **The `human`-gate release control is the least-travelled path.** For most of
+   the build the host implemented `releaseHumanGate` (`lib/graph.js:1238`, called from
+   `lib/panel.js:343`) and refused model advances while every rendered Approve button sat inside the
+   `review` branch, so a run that reached a `human` node had no way out from the
+   UI. The control landed in a composer strip, moved into the canvas toolbar when
+   that strip was deleted, and now has a clickthrough check of its own:
+   `'Continue the run appears only when the run waits on a person'` proves the
+   control is absent on a plan in `review`, present on a run parked at a `human`
+   node, and that pressing it reaches the host as `approve`. Its payload is not
+   asserted beyond the verb, the note it accepts is collected by no surface, and
+   the paused-run turn card's "Paused" line is pinned separately by
+   `tests/turn-card.mjs`. Treat it as covered but thinner than the canvas.
