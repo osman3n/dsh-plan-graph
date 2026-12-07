@@ -59,6 +59,7 @@
   "action.releaseGate": "Continue the run",
   "action.refresh": "Refresh",
   "action.discardChanges": "Discard changes and reload",
+  "action.discardAndClose": "Discard changes and close",
   "action.fitToView": "Fit to view",
   "action.zoomIn": "Zoom in",
   "action.zoomOut": "Zoom out",

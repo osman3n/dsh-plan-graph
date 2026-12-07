@@ -314,6 +314,10 @@ window.__ModuleLoader__.load({
       'color:var(--dsw-alias-label-primary)}',
       '.pgx-head-close:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);',
       'outline-offset:1px}',
+      /* Armed: the cross becomes a labelled, red button. A cross that simply
+         stayed a cross would leave the warning to a tooltip nobody reads. */
+      '.pgx-head-close.is-armed{width:auto;padding:0 9px;gap:5px;font-size:11px;',
+      'color:var(--dsw-alias-state-error-primary);border:1px solid var(--dsw-alias-state-error-primary)}',
 
       '.pgx-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:16px}',
       '.pgx-center{display:flex;flex-direction:column;align-items:center;justify-content:center;',
@@ -456,6 +460,13 @@ window.__ModuleLoader__.load({
           [inline]
         );
 
+        /* Unsaved work makes the cross destructive, so it asks once — the same
+           two-step the row delete and Refresh already use. The dirty flag is
+           owned by the canvas and reaches here through `props.dirty`; this
+           frame has no other way to know. */
+        const dirty = props.dirty === true;
+        const armed = dirty && props.closeArmed === true;
+
         const head = h(
           'div',
           { className: 'pgx-head' },
@@ -467,13 +478,13 @@ window.__ModuleLoader__.load({
                 'button',
                 {
                   type: 'button',
-                  className: 'pgx-head-close',
-                  'data-pg': 'overlay-close',
-                  title: t('action.close'),
-                  'aria-label': t('action.close'),
+                  className: 'pgx-head-close' + (armed ? ' is-armed' : ''),
+                  'data-pg': armed ? 'overlay-close-confirm' : 'overlay-close',
+                  title: armed ? t('action.discardAndClose') : t('action.close'),
+                  'aria-label': armed ? t('action.discardAndClose') : t('action.close'),
                   onClick: props.onClose
                 },
-                '\u00d7'
+                armed ? t('action.discardAndClose') : '\u00d7'
               )
             : null
         );
@@ -687,6 +698,11 @@ window.__ModuleLoader__.load({
         const [deleting, setDeleting] = useState('');
         const openerRef = useRef(null);
         const revisionRef = useRef(0);
+        /* The working copy's dirtiness is owned by the canvas (it is the only
+           thing that knows what an edit is); the close button lives up here in
+           the frame. One boolean crosses the boundary, upward. */
+        const [dirty, setDirty] = useState(false);
+        const [closeArmed, setCloseArmed] = useState(false);
 
         /* The tab must notice a plan being submitted, approved or advanced, and
            the panel pushes that through `subscribe` — but the push carries no
@@ -962,8 +978,26 @@ window.__ModuleLoader__.load({
             if (typeof props.onLeave === 'function') props.onLeave();
             return;
           }
+          /* Closing a dialog is a window control: people press it to get it out
+             of the way, not to answer a question about their work. On a dirty
+             document the first press arms and the second leaves, so the only
+             thing a single press can cost is a second press. */
+          if (dirty && !closeArmed) {
+            setCloseArmed(true);
+            return;
+          }
+          setCloseArmed(false);
           store.close();
-        }, [inline, props.onLeave]);
+        }, [closeArmed, dirty, inline, props.onLeave]);
+
+        /* Clean is not a state a warning can survive: once there is nothing to
+           lose, an armed cross would be a button that lies about the document. */
+        useEffect(
+          function () {
+            if (!dirty) setCloseArmed(false);
+          },
+          [dirty]
+        );
 
         /* Busy + failure state belongs to the button the user pressed, so the
          * raw create stays pure and this wrapper owns the UI consequences. */
@@ -1066,6 +1100,11 @@ window.__ModuleLoader__.load({
             onReject: onReject,
             onRefresh: onRefresh,
             onClose: onClose,
+            onDirtyChange: setDirty,
+            closeArmed: closeArmed,
+            onDisarmClose: function () {
+              setCloseArmed(false);
+            },
             /* The two model calls the editor may make. Handed in as functions
              * rather than a service so the canvas keeps no reference to the
              * gateway and a probe can pass a stub. */
@@ -1090,7 +1129,9 @@ window.__ModuleLoader__.load({
             status: status,
             subtitle: view.status === 'ready' && view.graph ? str(view.graph.title) : view.dir,
             inline: inline,
-            onClose: onClose
+            onClose: onClose,
+            dirty: dirty,
+            closeArmed: closeArmed
           },
           body
         );

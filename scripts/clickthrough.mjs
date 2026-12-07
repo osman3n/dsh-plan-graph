@@ -404,6 +404,30 @@ check('toolbar', 'Add node puts one step on the canvas and selects it', async (c
   assertEqual(selected.length, 1, 'exactly one step is selected after Add node')
   assert((await ctx.text('.pg-insp-title')) !== null || (await ctx.count('.pg-side .pg-insp')) === 1,
     'the new step did not open in the inspector')
+
+  /* A step nobody can see is a step nobody can edit. The old rule nudged each
+   * new card by 28px per existing node, so the sixth landed on the first —
+   * measured, four presses put three cards on top of one another. Overlap in
+   * the DOM is the honest measure: the cards are absolutely positioned, so a
+   * collision is exactly what `getBoundingClientRect` says it is. */
+  for (let extra = 0; extra < 3; extra += 1) {
+    await ctx.click('[data-pg="add-node"]')
+    await ctx.sleep(160)
+  }
+  const overlaps = await ctx.evaluate(`(function(){
+    var nodes = Array.prototype.slice.call(document.querySelectorAll('.pg-world > .pg-node'));
+    var boxes = nodes.map(function(node){ return node.getBoundingClientRect(); });
+    var hits = 0;
+    for (var i = 0; i < boxes.length; i += 1) {
+      for (var j = i + 1; j < boxes.length; j += 1) {
+        var ox = Math.min(boxes[i].right, boxes[j].right) - Math.max(boxes[i].left, boxes[j].left);
+        var oy = Math.min(boxes[i].bottom, boxes[j].bottom) - Math.max(boxes[i].top, boxes[j].top);
+        if (ox > 4 && oy > 4) hits += 1;
+      }
+    }
+    return hits;
+  })()`)
+  assertEqual(overlaps, 0, 'new steps were drawn on top of existing ones')
 })
 
 check('toolbar', 'Delete removes the selected step and its edges', async (ctx) => {
@@ -607,6 +631,57 @@ check('toolbar', 'Refresh does not throw away unsaved work without asking', asyn
   await ctx.click('[data-pg="refresh-confirm"]')
   await ctx.sleep(220)
   assertEqual((await ctx.calls()).indexOf('refresh') >= 0, true, 'the second press never reloaded')
+})
+
+check('toolbar', 'Closing the dialog asks before it throws unsaved work away', async (ctx) => {
+  /* The cross in the top corner reads like a window control, and it was acting
+   * like one: a plan with an added step closed cleanly and the step was gone.
+   * Measured before the fix: eight cards, one press, zero cards, and no host
+   * call at all - the loss happened entirely in the client, so nothing outside
+   * the DOM could report it. */
+  await ctx.open('view=launcher&launcher=overlay')
+  const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'Add node added nothing, so this proves nothing')
+
+  await ctx.click('[data-pg="overlay-close"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pgx-dialog'), 1, 'the first press closed a dirty editor')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'the plan was thrown away before the second press')
+  assertEqual(await ctx.count('[data-pg="overlay-close-confirm"]'), 1, 'nothing on screen says the press is armed')
+  const armed = await ctx.text('[data-pg="overlay-close-confirm"]')
+  assert(armed && /discard/i.test(armed), `the armed cross does not say what it does: ${armed}`)
+
+  /* Escape asks the same door, and backs out of the question rather than
+   * answering it: the key people press to cancel must not be the key that
+   * confirms. Two Escapes leave the editor open and disarmed — which is what
+   * "no" looks like — and the cross is how a plan is actually discarded. */
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  await ctx.key('Escape')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pgx-dialog'), 1, 'Escape closed a dirty editor')
+  assertEqual(await ctx.count('[data-pg="overlay-close-confirm"]'), 0, 'Escape left the discard armed')
+
+  /* Escape toggles the warning and never confirms it. The cross is what
+   * discards, and it takes two presses. */
+  await ctx.key('Escape')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('[data-pg="overlay-close-confirm"]'), 1, 'Escape did not warn a second time')
+
+  /* The armed cross is the door out, and one more press takes it. */
+  await ctx.click('[data-pg="overlay-close-confirm"]')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pgx-dialog'), 0, 'the armed cross never closed the dialog')
+
+  /* A clean document still closes on one press: this is a warning, not a toll. */
+  await ctx.evaluate(`window.__DEMO_OPEN__(); 'ok'`)
+  await ctx.sleep(760)
+  assertEqual(await ctx.count('.pgx-dialog'), 1, 'the overlay did not reopen')
+  assertEqual(await ctx.count('[data-pg="overlay-close"]'), 1, 'a freshly read plan opened armed')
+  await ctx.click('[data-pg="overlay-close"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pgx-dialog'), 0, 'a clean editor asked anyway')
 })
 
 check('commit', 'Approve sends the reviewed plan to the host', async (ctx) => {

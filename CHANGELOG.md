@@ -78,6 +78,21 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **New steps were drawn on top of each other.** Add node nudged each card by
+  28px per existing node, so the sixth press landed on the first: measured,
+  three presses put three cards on top of `acknowledge` in overlapping pairs.
+  A card nobody can see is a card nobody can edit, so the placement now walks
+  outward in rings from where it was asked to be and takes the first spot that
+  clears every card already there.
+- **Closing the editor threw away unsaved work without asking.** The `×` in the
+  corner reads like a window control and acted like one: measured, an added step,
+  eight cards, one press, zero cards, and no host call at all — the loss happened
+  entirely in the client, so nothing outside the DOM could report it. The cross
+  now asks once on a dirty plan, turning into a red `Discard changes and close`
+  that a second press obeys; `Escape` backs out of the question instead of
+  confirming it, and a clean plan still closes on one press. The two-step is the
+  one the row delete and Refresh already use, so the product does not teach three
+  different manners for the same question.
 - **Refresh threw away unsaved work without asking.** It re-read the file and
   replaced the working copy, so a press meant "discard everything since the
   last save" — measured: one added step, eight cards, one press, seven cards,

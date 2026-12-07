@@ -618,6 +618,10 @@ const THEME = `
       entry.open()
       await settle(280)
     }
+    /* A driver has to be able to close the overlay and open it again, because
+     * "does the working copy survive a close" is a question only a reopen can
+     * answer. Nothing on screen offers that door on purpose. */
+    window.__DEMO_OPEN__ = entry.open
     applyInjectedCss()
     await settle(80)
   } else {

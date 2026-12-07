@@ -190,9 +190,11 @@ The toolbar keeps five controls: **Add node**, **Delete**, **Fit to view**, a
 `⋯` menu holding undo, redo, auto-layout and zoom, and the commit group that
 changes with the run (`Approve` / `Keep planning`, or `Continue the run` at a
 human gate). Reload sits with them and asks once when there are unsaved changes,
-because re-reading the file throws the working copy away. The composer is hidden
-while the Plan tab is open, so the graph gets the whole height; closing the tab
-brings it back.
+because re-reading the file throws the working copy away. The overlay's `×` asks
+the same question for the same reason: on a dirty plan it becomes
+`Discard changes and close` and needs one more press, while `Escape` backs out of
+the question rather than answering it. The composer is hidden while the Plan tab
+is open, so the graph gets the whole height; closing the tab brings it back.
 
 The overlay is a `shell.overlay` surface rather than a page of its own, because a
 plugin has no router. It returns nothing while closed, so the layer stays
@@ -627,7 +629,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 56 checks that click the toolbar
+  boots the same page and drives it through CDP: 57 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -670,7 +672,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 41 tests; exit non-zero on the first one that fails
 npm run demo            # 12 screenshots, each decoded and checked for content
-npm run clickthrough    # 56 controls, each pressed and checked against the host
+npm run clickthrough    # 57 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

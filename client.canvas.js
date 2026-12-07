@@ -301,6 +301,49 @@ window.__ModuleLoader__.load({
       return NODE_SIZES[kind] || NODE_SIZES.task;
     }
 
+    /* Where a new card fits. The old rule offset each new card by 28px per
+     * existing node, so the sixth card landed on the first: measured, four
+     * consecutive presses of Add node put three cards on top of `acknowledge`
+     * — 162x40, then 138x65 and 162x65, then three more pairs. A step nobody
+     * can see is a step nobody can edit, so this walks outward from where it
+     * was asked to be and stops at the first place that clears every card
+     * already on the canvas. */
+    function freeSpot(nodes, wanted) {
+      const gap = GRID;
+      const taken = (x, y) =>
+        nodes.some((node) => {
+          const other = nodeSize(node);
+          return (
+            x < node.position.x + other.w + gap &&
+            x + NODE_W + gap > node.position.x &&
+            y < node.position.y + other.h + gap &&
+            y + NODE_H + gap > node.position.y
+          );
+        });
+      const snap = (value) => Math.round(value / GRID) * GRID;
+      const startX = snap(wanted.x);
+      const startY = snap(wanted.y);
+      if (!taken(startX, startY)) return { x: startX, y: startY };
+      /* Rings, not a ray: a plan grows sideways and downwards, and the closest
+       * free place is usually beside or below rather than further along one
+       * arbitrary direction. The bound stops a pathological document from
+       * spending the whole click searching for a hole that may not exist. */
+      const stepX = NODE_W + gap * 2;
+      const stepY = NODE_H + gap * 2;
+      for (let ring = 1; ring <= 24; ring += 1) {
+        for (let i = -ring; i <= ring; i += 1) {
+          for (let j = -ring; j <= ring; j += 1) {
+            if (Math.max(Math.abs(i), Math.abs(j)) !== ring) continue;
+            const x = startX + i * stepX;
+            const y = startY + j * stepY;
+            if (x < MIN || y < MIN || x > MAX || y > MAX) continue;
+            if (!taken(x, y)) return { x: x, y: y };
+          }
+        }
+      }
+      return { x: startX, y: startY };
+    }
+
     function outPort(node) {
       const size = nodeSize(node);
       return { x: node.position.x + size.w, y: node.position.y + size.h / 2 };
@@ -1528,12 +1571,25 @@ window.__ModuleLoader__.load({
       const spaceRef = useRef(false);
       const mountedRef = useRef(true);
       const dirtyRef = useRef(false);
+      /* The frame owns the armed-close flag; the key handler reads it through a
+       * ref so the effect that attaches the handler does not have to re-run
+       * every time the flag flips. Same reason `docRef` exists. */
+      const closeArmedRef = useRef(false);
 
       docRef.current = doc;
       selRef.current = sel;
       viewRef.current = view;
       historyRef.current = history;
       dirtyRef.current = dirty;
+      closeArmedRef.current = props.closeArmed === true;
+
+      /* The cross that closes the dialog lives in the frame (client.js), which
+       * is a different component in a different file and cannot see this flag.
+       * One-way, one line: the canvas states the fact and the frame decides
+       * what to do about it. Guarded because harnesses mount the canvas alone. */
+      useEffect(() => {
+        if (typeof props.onDirtyChange === 'function') props.onDirtyChange(dirty);
+      }, [dirty, props.onDirtyChange]);
 
       /* -------- mount: take focus, hand it back on the way out -------- */
 
@@ -2348,7 +2404,6 @@ window.__ModuleLoader__.load({
           const center = world || { x: 120, y: 120 };
           const title = nextNodeTitle(previous, t('nodeKind.' + want));
           const id = nextNodeId(previous, title, want);
-          const offset = (previous.nodes.length % 6) * 28;
           const node = {
             id: id,
             kind: want,
@@ -2356,10 +2411,10 @@ window.__ModuleLoader__.load({
             instruction: '',
             acceptance: null,
             tools: null,
-            position: {
-              x: clamp(Math.round(center.x - NODE_W / 2 + offset), MIN, MAX),
-              y: clamp(Math.round(center.y - NODE_H / 2 + offset), MIN, MAX)
-            },
+            position: freeSpot(previous.nodes, {
+              x: clamp(Math.round(center.x - NODE_W / 2), MIN, MAX),
+              y: clamp(Math.round(center.y - NODE_H / 2), MIN, MAX)
+            }),
             note: null
           };
           commit((base) => Object.assign({}, base, { nodes: base.nodes.concat([node]) }));
@@ -2764,6 +2819,16 @@ window.__ModuleLoader__.load({
              * both throw away the plan and look like the confirmation worked. */
             if (confirmRefresh) {
               setConfirmRefresh(false);
+              return;
+            }
+            /* Escape asks the same door the cross does, and it never discards:
+             * on a clean document it leaves, and on a dirty one the door shows
+             * the warning instead. Pressing it again takes the warning back —
+             * an armed close is a question, and Escape is how people answer
+             * "no". Letting it confirm would make the shortcut for backing out
+             * the shortcut for losing work. */
+            if (closeArmedRef.current && typeof props.onDisarmClose === 'function') {
+              props.onDisarmClose();
               return;
             }
             props.onClose();
