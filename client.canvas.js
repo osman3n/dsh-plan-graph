@@ -513,19 +513,54 @@ window.__ModuleLoader__.load({
     /* ids and layout                                                     */
     /* ------------------------------------------------------------------ */
 
-    function slugifyTitle(title) {
-      const base = String(title || '')
+    /**
+     * A node id from a title. The id must match `PATTERNS.nodeId`
+     * (`/^[a-z][a-z0-9-]{0,31}$/`), so a title written in a script this
+     * pattern cannot hold has no latin stem at all — and returning one
+     * constant for every such title made them indistinguishable in the file,
+     * in the plan readout and in anything the agent reports back.
+     *
+     * `fallback` is the kind the caller is building, which is a latin word the
+     * pattern always accepts: a step titled 检查 in a Chinese UI therefore gets
+     * the same id it would have had if the person had built the same plan in
+     * English, because the plan file is the same artifact either way.
+     */
+    function slugifyTitle(title, fallback) {
+      const raw = String(title || '');
+      const base = raw
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-+|-+$/g, '')
         .slice(0, 24);
-      if (!base) return 'node';
-      return /^[a-z]/.test(base) ? base : 'n-' + base;
+      if (/^[a-z]/.test(base)) return base;
+      // No latin stem at all: the title is written in a script the id pattern
+      // cannot hold. Fall back to the kind, keeping any trailing number so
+      // "检查 2" and "检查 3" stay distinct rather than collapsing together.
+      const stem = fallback || 'node';
+      const tail = (raw.match(/(\d{1,4})\s*$/) || [])[1];
+      return tail && tail !== '1' ? stem + '-' + tail : stem;
     }
 
-    function nextNodeId(doc, title) {
+    /**
+     * The name a new step is born with. Every step of one kind used to be
+     * called exactly "Task", so five of them read as five identical steps and
+     * the only way to tell them apart was the id — which is derived from that
+     * same name and therefore also collapsed. Numbering the name means the
+     * canvas itself says which one you are looking at, and the id inherits it.
+     */
+    function nextNodeTitle(doc, label) {
+      const taken = new Set(((doc && doc.nodes) || []).map((node) => node.title));
+      if (!taken.has(label)) return label;
+      for (let i = 2; i < 500; i += 1) {
+        const candidate = label + ' ' + i;
+        if (!taken.has(candidate)) return candidate;
+      }
+      return label + ' ' + String(Date.now()).slice(-4);
+    }
+
+    function nextNodeId(doc, title, fallback) {
       const taken = new Set(((doc && doc.nodes) || []).map((node) => node.id));
-      const base = slugifyTitle(title);
+      const base = slugifyTitle(title, fallback);
       if (!taken.has(base)) return base;
       for (let i = 2; i < 500; i += 1) {
         const candidate = base + '-' + i;
@@ -2121,8 +2156,8 @@ window.__ModuleLoader__.load({
           if (previous.nodes.length >= MAX_NODES) return;
           const want = NODE_KINDS.indexOf(kind) >= 0 ? kind : 'task';
           const center = world || { x: 120, y: 120 };
-          const title = t('nodeKind.' + want);
-          const id = nextNodeId(previous, title);
+          const title = nextNodeTitle(previous, t('nodeKind.' + want));
+          const id = nextNodeId(previous, title, want);
           const offset = (previous.nodes.length % 6) * 28;
           const node = {
             id: id,
@@ -3082,6 +3117,8 @@ window.__ModuleLoader__.load({
       startNodeId: startNodeId,
       endNodeIds: endNodeIds,
       nextNodeId: nextNodeId,
+      nextNodeTitle: nextNodeTitle,
+      slugifyTitle: slugifyTitle,
       nextEdgeId: nextEdgeId,
       defaultEdgeKind: defaultEdgeKind,
       clampLegendPlace: clampLegendPlace,
