@@ -8,205 +8,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
-- **The limits table is compared to the constants that enforce it.** §18 lists eight numbers; the
-  engine keeps them in `LIMIT_SPECS` (`maxNodes` 80/200, `maxEdges` 160/400, `maxRunSeq` 400/2000,
-  `revisionHistory` 20/100) and four loose constants (`MAX_OPS` 40, `MAX_JUDGEMENTS` 8,
-  `MAX_OPTIONS` 8, `MAX_VIOLATIONS_PER_STEP` 20). A number in a document goes stale silently: the
-  code keeps clamping and the table keeps promising something else, and the only person who finds
-  out is the one who typed the config value in the middle. `tests/shapes.mjs` now parses the eight
-  rows out of the document and compares each to its constant. Editing the node ceiling to 201 turns
-  it red.
-
-### Added
-- **The chunks' own copies of the two vocabularies are now held to the engine's.** `client.canvas.js`
-  and `client.inspector.js` each carry a private `NODE_KINDS` / `EDGE_KINDS` because the chunks cannot
-  import from each other, and nothing compared them to `lib/graph.js`. A copy that loses a value is
-  quiet: the inspector's edge dropdown would simply stop offering `option`, and an existing option
-  edge opened in it would be rewritten to a kind the engine does accept — no error, no refusal, just
-  a different graph. `tests/kinds.mjs` now parses all three lists out of the chunk sources and fails
-  when one differs from the engine's.
-
-### Added
-- **Every value an enum can take now has a sentence, and the list comes from the engine.**
-  The client chunks build these keys by concatenation — `t('nodeKind.' + node.kind)`,
-  `t('runStatus.' + runStatus)`, `t('mode.' + props.mode)` — so a kind, a status or a mode with no
-  entry in the dictionary paints `nodeKind.<new>` at the user and no existing check notices: the
-  parity test compares the two tables to each other, not to the vocabularies that feed them.
-  `tests/locale-parity.mjs` now imports `NODE_KINDS`, `EDGE_KINDS`, `RUN_STATUSES` and `MODES` from
-  `lib/graph.js`, reads `NODE_STATES` out of `client.canvas.js`, and fails when any value has no
-  English or no Chinese sentence. It prints what it covered (`nodeKind=5 edgeKind=5 runStatus=6
-  mode=2 nodeState=5`) so the guard cannot pass by reading an empty list. Deleting one Chinese
-  sentence turns it red.
-
-### Added
-- **The error-code table in the protocol was missing two of the seventeen codes.**
-  `docs/protocol.md` §17.1 listed fifteen. `PLAN_GRAPH_NO_MODEL` — the code every one of the
-  inspector's small model calls returns when it cannot answer — and `PLAN_GRAPH_RUN_ACTIVE` — what
-  `discard` says over a graph that is still running — were added to the engine afterwards and never
-  reached the table, so the document a reader consults to find out what a refusal means did not list
-  the two they were most likely to hit. Both are rows now, with their messages; the `details`
-  paragraph gained `RUN_ACTIVE`, `NO_SESSION` (which takes none) and `NO_MODEL` (whose six `reason`
-  values each carry a different sentence, and which the document now explains rather than merely
-  naming). `tests/refusal-text.mjs` compares the table to `lib/graph.js` in both directions and
-  renders all seventeen codes from one set of details, failing on any that leaves a placeholder,
-  prints `undefined` or `NaN`, or comes back empty.
-- **A refusal reached the screen as a template, braces and all.** The canvas and the pane each
-  built their own `t('error.' + code)` inside a `.catch` and called the locale formatter with no
-  values. A formatter given nothing to substitute returns the template untouched, so a stale
-  revision read "Revision {revision} is no longer current." — braces, on screen, at the one moment
-  the text has to carry facts. Both go through one `refusalText` helper now, which fills the values
-  from the host's `details` (including `count`, which on an invalid graph is the length of
-  `details.problems` rather than a field of its own), falls back to the host's own sentence when
-  the table has no entry for the code, and never paints the key. `tests/refusal-text.mjs` holds the
-  three copies of the helper to each other, since the chunks cannot share code, and the
-  click-through presses Draft start against a refusing host and reads the sentence beside the
-  button. The overlay had a third variant of the same bug: it filled `{revision}` with the number
-  the tab was on — the stale one — so a stale-revision refusal named the out-of-date revision as
-  though it were the current one, contradicting the detail line underneath it. The canvas banner
-  was a fourth: it fell back to `doc.revision`, which is the same stale number. All four spellings
-  are one helper now, and `tests/refusal-text.mjs` fails if any surface starts building an error
-  key of its own again.
-- **The plan list could report a revision the file no longer had.** `index.json` is a cache, and
-  `list()` trusted it whenever its entry count matched the files beside it — which is exactly the
-  state a crash leaves, because §19 orders a write as graph file first, index second. Measured: the
-  picker answered `r1` while the file held `r2`, and went on doing so for every later call. It now
-  also rebuilds when a graph file is newer than the index, or when a tied timestamp hides a
-  different summary; a tie that agrees is left alone. One `stat` per graph, issued together:
-  1.56 ms for `list()` over 50 graphs.
-- **An abandoned `*.json.tmp` sat in the storage directory forever.** `atomicWrite` unlinks its own
-  temp on any failure it sees, so a survivor means the process died mid-write. Files older than a
-  minute are swept; younger ones may be another session's live write and are left alone.
-- **The half of the atomic write that protects your plan had never been observed.** §19 promises
-  that a rename which does not happen leaves the old file in place, and every test in the suite
-  only ever made writes that succeeded — a rename that never happens is invisible to a test that
-  reads back what it just wrote. `tests/write-refused.mjs` makes the target read-only, which is a
-  real refusal of the same shape as a full disk, and holds the store to it: the exception
-  propagates instead of being swallowed, the old bytes stay on disk, the refused revision never
-  appears, the temp file is gone, the plan is still readable and still listed at the revision on
-  disk, and the next write after the cause is gone lands. It asks the filesystem whether the
-  refusal can be provoked before trusting the answer, so it cannot pass by skipping on a mount
-  that ignores the read-only bit.
-
-### Added
-
-**The dialog traps Tab, because `aria-modal` was a claim and not a fact.** A Tab walk over the
-open overlay found that nine presses put focus on `document.body` and a tenth walked into the page
-behind the scrim. `Frame` now wraps at both ends and pulls focus back in if it is found outside; the
-inline tab keeps no trap because it is a page, not a modal. The same walk retired a limitation I had
-written down: the pane does come after the canvas in DOM order, but `Enter` reaches the selected
-step's instruction box in one keypress, so nothing needed moving.
-
-- **The dark palette is rendered, and every label is now measured for
-  contrast.** Both were listed as unproven in `docs/verification.md`, and both
-  turned out to be hiding a real defect. Every screenshot ever taken was light:
-  the demo page painted only the light tokens, so "it follows the theme because
-  it only names `--dsw-*` tokens" was a reasonable claim nobody had checked.
-  It does follow — the same fixture in dark renders correctly — and there is now
-  a `13-canvas-dark.png` beside `01-canvas-running.png` to compare.
-  The cost of looking was that contrast had never been measured, and 12 of 26
-  runs of text on one screen were under the WCAG AA floor, because the CSS had
-  borrowed `--dsw-alias-label-caption` (2.13:1 on white) and
-  `--dsw-alias-label-tertiary` (3.71:1) — host tokens meant for large or
-  decorative text — and painted 9–13px labels with them. `--pg-text-dim` and
-  `--pg-text-dimmer` are declared once per Frame root as a `color-mix` toward
-  the primary label, so the same declaration darkens in light and lightens in
-  dark. The kind chips keep their hue and only lose a step of lightness, because
-  the amber dot is how a fork is recognised at a glance.
-  The `contrast` check guards it: eight screens, both palettes, 4.5:1 (3:1 for
-  large text), and it asserts that both palettes were actually rendered so half
-  the check cannot silently measure light twice.
-
-- **The turn card is actually fed, and it says when a run stopped.** Every
-  mutating tool now persists a four-field record through `presentationMeta`, a
-  state-only `ConversationNodeDefinition` folds it back into `turn.data`, and
-  the card reads that first. Before this the card read a store that nothing in
-  the product wrote to: `noteTurn` was exported twice and called only by tests,
-  so `lookupTurn` answered `null` for every real turn and the card quietly
-  declined to render, under a README paragraph promising it. A blocked run also
-  gets its own headline now — it used to borrow "advanced", which argued with
-  the line underneath saying the run had stopped.
-- **A narrow window gives the canvas its width back, then stacks the pane.**
-  There were no media queries at all: the side pane was a hard 336px, so at
-  1280px the fit bottomed out at its legibility floor and the last cards sat
-  behind the pane, and at 390px the pane filled the dialog and the canvas
-  measured zero width. Below 1380px and 1100px the pane narrows, and below
-  960px it moves under the canvas.
-- **A plan that does not fit says so.** Below about 1300px a seven-step plan
-  cannot be shown at the 55% floor where card titles stay readable, so the
-  canvas keeps the plan legible and shows a hint in the corner; pressing it
-  fits past the floor, because a reader who asks for the rest of the plan has
-  already chosen to trade legibility for seeing it. The hint vanishes when the
-  plan does fit, since it is a statement about geometry.
-- **A start and a finish you can see at a glance.** Every step that nothing
-  leads out of now carries a `Finish` badge, derived from the wiring the same
-  way the start already was — an edge is the only proof that a step is last, so
-  a stored flag would let the badge disagree with the graph. A plan that is a
-  single node reads `Start · Finish` on one badge instead of two.
-- **A quieter toolbar.** Eleven controls became five: Add node, Delete, Fit to
-  view, `⋯` and the commit group. Undo, redo, auto-layout and zoom moved into
-  the `⋯` menu, which prints the shortcut beside each of them, and `L` was added
-  so the auto-layout label is not a promise the app does not keep.
-- **Plain click-drag pans the canvas.** Dragging empty space used to start a
-  selection box, so the most natural way to look around a large plan did
-  nothing; Shift-drag still selects a region, and a click that never moved still
-  clears the selection.
-- **The composer is hidden inside the Plan tab on request.** The dock is marked
-  from the tab frame, never styled through another component's hashed class
-  names, and the mark is always torn down.
-- **A step can be built where you point, and retyped there.** Right-click on
-  empty canvas offers all five kinds at that spot; right-click on a step retypes
-  it in place, keeping its wiring. Both the toolbar button and the menu go
-  through one constructor, so no kind is reachable from one entry point and not
-  the other. A decision's branches survive leaving a decision: each label becomes
-  the text of a judged predicate.
-- **Every kind states itself in colour.** The kind chip's dot, border and label
-  all take the kind's colour, so a column of steps reads as a shape — grey plain
-  steps, amber forks, blue hand-offs, black gates. Kind colour is deliberately
-  not a state colour: the ring already speaks for run state.
-- **The node pane is a list again, and the AI writes only the instruction.** The
-  read-only card prints the verdict, note and allowlist only when they are set and
-  collapses the rest into one quiet line, instead of six labelled rows: an empty
-  field now costs one word, not a line and a label. The step kind left the pane —
-  it is retyped on the canvas, where the rules are enforced. **Expand with AI**
-  still exists and still lands as one undo step, but it now returns the
-  instruction alone, so a model reply can never rename the step you are reading.
-
-
-- **Two tests that run against a real plan.** `tests/live-run.mjs` walks a
-  five-node graph through approval, three advances, a `human` gate, a user
-  release and completion, asserting the cursor at each step. `tests/live-guard.mjs`
-  puts the real `applyOps` against the same graph with a run standing on it. The
-  graph is committed as `tests/fixtures/live-plan.json`.
-- **Every control, operated in a real browser.** `scripts/clickthrough.mjs` drives
-  headless Chrome over CDP and presses all 56 things the product offers — the
-  toolbar, the `⋯` menu, the review bar, the legend, the context menu, the whole
-  keyboard map, the inspector, and now the overlay, the plan index and the pill
-  beside the composer — asserting the DOM *and* the host calls each one produces.
-  Screenshots prove what the product looks like; this proves what it does. It has
-  already paid for itself: it found a reachable-in-theory-only framing pane, an
-  Escape key that was swallowed by the typing guard, and an error banner that
-  printed `0 problems` for every refusal.
-- **The dialog uses the window.** The overlay was `min(1200px, 100%)` wide, so a
-  1600px window spent 400px of it on scrim and the canvas inside could not fit a
-  seven-step plan at a legible scale — the fit bottomed out at its 55% floor and
-  the last two steps sat under the side pane. It is now
-  `min(1520px, calc(100vw - 88px))`, and the auto-layout gaps went from 104/64 to
-  64/44, which is still enough to clear a 40px edge arrow.
-
-
-### Removed
-
-- **Dead weight in the surfaces chunk, including two exports that looked like a
-  contract.** `useGraphProjection` read the `plangraph` projection nothing ever
-  handed it, `useResolveTitle` and `resolveTitle` warmed a title cache keyed on
-  `graphId@revision#nodeId` when nothing asked for a title, `titleKey` and
-  `titlesInFlight` existed only to serve that pair, and `store.clearError`
-  cleared an error that `setState` and `setFailure` already replace. They were
-  left behind when the composer strip was deleted and the turn card went to
-  `turn.data`. `tests/surfaces.cjs` now asserts the absence, so a later reader
-  cannot reintroduce them by copying an old revision.
-
-### Fixed
 
 - **The composer rule had never been measured.** The Plan tab hides the composer
   with a stylesheet keyed on `body.pg-view-open` and `[data-composer-seat]`, and
@@ -328,16 +129,6 @@ step's instruction box in one keypress, so nothing needed moving.
   "The graph was not saved: 0 problems." The one number in the sentence was the
   one number it never read; it now comes from the refusal's own details.
 
-
-### Added
-
-- **The review bar.** A plan waiting for a decision now says so above its own
-  toolbar, and offers the sentence that explains why it is being sent back.
-  `lib/panel.js` has always turned that sentence into an instruction for the
-  model; the only caller had sent an empty string since the day it was written.
-
-### Fixed
-
 - **The model no longer has to invent pixel coordinates.** `position` is
   optional, and `layoutGraph` places whatever arrives without one, so a plan is
   judged on its plan rather than on its arithmetic.
@@ -355,9 +146,6 @@ step's instruction box in one keypress, so nothing needed moving.
 - **`--only` that matches nothing now fails.** `node scripts/demo.mjs
   --only=canvas` selected zero routes and printed `PASSED — 0 routes`.
 
-
-### Fixed
-
 - **An edge label is no longer struck through by a later edge.** Each edge was its own
   later-painting sibling, so a label drawn inside edge *n*'s group had edge *n+1*'s line
   painted straight across the plate that exists to make it readable. Measured on the
@@ -366,7 +154,257 @@ step's instruction box in one keypress, so nothing needed moving.
   their own group, nested inside the same transformed world group — appended to the outer
   `<svg>` they would lose the translate and scale and land off the page.
 
+- **The switch could not move.** `toggleMode` read the commands namespace as a
+  property of the gateway service (`remote.commands`), but the gateway registers
+  each mounted namespace under the DOTTED service key and never as a property.
+  That read throws `cannot get property "remote.commands" without inject`; the
+  throw escaped the click handler, React swallowed it, and the button looked
+  alive while doing nothing. Session logs proved it: across 258 recorded
+  `command/run` events the shipped `plan` chip appeared 4 times and `graphy`
+  never appeared once. The namespace is now resolved through
+  `ctx.get('remote.commands')`, the property read is a guarded fallback, and the
+  click handler can no longer throw into React. `.tmp/probe-inject.mjs` gained a
+  second real cordis context with no commands namespace and asserts both that
+  the click survives and that the failure is reported rather than vanishing.
+- **The switch stays off when you turn it off.** A `plan_graph_submit` folded
+  `active: true` unconditionally, so a submit that landed after the user pressed Off
+  — or any later `/graphy` invocation from a stale client — silently turned the mode
+  back on, which is exactly how the button looked stuck. A submit now attaches the
+  graph without arming the mode when the mode is off: the plan is still saved and
+  reachable, but power stays where the user left it.
+- **A plan belongs to the chat that made it.** Re-arming replays this session's own
+  log, so a chat reattaches the plan it was working on, and a chat that never had
+  one says so and asks for a new one. The workspace-level "adopt the newest saved
+  plan" shortcut this release first shipped was removed: it handed one chat's plan
+  to another, which made the switch report somebody else's work. Files stay shared
+  and `/graphy list` still lists every plan in the workspace — only the attachment
+  is scoped to the conversation. The panel's session fallback likewise no longer
+  guesses "whichever chat was served most recently"; it only answers with sessions
+  this process has genuinely observed, so a panel action cannot land on a different
+  chat's plan.
+- **A run standing on a `human` node can still be released.** The only control that
+  released a gate lived in the composer strip, so deleting the strip would have left
+  any run on a `human` node permanently stuck. **Continue the run** now sits in the
+  canvas toolbar's commit group, derived from the document on screen
+  (`doc.run.cursor` → the node's `kind`), which also means it can never appear for a
+  graph the editor is not showing. It reuses the existing `approve` path with
+  `{graphId, baseRevision, node: cursor}`, so the host's `releaseHumanGate` stamps
+  `by: "user"` exactly as before.
+- **The overlay no longer paints under the rest of the app.** It is now rendered
+  through `require('react-dom').createPortal(scrim, document.body)`. The docked
+  composer is a containing block for fixed positioning, so the previous
+  `position: fixed; inset: 0; z-index: 1200` panel was trapped inside the composer's
+  stacking context and no `z-index` could escape it. `react-dom` is a platform seed
+  the shipped client bundle resolves; the import is guarded, so a host that seeds
+  only `react` renders in place instead of throwing.
+- **The overlay is a dialog, not a takeover.** `.pgx-overlay` (full-bleed, opaque)
+  is replaced by `.pgx-scrim` (explicit `rgba(15,17,21,0.34)`, since
+  `--dsw-alias-bg-overlay` is a pale surface tint rather than a darkening layer)
+  plus `.pgx-dialog` — a centred window with a border, a header and a close button.
+  Clicking the scrim closes it; clicking the dialog does not.
+- **`pointer-events: auto` survived the rewrite.** The `shell.overlay` layer is
+  click-through on purpose, so an occupant that forgets this line is unusable. A
+  harness assertion caught its loss during the rewrite.
+- **`README.md` no longer claims the editor can create a graph.** It said "the agent
+  proposes one with `plan_graph_submit`, or you build one in the editor"; the browser
+  half had no `submit` path, so only the first half was true. Now both are true, and
+  the sentence says so.
+
 ### Added
+
+- **The limits table is compared to the constants that enforce it.** §18 lists eight numbers; the
+  engine keeps them in `LIMIT_SPECS` (`maxNodes` 80/200, `maxEdges` 160/400, `maxRunSeq` 400/2000,
+  `revisionHistory` 20/100) and four loose constants (`MAX_OPS` 40, `MAX_JUDGEMENTS` 8,
+  `MAX_OPTIONS` 8, `MAX_VIOLATIONS_PER_STEP` 20). A number in a document goes stale silently: the
+  code keeps clamping and the table keeps promising something else, and the only person who finds
+  out is the one who typed the config value in the middle. `tests/shapes.mjs` now parses the eight
+  rows out of the document and compares each to its constant. Editing the node ceiling to 201 turns
+  it red.
+
+- **The chunks' own copies of the two vocabularies are now held to the engine's.** `client.canvas.js`
+  and `client.inspector.js` each carry a private `NODE_KINDS` / `EDGE_KINDS` because the chunks cannot
+  import from each other, and nothing compared them to `lib/graph.js`. A copy that loses a value is
+  quiet: the inspector's edge dropdown would simply stop offering `option`, and an existing option
+  edge opened in it would be rewritten to a kind the engine does accept — no error, no refusal, just
+  a different graph. `tests/kinds.mjs` now parses all three lists out of the chunk sources and fails
+  when one differs from the engine's.
+
+- **Every value an enum can take now has a sentence, and the list comes from the engine.**
+  The client chunks build these keys by concatenation — `t('nodeKind.' + node.kind)`,
+  `t('runStatus.' + runStatus)`, `t('mode.' + props.mode)` — so a kind, a status or a mode with no
+  entry in the dictionary paints `nodeKind.<new>` at the user and no existing check notices: the
+  parity test compares the two tables to each other, not to the vocabularies that feed them.
+  `tests/locale-parity.mjs` now imports `NODE_KINDS`, `EDGE_KINDS`, `RUN_STATUSES` and `MODES` from
+  `lib/graph.js`, reads `NODE_STATES` out of `client.canvas.js`, and fails when any value has no
+  English or no Chinese sentence. It prints what it covered (`nodeKind=5 edgeKind=5 runStatus=6
+  mode=2 nodeState=5`) so the guard cannot pass by reading an empty list. Deleting one Chinese
+  sentence turns it red.
+
+- **The error-code table in the protocol was missing two of the seventeen codes.**
+  `docs/protocol.md` §17.1 listed fifteen. `PLAN_GRAPH_NO_MODEL` — the code every one of the
+  inspector's small model calls returns when it cannot answer — and `PLAN_GRAPH_RUN_ACTIVE` — what
+  `discard` says over a graph that is still running — were added to the engine afterwards and never
+  reached the table, so the document a reader consults to find out what a refusal means did not list
+  the two they were most likely to hit. Both are rows now, with their messages; the `details`
+  paragraph gained `RUN_ACTIVE`, `NO_SESSION` (which takes none) and `NO_MODEL` (whose six `reason`
+  values each carry a different sentence, and which the document now explains rather than merely
+  naming). `tests/refusal-text.mjs` compares the table to `lib/graph.js` in both directions and
+  renders all seventeen codes from one set of details, failing on any that leaves a placeholder,
+  prints `undefined` or `NaN`, or comes back empty.
+- **A refusal reached the screen as a template, braces and all.** The canvas and the pane each
+  built their own `t('error.' + code)` inside a `.catch` and called the locale formatter with no
+  values. A formatter given nothing to substitute returns the template untouched, so a stale
+  revision read "Revision {revision} is no longer current." — braces, on screen, at the one moment
+  the text has to carry facts. Both go through one `refusalText` helper now, which fills the values
+  from the host's `details` (including `count`, which on an invalid graph is the length of
+  `details.problems` rather than a field of its own), falls back to the host's own sentence when
+  the table has no entry for the code, and never paints the key. `tests/refusal-text.mjs` holds the
+  three copies of the helper to each other, since the chunks cannot share code, and the
+  click-through presses Draft start against a refusing host and reads the sentence beside the
+  button. The overlay had a third variant of the same bug: it filled `{revision}` with the number
+  the tab was on — the stale one — so a stale-revision refusal named the out-of-date revision as
+  though it were the current one, contradicting the detail line underneath it. The canvas banner
+  was a fourth: it fell back to `doc.revision`, which is the same stale number. All four spellings
+  are one helper now, and `tests/refusal-text.mjs` fails if any surface starts building an error
+  key of its own again.
+- **The plan list could report a revision the file no longer had.** `index.json` is a cache, and
+  `list()` trusted it whenever its entry count matched the files beside it — which is exactly the
+  state a crash leaves, because §19 orders a write as graph file first, index second. Measured: the
+  picker answered `r1` while the file held `r2`, and went on doing so for every later call. It now
+  also rebuilds when a graph file is newer than the index, or when a tied timestamp hides a
+  different summary; a tie that agrees is left alone. One `stat` per graph, issued together:
+  1.56 ms for `list()` over 50 graphs.
+- **An abandoned `*.json.tmp` sat in the storage directory forever.** `atomicWrite` unlinks its own
+  temp on any failure it sees, so a survivor means the process died mid-write. Files older than a
+  minute are swept; younger ones may be another session's live write and are left alone.
+- **The half of the atomic write that protects your plan had never been observed.** §19 promises
+  that a rename which does not happen leaves the old file in place, and every test in the suite
+  only ever made writes that succeeded — a rename that never happens is invisible to a test that
+  reads back what it just wrote. `tests/write-refused.mjs` makes the target read-only, which is a
+  real refusal of the same shape as a full disk, and holds the store to it: the exception
+  propagates instead of being swallowed, the old bytes stay on disk, the refused revision never
+  appears, the temp file is gone, the plan is still readable and still listed at the revision on
+  disk, and the next write after the cause is gone lands. It asks the filesystem whether the
+  refusal can be provoked before trusting the answer, so it cannot pass by skipping on a mount
+  that ignores the read-only bit.
+
+- **§2's five enums are now compared to the five arrays the engine exports.** The protocol writes
+  `NodeKind`, `EdgeKind`, `Outcome`, `RunStatus` and `Mode` out as prose; nothing read them back, so
+  the two could have drifted apart silently — and `Outcome` is the likeliest place to notice, since
+  the engine spells it `abort` while `RunStatus` next to it ends `aborted`. All five agreed when this
+  check was added; it exists so they keep agreeing. `tests/shapes.mjs` parses the five lines out of
+  §2 and compares each to its array, and also holds the semantics table to its own promise: every
+  kind a graph author can pick has a row, and the table explains nothing that is not a kind. Editing
+  the document's `abort` to `aborted` turns it red.
+
+**The dialog traps Tab, because `aria-modal` was a claim and not a fact.** A Tab walk over the
+open overlay found that nine presses put focus on `document.body` and a tenth walked into the page
+behind the scrim. `Frame` now wraps at both ends and pulls focus back in if it is found outside; the
+inline tab keeps no trap because it is a page, not a modal. The same walk retired a limitation I had
+written down: the pane does come after the canvas in DOM order, but `Enter` reaches the selected
+step's instruction box in one keypress, so nothing needed moving.
+
+- **The dark palette is rendered, and every label is now measured for
+  contrast.** Both were listed as unproven in `docs/verification.md`, and both
+  turned out to be hiding a real defect. Every screenshot ever taken was light:
+  the demo page painted only the light tokens, so "it follows the theme because
+  it only names `--dsw-*` tokens" was a reasonable claim nobody had checked.
+  It does follow — the same fixture in dark renders correctly — and there is now
+  a `13-canvas-dark.png` beside `01-canvas-running.png` to compare.
+  The cost of looking was that contrast had never been measured, and 12 of 26
+  runs of text on one screen were under the WCAG AA floor, because the CSS had
+  borrowed `--dsw-alias-label-caption` (2.13:1 on white) and
+  `--dsw-alias-label-tertiary` (3.71:1) — host tokens meant for large or
+  decorative text — and painted 9–13px labels with them. `--pg-text-dim` and
+  `--pg-text-dimmer` are declared once per Frame root as a `color-mix` toward
+  the primary label, so the same declaration darkens in light and lightens in
+  dark. The kind chips keep their hue and only lose a step of lightness, because
+  the amber dot is how a fork is recognised at a glance.
+  The `contrast` check guards it: eight screens, both palettes, 4.5:1 (3:1 for
+  large text), and it asserts that both palettes were actually rendered so half
+  the check cannot silently measure light twice.
+
+- **The turn card is actually fed, and it says when a run stopped.** Every
+  mutating tool now persists a four-field record through `presentationMeta`, a
+  state-only `ConversationNodeDefinition` folds it back into `turn.data`, and
+  the card reads that first. Before this the card read a store that nothing in
+  the product wrote to: `noteTurn` was exported twice and called only by tests,
+  so `lookupTurn` answered `null` for every real turn and the card quietly
+  declined to render, under a README paragraph promising it. A blocked run also
+  gets its own headline now — it used to borrow "advanced", which argued with
+  the line underneath saying the run had stopped.
+- **A narrow window gives the canvas its width back, then stacks the pane.**
+  There were no media queries at all: the side pane was a hard 336px, so at
+  1280px the fit bottomed out at its legibility floor and the last cards sat
+  behind the pane, and at 390px the pane filled the dialog and the canvas
+  measured zero width. Below 1380px and 1100px the pane narrows, and below
+  960px it moves under the canvas.
+- **A plan that does not fit says so.** Below about 1300px a seven-step plan
+  cannot be shown at the 55% floor where card titles stay readable, so the
+  canvas keeps the plan legible and shows a hint in the corner; pressing it
+  fits past the floor, because a reader who asks for the rest of the plan has
+  already chosen to trade legibility for seeing it. The hint vanishes when the
+  plan does fit, since it is a statement about geometry.
+- **A start and a finish you can see at a glance.** Every step that nothing
+  leads out of now carries a `Finish` badge, derived from the wiring the same
+  way the start already was — an edge is the only proof that a step is last, so
+  a stored flag would let the badge disagree with the graph. A plan that is a
+  single node reads `Start · Finish` on one badge instead of two.
+- **A quieter toolbar.** Eleven controls became five: Add node, Delete, Fit to
+  view, `⋯` and the commit group. Undo, redo, auto-layout and zoom moved into
+  the `⋯` menu, which prints the shortcut beside each of them, and `L` was added
+  so the auto-layout label is not a promise the app does not keep.
+- **Plain click-drag pans the canvas.** Dragging empty space used to start a
+  selection box, so the most natural way to look around a large plan did
+  nothing; Shift-drag still selects a region, and a click that never moved still
+  clears the selection.
+- **The composer is hidden inside the Plan tab on request.** The dock is marked
+  from the tab frame, never styled through another component's hashed class
+  names, and the mark is always torn down.
+- **A step can be built where you point, and retyped there.** Right-click on
+  empty canvas offers all five kinds at that spot; right-click on a step retypes
+  it in place, keeping its wiring. Both the toolbar button and the menu go
+  through one constructor, so no kind is reachable from one entry point and not
+  the other. A decision's branches survive leaving a decision: each label becomes
+  the text of a judged predicate.
+- **Every kind states itself in colour.** The kind chip's dot, border and label
+  all take the kind's colour, so a column of steps reads as a shape — grey plain
+  steps, amber forks, blue hand-offs, black gates. Kind colour is deliberately
+  not a state colour: the ring already speaks for run state.
+- **The node pane is a list again, and the AI writes only the instruction.** The
+  read-only card prints the verdict, note and allowlist only when they are set and
+  collapses the rest into one quiet line, instead of six labelled rows: an empty
+  field now costs one word, not a line and a label. The step kind left the pane —
+  it is retyped on the canvas, where the rules are enforced. **Expand with AI**
+  still exists and still lands as one undo step, but it now returns the
+  instruction alone, so a model reply can never rename the step you are reading.
+
+
+- **Two tests that run against a real plan.** `tests/live-run.mjs` walks a
+  five-node graph through approval, three advances, a `human` gate, a user
+  release and completion, asserting the cursor at each step. `tests/live-guard.mjs`
+  puts the real `applyOps` against the same graph with a run standing on it. The
+  graph is committed as `tests/fixtures/live-plan.json`.
+- **Every control, operated in a real browser.** `scripts/clickthrough.mjs` drives
+  headless Chrome over CDP and presses all 56 things the product offers — the
+  toolbar, the `⋯` menu, the review bar, the legend, the context menu, the whole
+  keyboard map, the inspector, and now the overlay, the plan index and the pill
+  beside the composer — asserting the DOM *and* the host calls each one produces.
+  Screenshots prove what the product looks like; this proves what it does. It has
+  already paid for itself: it found a reachable-in-theory-only framing pane, an
+  Escape key that was swallowed by the typing guard, and an error banner that
+  printed `0 problems` for every refusal.
+- **The dialog uses the window.** The overlay was `min(1200px, 100%)` wide, so a
+  1600px window spent 400px of it on scrim and the canvas inside could not fit a
+  seven-step plan at a legible scale — the fit bottomed out at its 55% floor and
+  the last two steps sat under the side pane. It is now
+  `min(1520px, calc(100vw - 88px))`, and the auto-layout gaps went from 104/64 to
+  64/44, which is still enough to clear a 40px edge arrow.
+
+- **The review bar.** A plan waiting for a decision now says so above its own
+  toolbar, and offers the sentence that explains why it is being sent back.
+  `lib/panel.js` has always turned that sentence into an instruction for the
+  model; the only caller had sent an empty string since the day it was written.
 
 - **A demo harness that proves the browser half in a real browser.** `node scripts/demo.mjs`
   copies the plugin's own chunks plus React 18 into `.demo/`, serves them, drives headless
@@ -458,8 +496,30 @@ step's instruction box in one keypress, so nothing needed moving.
   storage failures are swallowed so private mode cannot break the editor, and a
   window that shrinks pulls a stranded panel back inside the viewport.
 
-### Changed
+### Removed
 
+- **Dead weight in the surfaces chunk, including two exports that looked like a
+  contract.** `useGraphProjection` read the `plangraph` projection nothing ever
+  handed it, `useResolveTitle` and `resolveTitle` warmed a title cache keyed on
+  `graphId@revision#nodeId` when nothing asked for a title, `titleKey` and
+  `titlesInFlight` existed only to serve that pair, and `store.clearError`
+  cleared an error that `setState` and `setFailure` already replace. They were
+  left behind when the composer strip was deleted and the turn card went to
+  `turn.data`. `tests/surfaces.cjs` now asserts the absence, so a later reader
+  cannot reintroduce them by copying an old revision.
+
+- **The row under the chat is gone.** `plan-graph.strip` no longer registers into
+  `conversation.composer.dock`; the slot id, order, 157-line component and its five
+  locale keys (`strip.nodeCount`, `strip.current`, `strip.stepCount`,
+  `strip.reviewPending`, `strip.notAttached`) were deleted together. It was chrome
+  the user did not ask for, it could not be dismissed, and the Plan tab already
+  shows the same graph larger. What it uniquely owned — releasing a `human` gate —
+  moved into the canvas toolbar first, so the deletion does not strand a run; see
+  **Fixed** below. The four remaining client slots are `conversation.input.right`
+  (the switch), `shell.overlay` (the overlay), `conversation.view` (the Plan tab)
+  and `conversation.chat.turnTail` (the turn card).
+
+### Changed
 
 - **The launcher is a switch, not a door.** It arms or disarms the mode by running
   `/graphy` or `/graphy off` on the session, and no longer opens the editor. A
@@ -494,79 +554,6 @@ step's instruction box in one keypress, so nothing needed moving.
 - **`docs/protocol.md` is unchanged.** Nothing in the wire contract moved: `submit`
   was always one of the frozen seven methods, and `cursorKind` was already documented
   as additive.
-
-
-### Removed
-
-
-- **The row under the chat is gone.** `plan-graph.strip` no longer registers into
-  `conversation.composer.dock`; the slot id, order, 157-line component and its five
-  locale keys (`strip.nodeCount`, `strip.current`, `strip.stepCount`,
-  `strip.reviewPending`, `strip.notAttached`) were deleted together. It was chrome
-  the user did not ask for, it could not be dismissed, and the Plan tab already
-  shows the same graph larger. What it uniquely owned — releasing a `human` gate —
-  moved into the canvas toolbar first, so the deletion does not strand a run; see
-  **Fixed** below. The four remaining client slots are `conversation.input.right`
-  (the switch), `shell.overlay` (the overlay), `conversation.view` (the Plan tab)
-  and `conversation.chat.turnTail` (the turn card).
-
-### Fixed
-
-- **The switch could not move.** `toggleMode` read the commands namespace as a
-  property of the gateway service (`remote.commands`), but the gateway registers
-  each mounted namespace under the DOTTED service key and never as a property.
-  That read throws `cannot get property "remote.commands" without inject`; the
-  throw escaped the click handler, React swallowed it, and the button looked
-  alive while doing nothing. Session logs proved it: across 258 recorded
-  `command/run` events the shipped `plan` chip appeared 4 times and `graphy`
-  never appeared once. The namespace is now resolved through
-  `ctx.get('remote.commands')`, the property read is a guarded fallback, and the
-  click handler can no longer throw into React. `.tmp/probe-inject.mjs` gained a
-  second real cordis context with no commands namespace and asserts both that
-  the click survives and that the failure is reported rather than vanishing.
-- **The switch stays off when you turn it off.** A `plan_graph_submit` folded
-  `active: true` unconditionally, so a submit that landed after the user pressed Off
-  — or any later `/graphy` invocation from a stale client — silently turned the mode
-  back on, which is exactly how the button looked stuck. A submit now attaches the
-  graph without arming the mode when the mode is off: the plan is still saved and
-  reachable, but power stays where the user left it.
-- **A plan belongs to the chat that made it.** Re-arming replays this session's own
-  log, so a chat reattaches the plan it was working on, and a chat that never had
-  one says so and asks for a new one. The workspace-level "adopt the newest saved
-  plan" shortcut this release first shipped was removed: it handed one chat's plan
-  to another, which made the switch report somebody else's work. Files stay shared
-  and `/graphy list` still lists every plan in the workspace — only the attachment
-  is scoped to the conversation. The panel's session fallback likewise no longer
-  guesses "whichever chat was served most recently"; it only answers with sessions
-  this process has genuinely observed, so a panel action cannot land on a different
-  chat's plan.
-- **A run standing on a `human` node can still be released.** The only control that
-  released a gate lived in the composer strip, so deleting the strip would have left
-  any run on a `human` node permanently stuck. **Continue the run** now sits in the
-  canvas toolbar's commit group, derived from the document on screen
-  (`doc.run.cursor` → the node's `kind`), which also means it can never appear for a
-  graph the editor is not showing. It reuses the existing `approve` path with
-  `{graphId, baseRevision, node: cursor}`, so the host's `releaseHumanGate` stamps
-  `by: "user"` exactly as before.
-- **The overlay no longer paints under the rest of the app.** It is now rendered
-  through `require('react-dom').createPortal(scrim, document.body)`. The docked
-  composer is a containing block for fixed positioning, so the previous
-  `position: fixed; inset: 0; z-index: 1200` panel was trapped inside the composer's
-  stacking context and no `z-index` could escape it. `react-dom` is a platform seed
-  the shipped client bundle resolves; the import is guarded, so a host that seeds
-  only `react` renders in place instead of throwing.
-- **The overlay is a dialog, not a takeover.** `.pgx-overlay` (full-bleed, opaque)
-  is replaced by `.pgx-scrim` (explicit `rgba(15,17,21,0.34)`, since
-  `--dsw-alias-bg-overlay` is a pale surface tint rather than a darkening layer)
-  plus `.pgx-dialog` — a centred window with a border, a header and a close button.
-  Clicking the scrim closes it; clicking the dialog does not.
-- **`pointer-events: auto` survived the rewrite.** The `shell.overlay` layer is
-  click-through on purpose, so an occupant that forgets this line is unusable. A
-  harness assertion caught its loss during the rewrite.
-- **`README.md` no longer claims the editor can create a graph.** It said "the agent
-  proposes one with `plan_graph_submit`, or you build one in the editor"; the browser
-  half had no `submit` path, so only the first half was true. Now both are true, and
-  the sentence says so.
 
 ## [0.1.0]
 

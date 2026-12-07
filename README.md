@@ -701,6 +701,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 - **The limits table is compared to the constants that enforce it.** §18's eight numbers are parsed
   out of the document and checked against `LIMIT_SPECS` and the four loose ceilings, so a table that
   promises 201 nodes while the plugin clamps at 200 fails the suite instead of failing the user.
+- **The protocol's enums are compared to the engine's.** §2 spells five enums out as prose and
+  `tests/shapes.mjs` parses each line back and compares it to its array. Nothing was wrong when it
+  was added — all five agreed — and that is the point: `Outcome` spells its last member `abort` while
+  `RunStatus` right underneath ends `aborted`, which is exactly the kind of near-miss that survives a
+  careful reading and fails a comparison. The same block holds §2's semantics table to its own
+  promise: every kind a graph author can pick has a row, and nothing else does.
 - **The client files run against a hand-written React shim**, not a browser. That
   proves hook ordering, effect scheduling, re-render on state change and the shape
   of the returned DOM — the switch, the Plan tab, the turn card and the canvas

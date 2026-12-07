@@ -241,6 +241,49 @@ await exec('plan_graph_read', {})
 const denyEmpty = guard({ name: 'bash', agent })
 check('denial text matches the §15 template exactly', denyEmpty === undefined || /^plan-graph: the cursor is on node "[a-z][a-z0-9-]*" \([a-z]+\), which (does not allow "[a-z_]+"|allows no tools)\./.test(denyEmpty), String(denyEmpty))
 
+// ------------------------------------------------------------------- §2 enums
+/* §2 spells five enums out in prose, and the engine exports five arrays. The two
+ * are compared here for the same reason the limits table is: a value added to
+ * the code and not the document is invisible to every other check in this repo,
+ * because nothing else reads the document. */
+{
+  const protocol = await readFile(new URL('../docs/protocol.md', import.meta.url), 'utf8')
+  const section = protocol.slice(protocol.indexOf('## 2. Enums'), protocol.indexOf('## 3. `PlanGraph`'))
+  const documented = {}
+  for (const match of section.matchAll(/^(\w+)\s*=\s*((?:"[a-z]+"(?:\s*\|\s*)?)+)$/gm)) {
+    documented[match[1]] = [...match[2].matchAll(/"([a-z]+)"/g)].map((m) => m[1])
+  }
+  const pairs = [
+    ['NodeKind', 'NODE_KINDS'],
+    ['EdgeKind', 'EDGE_KINDS'],
+    ['Outcome', 'OUTCOMES'],
+    ['RunStatus', 'RUN_STATUSES'],
+    ['Mode', 'MODES'],
+  ]
+  check('§2 spells out five enums', Object.keys(documented).length === 5, Object.keys(documented).join(', '))
+  for (const [docName, codeName] of pairs) {
+    const doc = documented[docName] || []
+    const code = engine[codeName]
+    check(
+      `§2 ${docName} matches ${codeName}`,
+      doc.join(',') === code.join(','),
+      'doc [' + doc.join(', ') + '], code [' + code.join(', ') + ']'
+    )
+  }
+  /* The table after the enum lines explains what each member MEANS, and it only
+   * covers the two enums a graph author chooses from — a node's kind and an
+   * edge's kind. `Outcome`, `RunStatus` and `Mode` are results, not choices, so
+   * they are described where they are produced (§10, §3.1, §5). The check keeps
+   * to that promise rather than inventing one: every member a reader can pick
+   * must have a row saying what picking it does. */
+  const described = new Set([...section.matchAll(/^\| `([a-z]+)` \|/gm)].map((m) => m[1]))
+  const choosable = [...(documented.NodeKind || []), ...(documented.EdgeKind || [])]
+  const noRow = choosable.filter((member) => !described.has(member))
+  check('§2 explains every kind a graph author can pick', noRow.length === 0, noRow.join(', '))
+  const invented = [...described].filter((member) => !choosable.includes(member))
+  check('§2 explains nothing that is not a kind', invented.length === 0, invented.join(', '))
+}
+
 // ------------------------------------------------------- the limits table
 /* §18 is a table of numbers, and a number in a document is a number that can go
  * out of date without anyone noticing — the code keeps working and the doc keeps
