@@ -78,6 +78,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A paused run's card claimed the plan had advanced.** The turn card in the
+  conversation borrowed the "advanced" headline for a gated turn, so one card
+  said the plan moved on and, two lines below, that it was waiting at a human
+  gate. The gate has its own headline now — `Paused the plan graph` — and the
+  card is the first surface with a test of its own.
 - **New steps were drawn on top of each other.** Add node nudged each card by
   28px per existing node, so the sixth press landed on the first: measured,
   three presses put three cards on top of `acknowledge` in overlapping pairs.

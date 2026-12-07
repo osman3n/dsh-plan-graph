@@ -371,7 +371,7 @@ const THEME = `
    * `slots` (registration), `remote` (the gateway and its mounted `plangraph`
    * namespace) and `useProjection` (the host's push channel). Every component,
    * every handler and every piece of markup below is the shipped one. */
-  function bootEntry() {
+  async function bootEntry() {
     const registrations = {}
     const provided = {}
     const hostCalls = []
@@ -535,7 +535,17 @@ const THEME = `
       ? 'conversation.input.right'
       : mode === 'view'
         ? 'conversation.view'
-        : 'shell.overlay'
+        : mode === 'card'
+          ? 'conversation.chat.turnTail'
+          : 'shell.overlay'
+    /* The overlay, the pill and the tab register synchronously inside
+     * `apply`; the turn card does not — it lives in `client.surfaces.js`, which
+     * `apply` loads with a promise. Waiting for the slot is the difference
+     * between booting the entry and racing it. */
+    for (let attempt = 0; attempt < 150; attempt += 1) {
+      if (registrations[slot]) break
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    }
     const entry = registrations[slot]
     if (!entry || typeof entry.Component !== 'function') {
       throw new Error('the entry registered nothing in "' + slot + '" — registered: ' + Object.keys(registrations).join(', '))
@@ -546,6 +556,21 @@ const THEME = `
     const serviceKey = Object.keys(provided)[0]
     const service = serviceKey ? provided[serviceKey] : null
 
+    /* The card declines to render without a recorded turn, and the record
+     * reaches the surface through the service's own `noteTurn` — call it the
+     * way `client.js` does, after the surface exists. */
+    if (mode === 'card' && service && typeof service.noteTurn === 'function') {
+      service.noteTurn(12, {
+        kind: params.get('card') === 'gate' ? 'gated' : 'advanced',
+        graphId: 'monkey-testing',
+        title: 'Monkey test the CEC release',
+        node: params.get('card') === 'gate' ? 'Acknowledge the gate' : 'Triage what came back',
+        done: 3,
+        total: 7,
+        session: 'demo-session'
+      })
+    }
+
     const projection = { active: armed, graphId: armed ? 'monkey-testing' : '' }
     const props = {
       sessionId: 'demo-session',
@@ -553,6 +578,7 @@ const THEME = `
         return projection
       }
     }
+    if (mode === 'card') props.turn = 12
     if (mode === 'view') {
       props.openView = function (...args) {
         recordHost('openView', args)
@@ -568,7 +594,11 @@ const THEME = `
         return serviceKey
       },
       armed: armed,
-      mode: mode
+      mode: mode,
+      /* The handle the plugin provides. A check can ask it what the store now
+       * holds, which is the only observable consequence of a control that
+       * opens the editor without a mounted overlay. */
+      service: service
     }
   }
 
@@ -607,14 +637,14 @@ const THEME = `
       if (registry['client.js'] || registry['@osman3n/dsh-plan-graph']) break
       await new Promise((resolve) => setTimeout(resolve, 20))
     }
-    const entry = bootEntry()
+    const entry = await bootEntry()
     root.render(React.createElement(entry.Component, entry.props))
     applyInjectedCss()
     await settle(200)
     /* The overlay starts closed — that is what the store is for, and the host
      * opens it. Press it open through the service the plugin provides, which is
      * the same call the app makes. */
-    if (entry.mode !== 'pill' && entry.mode !== 'view') {
+    if (entry.mode !== 'pill' && entry.mode !== 'view' && entry.mode !== 'card') {
       entry.open()
       await settle(280)
     }
@@ -622,6 +652,7 @@ const THEME = `
      * "does the working copy survive a close" is a question only a reopen can
      * answer. Nothing on screen offers that door on purpose. */
     window.__DEMO_OPEN__ = entry.open
+    window.__DEMO_SERVICE__ = entry.service
     applyInjectedCss()
     await settle(80)
   } else {

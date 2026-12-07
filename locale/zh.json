@@ -119,6 +119,7 @@
   "card.edited": "编辑了计划图",
   "card.advanced": "推进了计划图",
   "card.advancedTo": "移动到 {node}",
+  "card.gatedHeadline": "暂停了计划图",
   "card.gated": "停在人工确认节点：{node}",
   "empty.noGraphs": "还没有计划图。",
   "empty.noGraphsBody": "开启该模式并请求一份计划，或打开一张已保存的图。",

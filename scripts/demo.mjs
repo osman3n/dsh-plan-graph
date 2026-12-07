@@ -155,6 +155,18 @@ const ROUTES = [
     why: 'the narrow case says what it cannot show, instead of hiding it'
   },
   {
+    /* The one surface that lands in the conversation instead of a panel, so it
+     * is the one whose typography and spacing are judged at chat scale, beside
+     * real messages. A paused run is the harder case: the card has to say it
+     * stopped without reading as a failure. */
+    name: '12-turn-card.png',
+    title: 'the card a paused run leaves in the conversation',
+    query: 'view=launcher&launcher=card&card=gate',
+    viewport: { width: 760, height: 260 },
+    expect: '.pgs-card',
+    why: 'a gate is a pause, and the card has to say so in the chat'
+  },
+  {
     /* The palette sheet is the only place kind distinctness is asserted, so it
      * needs its own reading — otherwise a restyle that collapsed two kinds
      * would only be caught by whichever other route happened to render them. */

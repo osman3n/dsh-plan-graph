@@ -161,6 +161,7 @@ window.__ModuleLoader__.load({
       'card.edited': 'Edited the plan graph',
       'card.advanced': 'Advanced the plan graph',
       'card.advancedTo': 'Moved to {node}',
+      'card.gatedHeadline': 'Paused the plan graph',
       'card.gated': 'Waiting at the human gate: {node}',
 
       'empty.noGraphs': 'No plan graphs yet.',
@@ -342,6 +343,7 @@ window.__ModuleLoader__.load({
       'card.edited': '编辑了计划图',
       'card.advanced': '推进了计划图',
       'card.advancedTo': '移动到 {node}',
+      'card.gatedHeadline': '暂停了计划图',
       'card.gated': '停在人工确认节点：{node}',
 
       'empty.noGraphs': '还没有计划图。',

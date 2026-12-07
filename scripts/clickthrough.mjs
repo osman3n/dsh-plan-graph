@@ -1421,6 +1421,45 @@ check('layout', 'a phone-sized window still renders a usable editor', async (ctx
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('turn card', 'the card for a paused run says it paused, and Open reaches the host', async (ctx) => {
+  /* The turn card is the one surface that renders inside the conversation
+   * rather than in a panel, and it was the only one with no test at all. It
+   * also had a real defect: a gated turn borrowed the "advanced" headline, so
+   * one card said the plan had advanced and, two lines later, that it was
+   * waiting at a human gate. */
+  await ctx.open('view=launcher&launcher=card&card=gate')
+  assertEqual(await ctx.count('.pgs-card'), 1, 'the turn card did not render')
+  const paused = await ctx.evaluate(`(function(){
+    var card = document.querySelector('.pgs-card');
+    return { head: card.querySelector('.pgs-card__kind').textContent,
+             meta: card.querySelector('.pgs-card__meta').textContent };
+  })()`)
+  assert(/paused/i.test(paused.head), `a paused run's card said "${paused.head}"`)
+  assert(/human gate/i.test(paused.meta), `the card does not name the gate it stopped at: "${paused.meta}"`)
+  assert(!/advanced/i.test(paused.head), 'the card still claims a gated run advanced')
+
+  /* The card's own button is the only control it draws, and it was wired
+   * through a helper with no hook — reachable by eye, unreachable by name. */
+  /* No overlay is mounted at this route, so the click's only trace is the
+   * store the button writes through the service the plugin provides. That is
+   * the honest measure: the button's job is to ask for that graph, not to
+   * paint a panel that this page never mounted. */
+  await ctx.click('[data-pg="card-open"]')
+  const opened = await ctx.evaluate(`(function(){
+    var service = window.__DEMO_SERVICE__;
+    if (!service || typeof service.openGraph !== 'function') return null;
+    return { graphId: service.openGraph(), open: service.isOpen() };
+  })()`)
+  assert(opened !== null, 'the plugin provided no service the card could open through')
+  assertEqual(opened.graphId, 'monkey-testing', 'Open asked for the wrong graph')
+  assert(opened.open === true, 'Open never opened the editor')
+
+  /* An advanced turn is the other headline, and it must not read as paused. */
+  await ctx.open('view=launcher&launcher=card')
+  const advanced = await ctx.text('.pgs-card__kind')
+  assert(/advanced/i.test(advanced || ''), `an advanced turn's card said "${advanced}"`)
+})
+
 check('layout', 'a plan that does not fit says so, and the hint fits it', async (ctx) => {
   /* Below about 1300px a seven-card plan cannot be shown at the 55% floor, and
    * the honest answer is to say so rather than to pretend. Measured on this
@@ -1537,10 +1576,13 @@ async function main() {
         const noise = errors.filter((line) => !/Download the React DevTools/.test(line))
         if (noise.length) throw new Error(noise[0])
         results.push({ entry, ok: true, ms: Date.now() - started })
-        console.log(green('PASS ') + dim(entry.group.padEnd(9)) + entry.name)
+        /* The widest group is "turn card" at 9 characters, which leaves no
+         * gap at all — the line read "PASS turn cardthe card for a paused
+         * run". Pad past the widest name and separate the two halves. */
+        console.log(green('PASS ') + dim(entry.group.padEnd(10) + '· ') + entry.name)
       } catch (error) {
         results.push({ entry, ok: false, message: error.message, ms: Date.now() - started })
-        console.log(red('FAIL ') + dim(entry.group.padEnd(9)) + entry.name)
+        console.log(red('FAIL ') + dim(entry.group.padEnd(10) + '· ') + entry.name)
         console.log('       ' + red(error.message.split('\n')[0]))
       }
     }

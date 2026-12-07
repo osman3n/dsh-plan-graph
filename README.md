@@ -104,7 +104,7 @@ says `40/40 tests passed, 1 skipped`. With it, `41/41 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 40 tests passed and the Cordis one skipped (that clone had no `node_modules` at
-all), then `npm i --no-save` and all 12 routes capture. It copies the five
+all), then `npm i --no-save` and all 13 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
 captures one PNG per route.
@@ -474,6 +474,14 @@ nothing is hidden — it is a statement about geometry, and geometry can make it
 
 ![A 1280px window with the overflow hint in the corner](docs/screenshots/11-narrow-window.png)
 
+**The card the run leaves in the conversation.** After a turn that submits, edits,
+advances or pauses a graph, one compact card sits under that turn: what happened, which
+plan, where the run stands, and one button that opens the editor on it. It is the only
+surface at chat scale, so it stays four lines — a gate is a pause rather than a failure,
+and the card says so in its own words instead of borrowing the "advanced" headline.
+
+![The turn card for a plan paused at a human gate](docs/screenshots/12-turn-card.png)
+
 ## The runtime loop
 
 ```mermaid
@@ -629,7 +637,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   mounts those chunks in its own window, and that the real host state matches the
   fixture. Those two remain unproven.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 57 checks that click the toolbar
+  boots the same page and drives it through CDP: 58 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -671,8 +679,8 @@ All of that is executable rather than asserted:
 
 ```powershell
 npm test                # 41 tests; exit non-zero on the first one that fails
-npm run demo            # 12 screenshots, each decoded and checked for content
-npm run clickthrough    # 57 controls, each pressed and checked against the host
+npm run demo            # 13 screenshots, each decoded and checked for content
+npm run clickthrough    # 58 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

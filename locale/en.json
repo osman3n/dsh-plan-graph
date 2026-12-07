@@ -119,6 +119,7 @@
   "card.edited": "Edited the plan graph",
   "card.advanced": "Advanced the plan graph",
   "card.advancedTo": "Moved to {node}",
+  "card.gatedHeadline": "Paused the plan graph",
   "card.gated": "Waiting at the human gate: {node}",
   "empty.noGraphs": "No plan graphs yet.",
   "empty.noGraphsBody": "Turn the mode on and ask for a plan, or open a stored graph.",

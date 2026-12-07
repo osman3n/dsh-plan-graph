@@ -111,7 +111,11 @@ window.__ModuleLoader__.load({
       submitted: 'card.submitted',
       edited: 'card.edited',
       advanced: 'card.advanced',
-      gated: 'card.advanced',
+      /* A gated turn did not advance — it stopped and is waiting for a person.
+       * Borrowing `card.advanced` made one card say "Advanced the plan graph"
+       * and, two lines later, "Waiting at the human gate", which is the card
+       * arguing with itself. */
+      gated: 'card.gatedHeadline',
     };
 
     /**
@@ -140,6 +144,7 @@ window.__ModuleLoader__.load({
       'card.edited': 'Edited the plan graph',
       'card.advanced': 'Advanced the plan graph',
       'card.advancedTo': 'Moved to {node}',
+      'card.gatedHeadline': 'Paused the plan graph',
       'card.gated': 'Waiting at the human gate: {node}',
       'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
       'error.generic': 'Something went wrong.',
@@ -965,6 +970,9 @@ window.__ModuleLoader__.load({
         'button',
         {
           type: 'button',
+          /* Named for the driver: this is the only control the turn card
+           * draws, and it was the one surface with no hook at all. */
+          'data-pg': opts.hook,
           className: cx('pgs-btn', opts.primary && 'pgs-btn--primary'),
           disabled: opts.disabled === true,
           title: opts.title,
@@ -1069,7 +1077,7 @@ window.__ModuleLoader__.load({
             function () {
               surface.openGraph(record.graphId);
             },
-            {},
+            { hook: 'card-open' },
           ),
         ),
       );
