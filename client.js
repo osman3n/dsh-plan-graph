@@ -61,7 +61,7 @@ window.__ModuleLoader__.load({
     const OVERLAY_ORDER = 120;
     /* `discard`, not `remove`: the gateway installs each name as an accessor on
      * a service that already defines `remove`, so that name throws at mount. */
-    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame', 'discard'];
+    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame', 'discard', 'glance'];
     const SERVICE_KEY = 'planGraphCanvas';
     /** The always-available launcher, beside the model selector. */
     const LAUNCH_SLOT = 'conversation.input.right';
@@ -1121,6 +1121,15 @@ window.__ModuleLoader__.load({
         const armed = !!(project && project.active === true);
         const attached = project && typeof project.graphId === 'string' ? project.graphId : '';
         const seenRef = useRef(null);
+        /* The glance answers asynchronously; a reply that lands after unmount
+         * must not raise a dialog over a conversation it no longer belongs to. */
+        const aliveRef = useRef(true);
+        useEffect(function () {
+          aliveRef.current = true;
+          return function () {
+            aliveRef.current = false;
+          };
+        }, []);
 
         /* A plan that arrives while the switch is on should SHOW UP, not wait to
          * be found. When the projection reports a graph this component has not
@@ -1140,7 +1149,30 @@ window.__ModuleLoader__.load({
           }
           if (seenRef.current === attached) return;
           seenRef.current = attached;
-          if (typeof deps.reveal === 'function') deps.reveal(attached);
+          /* A plan that ARRIVES should show up — but only when it is actually
+           * waiting for the person. Popping the editor for a run that is merely
+           * executing, or for one that finished minutes ago and was reopened,
+           * would turn the one moment worth interrupting into a nuisance people
+           * learn to dismiss. The status is not in the projection, so ask the
+           * host; if it cannot answer, fall back to the old behaviour rather
+           * than never interrupting at all. */
+          if (typeof deps.glance !== 'function') {
+            if (typeof deps.reveal === 'function') deps.reveal(attached);
+            return;
+          }
+          const wanted = attached;
+          Promise.resolve(deps.glance(wanted, props && props.sessionId)).then(function (answer) {
+            if (aliveRef.current !== true) return;
+            const status = answer && typeof answer.status === 'string' ? answer.status : null;
+            if (status === null) {
+              /* Unreadable: the graph is on screen in the tab anyway, and a
+               * missed interruption is cheaper than a wrong one. */
+              if (typeof deps.reveal === 'function') deps.reveal(wanted);
+              return;
+            }
+            if (status !== 'review' && status !== 'blocked') return;
+            if (typeof deps.reveal === 'function') deps.reveal(wanted);
+          });
         }, [armed, attached]);
         /* The label states which way the switch points, so the control is not
          * a mystery pill you have to click to understand. */
@@ -1668,6 +1700,16 @@ window.__ModuleLoader__.load({
         const Launcher = makeLauncher({
           t: t,
           toggle: toggleMode,
+          /* Status is not in the session projection (lib/projection.js: it
+           * carries attachment only), so "is this plan waiting for me" can only
+           * be answered by the host. This is that read — one file, no cursor. */
+          glance: function (graphId, sessionId) {
+            const payload = str(graphId) ? { graphId: str(graphId) } : {};
+            return callRemote('glance', withSession(payload, sessionId)).catch(function (error) {
+              warn('glance failed', error);
+              return null;
+            });
+          },
           /* The overlay is the one surface this plugin may raise by itself, so a
            * newly attached plan is shown there. It opens on the graph the host
            * named and the tab keeps following on its own. */
