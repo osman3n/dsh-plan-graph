@@ -751,10 +751,14 @@ at the one moment the text has to carry facts. Both now go through a
 `refusalText` helper that reads the host's `details` (including `count`, which
 on an invalid graph is the length of `details.problems` rather than a field of
 its own), falls back to the host's own sentence for a code with no entry, and
-never paints the key. `tests/refusal-text.mjs` holds the two copies of the
-helper — the chunks cannot share code — to each other and fails if they drift;
-the click-through presses Draft start with the host refusing and reads the note
-beside the button.
+never paints the key. The overlay went further wrong: it filled `{revision}`
+with the revision the tab was on — the *stale* number — so the sentence named
+the out-of-date revision as though it were the current one, while the detail
+line beside it named the right one. Every value now comes from the refusal.
+`tests/refusal-text.mjs` holds the three copies of the helper — the chunks
+cannot share code — to each other and fails if they drift; the click-through
+presses Draft start with the host refusing and reads the note beside the
+button, and reads the overlay's headline against the table's own string.
 
 **The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a

@@ -8,17 +8,21 @@
  */
     /* A refusal arrives as a thrown Error carrying the host's `code`.
  *
- * Building the sentence here, as `t('error.' + <the code>)` used to be, is wrong
- * twice over: the entries that take values came out with the braces still
- * on screen, because the locale formatter leaves a template alone when it
- * is handed no values; and a code with no sentence in the table painted
- * the key. The values are not all top-level either — `count` is the length
- * of `details.problems` on an INVALID refusal — so both spellings are read
- * before the template is filled.
+ * Building the sentence at the call site, as `t('error.' + code, { count: 0 })`
+ * did, is wrong three ways: the values handed over were literals rather than
+ * the refusal's own; a template with nothing to substitute comes back with its
+ * braces still on; and a code with no sentence in the table painted the key.
+ * The overlay went further and filled `{revision}` with the revision the tab
+ * was on, which is the STALE number — the sentence said "Revision 3 is no
+ * longer current" when the whole point was that the file had moved to 9.
  *
- * The chunks cannot share code, so this function exists twice, once here
- * and once in `client.inspector.js`. `tests/refusal-text.mjs` holds the two copies to
- * each other and fails if they drift. */
+ * So: every value comes from the host's `details`, `count` also understands
+ * `details.problems` (an INVALID refusal sends the list, not a number), and a
+ * code the table does not know falls back to what the host said.
+ *
+ * The chunks cannot share code, so this function exists three times — here,
+ * in `client.canvas.js` and in `client.inspector.js`. `tests/refusal-text.mjs`
+ * holds the copies to each other and fails if they drift. */
 function refusalText(error, t) {
   const code = error && error.code ? String(error.code) : '';
   const details = error && error.details && typeof error.details === 'object' ? error.details : null;
@@ -37,6 +41,7 @@ function refusalText(error, t) {
   }
   return (error && error.message ? String(error.message) : '') || t('error.generic');
 }
+
 
 
 function refusalNote(props, result, fallbackKey) {

@@ -1514,6 +1514,11 @@ check('launcher', 'a load the host refuses says which plan is gone and offers a 
   assert(/no longer exists/i.test(headline), `the note did not name the refusal: ${headline}`)
   const body = await ctx.text('.pgx-dialog')
   assert(/deleted-elsewhere/.test(body), `the host's own sentence was dropped: ${body}`)
+  /* The headline must be the table's sentence and nothing else: the overlay
+   * used to build the key itself and fill `{revision}` with the revision the
+   * tab was on, which is the STALE number, so a stale-revision refusal said
+   * "Revision 3 is no longer current" while the file was at 9. */
+  assertEqual(headline.trim(), 'That plan graph no longer exists on disk.', 'the headline is not the table sentence')
   assert(!/\{count\}|\[object Object\]/.test(body), `a raw template or object reached the screen: ${body}`)
   assertEqual(await ctx.count('[data-pg="note-retry"]'), 1, 'a failed load offers no retry')
   await ctx.clearHostCalls()

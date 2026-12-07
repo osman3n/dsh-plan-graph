@@ -16,8 +16,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   from the host's `details` (including `count`, which on an invalid graph is the length of
   `details.problems` rather than a field of its own), falls back to the host's own sentence when
   the table has no entry for the code, and never paints the key. `tests/refusal-text.mjs` holds the
-  two copies of the helper to each other, since the chunks cannot share code, and the click-through
-  presses Draft start against a refusing host and reads the sentence beside the button.
+  three copies of the helper to each other, since the chunks cannot share code, and the
+  click-through presses Draft start against a refusing host and reads the sentence beside the
+  button. The overlay had a third variant of the same bug: it filled `{revision}` with the number
+  the tab was on — the stale one — so a stale-revision refusal named the out-of-date revision as
+  though it were the current one, contradicting the detail line underneath it.
 - **The plan list could report a revision the file no longer had.** `index.json` is a cache, and
   `list()` trusted it whenever its entry count matched the files beside it — which is exactly the
   state a crash leaves, because §19 orders a write as graph file first, index second. Measured: the

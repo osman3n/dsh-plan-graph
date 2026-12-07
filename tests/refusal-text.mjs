@@ -62,16 +62,19 @@ function extract(file) {
   return 'function refusalText(error, t) {' + '\n' + body.join('\n');
 }
 
-const canvasSource = extract('client.canvas.js');
-const inspectorSource = extract('client.inspector.js');
-
-ck('the canvas has the helper', typeof canvasSource === 'string');
-ck('the inspector has the helper', typeof inspectorSource === 'string');
+const COPIES = ['client.js', 'client.canvas.js', 'client.inspector.js'];
+const bodies = {};
+for (const file of COPIES) {
+  ck(`${file} has the helper`, typeof extract(file) === 'string');
+  bodies[file] = extract(file);
+}
 ck(
-  'the two copies are identical',
-  canvasSource === inspectorSource,
-  canvasSource === inspectorSource ? '' : 'the chunks drifted apart; they are kept in step on purpose'
+  'all three copies are identical',
+  bodies['client.js'] === bodies['client.canvas.js'] && bodies['client.js'] === bodies['client.inspector.js'],
+  'the copies drifted apart; they are kept in step on purpose — ' +
+    COPIES.filter((file) => bodies[file] !== bodies['client.js']).join(', ')
 );
+const canvasSource = bodies['client.canvas.js'];
 
 function load(source) {
   const sandbox = { t };
@@ -111,10 +114,32 @@ ck('a non-error does not throw', nothing === en['error.generic'], nothing);
 const numeric = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', details: { revision: 0 }, message: 'm' }, t);
 ck('a zero revision is printed, not swallowed', /\b0\b/.test(numeric) && !/\{/.test(numeric), numeric);
 
+/* The stale-revision case, with the host's real envelope. `stale(baseRevision,
+ * revision)` in `lib/panel.js` sends `{baseRevision, revision}`, and the overlay
+ * used to fill `{revision}` with the number the tab was on — the STALE one — so
+ * the sentence named the revision that was no longer current as though it were
+ * the current one. */
+const staleEnvelope = {
+  code: 'PLAN_GRAPH_STALE_REVISION',
+  message: 'Revision 3 is no longer current; the graph is at revision 9.',
+  details: { baseRevision: 3, revision: 9 }
+};
+const staleNow = refusalText(staleEnvelope, t);
+ck('the stale sentence names the revision the file is at', /\b9\b/.test(staleNow), staleNow);
+ck('and not the one that is out of date', !/\b3\b/.test(staleNow), staleNow);
+
+/* An INVALID refusal carries the list, not a count. */
+const fromList = refusalText(
+  { code: 'PLAN_GRAPH_INVALID', details: { problems: [{ path: 'a' }, { path: 'b' }, { path: 'c' }] } },
+  t
+);
+ck('an invalid refusal counts the problems it was sent', /\b3\b/.test(fromList), fromList);
+
 /* ---- the call sites ------------------------------------------------ */
 for (const [file, name] of [
   ['client.inspector.js', 'inspector'],
-  ['client.canvas.js', 'canvas']
+  ['client.canvas.js', 'canvas'],
+  ['client.js', 'overlay']
 ]) {
   const source = readFileSync(file, 'utf8');
   /* The helper is the one place allowed to spell the key. A second one is a

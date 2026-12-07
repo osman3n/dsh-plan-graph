@@ -98,6 +98,42 @@ window.__ModuleLoader__.load({
       return typeof value === 'string' ? value : '';
     }
 
+    /* A refusal arrives as a thrown Error carrying the host's `code`.
+     *
+     * Building the sentence at the call site, as `t('error.' + code, { count: 0 })`
+     * did, is wrong three ways: the values handed over were literals rather than
+     * the refusal's own; a template with nothing to substitute comes back with its
+     * braces still on; and a code with no sentence in the table painted the key.
+     * The overlay went further and filled `{revision}` with the revision the tab
+     * was on, which is the STALE number — the sentence said "Revision 3 is no
+     * longer current" when the whole point was that the file had moved to 9.
+     *
+     * So: every value comes from the host's `details`, `count` also understands
+     * `details.problems` (an INVALID refusal sends the list, not a number), and a
+     * code the table does not know falls back to what the host said.
+     *
+     * The chunks cannot share code, so this function exists three times — here,
+     * in `client.canvas.js` and in `client.inspector.js`. `tests/refusal-text.mjs`
+     * holds the copies to each other and fails if they drift. */
+    function refusalText(error, t) {
+      const code = error && error.code ? String(error.code) : '';
+      const details = error && error.details && typeof error.details === 'object' ? error.details : null;
+      const template = code ? t('error.' + code) : '';
+      if (template && template !== 'error.' + code) {
+        return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+          if (name === 'count') {
+            if (Number.isSafeInteger(details && details.count)) return String(details.count);
+            if (details && Array.isArray(details.problems)) return String(details.problems.length);
+            if (Number.isSafeInteger(error && error.count)) return String(error.count);
+            return '0';
+          }
+          const value = details ? details[name] : undefined;
+          return value === undefined || value === null ? match : String(value);
+        });
+      }
+      return (error && error.message ? String(error.message) : '') || t('error.generic');
+    }
+
     function num(value) {
       return typeof value === 'number' && isFinite(value) ? value : 0;
     }
@@ -1092,8 +1128,7 @@ window.__ModuleLoader__.load({
             function (error) {
               setCreating(false);
               const code = str(error && error.code);
-              const text = code ? t('error.' + code, { count: 0, revision: 0 }) : '';
-              setCreateError(text && text !== 'error.' + code ? text : str(error && error.message) || t('error.generic'));
+              setCreateError(refusalText(error, t));
               return null;
             }
           );
@@ -1134,13 +1169,8 @@ window.__ModuleLoader__.load({
            * first version passed `count: 0` here, so a host refusal that named
            * two problems was printed as "0 problems" — the one number in the
            * sentence was the one number it never read. */
-          const details = isObject(error && error.details) ? error.details : {};
-          const count = num(details.count);
-          const text = code
-            ? t('error.' + code, { count: count, revision: revisionRef.current })
-            : t('error.generic');
           body = h(Note, {
-            text: text === 'error.' + code ? t('error.generic') : text,
+            text: refusalText(error, t),
             detail: error && error.message ? String(error.message) : '',
             onRetry: onRefresh,
             onClose: onClose
