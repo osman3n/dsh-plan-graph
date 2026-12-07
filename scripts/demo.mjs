@@ -167,6 +167,19 @@ const ROUTES = [
     why: 'a gate is a pause, and the card has to say so in the chat'
   },
   {
+    /* Every other screenshot in this directory is light, so the dark palette
+     * was the one reading nobody had ever taken: the tokens are the host's, and
+     * a plugin that names them instead of hardcoding colours should follow the
+     * theme for free — but "should" is not a screenshot. The same fixture as
+     * 01, so the two images are a pair to compare rather than two separate
+     * pictures. */
+    name: '13-canvas-dark.png',
+    title: 'the same plan in the dark palette',
+    query: 'view=canvas&graph=monkey-testing&theme=dark',
+    viewport: { width: 1600, height: 900 },
+    why: 'the dark half of the theme claim, beside 01-canvas-running.png'
+  },
+  {
     /* The palette sheet is the only place kind distinctness is asserted, so it
      * needs its own reading — otherwise a restyle that collapsed two kinds
      * would only be caught by whichever other route happened to render them. */

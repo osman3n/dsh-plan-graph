@@ -237,22 +237,28 @@ check(
 check('the dot reads its colour from the kind variable', source.indexOf('background:var(--pg-kind-mark)') >= 0)
 check(
   'the default dot colour lives on the CARD, not on the chip',
-  source.indexOf('--pg-kind-mark:var(--dsw-alias-label-caption)') >= 0 &&
+  /** The colour is a `color-mix` toward the primary label so it clears 4.5:1
+      in the light palette (tests/contrast.mjs holds the number); what this
+      check owns is WHERE it is declared, and that it is declared once on the
+      card rather than repeated under each kind. */
+  /--pg-ring:var\(--dsw-alias-border-l2\);--pg-kind-mark:var\(--pg-text-dimmer\)/.test(source) &&
     source.indexOf('.pg-node{position:absolute') >= 0 &&
-    /--pg-ring:var\(--dsw-alias-border-l2\);--pg-kind-mark:var\(--dsw-alias-label-caption\)/.test(source),
+    source.slice(source.indexOf('.pg-node-kind{'), source.indexOf('.pg-node-kind{') + 400).indexOf('--pg-kind-mark:') < 0,
   'a custom property declared on the chip would shadow the per-kind value the card sets, and every dot would be grey'
 )
 check(
   'a branch states its kind in colour',
-  source.indexOf('.pg-node--kind-decide{--pg-kind-mark:var(--dsw-alias-state-warn-primary)}') >= 0
+  /--pg-kind-mark:color-mix\(in srgb,var\(--dsw-alias-state-warn-primary\) 60%,var\(--dsw-alias-label-primary\)\)/.test(source),
+  'the hue survives; only its lightness is pulled toward the label, so a fork still reads amber'
 )
 check(
   'a hand-off states its kind in colour',
-  source.indexOf('.pg-node--kind-delegate{--pg-kind-mark:var(--dsw-alias-button-info-fill)}') >= 0
+  /--pg-kind-mark:color-mix\(in srgb,var\(--dsw-alias-button-info-fill\) 60%,var\(--dsw-alias-label-primary\)\)/.test(source)
 )
 check(
   'a plain step is marked hollow, so the row reads as a set',
-  source.indexOf('.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--dsw-alias-label-caption)}') >= 0
+  source.indexOf('.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--pg-kind-mark)}') >= 0,
+  'the hollow dot takes the same variable the chip does, so it follows the card and the kind'
 )
 ;['current', 'done', 'failed'].forEach((state) => {
   check(

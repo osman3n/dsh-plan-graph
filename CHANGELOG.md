@@ -8,6 +8,26 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The dark palette is rendered, and every label is now measured for
+  contrast.** Both were listed as unproven in `docs/verification.md`, and both
+  turned out to be hiding a real defect. Every screenshot ever taken was light:
+  the demo page painted only the light tokens, so "it follows the theme because
+  it only names `--dsw-*` tokens" was a reasonable claim nobody had checked.
+  It does follow — the same fixture in dark renders correctly — and there is now
+  a `13-canvas-dark.png` beside `01-canvas-running.png` to compare.
+  The cost of looking was that contrast had never been measured, and 12 of 26
+  runs of text on one screen were under the WCAG AA floor, because the CSS had
+  borrowed `--dsw-alias-label-caption` (2.13:1 on white) and
+  `--dsw-alias-label-tertiary` (3.71:1) — host tokens meant for large or
+  decorative text — and painted 9–13px labels with them. `--pg-text-dim` and
+  `--pg-text-dimmer` are declared once per Frame root as a `color-mix` toward
+  the primary label, so the same declaration darkens in light and lightens in
+  dark. The kind chips keep their hue and only lose a step of lightness, because
+  the amber dot is how a fork is recognised at a glance.
+  The `contrast` check guards it: eight screens, both palettes, 4.5:1 (3:1 for
+  large text), and it asserts that both palettes were actually rendered so half
+  the check cannot silently measure light twice.
+
 - **The turn card is actually fed, and it says when a run stopped.** Every
   mutating tool now persists a four-field record through `presentationMeta`, a
   state-only `ConversationNodeDefinition` folds it back into `turn.data`, and

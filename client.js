@@ -280,7 +280,7 @@ window.__ModuleLoader__.load({
          needed 2248px and the fit bottomed out at its 55% floor, which put the
          last two cards behind the side pane. 40px of margin keeps the dialog
          reading as a layer rather than a takeover. */
-      '.pgx-dialog{display:flex;flex-direction:column;width:min(1520px,calc(100vw - 88px));',
+      '.pgx-dialog{--pg-text-dim:color-mix(in srgb,var(--dsw-alias-label-tertiary) 60%,var(--dsw-alias-label-primary));--pg-text-dimmer:color-mix(in srgb,var(--dsw-alias-label-caption) 60%,var(--dsw-alias-label-primary));display:flex;flex-direction:column;width:min(1520px,calc(100vw - 88px));',
       'height:min(920px,calc(100vh - 72px));',
       'min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;',
       'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
@@ -292,7 +292,12 @@ window.__ModuleLoader__.load({
          instead of a portalled dialog. No scrim, no fixed positioning — the
          view strip already owns the space. `min-height` is a floor so a parent
          that does not stretch its body cannot collapse the editor to nothing. */
-      '.pgx-embed{display:flex;flex-direction:column;flex:1 1 auto;min-height:320px;width:100%;',
+      /* The same two tuned colours the canvas declares, repeated here because
+           the inline tab's head is not inside .pg-root and would inherit
+           nothing. Both files must agree; tests/contrast.mjs measures the
+           painted text, so a divergence fails there rather than waiting for
+           someone to notice. */
+      '.pgx-embed{--pg-text-dim:color-mix(in srgb,var(--dsw-alias-label-tertiary) 60%,var(--dsw-alias-label-primary));--pg-text-dimmer:color-mix(in srgb,var(--dsw-alias-label-caption) 60%,var(--dsw-alias-label-primary));display:flex;flex-direction:column;flex:1 1 auto;min-height:320px;width:100%;',
       'height:100%;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
       'font-size:13px;line-height:1.45}',
 
@@ -305,7 +310,7 @@ window.__ModuleLoader__.load({
       '.pgx-head{display:flex;align-items:center;gap:10px;padding:10px 14px;flex:none;',
       'border-bottom:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-base)}',
       '.pgx-head-title{font-size:13px;font-weight:600;color:var(--dsw-alias-label-primary)}',
-      '.pgx-head-sub{font-size:11px;color:var(--dsw-alias-label-tertiary);margin-left:auto;',
+      '.pgx-head-sub{font-size:11px;color:var(--pg-text-dim);margin-left:auto;',
       'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45%}',
       '.pgx-head-close{flex:none;display:inline-flex;align-items:center;justify-content:center;',
       'width:24px;height:24px;padding:0;border:0;border-radius:6px;background:transparent;',
@@ -324,7 +329,7 @@ window.__ModuleLoader__.load({
       'gap:10px;padding:32px;text-align:center;color:var(--dsw-alias-label-secondary)}',
       '.pgx-note{font-size:13px;color:var(--dsw-alias-label-secondary);margin:0}',
       '.pgx-error{font-size:13px;color:var(--dsw-alias-state-error-primary);margin:0}',
-      '.pgx-detail{font-size:11px;color:var(--dsw-alias-label-tertiary);margin:0;',
+      '.pgx-detail{font-size:11px;color:var(--pg-text-dim);margin:0;',
       'max-width:640px;word-break:break-word}',
 
       '.pgx-list{display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto;width:100%}',
@@ -339,7 +344,7 @@ window.__ModuleLoader__.load({
       'text-align:left;padding:0;border:0;background:none;font:inherit;cursor:pointer;',
       'color:var(--dsw-alias-label-primary)}',
       '.pgx-row-del{flex:none;min-width:24px;height:24px;padding:0 6px;border:1px solid transparent;',
-      'border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);',
+      'border-radius:6px;background:transparent;color:var(--pg-text-dim);',
       'font:inherit;font-size:15px;line-height:1;cursor:pointer}',
       '.pgx-row-del:hover{color:var(--dsw-alias-state-error-primary);',
       'background:var(--dsw-alias-interactive-bg-hover)}',
@@ -349,7 +354,7 @@ window.__ModuleLoader__.load({
       'border-color:var(--dsw-alias-state-error-primary)}',
       '.pgx-row-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;',
       'white-space:nowrap}',
-      '.pgx-row-sub{font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pgx-row-sub{font-size:11px;color:var(--pg-text-dim)}',
       '.pgx-note--error{color:var(--dsw-alias-state-error-primary);text-align:center}',
 
       '.pgx-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}',

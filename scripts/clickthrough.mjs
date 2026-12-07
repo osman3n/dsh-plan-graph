@@ -296,6 +296,114 @@ function makeContext(cdp) {
       return el ? getComputedStyle(el).display : 'missing';
     })()`)
 
+  /**
+   * Every run of text the editor paints, with its measured contrast.
+   *
+   * A stylesheet cannot be checked for contrast by reading it: what matters is
+   * the colour after inheritance, after the state class, and against the
+   * background actually behind it, which for a canvas card is whatever opaque
+   * ancestor happens to be painted. So this walks the live DOM, resolves each
+   * element's own background by climbing, and computes the WCAG ratio the
+   * browser would report. Returns the rows sorted worst-first.
+   *
+   * The floor follows WCAG AA: 4.5:1 for body text, 3:1 for large text, where
+   * large means 24px, or 18.66px bold. Everything this editor paints is 9-13px,
+   * so in practice every row is held to 4.5:1 and the large-text branch only
+   * exists so a future heading is not held to a rule that does not apply.
+   */
+  const contrast = (root) =>
+    evaluate(`(function(){
+      function lum(c){
+        var p = /rgba?\\(([^)]+)\\)/.exec(c || '');
+        if (!p) return null;
+        var parts = p[1].split(',').map(Number);
+        var f = function (v) { var s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+        return 0.2126 * f(parts[0]) + 0.7152 * f(parts[1]) + 0.0722 * f(parts[2]);
+      }
+      /* The nearest ancestor that actually paints something opaque. A
+       * translucent layer reports its own colour, so it is skipped rather than
+       * composited: every surface here sits on an opaque one, and compositing
+       * would need the full stack to stay honest. */
+      function bgOf(el){
+        var n = el;
+        while (n && n !== document.documentElement) {
+          var c = getComputedStyle(n).backgroundColor;
+          var p = /rgba?\\(([^)]+)\\)/.exec(c || '');
+          if (p) {
+            var parts = p[1].split(',').map(Number);
+            var a = parts.length > 3 ? parts[3] : 1;
+            if (a > 0.5) return c;
+          }
+          n = n.parentElement;
+        }
+        return getComputedStyle(document.body).backgroundColor;
+      }
+      function ratio(fg, bg){
+        var a = lum(fg), b = lum(bg);
+        if (a === null || b === null) return null;
+        var hi = a > b ? a : b, lo = a > b ? b : a;
+        return (hi + 0.05) / (lo + 0.05);
+      }
+      var rows = [];
+      var seen = {};
+      var scope = document.querySelector(${JSON.stringify(root)});
+      if (!scope) return rows;
+      var all = scope.querySelectorAll('*');
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        /* only elements that paint text of their own, not wrappers */
+        var own = false;
+        for (var k = 0; k < el.childNodes.length; k++) {
+          var node = el.childNodes[k];
+          if (node.nodeType === 3 && node.textContent.trim()) { own = true; break; }
+        }
+        if (!own) continue;
+        var cs = getComputedStyle(el);
+        if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+        var box = el.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) continue;
+        var cls = (el.className && typeof el.className === 'string')
+          ? '.' + el.className.trim().split(/\\s+/).join('.')
+          : el.tagName.toLowerCase();
+        var size = parseFloat(cs.fontSize);
+        var bold = Number(cs.fontWeight) >= 700;
+        var large = size >= 24 || (bold && size >= 18.66);
+        var cr = ratio(cs.color, bgOf(el));
+        var key = cls + '|' + cs.color + '|' + cs.fontSize;
+        if (seen[key]) continue;
+        seen[key] = 1;
+        rows.push({
+          sel: cls,
+          colour: cs.color,
+          size: size,
+          ratio: cr === null ? null : Math.round(cr * 100) / 100,
+          floor: large ? 3 : 4.5,
+          sample: el.textContent.trim().slice(0, 20)
+        });
+      }
+      rows.sort(function (a, b) {
+        var x = a.ratio === null ? 99 : a.ratio;
+        var y = b.ratio === null ? 99 : b.ratio;
+        return x - y;
+      });
+      return rows;
+    })()`)
+
+  /**
+   * The colours the page is actually painted with, so a check can say which
+   * palette it measured instead of trusting a flag.
+   */
+  const palette = () =>
+    evaluate(`(function(){
+      var root = getComputedStyle(document.documentElement);
+      var body = getComputedStyle(document.body);
+      return {
+        dark: document.body.hasAttribute('data-ds-dark-theme'),
+        background: body.backgroundColor,
+        label: root.getPropertyValue('--dsw-alias-label-primary').trim()
+      };
+    })()`)
+
   const lastCall = (name) =>
     evaluate(`(function(){
       var list = window.__DEMO_CALLS__.filter(function (c) { return c.name === ${JSON.stringify(name)} });
@@ -392,6 +500,8 @@ function makeContext(cdp) {
     clickAt,
     doubleClickAt,
     display,
+    contrast,
+    palette,
     drag,
     key,
     fill,
@@ -1645,6 +1755,69 @@ check('layout', 'a plan that does not fit says so, and the hint fits it', async 
     'the hint disagrees with the geometry it describes'
   )
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
+/* ------------------------------------------------------------------ */
+/* contrast                                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The floor every label in this editor has to clear.
+ *
+ * The CSS once borrowed `--dsw-alias-label-caption` (2.13:1 on white) and
+ * `--dsw-alias-label-tertiary` (3.71:1) for its 9-13px labels. Both are host
+ * tokens meant for large or decorative text, and both were painting real
+ * sentences: every "Done", every revision count, the empty-pane sentence that
+ * tells you what to click. Twelve of twenty-six text runs on one screen were
+ * under WCAG AA, and nothing noticed, because a colour is not visible in a
+ * diff and no test had ever measured one.
+ *
+ * This check is the reason the fix cannot regress. It measures the live DOM in
+ * both palettes, which is the only form of the check that also catches the
+ * case where a rule is correct but a token changed underneath it.
+ */
+const CONTRAST_ROUTES = [
+  { query: 'view=canvas&graph=monkey-testing', root: '.pg-root', why: 'the running plan' },
+  { query: 'view=canvas&graph=monkey-testing&theme=dark', root: '.pg-root', why: 'the same plan, dark' },
+  { query: 'view=node&graph=monkey-testing&node=triage', root: '.pg-root', why: 'the inspector pane' },
+  { query: 'view=node&graph=monkey-testing&node=triage&theme=dark', root: '.pg-root', why: 'the pane, dark' },
+  { query: 'view=canvas&graph=release-gate', root: '.pg-root', why: 'a gate with a failed branch' },
+  { query: 'view=palette&graph=palette&layout=raw', root: '.pg-root', why: 'one of every kind' },
+  { query: 'view=launcher&launcher=overlay', root: '.pgx-dialog', why: 'the overlay, whose head sits outside the canvas' },
+  { query: 'view=launcher&launcher=view&graph=monkey-testing', root: '.pgx-embed', why: 'the inline tab, likewise' }
+]
+
+check('contrast', 'every label clears WCAG AA in both palettes', async (ctx) => {
+  const failures = []
+  let measured = 0
+  let sawLight = false
+  let sawDark = false
+
+  for (const route of CONTRAST_ROUTES) {
+    await ctx.open(route.query)
+    const colours = await ctx.palette()
+    if (colours.dark) sawDark = true
+    else sawLight = true
+    const rows = await ctx.contrast(route.root)
+    /* A route that painted nothing would pass silently, which is the exact
+     * failure mode this check exists to catch. */
+    assert(rows.length > 0, `${route.why}: no text was found to measure`)
+    measured += rows.length
+    for (const row of rows) {
+      if (row.ratio !== null && row.ratio < row.floor) {
+        failures.push(
+          `${route.why}: ${row.sel} «${row.sample}» is ${row.ratio}:1 at ${row.size}px, floor ${row.floor}`
+        )
+      }
+    }
+  }
+
+  /* Both palettes must actually have been rendered. The theme is a query
+   * parameter on the demo page; if it stopped working, half this check would
+   * quietly measure light twice and still pass. */
+  assert(sawLight && sawDark, 'the dark palette was never rendered, so half of this check measured nothing')
+  assert(measured >= 100, `only ${measured} text runs were measured across ${CONTRAST_ROUTES.length} screens`)
+  assertEqual(failures.length, 0, 'text below the contrast floor:\n        ' + failures.join('\n        '))
 })
 
 /* ------------------------------------------------------------------ */

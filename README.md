@@ -104,7 +104,7 @@ says `41/41 tests passed, 1 skipped`. With it, `42/42 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 41 tests passed and the Cordis one skipped (that clone had no `node_modules` at
-all), then `npm i --no-save` and all 13 routes capture. It copies the five
+all), then `npm i --no-save` and all 14 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
 captures one PNG per route.
@@ -207,6 +207,24 @@ eight cards, one `Escape`, the host told to leave, and coming back painted the
 seven the file still had. Both homes now ask once. On a dirty plan the head
 grows one button, `Discard changes and leave`, and `Escape` arms it rather than
 the leaving; a clean plan shows nothing, because there is nothing to ask.
+
+**It takes its colours from the app, in both palettes.** Nothing here hardcodes
+a colour: every surface names a `--dsw-*` token, so switching the app to dark
+switches the editor with it — the card ring, the edge strokes, the chip hues and
+the legend follow without a second stylesheet. `docs/screenshots/13-canvas-dark.png`
+is the same fixture as `01-canvas-running.png` for exactly that comparison.
+
+One exception is deliberate. The smallest labels do not use the host's
+`--dsw-alias-label-caption` or `--dsw-alias-label-tertiary` directly, because
+those are meant for large or decorative text and measure 2.13:1 and 3.71:1 on
+white. At the 9–13px this editor uses them for — "Done", the revision count, the
+sentence telling you to select a node — that is under the WCAG AA floor. So the
+canvas declares `--pg-text-dim` and `--pg-text-dimmer` once, each a `color-mix`
+of the host token toward the host's primary label. One declaration darkens in
+the light palette and lightens in the dark one, which is why the same two
+variables hold in both themes and no rule needs to know which theme is active.
+The kind chips keep their hue and lose only a step of lightness: the amber dot
+is how a fork is recognised at a glance, so it stays amber.
 
 The overlay is a `shell.overlay` surface rather than a page of its own, because a
 plugin has no router. It returns nothing while closed, so the layer stays
@@ -439,6 +457,14 @@ below it at 1926x1047, 56px either side.
 
 ![A running plan: seven cards, five done, one current, one skipped](docs/screenshots/01-canvas-running.png)
 
+**The same plan, in the app's dark theme.** Not a second stylesheet and not a
+setting: every colour is a `--dsw-*` token, so the editor is dark because the app
+is. The card rings, the edge strokes, the chip hues and the legend all follow.
+Compare it with the image above — same geometry, same layout, inverted palette,
+which is what a token-only design should look like and had never been looked at.
+
+![The same plan in the dark palette](docs/screenshots/13-canvas-dark.png)
+
 **One step, opened.** Selecting a card fills the side pane: what the step is, what
 it must return, which tools it may use — then the fields you edit. The model prompt
 is one collapsed row, not a chat box.
@@ -546,21 +572,21 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 
 | Path | Lines | What it is |
 | --- | --- | --- |
-| `index.js` | 1012 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
-| `lib/graph.js` | 1327 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
+| `index.js` | 1065 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
+| `lib/graph.js` | 1497 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
 | `lib/store.js` | 451 | The file store: read, write, temp+rename, revisions, `index.json` rebuild. Filesystem only. |
-| `lib/tools.js` | 652 | The four `ToolDefinition` objects, including the host-tier condition resolver. |
+| `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
-| `lib/panel.js` | 549 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
-| `lib/expand.js` | 159 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
+| `lib/panel.js` | 658 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
+| `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 1727 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 2666 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 833 | The node and edge inspector. |
-| `client.surfaces.js` | 1134 | The per-turn card, and the surface store plus the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 396 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.js` | 1978 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 3502 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 750 | The node and edge inspector. |
+| `client.surfaces.js` | 1206 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
+| `client.locale.js` | 420 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 155 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 167 each | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -667,8 +693,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   to act on and no test could tell a correct rule from a dead one. The page now
   carries an inert seat and one check reads its computed `display` in the overlay
   (`block`), inside the tab (`none`), and after leaving (`block` again).
+- **The text is readable, and that is now measured rather than assumed.** A
+  `color-mix` review of the stylesheet would have passed: every colour was a
+  `--dsw-*` token, so the file looked theme-correct. Measured, 12 of 26 runs of
+  text on one screen sat under the WCAG AA floor for their size, because the CSS
+  had borrowed two host tokens meant for large text — `--dsw-alias-label-caption`
+  is 2.13:1 on white, `--dsw-alias-label-tertiary` 3.71:1 — and used them for
+  9–13px labels like "Done", the revision count, and the sentence that tells you
+  to select a node. The `contrast` check walks eight screens in **both palettes**,
+  resolves each run of text against the background actually painted behind it,
+  and holds it to 4.5:1 (3:1 for large text). The fix declares `--pg-text-dim`
+  and `--pg-text-dimmer` once per Frame root as a mix toward the primary label,
+  so one declaration darkens in the light palette and lightens in the dark one;
+  the kind chips keep their hue and only lose a step of lightness, because the
+  amber dot is how a fork is recognised at a glance. What this does not prove:
+  screen-reader output, and that a future host build keeps these token values.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 64 checks that click the toolbar
+  boots the same page and drives it through CDP: 65 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -728,7 +769,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 42 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
-npm run clickthrough    # 64 controls, each pressed and checked against the host
+npm run clickthrough    # 65 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

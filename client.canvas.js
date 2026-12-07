@@ -980,10 +980,24 @@ window.__ModuleLoader__.load({
     /* ------------------------------------------------------------------ */
 
     const CSS = [
-      '.pg-root{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;outline:none;background:var(--dsw-alias-bg-base)}',
+      /* Secondary and tertiary text, tuned for contrast rather than copied
+         from a token.
+         `--dsw-alias-label-caption` measures 2.13:1 on white and
+         `--dsw-alias-label-tertiary` 3.71:1 — both under the 4.5:1 WCAG AA
+         floor for their 9-12px size, and 3.71:1 is what every "Done",
+         "Pending", revision count and empty-pane sentence was painted at.
+         Those two tokens are meant for large or non-essential text in the
+         host, so borrowing them for the smallest labels this plugin owns was
+         the mistake.
+         `color-mix` toward the primary label is the fix: one declaration that
+         darkens in the light palette and lightens in the dark one, so it
+         holds in both without a second rule, and the hue still belongs to the
+         theme. 60% clears 4.84:1 on white and 6.70:1 on the dark layer, which
+         leaves headroom for the surfaces below. */
+      '.pg-root{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;outline:none;background:var(--dsw-alias-bg-base);--pg-text-dim:color-mix(in srgb,var(--dsw-alias-label-tertiary) 60%,var(--dsw-alias-label-primary));--pg-text-dimmer:color-mix(in srgb,var(--dsw-alias-label-caption) 60%,var(--dsw-alias-label-primary))}',
       '.pg-bar{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-bar-lead{display:flex;align-items:center;gap:6px;min-width:0}',
-      '.pg-bar-meta{font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap;',
+      '.pg-bar-meta{font-size:11px;color:var(--pg-text-dim);white-space:nowrap;',
       'overflow:hidden;text-overflow:ellipsis;max-width:34ch}',
       '.pg-group{display:flex;align-items:center;gap:4px}',
       '.pg-group--end{margin-left:auto}',
@@ -1003,7 +1017,7 @@ window.__ModuleLoader__.load({
       '.pg-frame{display:flex;align-items:center;gap:10px;padding:5px 12px;',
       'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-frame-field{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}',
-      '.pg-frame-label{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-frame-label{flex:none;font-size:11px;color:var(--pg-text-dim)}',
       '.pg-frame-input{flex:1 1 auto;min-width:0;font:inherit;font-size:12px;line-height:18px;',
       'padding:2px 8px;border-radius:6px;border:1px solid transparent;background:transparent;',
       'color:var(--dsw-alias-label-primary);text-overflow:ellipsis}',
@@ -1022,7 +1036,7 @@ window.__ModuleLoader__.load({
       'background:var(--dsw-alias-bg-layer-2)}',
       '.pg-review-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:none}',
       '.pg-review-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}',
-      '.pg-review-pending{font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-review-pending{font-size:11px;color:var(--pg-text-dim)}',
       '.pg-review-input{flex:1 1 auto;min-width:0;height:26px;padding:0 9px;',
       'font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);',
       'background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);',
@@ -1104,7 +1118,7 @@ window.__ModuleLoader__.load({
        * glyphs and its absolutely positioned port dots included. A cut card
        * loses letters at the slanted edges and the out-port outside the clip
        * cannot be grabbed, so the cut belongs on a layer nothing sits inside. */
-      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;isolation:isolate;--pg-ring:var(--dsw-alias-border-l2);--pg-kind-mark:var(--dsw-alias-label-caption);border-radius:10px;background:transparent;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
+      '.pg-node{position:absolute;box-sizing:border-box;pointer-events:auto;isolation:isolate;--pg-ring:var(--dsw-alias-border-l2);--pg-kind-mark:var(--pg-text-dimmer);border-radius:10px;background:transparent;padding:8px 10px;display:flex;flex-direction:column;gap:2px;cursor:grab;user-select:none}',
       '.pg-node::before{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;pointer-events:none;border:1px solid var(--pg-ring);border-radius:inherit;background:var(--dsw-alias-bg-layer-1)}',
       '.pg-node:hover{--pg-ring:var(--dsw-alias-border-l3)}',
       '.pg-node.is-selected::before{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
@@ -1114,7 +1128,7 @@ window.__ModuleLoader__.load({
       '.pg-node--done{--pg-ring:var(--dsw-alias-state-success-primary)}',
       '.pg-node--failed{--pg-ring:var(--dsw-alias-state-error-primary)}',
       '.pg-node--failed::before{border-style:dashed}',
-      '.pg-node--skipped{color:var(--dsw-alias-label-tertiary)}',
+      '.pg-node--skipped{--pg-ring:var(--dsw-alias-label-caption)}',
       '.pg-node--skipped::before{border-style:dashed}',
       '.pg-node--kind-task{border-radius:8px}',
       /* A check is a predefined process in a flowchart: side bars on a plain box. */
@@ -1125,8 +1139,8 @@ window.__ModuleLoader__.load({
        * silhouette costs text, ports and outline, and buys a distinction the
        * kind chip already states in words. The chip's dot is the glanceable
        * part: amber where the path forks, blue where work leaves this graph. */
-      '.pg-node--kind-decide{--pg-kind-mark:var(--dsw-alias-state-warn-primary)}',
-      '.pg-node--kind-delegate{--pg-kind-mark:var(--dsw-alias-button-info-fill)}',
+      '.pg-node--kind-decide{--pg-kind-mark:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary))}',
+      '.pg-node--kind-delegate{--pg-kind-mark:color-mix(in srgb,var(--dsw-alias-button-info-fill) 60%,var(--dsw-alias-label-primary))}',
       /* A human gate is a terminal in a flowchart: it stops the line. */
       '.pg-node--kind-human{--pg-kind-mark:var(--dsw-alias-brand-primary);border-radius:42px;padding:8px 20px}',
       '.pg-node-head{display:flex;align-items:center;gap:6px;min-width:0}',
@@ -1139,7 +1153,7 @@ window.__ModuleLoader__.load({
          allowed to shrink, and it truncates with an ellipsis when it must.
          Without `flex:none` on the chips the row squeezed the id instead and a
          long id overhung the card. */
-      '.pg-node-end{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);flex:none;white-space:nowrap}',
+      '.pg-node-end{font-size:10px;line-height:15px;padding:0 5px;border-radius:4px;border:1px solid color-mix(in srgb,var(--dsw-alias-state-success-primary) 60%,var(--dsw-alias-label-primary));color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 60%,var(--dsw-alias-label-primary));flex:none;white-space:nowrap}',
       '.pg-node-start.pg-node-end{background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l3);color:var(--dsw-alias-label-secondary)}',
       /* Every kind answers "which one is this" in colour as well as in words,
          because a plan is scanned before it is read. The chip carries it: dot
@@ -1149,12 +1163,12 @@ window.__ModuleLoader__.load({
          and a green chip on a pending step would read as "done". */
       '.pg-node-kind{display:inline-flex;align-items:center;gap:4px;font-size:10px;color:var(--pg-kind-mark);border:1px solid var(--pg-kind-mark);border-radius:4px;padding:0 5px;line-height:15px;white-space:nowrap}',
       '.pg-node-kind::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;background:var(--pg-kind-mark)}',
-      '.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--dsw-alias-label-caption)}',
-      '.pg-node-id{margin-left:auto;font-size:9px;line-height:1;color:var(--dsw-alias-label-caption);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}',
+      '.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--pg-kind-mark)}',
+      '.pg-node-id{margin-left:auto;font-size:9px;line-height:1;color:var(--pg-text-dimmer);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}',
       '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
       '.pg-node-branches{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}',
       '.pg-branch{font-size:10px;line-height:15px;padding:0 6px;border-radius:4px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.pg-node-foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--dsw-alias-label-tertiary)}',
+      '.pg-node-foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--pg-text-dim)}',
       '.pg-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-border-l3);flex:none}',
       '.pg-node--current .pg-dot{background:var(--dsw-alias-brand-primary)}',
       '.pg-node--done .pg-dot{background:var(--dsw-alias-state-success-primary)}',
@@ -1171,7 +1185,7 @@ window.__ModuleLoader__.load({
        * collision waiting for the first small window. */
       '.pg-clipped{position:absolute;left:12px;bottom:10px;display:inline-flex;align-items:center;gap:6px;',
       'height:22px;padding:0 9px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;',
-      'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:11px;',
+      'background:var(--dsw-alias-bg-layer-1);color:var(--pg-text-dim);font-size:11px;',
       'cursor:pointer;white-space:nowrap}',
       '.pg-clipped:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}',
       '.pg-clipped:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
@@ -1187,7 +1201,7 @@ window.__ModuleLoader__.load({
       '.pg-legend-grip:active{cursor:grabbing}',
       '.pg-legend-hide{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;',
       'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
-      'cursor:pointer;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:1}',
+      'cursor:pointer;color:var(--pg-text-dim);font-size:12px;line-height:1}',
       '.pg-legend-hide:hover{background:var(--dsw-alias-interactive-bg-hover);',
       'color:var(--dsw-alias-label-primary)}',
       '.pg-legend-hide:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
@@ -1206,7 +1220,7 @@ window.__ModuleLoader__.load({
       '.pg-legend-swatch--taken{border:none;height:2px;background:var(--dsw-alias-brand-primary)}',
       '.pg-legend-swatch--untaken{border:none;height:2px;background:var(--dsw-alias-border-l2)}',
       '.pg-legend-swatch--edgefailed{border:none;height:2px;background:repeating-linear-gradient(90deg,var(--dsw-alias-state-error-primary) 0 3px,transparent 3px 6px)}',
-      '.pg-legend-foot{margin-top:6px;color:var(--dsw-alias-label-caption);line-height:1.35}',
+      '.pg-legend-foot{margin-top:6px;color:var(--pg-text-dimmer);line-height:1.35}',
       '.pg-side{flex:none;width:336px;border-left:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);overflow:auto}',
       '.pg-side-empty{padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px}',
       /* Narrow windows. Nothing here was responsive: the side pane was a hard

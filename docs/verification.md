@@ -660,8 +660,25 @@ Every item here is something a human must check, with the exact way to check it.
    recovery path, kill DSH mid-save and confirm `index.json` rebuilds from `*.json` on next
    `plan_graph_read`.
 
-7. **Accessibility and keyboard operation of the new surfaces.** Keyboard handlers exist
-   (`client.js:524-526`), but no automated check ran on focus order, ARIA roles, or contrast.
+7. **Accessibility and keyboard operation of the new surfaces.** ~~No automated check ran on
+   focus order, ARIA roles, or contrast.~~ **Contrast is now measured on every run.** The
+   `contrast` check in `scripts/clickthrough.mjs` walks eight screens in both palettes, resolves
+   each run of text against the background actually painted behind it, and asserts WCAG AA
+   (4.5:1, or 3:1 for large text). It found what a stylesheet review could not: 12 of 26 text runs
+   on the running-plan screen were under the floor, because the CSS had borrowed
+   `--dsw-alias-label-caption` (2.13:1 on white) and `--dsw-alias-label-tertiary` (3.71:1) for its
+   9-13px labels. Both are host tokens intended for large or decorative text. The fix declares
+   `--pg-text-dim` / `--pg-text-dimmer` once per Frame root as a `color-mix` toward the primary
+   label, which darkens in the light palette and lightens in the dark one, so the same declaration
+   holds in both themes.
+   **Focus order** was probed with a real Tab walk and is a known limitation rather than a pass:
+   the inspector pane comes after the canvas in DOM order, so a keyboard user reaches twelve canvas
+   controls before the first field of the step they just selected. That is `docs/architecture.md`
+   known gap #1, not a regression.
+   **ARIA roles** are exercised where a role carries behaviour: the dialog is `role="dialog"`
+   `aria-modal="true"`, the inline tab is `role="region"` with a label, and the keyboard checks
+   drive `Escape`, `Enter`, `Tab` and the four documented shortcuts. What is still unproven is
+   screen-reader output, which no automated check here can measure.
 
 ---
 
@@ -688,6 +705,7 @@ Every item here is something a human must check, with the exact way to check it.
 | 4g | §15 denial strings byte-exact | PASS |
 | 4h | five command forms | PASS (+ F2 sixth verb) |
 | 5 | locale parity, key **and** value level | PASS |
+| 5a | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | **NOT CHECKED** (F3) |
 

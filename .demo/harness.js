@@ -86,7 +86,7 @@ requireSync.async = requireAsync
  * the screenshot honest: change a token here and the plugin really does look
  * different, because the plugin never picks a colour of its own.
  */
-const THEME = `
+const THEME_LIGHT = `
 --dsw-alias-bg-base:#fff;
 --dsw-alias-bg-layer-1:#fff;
 --dsw-alias-bg-layer-2:#fff;
@@ -111,6 +111,45 @@ const THEME = `
 --dsw-static-green-500-a12:#22c55e1f;
 `
 
+/**
+ * The same tokens with the host's dark values, under the same selector the host
+ * uses (`body[data-ds-dark-theme]`). Copied from the shipped
+ * `@deepseek-ai/dsh-client-ui-theme` stylesheet, resolving each alias to the
+ * static value it points at, because this harness paints no static palette of
+ * its own.
+ *
+ * This exists because `docs/verification.md` lists "confirm the editor reads
+ * correctly in both light and dark theme" as unproven, and every screenshot
+ * this repository has ever taken was light. A token-only stylesheet is exactly
+ * the kind of thing that *should* survive a palette swap, but "should" is what
+ * the check is for.
+ */
+const THEME_DARK = `
+--dsw-alias-bg-base:#151517;
+--dsw-alias-bg-layer-1:#232324;
+--dsw-alias-bg-layer-2:#2c2c2e;
+--dsw-alias-bg-overlay:#61666b;
+--dsw-alias-border-l1:#ffffff0f;
+--dsw-alias-border-l2:#ffffff1f;
+--dsw-alias-border-l3:#ffffff29;
+--dsw-alias-brand-primary:#f9fafb;
+--dsw-alias-label-primary:#f9fafb;
+--dsw-alias-label-secondary:#cfd3d6;
+--dsw-alias-label-tertiary:#adb2b8;
+--dsw-alias-label-caption:#81858c;
+--dsw-alias-state-error-primary:#f25a5a;
+--dsw-alias-state-idle-primary:#545557;
+--dsw-alias-state-success-primary:#22c55e;
+--dsw-alias-state-warn-primary:#f59e0b;
+--dsw-alias-interactive-bg-hover:#ffffff14;
+--dsw-alias-interactive-bg-active:#ffffff24;
+--dsw-alias-button-info-fill:#7aaaff;
+--dsw-specific-sidebar-fill:#1b1b1c;
+--dsw-static-green-500-a08:#22c55e14;
+--dsw-static-green-500-a12:#22c55e1f;
+`
+
+
 /* ------------------------------------------------------------------ */
 /* boot                                                               */
 /* ------------------------------------------------------------------ */
@@ -129,6 +168,7 @@ const THEME = `
   const params = new URLSearchParams(location.search)
   const fixtureId = params.get('graph') || 'monkey-testing'
   const view = params.get('view') || 'canvas'
+  const theme = params.get('theme') === 'dark' ? 'dark' : 'light'
   const wantCheck = params.get('check') === '1' || view === 'check'
   const route = view === 'check' ? params.get('route') || 'canvas' : view
   const FIXTURES = window.__DEMO_FIXTURES__
@@ -159,9 +199,23 @@ const THEME = `
     /* localStorage can be unavailable under file://; the default corner is fine */
   }
 
+  /* `?theme=dark` swaps the palette through the host's own selector. The body
+   * carries it, matching the real stylesheet, so this is the same cascade the
+   * app uses rather than a class the plugin has to know about.
+   *
+   * The page background comes from the token rather than a literal `#fff`,
+   * which is what makes the swap visible at all: with the literal, the cards
+   * would turn dark and sit on white. */
+  if (theme === 'dark') {
+    document.body.setAttribute('data-ds-dark-theme', '')
+    document.documentElement.style.colorScheme = 'dark'
+  }
+
   const style = document.createElement('style')
-  style.textContent = ':root{' + THEME + '}' + `
-    html,body{margin:0;height:100%;background:#fff;
+  style.textContent =
+    ':root{' + THEME_LIGHT + '}' +
+    'body[data-ds-dark-theme]{' + THEME_DARK + '}' +
+    `html,body{margin:0;height:100%;background:var(--dsw-alias-bg-base);
       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
     #stage{position:relative;height:100vh}
     #report{position:relative;padding:14px 18px;border-top:2px solid #0f1115;
