@@ -20,7 +20,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   click-through presses Draft start against a refusing host and reads the sentence beside the
   button. The overlay had a third variant of the same bug: it filled `{revision}` with the number
   the tab was on — the stale one — so a stale-revision refusal named the out-of-date revision as
-  though it were the current one, contradicting the detail line underneath it.
+  though it were the current one, contradicting the detail line underneath it. The canvas banner
+  was a fourth: it fell back to `doc.revision`, which is the same stale number. All four spellings
+  are one helper now, and `tests/refusal-text.mjs` fails if any surface starts building an error
+  key of its own again.
 - **The plan list could report a revision the file no longer had.** `index.json` is a cache, and
   `list()` trusted it whenever its entry count matched the files beside it — which is exactly the
   state a crash leaves, because §19 orders a write as graph file first, index second. Measured: the

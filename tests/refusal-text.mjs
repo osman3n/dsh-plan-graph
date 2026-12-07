@@ -135,6 +135,24 @@ const fromList = refusalText(
 );
 ck('an invalid refusal counts the problems it was sent', /\b3\b/.test(fromList), fromList);
 
+/* ---- the banner, which had a fourth copy --------------------------- */
+/* `notice` is the canvas's own shape: `{kind, code, message, details, count?,
+ * problems?}`, not a thrown Error. It carries the same four fields, so it goes
+ * through the same helper. A stale-revision notice used to fill `{revision}`
+ * with `doc.revision` — the number on screen, which is the one the host just
+ * refused. */
+const banner = refusalText(
+  { kind: 'error', code: 'PLAN_GRAPH_STALE_REVISION', message: 'm', details: { baseRevision: 3, revision: 9 } },
+  t
+);
+ck('a stale revision notice names the file, not the screen', /\b9\b/.test(banner) && !/\b3\b/.test(banner), banner);
+
+const bannerInvalid = refusalText(
+  { kind: 'error', code: 'PLAN_GRAPH_INVALID', count: 2, problems: ['a', 'b'] },
+  t
+);
+ck('an invalid notice counts its problems', /\b2\b/.test(bannerInvalid), bannerInvalid);
+
 /* ---- the call sites ------------------------------------------------ */
 for (const [file, name] of [
   ['client.inspector.js', 'inspector'],
@@ -146,6 +164,11 @@ for (const [file, name] of [
    * `.catch` that forgot to ask it, which is the defect this file exists for. */
   const spellings = source.split("t('error.' + code)").length - 1;
   ck(`${name}: the key is spelled in exactly one place`, spellings === 1, `found ${spellings}`);
+  /* A surface that still runs its own `t('error.' + something, {...})` is the
+   * defect this file exists for; the helper is the only place allowed to take
+   * the key apart. */
+  const templated = source.split("t('error.' + ").length - 1;
+  ck(`${name}: nothing else spells an error key`, templated === 1, `found ${templated} sites`);
   ck(`${name}: the catch routes through the helper`, source.includes('refusalText(error,'));
 }
 

@@ -754,7 +754,9 @@ its own), falls back to the host's own sentence for a code with no entry, and
 never paints the key. The overlay went further wrong: it filled `{revision}`
 with the revision the tab was on — the *stale* number — so the sentence named
 the out-of-date revision as though it were the current one, while the detail
-line beside it named the right one. Every value now comes from the refusal.
+line beside it named the right one, and the canvas banner had a fourth variant
+that fell back to the revision on screen. There is one helper now, and the test
+fails if any surface starts spelling an error key of its own again.
 `tests/refusal-text.mjs` holds the three copies of the helper — the chunks
 cannot share code — to each other and fails if they drift; the click-through
 presses Draft start with the host refusing and reads the note beside the

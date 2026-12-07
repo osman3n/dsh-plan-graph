@@ -100,7 +100,7 @@ window.__ModuleLoader__.load({
 
     /* A refusal arrives as a thrown Error carrying the host's `code`.
      *
-     * Building the sentence at the call site, as `t('error.' + code, { count: 0 })`
+     * Building the sentence at the call site, as the four hand-written copies did
      * did, is wrong three ways: the values handed over were literals rather than
      * the refusal's own; a template with nothing to substitute comes back with its
      * braces still on; and a code with no sentence in the table painted the key.

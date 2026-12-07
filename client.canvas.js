@@ -99,7 +99,7 @@ window.__ModuleLoader__.load({
 
                 /* A refusal arrives as a thrown Error carrying the host's `code`.
      *
-     * Building the sentence at the call site, as `t('error.' + code, { count: 0 })`
+     * Building the sentence at the call site, as the four hand-written copies did
      * did, is wrong three ways: the values handed over were literals rather than
      * the refusal's own; a template with nothing to substitute comes back with its
      * braces still on; and a code with no sentence in the table painted the key.
@@ -3014,19 +3014,15 @@ window.__ModuleLoader__.load({
         : notice && notice.details && Array.isArray(notice.details.problems)
           ? notice.details.problems
           : null;
+      /* This was the fourth hand-rolled spelling of the same sentence: its own
+       * key, its own count, and a `{revision}` that fell back to `doc.revision`
+       * — the number on screen, which for a stale-revision refusal is exactly
+       * the one that is out of date. A `notice` already carries `code`,
+       * `details`, `count` and `message`, which is everything `refusalText`
+       * reads, so the banner asks the helper like every other surface does. */
       const noticeText = notice
-        ? notice.code && notice.code.indexOf('PLAN_GRAPH_') === 0
-          ? t('error.' + notice.code, {
-              count: Number.isSafeInteger(notice.count)
-                ? notice.count
-                : noticeProblems !== null
-                  ? noticeProblems.length
-                  : 0,
-              revision:
-                notice.details && notice.details.revision !== undefined
-                  ? notice.details.revision
-                  : doc.revision
-            })
+        ? notice.code
+          ? refusalText(notice, t)
           : t('error.generic')
         : '';
 
@@ -3345,7 +3341,7 @@ window.__ModuleLoader__.load({
                 'div',
                 null,
                 h('div', null, noticeText),
-                notice.code === 'PLAN_GRAPH_INVALID' && noticeProblems !== null && noticeProblems.length
+                noticeProblems !== null && noticeProblems.length
                   ? h(
                       'ul',
                       { className: 'pg-banner-list' },
