@@ -101,6 +101,7 @@ window.__ModuleLoader__.load({
       'action.showLegend': 'Show the legend',
       'action.moveLegend': 'Drag to move the legend',
       'action.newPlan': 'New plan',
+      'action.confirmDelete': 'Delete for good',
       'action.openPlanner': 'Plan graph',
 
       'card.nodeCount': '{count} nodes',
@@ -276,6 +277,7 @@ window.__ModuleLoader__.load({
       'action.showLegend': '显示图例',
       'action.moveLegend': '拖动以移动图例',
       'action.newPlan': '新建计划',
+      'action.confirmDelete': '确认删除',
       'action.openPlanner': '计划图',
 
       'card.nodeCount': '{count} 个节点',

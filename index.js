@@ -242,12 +242,19 @@ function createExpander(ctx, log) {
     const model = typeof selection?.model === 'string' ? selection.model : ''
     if (provider === '' || model === '') return { ok: false, reason: 'no-provider' }
 
+    // `content` is typed content blocks, NOT a bare string. The platform's own
+    // readers do `content.some(block => ...)`, so a string makes the adapter
+    // throw before the request is ever sent — which surfaced to the user as
+    // "no usable model reply". See docs/architecture.md "One model call".
     const options = {
       provider,
       model,
       system,
-      messages: [{ role: 'user', content: user }],
+      messages: [{ role: 'user', content: [{ type: 'text', text: user }] }],
       temperature: 0.2,
+      // A step description is short; without a cap a reasoning model can
+      // spend its whole budget thinking and emit no text at all.
+      maxTokens: 1200,
       purpose: 'plan-graph.expand',
     }
     if (typeof selection.reasoningEffort === 'string' && selection.reasoningEffort.length > 0) {
@@ -567,8 +574,49 @@ export async function apply(ctx, rawConfig) {
 
   const expander = createExpander(ctx, log)
 
+  /**
+   * Hand the model a notice AND wake it, when waking is the point.
+   *
+   * `inject()` queues model-facing context WITHOUT waking the driver — that is
+   * the whole difference between it and `steer()` (dsh-agent README: "inject()
+   * adds model-facing context without waking the driver, so it lands in the
+   * next admitted step"). Queued context with nobody to admit it sits in the
+   * inbox until something else starts a turn.
+   *
+   * That is why pressing Approve did not start the task: the approval wrote the
+   * run state, stamped the guard and queued the "start at node X" notice, and
+   * then waited for a turn that the press itself had not asked for. The graph
+   * was running and the model was asleep. `steer()` is the method whose
+   * contract is "an idle driver starts a turn; a running driver consumes it at
+   * its next step boundary", which is exactly the semantics of a person
+   * pressing Approve or releasing a gate.
+   *
+   * Falls back to `inject` so a host that predates `steer` still gets the
+   * notice — degraded to the old behaviour rather than losing it.
+   */
+  function wake(agent, text) {
+    try {
+      const sessionId = typeof agent?.id === 'string' ? agent.id : undefined
+      const live = sessionId === undefined ? undefined : liveAgents.get(sessionId)
+      const target = typeof agent?.inject === 'function' ? agent : live
+      if (typeof target?.steer === 'function') {
+        target.steer(noticeMessage(text))
+        return true
+      }
+      if (typeof target?.inject === 'function') {
+        target.inject(noticeMessage(text))
+        return false
+      }
+    } catch (error) {
+      log(`cannot wake the agent: ${error instanceof Error ? error.message : String(error)}`)
+    }
+    return false
+  }
+
   const bridge = {
     storeFor,
+    inject,
+    wake,
     attached(agent) {
       return attachedIdOf(noteSession(agent))
     },

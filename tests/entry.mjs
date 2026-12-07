@@ -134,7 +134,22 @@ check('locale.bind ran for the same namespace', calls.bind === '@osman3n/dsh-pla
 check('the remote contribution mounts exactly once', calls.mount.length === 1, String(calls.mount.length))
 const contrib = calls.mount[0]
 check('the contribution names the package', contrib && contrib.package === '@osman3n/dsh-plan-graph')
-check('the contribution carries nine methods', contrib && contrib.descriptors.length === 9, contrib && String(contrib.descriptors.length))
+/* The host half's METHOD table is the authority; a literal here rotted
+   once already. */
+const HOST_METHODS = (() => {
+  const src = readFileSync(new URL('../lib/panel.js', import.meta.url), 'utf8')
+  /* The table is `Object.freeze([...])`, one quoted name per line. */
+  const match = src.match(/const METHODS = (?:Object\.freeze\()?\[([\s\S]*?)\]/)
+  if (!match) return null
+  return [...match[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+})()
+check('the source still declares a readable METHOD table',
+  Array.isArray(HOST_METHODS) && HOST_METHODS.length > 0,
+  HOST_METHODS && HOST_METHODS.join(','))
+check('the contribution carries every declared host method',
+  contrib && Array.isArray(contrib.descriptors) && Array.isArray(HOST_METHODS)
+    && contrib.descriptors.length === HOST_METHODS.length,
+  contrib && String(contrib.descriptors.length) + ' vs ' + (HOST_METHODS && HOST_METHODS.length))
 check('every descriptor is a strict direct invocation',
   contrib && contrib.descriptors.every((d) => d.invocation.kind === 'direct' && d.parameters.length === 1 && d.parameters[0].codec.mode === 'strict'))
 check('every descriptor targets plangraph',

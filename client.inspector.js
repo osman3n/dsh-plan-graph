@@ -1,4 +1,18 @@
 /**
+ * The sentence to show when a model-backed button did not produce its result.
+ *
+ * The host returns `{ ok: false, message }` with a message that names the exact
+ * failure (no model selected, adapter error, empty reply, unparsable reply).
+ * Falling back to a generic sentence is correct only when the host said nothing
+ * at all, which is why the fallback is last rather than first.
+ */
+function refusalNote(props, result, fallbackKey) {
+  const message = result && typeof result.message === 'string' ? result.message.trim() : '';
+  if (message.length > 0) return message;
+  return props.t(fallbackKey);
+}
+
+/**
  * Graphy Planner — node and edge inspector.
  *
  * A package-local lazy chunk loaded by `client.js` with
@@ -220,7 +234,9 @@ window.__ModuleLoader__.load({
             const node = result && result.node ? result.node : null;
             if (!node) {
               setFailed(true);
-              setNote(props.t('error.PLAN_GRAPH_NO_MODEL'));
+              // The host already said which failure this is, in one sentence.
+              // Showing a fixed string here was hiding the reason.
+              setNote(refusalNote(props, result, 'error.PLAN_GRAPH_NO_MODEL'));
               return;
             }
             props.onApply({
@@ -346,7 +362,7 @@ window.__ModuleLoader__.load({
             const framing = result && result.framing ? result.framing : null;
             if (!framing) {
               setFailed(true);
-              setNote(props.t('error.PLAN_GRAPH_NO_MODEL'));
+              setNote(refusalNote(props, result, 'error.PLAN_GRAPH_NO_MODEL'));
               return;
             }
             props.onApply({

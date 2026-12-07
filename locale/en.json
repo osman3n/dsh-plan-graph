@@ -66,6 +66,7 @@
   "action.showLegend": "Show the legend",
   "action.moveLegend": "Drag to move the legend",
   "action.newPlan": "New plan",
+  "action.confirmDelete": "Delete for good",
   "action.openPlanner": "Plan graph",
   "card.nodeCount": "{count} nodes",
   "editor.title": "Plan graph",

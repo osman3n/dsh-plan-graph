@@ -786,9 +786,22 @@ check('the dictionaries are owned by an effect', calls.effect.some((label) => St
 check('the remote contribution mounts exactly once', calls.mount.length === 1, calls.mount.length)
 const contribution = calls.mount[0]
 check('the contribution names the package', contribution && contribution.package === '@osman3n/dsh-plan-graph')
-check('the contribution carries the nine panel methods',
-  contribution && Array.isArray(contribution.descriptors) && contribution.descriptors.length === 9,
-  contribution && contribution.descriptors && contribution.descriptors.length)
+/* Counted from the source module's own METHOD table, not a literal: the
+   previous literal `9` silently rotted the moment `remove` was added. The
+   expectation is read from the shipped source at test time, so the check can
+   only fail when the descriptors and the table genuinely disagree. */
+const CLIENT_METHODS = (() => {
+  const src = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const match = src.match(/const METHODS = \[([\s\S]*?)\]/)
+  if (!match) return null
+  return [...match[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1])
+})()
+check('the source still declares a readable METHOD table', Array.isArray(CLIENT_METHODS) && CLIENT_METHODS.length > 0, CLIENT_METHODS && CLIENT_METHODS.join(','))
+check('the contribution carries every declared panel method',
+  contribution && Array.isArray(contribution.descriptors)
+    && CLIENT_METHODS
+    && contribution.descriptors.length === CLIENT_METHODS.length,
+  contribution && contribution.descriptors && contribution.descriptors.length);
 check('every descriptor is a strict-codec direct invocation',
   contribution && contribution.descriptors.every((d) => d.invocation.kind === 'direct' && d.parameters.length === 1 && d.parameters[0].codec.mode === 'strict' && d.result.mode === 'strict'))
 check('every descriptor targets the plangraph namespace',

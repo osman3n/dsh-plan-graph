@@ -59,7 +59,7 @@ window.__ModuleLoader__.load({
     const OVERLAY_SLOT = 'shell.overlay';
     const OVERLAY_ID = 'plan-graph.canvas';
     const OVERLAY_ORDER = 120;
-    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame'];
+    const METHODS = ['list', 'load', 'save', 'submit', 'approve', 'reject', 'state', 'expand', 'frame', 'remove'];
     const SERVICE_KEY = 'planGraphCanvas';
     /** The always-available launcher, beside the model selector. */
     const LAUNCH_SLOT = 'conversation.input.right';
@@ -309,15 +309,29 @@ window.__ModuleLoader__.load({
       'max-width:640px;word-break:break-word}',
 
       '.pgx-list{display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto;width:100%}',
-      '.pgx-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;cursor:pointer;',
+      '.pgx-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;',
       'padding:9px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;',
       'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit}',
       '.pgx-row:hover{background:var(--dsw-alias-interactive-bg-hover)}',
-      '.pgx-row:active{background:var(--dsw-alias-interactive-bg-active)}',
-      '.pgx-row-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto}',
+      /* The row is a container now, not a button: the delete control cannot be
+         nested inside the thing that opens the row. Only the opening half
+         carries the pointer and the press feedback. */
+      '.pgx-row-open{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;',
+      'text-align:left;padding:0;border:0;background:none;font:inherit;cursor:pointer;',
+      'color:var(--dsw-alias-label-primary)}',
+      '.pgx-row-del{flex:none;min-width:24px;height:24px;padding:0 6px;border:1px solid transparent;',
+      'border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);',
+      'font:inherit;font-size:15px;line-height:1;cursor:pointer}',
+      '.pgx-row-del:hover{color:var(--dsw-alias-state-error-primary);',
+      'background:var(--dsw-alias-interactive-bg-hover)}',
+      /* The armed step is unmistakable: a fill and a word, not a red glyph. */
+      '.pgx-row-del--armed{font-size:11px;font-weight:600;padding:0 8px;',
+      'color:var(--dsw-alias-state-error-primary);',
+      'border-color:var(--dsw-alias-state-error-primary)}',
       '.pgx-row-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;',
       'white-space:nowrap}',
       '.pgx-row-sub{font-size:11px;color:var(--dsw-alias-label-tertiary)}',
+      '.pgx-note--error{color:var(--dsw-alias-state-error-primary);text-align:center}',
 
       '.pgx-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center}',
       '.pgx-btn{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;',
@@ -520,18 +534,17 @@ window.__ModuleLoader__.load({
               const nodes = num(graph && graph.nodeCount);
               const edges = num(graph && graph.edgeCount);
               return h(
-                'button',
-                {
-                  key: id || 'graph-' + index,
-                  type: 'button',
-                  className: 'pgx-row',
-                  onClick: function () {
-                    if (id) store.open(id);
-                  }
-                },
+                'div',
+                { key: id || 'graph-' + index, className: 'pgx-row' },
                 h(
-                  'span',
-                  { className: 'pgx-row-main' },
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pgx-row-main pgx-row-open',
+                    onClick: function () {
+                      if (id) store.open(id);
+                    }
+                  },
                   h('span', { className: 'pgx-row-title' }, title),
                   h(
                     'span',
@@ -541,7 +554,26 @@ window.__ModuleLoader__.load({
                       t('editor.nodeCount', { nodes: nodes, edges: edges })
                   )
                 ),
-                h(Chip, { status: str(graph && graph.lastStatus) })
+                h(Chip, { status: str(graph && graph.lastStatus) }),
+                /* A record can be removed, not just opened. Two steps, because
+                   there is no undo: the row arms, and the same control asks
+                   once more before the file goes. Anything else would make a
+                   mis-click destroy a plan with no way back. */
+                h(
+                  'button',
+                  {
+                    type: 'button',
+                    className:
+                      'pgx-row-del' + (props.removing === id ? ' pgx-row-del--armed' : ''),
+                    'aria-label': props.removing === id ? t('action.confirmDelete') : t('action.delete'),
+                    title: props.removing === id ? t('action.confirmDelete') : t('action.delete'),
+                    disabled: props.busy === true || (id !== '' && props.deleting === id),
+                    onClick: function () {
+                      if (id) props.onRemove(id);
+                    }
+                  },
+                  props.removing === id ? t('action.confirmDelete') : '\u00d7'
+                )
               );
             })
           ),
@@ -565,7 +597,12 @@ window.__ModuleLoader__.load({
                   t('action.refresh')
                 )
               : null
-          )
+          ),
+          /* A refusal from a delete (the run is live, the file is already gone)
+             is a sentence, not a dialog — the list stays where it was. */
+          props.error
+            ? h('p', { className: 'pgx-note pgx-note--error', role: 'status' }, props.error)
+            : null
         );
       }
 
@@ -600,6 +637,11 @@ window.__ModuleLoader__.load({
           error: null
         });
         const [nonce, setNonce] = useState(0);
+        /* Delete is two-step: `removing` holds the id that has been armed by a
+           first press, `deleting` the one in flight. One at a time, so a second
+           row cannot be armed while the first is being written. */
+        const [removing, setRemoving] = useState('');
+        const [deleting, setDeleting] = useState('');
         const openerRef = useRef(null);
         const revisionRef = useRef(0);
 
@@ -810,6 +852,43 @@ window.__ModuleLoader__.load({
           bridge.notify(sessionId);
         }, [bridge, sessionId]);
 
+        /* Delete a recorded graph. The first press arms the row and the second
+         * removes it; that is the only confirmation step, so it has to be real
+         * (a row you already armed cannot silently re-arm a different row). */
+        const onRemove = useCallback(
+          function (graphId) {
+            const id = str(graphId);
+            if (!id) return undefined;
+            if (removing !== id) {
+              setRemoving(id);
+              return undefined;
+            }
+            setDeleting(id);
+            return bridge.remove(id, sessionId).then(
+              function () {
+                setDeleting('');
+                setRemoving('');
+                setNonce(function (value) {
+                  return value + 1;
+                });
+                bridge.notify(sessionId);
+              },
+              function (error) {
+                /* A graph deleted on disk between paint and press, or one whose
+                   run started in the meantime, is a normal refusal: surface it
+                   and leave the list alone. */
+                setDeleting('');
+                setRemoving('');
+                setCreateError(str(error && error.message) || t('error.generic'));
+                setNonce(function (value) {
+                  return value + 1;
+                });
+              }
+            );
+          },
+          [bridge, sessionId, removing, t]
+        );
+
         /* The one path that creates a graph: a valid blank draft goes straight
          * through `submit`, which allocates the id and lands the new graph in
          * review. Then the editor adopts it by id, so it opens on it. */
@@ -907,6 +986,10 @@ window.__ModuleLoader__.load({
             onClose: onClose,
             onPrimary: createNewPlan,
             onRefresh: onRefresh,
+            onRemove: onRemove,
+            removing: removing,
+            deleting: deleting,
+            error: createError,
             busy: creating
           });
         } else if (view.status === 'empty') {
@@ -1366,6 +1449,13 @@ window.__ModuleLoader__.load({
             return callRemote('approve', withSession(payload, sessionId));
           },
 
+          /** Delete a recorded graph. No undo; the caller confirms first. */
+          remove(graphId, sessionId) {
+            const id = str(graphId);
+            if (!id) throw makeError('PLAN_GRAPH_NOT_FOUND', 'this graph has no id; there is nothing to delete');
+            return callRemote('remove', withSession({ graphId: id }, sessionId));
+          },
+
           reject(payload, sessionId) {
             return callRemote('reject', withSession(payload, sessionId));
           },
@@ -1661,6 +1751,10 @@ window.__ModuleLoader__.load({
           },
           approve: function (payload) {
             return bridge.approve(payload);
+          },
+          remove: function (payload) {
+            const id = str(payload && payload.graphId);
+            return bridge.remove(id, str(payload && payload.sessionId));
           },
           reject: function (payload) {
             return bridge.reject(payload);

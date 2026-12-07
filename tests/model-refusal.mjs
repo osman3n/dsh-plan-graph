@@ -6,6 +6,8 @@ import { mkdtemp, rm, stat, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
+import { refusal } from '../lib/graph.js'
+
 const plugin = await import('../index.js')
 
 const workspace = await mkdtemp(join(tmpdir(), 'plangraph-model-'))
@@ -72,7 +74,22 @@ const beforeText = await readFile(file, 'utf8')
 const expanded = await panel.expand({ phrase: 'write the tests' })
 check('expand fails without a model', expanded.ok === false)
 check('expand names the no-model code', expanded.code === 'PLAN_GRAPH_NO_MODEL', expanded.code)
-check('expand explains that nothing changed', /left as it was/i.test(String(expanded.message)), expanded.message)
+/* The message must name the ACTUAL failure. It used to be one sentence for six
+ * different reasons, which is how "no usable model reply" told the reader
+ * nothing at all. */
+check(
+  'expand names the real reason (no llm service)',
+  /does not expose the model service/i.test(String(expanded.message)),
+  expanded.message,
+)
+check(
+  'each reason gets its own sentence',
+  new Set(
+    ['no-llm', 'no-provider', 'model-failed', 'model-empty', 'unparsable', 'empty'].map(
+      (reason) => refusal('PLAN_GRAPH_NO_MODEL', { reason }).message,
+    ),
+  ).size === 6,
+)
 
 const framed = await panel.frame({ title: 'Model Probe' })
 check('frame fails without a model', framed.ok === false)
