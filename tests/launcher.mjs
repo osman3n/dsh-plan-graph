@@ -65,8 +65,17 @@ check('the inline editor is not a dialog',
   /inline\)[\s\S]{0,900}?'region'/.test(src) && /role: 'region'/.test(src))
 check('the inline frame is a plain block, not a portalled scrim',
   src.includes("'pgx-embed'") && src.includes('if (inline) {'))
-check('the inline header offers no close button',
-  /!inline\s*\n?\s*\? h\(/.test(src))
+/* The tab drew no Close at all — a tab cannot be closed, so a button offering
+ * to would be a lie. That is still true while there is nothing to lose; the
+ * button appears only once leaving would cost unsaved work, and then it is the
+ * question rather than a window control. Escape used to leave the tab and drop
+ * the working copy without asking, which is what made the button necessary. */
+check('the inline header draws no close button until leaving would cost work',
+  src.includes('const closable = !inline || armed;') && /closable\s*\n?\s*\? h\(/.test(src))
+check('the inline close is labelled as leaving, not closing',
+  src.includes("t(inline ? 'action.discardAndLeave' : 'action.discardAndClose')"))
+check('leaving the tab with unsaved work asks before it leaves',
+  /if \(dirty && !closeArmed\) \{\s*\n\s*setCloseArmed\(true\);\s*\n\s*return;\s*\n\s*\}\s*\n\s*if \(inline\)/.test(src))
 
 // ---- a plan that arrives while armed should show itself ------------------
 check('the launcher watches the attached graph, not just the switch',

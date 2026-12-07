@@ -60,6 +60,7 @@
   "action.refresh": "刷新",
   "action.discardChanges": "丢弃修改并重新加载",
   "action.discardAndClose": "丢弃修改并关闭",
+  "action.discardAndLeave": "丢弃修改并离开",
   "action.fitToView": "适配视图",
   "action.zoomIn": "放大",
   "action.zoomOut": "缩小",

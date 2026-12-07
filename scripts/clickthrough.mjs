@@ -1381,6 +1381,36 @@ check('launcher', 'the inline Plan tab renders the editor and Close leaves the t
   assertEqual(await ctx.count('[data-pg="overlay-close"]'), 0, 'the inline view drew the overlay Close')
 })
 
+check('launcher', 'leaving the Plan tab with unsaved work asks first', async (ctx) => {
+  /* The tab cannot be closed, so the editor drew no Close at all — and Escape
+   * inside it left the tab on the first press and dropped the working copy.
+   * Measured: eight cards, one Escape, `openView` on the host, and coming back
+   * painted the seven the file still had. The dialog had been asking since
+   * `cee976f`; the tab never got the same rule. */
+  await ctx.open('view=launcher&launcher=view')
+  await ctx.click('[data-pg="add-node"]')
+  const added = await ctx.count('.pg-node')
+  /* Escape is heard by the canvas root, so the canvas has to hold the keyboard
+   * — adding a step puts the caret in its instruction box on purpose. */
+  await ctx.key('Escape')
+  const spot = await ctx.emptyPoint()
+  await ctx.clickAt(spot.x, spot.y)
+  await ctx.clearHostCalls()
+  await ctx.key('Escape')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pgx-embed'), 1, 'Escape left the tab on the first press')
+  assertEqual(await ctx.count('[data-pg="overlay-close-confirm"]'), 1, 'Escape did not ask')
+  const label = await ctx.text('[data-pg="overlay-close-confirm"]')
+  assertEqual(label, 'Discard changes and leave', 'the tab offered to "close" something it cannot close')
+  let reached = (await ctx.hostMethods()).indexOf('openView') >= 0
+  assert(!reached, 'the armed press still reached the host')
+  /* Nothing was lost while the question was on screen, and the button is the
+   * only thing that answers it. */
+  assertEqual(await ctx.count('.pg-node'), added, 'the working copy went while the question was open')
+  await ctx.click('[data-pg="overlay-close-confirm"]')
+  await ctx.waitForHost('openView')
+})
+
 check('launcher', 'the index has its own new plan and refresh, and Refresh re-reads', async (ctx) => {
   /* `index-new` and `note-primary` are two different buttons that start the
    * same draft — one on the list, one on the empty note. Pressing only the note

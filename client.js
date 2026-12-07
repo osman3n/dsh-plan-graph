@@ -466,6 +466,17 @@ window.__ModuleLoader__.load({
            frame has no other way to know. */
         const dirty = props.dirty === true;
         const armed = dirty && props.closeArmed === true;
+        /* The inline tab keeps its promise — no second affordance while there
+           is nothing to ask — but a plan with unsaved changes is exactly the
+           case where a second way out has to exist: Escape inside the editor
+           used to leave the tab and drop them. Measured: eight cards, one
+           Escape, `openView` called, and coming back painted the seven the file
+           still had. The button appears only while the question is open, which
+           is the same rule the overlay's cross follows. */
+        const closable = !inline || armed;
+        /* A tab cannot be closed, only left, and the label has to say which one
+           the press will do. */
+        const discardLabel = t(inline ? 'action.discardAndLeave' : 'action.discardAndClose');
 
         const head = h(
           'div',
@@ -473,18 +484,18 @@ window.__ModuleLoader__.load({
           h('span', { className: 'pgx-head-title' }, t('mode.title')),
           h(Chip, { status: props.status }),
           h('span', { className: 'pgx-head-sub' }, props.subtitle || ''),
-          !inline
+          closable
             ? h(
                 'button',
                 {
                   type: 'button',
                   className: 'pgx-head-close' + (armed ? ' is-armed' : ''),
                   'data-pg': armed ? 'overlay-close-confirm' : 'overlay-close',
-                  title: armed ? t('action.discardAndClose') : t('action.close'),
-                  'aria-label': armed ? t('action.discardAndClose') : t('action.close'),
+                  title: armed ? discardLabel : t('action.close'),
+                  'aria-label': armed ? discardLabel : t('action.close'),
                   onClick: props.onClose
                 },
-                armed ? t('action.discardAndClose') : '\u00d7'
+                armed ? discardLabel : '\u00d7'
               )
             : null
         );
@@ -974,7 +985,17 @@ window.__ModuleLoader__.load({
            cannot, so its Close button returns to the conversation instead —
            and the canvas is told that is what it is. */
         const onClose = useCallback(function () {
+          /* One rule for both homes: leaving with unsaved changes asks first.
+             The inline branch used to leave on the first press, so Escape in
+             the Plan tab dropped the working copy with no word — the same loss
+             the dialog's cross had, one surface over. A tab cannot be closed,
+             but it can be left, and leaving costs the same thing. */
+          if (dirty && !closeArmed) {
+            setCloseArmed(true);
+            return;
+          }
           if (inline) {
+            setCloseArmed(false);
             if (typeof props.onLeave === 'function') props.onLeave();
             return;
           }
@@ -982,10 +1003,6 @@ window.__ModuleLoader__.load({
              of the way, not to answer a question about their work. On a dirty
              document the first press arms and the second leaves, so the only
              thing a single press can cost is a second press. */
-          if (dirty && !closeArmed) {
-            setCloseArmed(true);
-            return;
-          }
           setCloseArmed(false);
           store.close();
         }, [closeArmed, dirty, inline, props.onLeave]);

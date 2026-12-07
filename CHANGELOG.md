@@ -100,6 +100,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The Plan tab dropped unsaved work on `Escape` without asking.** The overlay's
+  `×` has asked since the first pass at this; the tab, which cannot be closed,
+  drew no close control at all and left the first time `Escape` reached it.
+  Measured: eight cards, one `Escape`, `openView` on the host, and coming back
+  painted the seven the file still had. Both homes now follow one rule — leaving
+  a dirty plan asks once — and the button the tab grows says what it does
+  (`Discard changes and leave`, not "close"), because a tab is not a window.
+
 - **Four gestures the README prints had never been operated.** Double-clicking a
   card to open it, `L` to lay the plan out, `Ctrl+S` to save and `Ctrl+Shift+Z`
   to redo were all documented in the keyboard paragraph and all unreachable
