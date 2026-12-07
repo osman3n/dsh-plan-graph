@@ -8,6 +8,20 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A lost update was reported as a successful save.** `save` read the file,
+  compared `baseRevision` and wrote it back, with two awaits between the
+  comparison and the rename. Two saves that both carried `baseRevision: 1` both
+  answered `{ ok: true, revision: 2 }`; one title survived and the author of the
+  other was told "Revision 2 saved." The comparison now happens inside the write,
+  under a per-store mutex, so `GraphStore.write(graph, { expect })` re-reads the
+  revision it is about to replace. `save`, `approve`, `reject` and `submit` all
+  pass `expect`; `expect: 0` means "no file yet", which stops two submits from
+  both creating the same plan.
+
+- **A save that named no base revision was told "Revision undefined".** Three
+  situations now get three sentences — an older revision, no revision named, and
+  a base revision that is not a number — and `details.baseRevision` is `null`
+  rather than the string `"undefined"`.
 
 - **The composer rule had never been measured.** The Plan tab hides the composer
   with a stylesheet keyed on `body.pg-view-open` and `[data-composer-seat]`, and

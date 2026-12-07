@@ -100,10 +100,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `45/45 tests passed, 1 skipped`. With it, `46/46 tests passed`.
+says `46/46 tests passed, 1 skipped`. With it, `47/47 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-45 tests passed and the Cordis one skipped (that clone had no `node_modules` at
+46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
 all), then `npm i --no-save` and all 14 routes capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
@@ -769,6 +769,27 @@ forward is for the toolbar and `Enter` is for the step you just chose.
   test asks the filesystem whether the refusal can be provoked before it trusts the
   answer, so it cannot pass by skipping on a mount that ignores the read-only bit —
   and with the exception deliberately swallowed it fails on the first assertion.
+- **Two people saving at once no longer lose one edit and call it saved.** A save
+  read the file, compared `baseRevision` and wrote it back — two awaits wide, with
+  nothing between the comparison and the rename. Measured with two saves that both
+  carried `baseRevision: 1`: both answered `{ ok: true, revision: 2 }`, one title
+  survived, and the editor whose work vanished was told "Revision 2 saved." The
+  comparison now happens inside the write, under a per-store mutex, so
+  `GraphStore.write(graph, { expect })` re-reads the revision it is about to
+  replace and refuses if it moved. `save`, `approve`, `reject` and `submit` all
+  pass `expect`; `expect: 0` means "I believe there is no file yet", which is how
+  two submits racing for the same new id cannot both create it.
+  `tests/lost-update.mjs` first proves the race is really lost without the guard —
+  so the rest cannot pass on a store that never raced — then holds it to one
+  winner and one stale-revision refusal out of two saves, one winner and nine
+  refusals out of ten, and a file that advanced exactly one revision. Swallowing
+  the refusal turns seven assertions red; deleting the comparison inside the write
+  turns eight red. The same test caught a second defect: a save that named no base
+  revision was told "Revision undefined is no longer current", which is a sentence
+  about a caller's bug printed at a person — three situations now get three
+  sentences, and `details.baseRevision` is `null` rather than the string
+  `"undefined"`. What this does not prove: two DSH processes writing one file, since
+  the mutex is per store instance.
 - **A refusal arrives as a sentence, with its values filled in.** Two `.catch`
 blocks in the canvas and the pane used to build their own
 `t('error.' + code)` and call the formatter with no values. The formatter
@@ -873,7 +894,7 @@ the two ceilings are measured against a lowered limit). Neutering one `duplicate
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 46 tests; exit non-zero on the first one that fails
+npm test                # 47 tests; exit non-zero on the first one that fails
 npm run demo            # 13 screenshots, each decoded and checked for content
 npm run clickthrough    # 67 controls, each pressed and checked against the host
 ```

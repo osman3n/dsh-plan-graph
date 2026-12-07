@@ -750,11 +750,29 @@ entry as open.
    ignored the read-only bit cannot both look like a skip — with the error swallowed it fails, and
    on a filesystem that does not enforce the bit it skips (exit 77) rather than passing for the
    wrong reason.
-   What is **still** unproven is genuine concurrent writers: the file is the truth and the last
-   `rename` wins, so the survivor is whichever write landed second, and nothing tells the first
-   editor its work was replaced.
-   *How to check:* with a real editor open, `taskkill` the app during a save, then reopen the plan
-   list and confirm the revision it reports is the one in the file.
+   **Two writers are now covered by `tests/lost-update.mjs`, and finding out why was worse than
+   the note that predicted it.** This file used to say "the survivor is whichever write landed
+   second, and nothing tells the first editor its work was replaced". Measured, both saves answered
+   `{ok: true, revision: 2}`: the first editor was not left uninformed, he was told his work had
+   been saved. The window is two awaits wide — `read` the file, compare `baseRevision`, `write` it
+   back — and a re-read by the caller cannot close it, because the second writer slips between the
+   re-read and the write just as easily. `GraphStore.write(graph, { expect })` now re-reads the
+   revision while holding a per-store mutex, so the compare and the rename are one step; `save`,
+   `approve`, `reject` and `submit` all pass `expect` (`0` meaning "no file yet", which is how a
+   double-created graph is refused). Twenty assertions: the race really is lost without the guard
+   (so the rest cannot pass on a store that was never racing), one of two concurrent saves wins and
+   the other is refused with `PLAN_GRAPH_STALE_REVISION`, ten concurrent saves give exactly one
+   winner and nine refusals rather than ten successes, the file advances exactly one revision, and
+   two submits of the same new plan do not both create it. Swallowing the refusal turns seven of
+   them red; deleting the compare inside the write turns eight red.
+   The same test caught a second, separate defect: a save that sends **no** `baseRevision` was told
+   "Revision undefined is no longer current" — a sentence about a caller's bug, printed at a person.
+   Three situations now get three sentences (an older revision, no revision named, a base revision
+   that is not a number), and `details.baseRevision` is `null` rather than the string `"undefined"`.
+   What is **still** unproven is a second DSH process writing the same file: the mutex is per store
+   instance, so it closes the plugin's own window and not a window between processes.
+   *How to check:* run two DSH windows on one workspace, save from both within the same second, and
+   confirm one of them reports the stale revision rather than both reporting success.
 
 7. **Accessibility and keyboard operation of the new surfaces.** ~~No automated check ran on
    focus order, ARIA roles, or contrast.~~ **Contrast is now measured on every run.** The
@@ -814,9 +832,10 @@ entry as open.
 | 4h | five command forms | PASS (+ F2 sixth verb) |
 | 5 | locale parity, key **and** value level | PASS |
 | 5d | the protocol's error table matches the engine, both directions, all 17 rendered | PASS |
-| 5a | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
-| 5b | the index recovers from a crash between graph rename and index write | PASS |
-| 5c | a refused write keeps the old plan and throws | PASS |
+| 5a | the index recovers from a crash between graph rename and index write | PASS |
+| 5b | a refused write keeps the old plan and throws | PASS |
+| 5c | two concurrent saves lose no update silently | PASS (one wins, the loser is told the revision to re-read) |
+| 5d | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 

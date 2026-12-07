@@ -791,10 +791,20 @@ returns `nodes` and `edges`, the two things `state` exists to avoid — on every
 frame to learn whether the cursor is a gate, and a control that guessed instead
 would show a release button on every node (`§14`).
 
-`approve` and `reject` are the only methods that require `baseRevision`, because
-they are the only two that change the run's direction on the strength of what the
-user is looking at. A stale `baseRevision` fails with
-`PLAN_GRAPH_STALE_REVISION` and writes nothing; the overlay reloads.
+`save`, `approve` and `reject` all require `baseRevision`, because each one
+writes a whole graph computed from what the caller read a moment earlier: a save
+rebuilds the document, approval starts the run, and rejection records the round.
+A stale `baseRevision` fails with `PLAN_GRAPH_STALE_REVISION` and writes nothing;
+the overlay reloads.
+
+The comparison happens **inside the write**, not between an earlier read and this
+call. `GraphStore.write(graph, { expect })` re-reads the revision while holding a
+per-store mutex, so a write that landed during the caller's own work cannot be
+overwritten. This is not decoration: two saves that both read revision 1 both
+answered `{ok: true, revision: 2}` and only one title survived, which made the
+loser's message a false report rather than a missing one. `expect: 0` means "I
+believe there is no file yet", which is how `submit` avoids creating a graph twice
+when two submits race for the same id.
 
 ## 17. Result envelope and error codes
 
@@ -825,7 +835,7 @@ surface show; it is English and not localised.
 | `PLAN_GRAPH_INVALID` | Validation found problems | `The graph was not saved: {count} problem(s).` followed by one `{path} [{code}] {detail}` line per problem |
 | `PLAN_GRAPH_NOT_FOUND` | No attached graph, or the requested id has no file | `No plan graph "{graphId}" in {dir}. Nothing was changed.` |
 | `PLAN_GRAPH_NOT_RUNNING` | Advance outside a running run | `The plan graph is not running (status {status}). Ask the user to approve it, then call plan_graph_read.` |
-| `PLAN_GRAPH_STALE_REVISION` | `baseRevision` is not the current revision | `Revision {baseRevision} is no longer current; the graph is at revision {revision}. Call plan_graph_read, then reapply the change.` |
+| `PLAN_GRAPH_STALE_REVISION` | `baseRevision` is not the current revision, or the write lost a race with another writer | `Revision {baseRevision} is no longer current; the graph is at revision {revision}. Call plan_graph_read, then reapply the change.` Two other sentences exist for the same code: a save that named no base revision is told so, and one whose base revision is not a number is told that. |
 | `PLAN_GRAPH_NO_ELIGIBLE_EDGE` | No candidate edge, and the outcome cannot finish the run | `Node "{nodeId}" has no {outcome} exit. {detail} The run did not move.` |
 | `PLAN_GRAPH_CONDITION_FALSE` | A host predicate is false and nothing else is eligible | `Edge "{edgeId}" needs {check} on {path}, which is {observed}. The run did not move.` |
 | `PLAN_GRAPH_JUDGEMENT_REQUIRED` | A judged predicate edge has no judgement, or `holds: true` with a short note | `Edge "{edgeId}" is a judged condition and needs a judgement. Pass judgements: [{ edgeId: "{edgeId}", holds: true, note: "<at least 20 characters>" }] or holds: false.` |
