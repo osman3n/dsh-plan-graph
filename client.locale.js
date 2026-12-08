@@ -185,6 +185,10 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_LOCKED': 'The run needs this node. Nothing was written.',
       'error.PLAN_GRAPH_DECIDE_NEEDS_BRANCHES': 'A decision needs at least two branches. Add them first.',
       'error.PLAN_GRAPH_BUSY': 'This graph already has a run in progress.',
+      'error.PLAN_GRAPH_TOO_MANY_NODES':
+        'This plan already has {count} steps, which is the limit. Delete one to add another.',
+      'error.PLAN_GRAPH_TOO_MANY_EDGES':
+        'This plan already has {count} connections, which is the limit. Delete one to add another.',
       'error.PLAN_GRAPH_RUN_TOO_LONG':
         'The run reached its step limit. Edit the graph to break the loop, or abort.',
       'error.PLAN_GRAPH_STORE_WRITE':
@@ -368,6 +372,8 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_LOCKED': '运行还需要这个节点。没有写入任何内容。',
       'error.PLAN_GRAPH_DECIDE_NEEDS_BRANCHES': '决策节点至少需要两条分支，请先添加分支。',
       'error.PLAN_GRAPH_BUSY': '这张图上已经有运行在进行。',
+      'error.PLAN_GRAPH_TOO_MANY_NODES': '这张图已经有 {count} 步，达到上限。删掉一步才能再加。',
+      'error.PLAN_GRAPH_TOO_MANY_EDGES': '这张图已经有 {count} 条连线，达到上限。删掉一条才能再加。',
       'error.PLAN_GRAPH_RUN_TOO_LONG': '运行已达到步数上限。编辑图以打破循环，或中止运行。',
       'error.PLAN_GRAPH_STORE_WRITE': '计划图文件写入失败。原文件保持完整。',
       'error.PLAN_GRAPH_RUN_ACTIVE': '这张图仍在运行或已暂停，无法删除。请先结束或停止这次运行。',

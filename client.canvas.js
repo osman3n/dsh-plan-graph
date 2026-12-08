@@ -2595,7 +2595,10 @@ window.__ModuleLoader__.load({
           const fromNode = nodeById(previous, fromId);
           const toNode = nodeById(previous, toId);
           if (!fromNode || !toNode) return null;
-          if (previous.edges.length >= MAX_EDGES) return null;
+          if (previous.edges.length >= MAX_EDGES) {
+            setNotice({ kind: 'error', code: 'PLAN_GRAPH_TOO_MANY_EDGES', count: MAX_EDGES });
+            return null;
+          }
           const kind = defaultEdgeKind(previous, fromNode);
           if (toId === fromId && kind !== 'always') return null;
           const duplicate = previous.edges.some(
@@ -2877,7 +2880,15 @@ window.__ModuleLoader__.load({
       const createNodeAt = useCallback(
         (world, kind) => {
           const previous = docRef.current;
-          if (previous.nodes.length >= MAX_NODES) return;
+          /* Measured at 80 steps: the press did nothing at all — no step, no
+           * sentence, and the button stayed enabled, so the only reading was
+           * that the editor had stopped working. The server refuses the same
+           * graph with `too_many_nodes`, which means the person would have
+           * found out only by saving. The ceiling is stated where it is hit. */
+          if (previous.nodes.length >= MAX_NODES) {
+            setNotice({ kind: 'error', code: 'PLAN_GRAPH_TOO_MANY_NODES', count: MAX_NODES });
+            return;
+          }
           const want = NODE_KINDS.indexOf(kind) >= 0 ? kind : 'task';
           const center = world || { x: 120, y: 120 };
           const title = nextNodeTitle(previous, t('nodeKind.' + want));
@@ -3723,7 +3734,19 @@ window.__ModuleLoader__.load({
             { className: 'pg-group' },
             h(
               'button',
-              { type: 'button', className: 'pg-btn', 'data-pg': 'add-node', onClick: addNode, 'aria-keyshortcuts': 'N' },
+              {
+                type: 'button',
+                className: 'pg-btn',
+                'data-pg': 'add-node',
+                onClick: addNode,
+                'aria-keyshortcuts': 'N',
+                /* At the ceiling the button says so before it is pressed, and
+                 * still answers a press with the reason. `aria-disabled`
+                 * rather than `disabled`, so the control keeps its place in
+                 * the tab ring and can be asked why. */
+                'aria-disabled': doc.nodes.length >= MAX_NODES ? 'true' : undefined,
+                title: doc.nodes.length >= MAX_NODES ? t('error.PLAN_GRAPH_TOO_MANY_NODES', { count: MAX_NODES }) : undefined
+              },
               t('action.addNode')
             ),
             /* Offered only once something is selected. A permanently

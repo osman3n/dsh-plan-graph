@@ -492,6 +492,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Adding a step past the eighty-step ceiling did nothing and said
+  nothing.** The client's guard was a bare `return`; the server refuses the
+  same graph with `too_many_nodes`, so the person would have learned the rule
+  only by saving. The press now answers with the limit, the button carries
+  `aria-disabled` and the limit as its title, and the same treatment covers
+  the 160-connection ceiling.
 - **The legend could only be moved by dragging it.** Its grip was a `<span>`
   with a pointer handler, no role and no key handler — the single `data-pg`
   hook in the editor that no Tab could reach. It is a button now, 24px tall,

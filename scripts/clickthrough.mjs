@@ -299,6 +299,12 @@ function makeContext(cdp) {
       return el ? el.value : null;
     })()`)
 
+  const attribute = (selector, name) =>
+    evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      return el ? el.getAttribute(${JSON.stringify(name)}) : null;
+    })()`)
+
   const text = (selector) =>
     evaluate(`(function(){
       var el = document.querySelector(${JSON.stringify(selector)});
@@ -652,6 +658,7 @@ function makeContext(cdp) {
     fill,
     fillAndBlur,
     value,
+    attribute,
     text,
     count,
     calls,
@@ -2908,6 +2915,47 @@ const TARGET_ROUTES = [
   { query: 'view=palette&graph=palette&layout=raw', root: '.pg-root', why: 'one of every kind' },
   { query: 'view=launcher&launcher=overlay&graph=monkey-testing', root: '.pgx-dialog', why: 'the overlay, whose legend sits nearest an edge' }
 ]
+
+check('limits', 'the eighty-step ceiling says so instead of swallowing the press', async (ctx) => {
+  /* The canvas refuses a graph past 80 steps, the same way the server refuses
+   * it with `too_many_nodes`. Until this check existed the refusal was a bare
+   * `return`: measured at the ceiling, the seventy-fifth press of Add node
+   * added nothing, painted nothing, and left the button enabled — which reads
+   * as an editor that has stopped working, not as a rule. The press now
+   * answers with the limit, and the button states it before it is pressed. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+
+  const ceiling = 80
+  for (let i = 0; i < ceiling + 5; i += 1) {
+    const nodes = await ctx.count('.pg-node')
+    if (nodes >= ceiling) break
+    await ctx.click('[data-pg="add-node"]')
+  }
+  await ctx.sleep(240)
+
+  assertEqual(await ctx.count('.pg-node'), ceiling, 'the canvas did not stop at the ceiling')
+
+  /* The control says why before it is pressed, and keeps its place in the
+   * tab ring so it can be asked. */
+  assertEqual(
+    await ctx.attribute('[data-pg="add-node"]', 'aria-disabled'),
+    'true',
+    'Add node looks usable at the ceiling'
+  )
+  const title = await ctx.attribute('[data-pg="add-node"]', 'title')
+  assert(/80/.test(title || ''), 'the ceiling is not stated on the button: ' + title)
+
+  /* Pressing it once more answers with the limit rather than doing nothing. */
+  const banner = await ctx.count('.pg-banner')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-node'), ceiling, 'a press at the ceiling added a step anyway')
+  const text = await ctx.text('.pg-banner')
+  assertEqual(await ctx.count('.pg-banner'), 1, 'a press at the ceiling said nothing')
+  assert(/80 steps/.test(text), 'the banner does not name the limit: ' + text)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(text), 'the banner printed a placeholder: ' + text)
+  assert(banner === 0 || banner === 1, 'the banner count is impossible')
+})
 
 check('targets', 'every control is at least 24px, or far enough from its neighbour', async (ctx) => {
   const small = []

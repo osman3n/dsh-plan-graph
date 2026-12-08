@@ -590,12 +590,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4183 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4206 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 885 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 418 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 424 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 162 each, in 161 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 164 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1199,6 +1199,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   defect could sit behind it for so long. A check presses Enter on a toolbar
   button, on the overflow button and on a pane disclosure, then puts the caret
   back on the canvas root to confirm Enter still opens the selected step there.
+- **The step ceiling says so instead of swallowing the press.** The canvas
+  refuses a graph past eighty steps, and the server refuses the same graph
+  with `too_many_nodes`, but the client's refusal was a bare `return`.
+  Measured at the ceiling: the seventy-fifth press of Add node added nothing,
+  painted nothing, and left the button enabled, so the only reading was that
+  the editor had stopped working. The press now answers with the limit, and
+  the button carries `aria-disabled` and states the limit as its title before
+  it is pressed. It keeps its place in the tab ring, because a control that
+  vanishes cannot be asked why. The same sentence answers the 160-connection
+  ceiling, which had the same silent `return` on the drag path.
 - **The legend can be moved without a pointer.** Dragging the panel was the
   only move in the editor with no keyboard path, and the reach audit said so:
   of every element carrying a `data-pg` hook, `legend-grip` was the one no Tab
