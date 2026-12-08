@@ -1459,9 +1459,21 @@ window.__ModuleLoader__.load({
         {
           className: cx('pg-node', 'pg-node--' + props.state, 'pg-node--kind-' + node.kind, props.selected && 'is-selected'),
           style: { left: node.position.x, top: node.position.y, width: size.w, height: size.h },
+          id: 'pg-opt-' + node.id,
           role: 'option',
           'aria-selected': props.selected ? 'true' : 'false',
-          'aria-label': node.title || node.id,
+          /* A bare title threw away the two things the card paints that carry
+             meaning: its kind, and where the run has got to. Measured in the
+             accessibility tree, the option read "Check the rig, not the app"
+             and nothing else — a screen reader could not tell a task from a
+             human gate, or a finished step from one the run never reached.
+             The id stays out: it is an internal handle, and on screen it is
+             already the least prominent thing on the card. */
+          'aria-label': t('editor.stepName', {
+            kind: t('nodeKind.' + node.kind),
+            title: node.title || node.id,
+            state: t('nodeState.' + props.state)
+          }),
           'data-node-id': node.id,
           onPointerDown: props.onPointerDown,
           onDoubleClick: props.onDoubleClick
@@ -3201,6 +3213,18 @@ window.__ModuleLoader__.load({
             : t('error.generic')
         : '';
 
+      /* The canvas is one focus stop and the arrow keys move between steps,
+         which makes it a composite widget: without aria-activedescendant a
+         screen reader has no way to know the arrows did anything. Measured in
+         the accessibility tree before this line existed, the group was
+         `focusable=true focused=true` with no activedescendant and no live
+         region, so every arrow press was silent. The id points at the card,
+         which is a child of this group. */
+      const activeId =
+        sel.kind === 'node' && sel.primary && nodeMap.get(sel.primary)
+          ? 'pg-opt-' + sel.primary
+          : null;
+
       return h(
         'div',
         {
@@ -3209,6 +3233,7 @@ window.__ModuleLoader__.load({
           tabIndex: 0,
           role: 'group',
           'aria-label': t('editor.canvas'),
+          'aria-activedescendant': activeId || undefined,
           onKeyDown: onKeyDown
         },
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
@@ -3684,6 +3709,13 @@ window.__ModuleLoader__.load({
               {
                 className: 'pg-world',
                 role: 'listbox',
+                /* A listbox with no name is announced as "list box" and
+                   nothing else, so a reader landing on it cannot tell this
+                   from any other list on the page. Measured in the
+                   accessibility tree: `listbox name=""`, seven options. The
+                   name says what the list holds and how many, which is the
+                   only description the widget itself can honestly give. */
+                'aria-label': t('editor.canvasList', { count: doc.nodes.length }),
                 'aria-multiselectable': 'true',
                 style: { transform: 'translate(' + view.tx + 'px, ' + view.ty + 'px) scale(' + view.k + ')' }
               },

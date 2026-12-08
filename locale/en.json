@@ -98,6 +98,8 @@
   "editor.untakenPath": "Not taken",
   "editor.outsideAllowlist": "Used a tool this node does not allow",
   "editor.canvas": "Plan graph canvas",
+    "editor.canvasList": "Plan steps, {count} in all",
+  "editor.stepName": "{kind} step \u201c{title}\u201d, {state}",
   "editor.port": "Link port",
   "editor.legend": "Legend",
   "editor.edgeHint": "Drag from a node's link port to another node to connect them.",

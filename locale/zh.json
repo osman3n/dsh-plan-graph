@@ -98,6 +98,8 @@
   "editor.untakenPath": "未走过",
   "editor.outsideAllowlist": "使用了该节点不允许的工具",
   "editor.canvas": "计划图画布",
+    "editor.canvasList": "计划步骤，共 {count} 个",
+  "editor.stepName": "{kind}步骤\u201c{title}\u201d\uff0c{state}",
   "editor.port": "连接端口",
   "editor.legend": "图例",
   "editor.edgeHint": "从节点的连接端口拖到另一个节点即可连线。",

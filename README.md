@@ -590,12 +590,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3814 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3846 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 799 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 402 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 406 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 154 each, in 153 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 156 each, in 155 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -774,6 +774,25 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   to act on and no test could tell a correct rule from a dead one. The page now
   carries an inert seat and one check reads its computed `display` in the overlay
   (`block`), inside the tab (`none`), and after leaving (`block` again).
+- **The canvas tells a screen reader which step the arrow keys are on, and it did not.**
+  The canvas is one focus stop and the arrows move between cards, which makes it a composite
+  widget — the only way a screen reader can hear those presses is the attribute that names the
+  current child. Measured in the accessibility tree (not in the DOM: `aria-activedescendant` on
+  the listbox was dropped by Chrome entirely, because focus lives on the group above it) the group
+  read `focusable=true focused=true` with no `activedescendant`, the cards had no ids, and there
+  was no live region anywhere in the client, so every arrow press was silent. The group now names
+  its current child, the cards have ids to be named, and the list of steps has a name of its own:
+  a `listbox` with no name is announced as "list box" and nothing more. Two more things were wrong
+  with what the cards said. Each announced only its title, so a reader could not tell a task from
+  a human gate or a finished step from one the run never reached, though the card paints all
+  three; the option name is now "Task step “Check the rig, not the app”, Done". And the id stayed
+  out of the name, because it is an internal handle and the least prominent thing on the card.
+  `check('keyboard', 'the canvas tells a screen reader which step the arrows are on', …)` reads
+  the tree through `Accessibility.getFullAXTree`, resolves the relation to the named option, and
+  asserts the name carries the kind, the title and the state the card is painting — so a label
+  that drifts from the picture fails. Proved red three ways: the pointer removed ("one arrow
+  press, and the accessibility tree still names no step"), the bare title restored ("does not say
+  what kind of step it is"), and the listbox name removed ("the list of steps has no name").
 - **The dialog's `aria-modal` is true, and a check now proves it.** A Tab walk over the open
   overlay found that nine presses put focus on `document.body` and a tenth walked into the demo
   page behind the scrim — the dialog claimed the rest of the page was inert and nothing made it so.
@@ -926,7 +945,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 76 checks that click the toolbar
+  boots the same page and drives it through CDP: 77 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1151,7 +1170,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 52 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 76 controls, each pressed and checked against the host
+npm run clickthrough    # 77 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

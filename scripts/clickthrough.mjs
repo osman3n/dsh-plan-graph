@@ -563,9 +563,46 @@ function makeContext(cdp) {
     )
   }
 
+  /* What a screen reader is actually told. The ARIA attributes in the DOM are
+   * a claim; the accessibility tree is what the claim turns into, and the two
+   * can disagree — measured on this canvas, an `aria-activedescendant` naming a
+   * card Chrome did not treat as an option was dropped from the tree without a
+   * word. So the check reads the tree.
+   *
+   * The relation is reported as relatedNodes, not as a value: Chrome resolves
+   * the id, and looking for a string named `activedescendant` finds
+   * `activedescendant=undefined` and reports a working widget as broken. */
+  async function axActive() {
+    await cdp.send('Accessibility.enable')
+    const { root } = await cdp.send('DOM.getDocument')
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.pg-root' })
+    const { node } = await cdp.send('DOM.describeNode', { nodeId })
+    const { nodes } = await cdp.send('Accessibility.getFullAXTree')
+    const byBackend = new Map(nodes.map((entry) => [entry.backendDOMNodeId, entry]))
+    const group = nodes.find((entry) => entry.backendDOMNodeId === node.backendNodeId)
+    if (!group) return { present: false, name: null, role: null, focused: false, list: null }
+    const focused = (group.properties || []).some((prop) => prop.name === 'focused' && prop.value.value === true)
+    const edge = (group.properties || []).find((prop) => prop.name === 'activedescendant')
+    const related = (edge && edge.value.relatedNodes) || []
+    const target = related.length ? byBackend.get(related[0].backendDOMNodeId) : null
+    /* The list those options belong to, which is the other half of the
+       announcement: a reader lands on the group, hears the current step, and
+       then asks what list it is in. Measured without a name, Chrome reported
+       `listbox name=""`, so that question had no answer. */
+    const list = nodes.find((entry) => entry.role && entry.role.value === 'listbox')
+    return {
+      present: Boolean(target),
+      name: target && target.name ? target.name.value : null,
+      role: target && target.role ? target.role.value : null,
+      focused,
+      list: list ? { name: list.name ? list.name.value : '', options: nodes.filter((entry) => entry.role && entry.role.value === 'option').length } : null
+    }
+  }
+
   return {
     sleep,
     evaluate,
+    axActive,
     open,
     resize,
     box,
@@ -1292,6 +1329,87 @@ check('keyboard', 'The arrow keys cycle the selection and Escape closes the edit
   await ctx.key('Escape')
   await ctx.sleep(200)
   assert((await ctx.calls()).indexOf('close') >= 0, 'Escape never told the host to close')
+})
+
+check('keyboard', 'the canvas tells a screen reader which step the arrows are on', async (ctx) => {
+  /* The canvas is one focus stop and the arrow keys move between steps, which
+   * makes it a composite widget: the helper attribute that names the current
+   * child is the only way a screen reader can hear those presses at all.
+   * Measured in the accessibility tree before this was wired, the group was
+   * `focusable=true focused=true` with no activedescendant, the cards carried
+   * no ids, and there was no live region anywhere in the client — so every
+   * arrow press was silent and the selection could only be discovered by
+   * reading the whole list again.
+   *
+   * The name each card reports is the other half. It used to be the bare
+   * title, so a screen reader got "Check the rig, not the app" and nothing
+   * else — it could not tell a task from a human gate, or a finished step from
+   * one the run never reached, though the card paints all three. */
+  await ctx.open('view=canvas&graph=monkey-testing&layout=raw')
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+
+  /* Nothing is selected on load, so a pointer would name a step nobody chose. */
+  const idle = await ctx.axActive()
+  assert(idle.focused, 'the canvas was not the focused element, so the reading below is meaningless')
+  assert(!idle.present, `an untouched canvas already pointed at ${idle.name}`)
+
+  await ctx.key('ArrowRight')
+  await ctx.sleep(160)
+  const first = await ctx.axActive()
+  assert(first.present, 'one arrow press, and the accessibility tree still names no step')
+  assertEqual(first.role, 'option', `the current step was exposed as a ${first.role}, not an option`)
+
+  /* And the list those options live in says what it holds. A listbox with no
+   * name is announced as "list box" and nothing more, which is indistinguishable
+   * from any other list on the page. */
+  assert(first.list !== null, 'the steps are not exposed as a list at all')
+  assert(first.list.name.length > 3, `the list of steps has no name ("${first.list.name}")`)
+  assert(/\d/.test(first.list.name), `the list name does not say how many steps there are ("${first.list.name}")`)
+  assert(first.list.options > 1, `the list holds ${first.list.options} option(s)`)
+
+  /* The name has to carry the three things the card paints: its kind, its
+   * title and where the run has got to. The title is the card's own text, so
+   * the assertion cannot drift from whatever fixture this graph carries. */
+  const card = await ctx.evaluate(`(function(){
+    var el = document.querySelector('[data-node-id="' + document.querySelector('.pg-root').getAttribute('aria-activedescendant').replace('pg-opt-', '') + '"]');
+    if (!el) return null;
+    return JSON.stringify({
+      title: el.querySelector('.pg-node-title').textContent.trim(),
+      kind: el.querySelector('.pg-node-kind').textContent.trim(),
+      /* The foot is three spans — a dot, the state, and the id — and
+         textContent runs them together into "Donepreflight". The state is the
+         second one; reading the whole row would compare the id against the
+         name and call a correct label wrong. */
+      state: el.querySelectorAll('.pg-node-foot > span')[1].textContent.trim(),
+      id: el.getAttribute('data-node-id')
+    });
+  })()`)
+  const parts = JSON.parse(card)
+  assert(first.name.indexOf(parts.title) >= 0, `the step is called "${first.name}" and does not contain its title "${parts.title}"`)
+  assert(first.name.indexOf(parts.kind) >= 0, `"${first.name}" does not say what kind of step it is ("${parts.kind}")`)
+  assert(first.name.indexOf(parts.state) >= 0,
+    `"${first.name}" does not say where the run got to ("${parts.state}")`)
+  assert(first.name.indexOf(parts.id) < 0, `"${first.name}" reads the internal id aloud`)
+
+  /* And it moves with the selection, which is the whole point. */
+  await ctx.key('ArrowRight')
+  await ctx.sleep(160)
+  const second = await ctx.axActive()
+  assert(second.present, 'the second arrow press dropped the pointer')
+  assert(second.name !== first.name, `the arrow moved from "${first.name}" back to itself`)
+
+  /* With nothing selected it must stop naming anything. A pointer left behind
+   * claims a step is current after the reader let it go, which is worse than
+   * naming none: the arrow keys then appear to do nothing. */
+  const spot = await ctx.emptyPoint()
+  await ctx.clickAt(spot.x, spot.y)
+  await ctx.sleep(200)
+  const cleared = await ctx.evaluate(
+    `document.querySelector('.pg-root').getAttribute('aria-activedescendant')`
+  )
+  assertEqual(cleared, null, 'the pointer still names a step after the selection was dropped')
+  const after = await ctx.axActive()
+  assert(!after.present, 'the pointer was cleared in the DOM but survived in the tree')
 })
 
 check('toolbar', 'the review decision sits beside the sentence that explains it', async (ctx) => {

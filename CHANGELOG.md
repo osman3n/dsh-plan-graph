@@ -8,6 +8,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A check that reads the accessibility tree, not the attributes.** `clickthrough`'s
+  `axActive` resolves `aria-activedescendant` through `Accessibility.getFullAXTree` and
+  names the option it points at, so a card the browser does not treat as an option, or an
+  id that does not resolve, fails instead of passing on the attribute alone.
+
 - **A check that presses the legend's fold, the one control nothing had pressed.**
   The disclosure shipped with the toolbar simplification and `legend-toggle` was
   not in any check: the legend's own test covered hiding, showing and dragging,
@@ -465,6 +470,19 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **The canvas was silent to a screen reader, and its cards said less than they show.**
+  The canvas is one focus stop with the arrow keys moving between cards, which makes it a
+  composite widget — and nothing named the current child. Measured in the accessibility
+  tree rather than the DOM (Chrome drops `aria-activedescendant` from the listbox entirely,
+  because focus lives on the group above it): the group was `focusable=true focused=true`
+  with no `activedescendant`, the cards carried no ids, and there was no `aria-live` region
+  anywhere in the client, so every arrow press was silent. The group now names its current
+  child, the cards have ids, and the list of steps is named — an unnamed `listbox` is
+  announced as "list box" and nothing more. Each card also announced only its title, so a
+  reader could not tell a task from a human gate or a finished step from one the run never
+  reached; the option name is now `Task step “Check the rig, not the app”, Done`, and the
+  internal id stays out of it.
 
 - **Four controls were too small to hit, and nothing measured that.** The legend's
   fold and close buttons were 16 by 16 CSS pixels six pixels apart, so they failed
