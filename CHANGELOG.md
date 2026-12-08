@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **A test for the README's own line counts.** The Layout table states how long
+  thirteen files are and nothing had ever counted one; six had already drifted
+  (`lib/store.js` 566 → 631, `lib/panel.js` 658 → 710, `client.js` 1978 → 2085,
+  `client.canvas.js` 3502 → 3599, `client.inspector.js` 750 → 787,
+  `client.locale.js` 420 → 423) and the locale row claimed 167 strings where
+  both files carry 164. `tests/readme-counts.mjs` fails on a missing file, a
+  count that disagrees, a row that disappeared, and a locale row that does not
+  match the strings actually in the two JSON files.
+
 ### Fixed
 
 - **Approving a plan told nobody that it had worked.** `onApprove` and

@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `46/46 tests passed, 1 skipped`. With it, `47/47 tests passed`.
+says `47/47 tests passed, 1 skipped`. With it, `48/48 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -583,19 +583,19 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | --- | --- | --- |
 | `index.js` | 1065 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
 | `lib/graph.js` | 1497 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
-| `lib/store.js` | 566 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
+| `lib/store.js` | 631 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
 | `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
-| `lib/panel.js` | 658 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
+| `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 1978 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3502 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 750 | The node and edge inspector. |
+| `client.js` | 2085 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 3599 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 787 | The node and edge inspector. |
 | `client.surfaces.js` | 1206 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 420 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 423 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 167 each | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 164 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -809,6 +809,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   cannot share code — to each other and fails if they drift; the click-through
   presses Draft start with the host refusing and reads the note beside the
   button, and reads the overlay's headline against the table's own string.
+- **The Layout table's line counts are measured, not remembered.** Thirteen rows
+  state how long each file is, and nothing had ever counted one. A table that is
+  slightly wrong is worse than no table, because it is believed: a reader uses it
+  to estimate where a change lives, and the number drifts at every commit.
+  `tests/readme-counts.mjs` reads the table, reads each named file, and compares —
+  failing on a row whose file is missing, a count that disagrees, or a table that
+  quietly lost rows. The locale row is checked too, against the number of strings
+  both files really carry rather than their line count. Editing one number turns
+  it red (`lib/guard.js: table says 201, file has 200`).
+
 - **Every advertised validation code can actually be provoked.** `docs/protocol.md`
   §11 is a table of 22 problem codes, and the verification document claimed each one had
   been "triggered with a crafted fixture" — a claim no test in the suite could rerun.
@@ -918,7 +928,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 47 tests; exit non-zero on the first one that fails
+npm test                # 48 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 70 controls, each pressed and checked against the host
 ```
