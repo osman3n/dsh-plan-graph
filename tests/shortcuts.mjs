@@ -46,6 +46,12 @@ const IMPLEMENTED = {
   '+': /event\.key === '\+' \|\| event\.key === '='/,
   '-': /event\.key === '-' \|\| event\.key === '_'/,
   Escape: /event\.key === 'Escape'/,
+  /* The legend grip is the only control that moves something by arrow key, and
+   * it does it through a lookup table rather than a chain of comparisons. */
+  ArrowLeft: /ArrowLeft: \[-step, 0\]/,
+  ArrowRight: /ArrowRight: \[step, 0\]/,
+  ArrowUp: /ArrowUp: \[0, -step\]/,
+  ArrowDown: /ArrowDown: \[0, step\]/,
 }
 
 for (const [label, pattern] of Object.entries(IMPLEMENTED)) {

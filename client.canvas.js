@@ -1277,8 +1277,11 @@ window.__ModuleLoader__.load({
       '.pg-legend{position:absolute;right:12px;bottom:10px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--dsw-alias-label-secondary);max-width:240px}',
       '.pg-legend-head{display:flex;align-items:center;gap:2px}',
       '.pg-legend-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}',
-      '.pg-legend-grip{cursor:grab;user-select:none;touch-action:none;padding-right:2px}',
+      '.pg-legend-grip{cursor:grab;user-select:none;touch-action:none;padding:0 2px 0 0;',
+      'border:0;background:transparent;font:inherit;font-weight:600;color:inherit;text-align:left;',
+      'min-height:24px}',
       '.pg-legend-grip:active{cursor:grabbing}',
+      '.pg-legend-grip:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
       /* The fold and the close sit at the far right of the head, not beside the
        * word: measured, they ended at x=774 in a panel whose right edge is
        * x=888, so 114px of empty space pushed them into the middle where they
@@ -1396,12 +1399,35 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pg-legend-head' },
           h(
-            'span',
+            'button',
             {
+              type: 'button',
               className: 'pg-legend-title pg-legend-grip',
               'data-pg': 'legend-grip',
               title: t('action.moveLegend'),
-              onPointerDown: (event) => props.onDragStart(event)
+              'aria-label': t('action.moveLegend'),
+              'aria-keyshortcuts': 'ArrowLeft ArrowRight ArrowUp ArrowDown',
+              onPointerDown: (event) => props.onDragStart(event),
+              /* Dragging the panel was the one thing in the editor with no
+               * keyboard path: measured, `legend-grip` was the only element
+               * carrying a data-pg hook that no Tab could reach. Hiding the
+               * legend (a real button) answers "get it off my plan", but not
+               * "put it somewhere else", so the panel could only be moved by a
+               * gesture. The grip is a button now and the arrows nudge it. */
+              onKeyDown: (event) => {
+                const step = event.shiftKey ? 40 : 8;
+                const moves = {
+                  ArrowLeft: [-step, 0],
+                  ArrowRight: [step, 0],
+                  ArrowUp: [0, -step],
+                  ArrowDown: [0, step]
+                };
+                const move = moves[event.key];
+                if (!move) return;
+                event.preventDefault();
+                event.stopPropagation();
+                props.onNudge(move[0], move[1]);
+              }
             },
             t('editor.legend')
           ),
@@ -2473,6 +2499,37 @@ window.__ModuleLoader__.load({
           });
         },
         [legend, settleLegend, startSession]
+      );
+
+      /* The same move the drag makes, one arrow press at a time. It settles
+       * through `settleLegend`, so a nudge cannot push the panel past the
+       * viewport edge, and it writes the place the same way the drag does, so
+       * the position survives a reload whichever way it was chosen. */
+      const nudgeLegend = useCallback(
+        (dx, dy) => {
+          const viewport = viewportRef.current;
+          if (!viewport || typeof viewport.getBoundingClientRect !== 'function') return;
+          const box = viewport.getBoundingClientRect();
+          setLegend((current) => {
+            const visible = current && !current.hidden ? current : null;
+            /* The panel, not the grip: a nudge keeps the whole box on screen. */
+            const panel = viewport.querySelector ? viewport.querySelector('.pg-legend') : null;
+            const size = panel && typeof panel.getBoundingClientRect === 'function'
+              ? panel.getBoundingClientRect()
+              : { width: 200, height: 120 };
+            const base = visible
+              ? { x: visible.x, y: visible.y }
+              : {
+                  x: Math.max(0, Math.round(box.width - size.width - 12)),
+                  y: Math.max(0, Math.round(box.height - size.height - 10))
+                };
+            const next = settleLegend(base.x + dx, base.y + dy);
+            const placed = { x: next.x, y: next.y, hidden: false };
+            writeLegendPlace(placed);
+            return placed;
+          });
+        },
+        [settleLegend]
       );
 
       const hideLegend = useCallback(() => {
@@ -4058,6 +4115,7 @@ window.__ModuleLoader__.load({
               open: legendOpen,
               onToggle: () => setLegendOpen((value) => !value),
               onDragStart: moveLegend,
+              onNudge: nudgeLegend,
               onHide: hideLegend,
               onShow: showLegend
             })

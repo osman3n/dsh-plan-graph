@@ -492,6 +492,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The legend could only be moved by dragging it.** Its grip was a `<span>`
+  with a pointer handler, no role and no key handler — the single `data-pg`
+  hook in the editor that no Tab could reach. It is a button now, 24px tall,
+  and the arrow keys move the panel 8px a press and 40px with Shift. The
+  arrows also steered the selection behind the panel, so a keyboard user
+  pressing them changed the plan instead of moving the box; the grip's handler
+  stops the key before the canvas sees it. The moved place is stored by the
+  same path a drag stores it.
 - **A connection could be selected, edited and deleted with a pointer, and with nothing else.**
 - Enter was dead on every button in the editor. The canvas handles Enter on
   its root to open the selected step in the pane, and that branch

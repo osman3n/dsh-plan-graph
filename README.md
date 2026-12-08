@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4125 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4183 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 885 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 418 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1199,6 +1199,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   defect could sit behind it for so long. A check presses Enter on a toolbar
   button, on the overflow button and on a pane disclosure, then puts the caret
   back on the canvas root to confirm Enter still opens the selected step there.
+- **The legend can be moved without a pointer.** Dragging the panel was the
+  only move in the editor with no keyboard path, and the reach audit said so:
+  of every element carrying a `data-pg` hook, `legend-grip` was the one no Tab
+  could reach. It was a `<span>` with a drag handler, no role and no key
+  handler. Hiding the legend answers "get it off my plan" but not "put it
+  somewhere else", so the panel could only be placed by a gesture. It is a
+  button now, 24px tall so it meets the target size, and the arrow keys nudge
+  it 8px a press and 40px with Shift. The arrows had a second problem: with the
+  caret inside the panel they still cycled the selection behind it, so the
+  panel moved nowhere while the plan changed underfoot. Measured with real key
+  events at 1280x800: `ArrowLeft` with Shift moves the box exactly 40px left
+  and `ArrowDown` exactly 8px down, and the selected id is unchanged after
+  both. The new place is written to storage by the same path a drag writes it,
+  so a nudged panel comes back where it was put.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

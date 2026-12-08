@@ -2136,6 +2136,55 @@ check('inspector', 'More reveals the remaining fields and a rename sticks to the
   assertEqual(card, 'Scope the run', 'the card title after a rename')
 })
 
+check('keyboard', 'the legend can be moved without a pointer', async (ctx) => {
+  /* Dragging the panel was the one move in the editor with no keyboard path:
+   * the reach audit found `legend-grip` to be the only hook no Tab could
+   * reach, and it was a <span> with no role and no key handler. Hiding the
+   * legend answers "get it off my plan" but not "put it somewhere else", so
+   * the panel could only be placed by a gesture. Measured with real key
+   * events at 1280x800: ArrowLeft moves it 8px along x and ArrowUp 8px along
+   * y, with the selection untouched — the arrows used to cycle the selection
+   * even with the caret inside the panel. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  await ctx.click('[data-pg="legend-toggle"]')
+  await ctx.sleep(240)
+
+  const grip = await ctx.count('BUTTON[data-pg="legend-grip"]')
+  assertEqual(grip, 1, 'the legend grip is not a button, so Tab cannot reach it')
+
+  await ctx.focus('[data-pg="legend-grip"]')
+  const before = await ctx.box('.pg-legend')
+  const selected = (await ctx.selectedIds()).join(',')
+
+  /* Shift is the coarse step, so one press moves far enough to be certain. */
+  await ctx.key('ArrowLeft', { shift: true })
+  await ctx.sleep(200)
+  const left = await ctx.box('.pg-legend')
+  assertEqual(Math.round(before.x - left.x), 40, 'Shift+ArrowLeft did not move the panel 40px left')
+  assertEqual(Math.round(left.y), Math.round(before.y), 'ArrowLeft moved the panel vertically')
+
+  await ctx.key('ArrowDown')
+  await ctx.sleep(200)
+  const down = await ctx.box('.pg-legend')
+  assertEqual(Math.round(down.y - left.y), 8, 'ArrowDown did not move the panel 8px down')
+  assertEqual(Math.round(down.x), Math.round(left.x), 'ArrowDown moved the panel horizontally')
+
+  assertEqual((await ctx.selectedIds()).join(','), selected,
+    'the arrows moved the selection while the caret was in the legend')
+
+  /* The move is remembered the same way the drag remembers it. */
+  const stored = await ctx.evaluate(`(function(){
+    var raw = null;
+    for (var i = 0; i < localStorage.length; i += 1) {
+      var key = localStorage.key(i);
+      if (key.indexOf('legend') < 0) continue;
+      raw = localStorage.getItem(key);
+    }
+    return raw;
+  })()`)
+  assert(stored && /"x":\d+/.test(stored), 'the nudged place was not written down: ' + stored)
+})
+
 check('keyboard', 'Enter presses the control that has focus', async (ctx) => {
   /* The canvas root handles Enter to open the selected step in the pane, and
    * its handler is a prop on the root — so a key pressed on a focused button
