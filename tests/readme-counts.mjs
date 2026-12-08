@@ -100,5 +100,27 @@ ck(
   `table says ${statedGroups}, en has ${Object.keys(en).length}, zh has ${Object.keys(zh).length}`
 );
 
+/* The README states the number of controls the browser driver presses, in two
+ * places, and nothing measured either one. It said 80 while the file carried
+ * 85 -- five checks had been added and the sentence had not moved, which is the
+ * same rot the Layout table suffers. Both sentences are read here and compared
+ * against the check calls in the driver, so the number cannot drift again. */
+const driver = readFileSync(join(ROOT, 'scripts/clickthrough.mjs'), 'utf8');
+const realChecks = (driver.match(/^check\(/gm) || []).length;
+
+const proseClaim = Number((readme.match(/drives it through CDP: (\d+) checks/) || [])[1]);
+ck(
+  'the README states how many checks the browser driver runs',
+  proseClaim === realChecks,
+  `README says ${proseClaim}, the driver has ${realChecks}`
+);
+
+const commandClaim = Number((readme.match(/clickthrough +# (\d+) controls/) || [])[1]);
+ck(
+  'the command block states the same number, and it is the same number',
+  commandClaim === realChecks,
+  `README says ${commandClaim}, the driver has ${realChecks}`
+);
+
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

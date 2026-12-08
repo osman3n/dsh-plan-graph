@@ -492,6 +492,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The README claimed eighty-five controls in one place and eighty in
+  another, and neither number was measured.** Five checks had been added over
+  the session and the sentences had not moved. `tests/readme-counts.mjs` now
+  reads both sentences and compares them against the `check(` calls in
+  `scripts/clickthrough.mjs`, so the pair cannot drift again.
 - **Adding a step past the eighty-step ceiling did nothing and said
   nothing.** The client's guard was a bare `return`; the server refuses the
   same graph with `too_many_nodes`, so the person would have learned the rule

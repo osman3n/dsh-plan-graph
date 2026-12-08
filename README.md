@@ -4,6 +4,13 @@ An editable plan graph for DeepSeek Harness: the agent plans as a flowchart, the
 host refuses moves the flowchart does not allow, and you can rewire the plan while
 the work is running.
 
+![A running plan: seven steps, five done, the cursor on one, and a branch that was deliberately skipped](docs/screenshots/01-canvas-running.png)
+
+The cursor is the whole idea. It lives in a file, not in the conversation, so the
+host can point at the step being worked on and refuse a move the graph does not
+allow. Every picture in this README is a real capture of the shipped browser
+files, taken by `scripts/demo.mjs` and decoded after capture.
+
 Plan mode gives you a paragraph. The agent writes "first inspect the migrations,
 then add the column, then run the suite, and if it fails, roll back", you read it,
 you approve it, and from that moment the paragraph is a text file in the
@@ -958,7 +965,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 80 checks that click the toolbar
+  boots the same page and drives it through CDP: 85 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1199,6 +1206,11 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   defect could sit behind it for so long. A check presses Enter on a toolbar
   button, on the overflow button and on a pane disclosure, then puts the caret
   back on the canvas root to confirm Enter still opens the selected step there.
+- **The README states the number of controls the driver presses, and that
+  number is measured.** It said eighty in one sentence and eighty-five in the
+  file: five checks had arrived and the prose had not moved. Both sentences are
+  now read by `tests/readme-counts.mjs` and compared against the `check(`
+  calls, which is the same guard the Layout table has had since it went stale.
 - **The step ceiling says so instead of swallowing the press.** The canvas
   refuses a graph past eighty steps, and the server refuses the same graph
   with `too_many_nodes`, but the client's refusal was a bare `return`.
@@ -1299,7 +1311,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 53 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 80 controls, each pressed and checked against the host
+npm run clickthrough    # 85 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
