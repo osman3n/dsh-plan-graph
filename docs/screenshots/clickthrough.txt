@@ -1,4 +1,4 @@
-plan-graph click-through — 74 checks
+plan-graph click-through — 75 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -74,5 +74,6 @@ PASS  turn card · the card for a paused run says it paused, and Open reaches th
 PASS  turn card · a card that reports a refusal names the count, not the braces
 PASS  layout · a plan that does not fit says so, and the hint fits it
 PASS  contrast · every label clears WCAG AA in both palettes
+PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-74/74 passed
+75/75 passed

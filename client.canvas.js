@@ -1247,7 +1247,7 @@ window.__ModuleLoader__.load({
        * bottom-right corner, and two floating chips in one corner is a
        * collision waiting for the first small window. */
       '.pg-clipped{position:absolute;left:12px;bottom:10px;display:inline-flex;align-items:center;gap:6px;',
-      'height:22px;padding:0 9px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;',
+      'height:24px;padding:0 9px;border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;',
       'background:var(--dsw-alias-bg-layer-1);color:var(--pg-text-dim);font-size:11px;',
       'cursor:pointer;white-space:nowrap}',
       '.pg-clipped:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover)}',
@@ -1258,23 +1258,28 @@ window.__ModuleLoader__.load({
        * which the fit leaves empty (cards start at the 56px padding). */
       '@media (max-width:560px){.pg-clipped{top:8px;bottom:auto}}',
       '.pg-legend{position:absolute;right:12px;bottom:10px;border:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--dsw-alias-label-secondary);max-width:240px}',
-      '.pg-legend-head{display:flex;align-items:center;gap:6px}',
+      '.pg-legend-head{display:flex;align-items:center;gap:2px}',
       '.pg-legend-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}',
       '.pg-legend-grip{cursor:grab;user-select:none;touch-action:none;padding-right:2px}',
       '.pg-legend-grip:active{cursor:grabbing}',
-      '.pg-legend-toggle{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;',
-      'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
-      'cursor:pointer;color:var(--pg-text-dim);font-size:10px;line-height:1}',
+      /* The fold and the close sit at the far right of the head, not beside the
+       * word: measured, they ended at x=774 in a panel whose right edge is
+       * x=888, so 114px of empty space pushed them into the middle where they
+       * read as part of the title. Both move together, so the 26px between
+       * their centres is unchanged. */
+      '.pg-legend-toggle{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;',
+      'justify-content:center;margin-left:auto;padding:0;border:0;border-radius:4px;background:transparent;',
+      'cursor:pointer;color:var(--pg-text-dim);font-size:12px;line-height:1}',
       '.pg-legend-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);',
       'color:var(--dsw-alias-label-primary)}',
       '.pg-legend-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-legend-hide{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;',
+      '.pg-legend-hide{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;',
       'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
       'cursor:pointer;color:var(--pg-text-dim);font-size:12px;line-height:1}',
       '.pg-legend-hide:hover{background:var(--dsw-alias-interactive-bg-hover);',
       'color:var(--dsw-alias-label-primary)}',
       '.pg-legend-hide:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-legend-tab{position:absolute;right:12px;bottom:10px;height:22px;padding:0 9px;',
+      '.pg-legend-tab{position:absolute;right:12px;bottom:10px;height:24px;padding:0 9px;',
       'border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;cursor:pointer;',
       'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:11px}',
       '.pg-legend-tab:hover{color:var(--dsw-alias-label-primary);',

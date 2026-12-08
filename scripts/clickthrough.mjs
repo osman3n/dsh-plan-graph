@@ -390,6 +390,66 @@ function makeContext(cdp) {
     })()`)
 
   /**
+   * Every control the page offers, with its measured box, and the ones that are
+   * too small or too close to a neighbour.
+   *
+   * WCAG 2.2 SC 2.5.8 asks for a 24x24 CSS px target, and it lets a smaller one
+   * through only when a 24px circle centred on it reaches no other target's
+   * circle. Both halves of that rule have to be measured: the two legend icons
+   * were 16px squares six pixels apart, so they failed the size rule and the
+   * exemption it fails into at the same time. A stylesheet cannot be read for
+   * this either -- padding, gap and flex shrink all move the answer -- so the
+   * numbers come from the live layout.
+   */
+  const targets = (root) =>
+    evaluate(`(function(){
+      var scope = document.querySelector(${JSON.stringify(root)});
+      if (!scope) return { total: 0, undersized: [], tooClose: [] };
+      var all = Array.prototype.slice.call(
+        scope.querySelectorAll('button, [role="menuitem"], input[type="text"], input[type="checkbox"]')
+      );
+      var boxes = [];
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i];
+        var r = el.getBoundingClientRect();
+        /* A control that is not painted is not a target, and a disabled one
+         * cannot be clicked at all: neither belongs in the measurement. */
+        if (r.width < 1 && r.height < 1) continue;
+        if (el.disabled) continue;
+        var cs = getComputedStyle(el);
+        if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+        boxes.push({
+          hook: el.getAttribute('data-pg') || el.tagName.toLowerCase(),
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          cx: r.x + r.width / 2,
+          cy: r.y + r.height / 2,
+          small: r.width < 24 || r.height < 24
+        });
+      }
+      var undersized = [];
+      var tooClose = [];
+      for (var a = 0; a < boxes.length; a++) {
+        if (boxes[a].small) undersized.push(boxes[a].hook + ' ' + boxes[a].w + 'x' + boxes[a].h);
+      }
+      /* Only a small target can fail on spacing: a 24px one is already
+       * compliant however many neighbours crowd it. */
+      for (var p = 0; p < boxes.length; p++) {
+        if (!boxes[p].small) continue;
+        for (var q = 0; q < boxes.length; q++) {
+          if (p === q) continue;
+          var dx = boxes[p].cx - boxes[q].cx;
+          var dy = boxes[p].cy - boxes[q].cy;
+          var dist = Math.round(Math.sqrt(dx * dx + dy * dy));
+          if (dist < 24) {
+            tooClose.push(boxes[p].hook + ' reaches ' + boxes[q].hook + ' at ' + dist + 'px');
+          }
+        }
+      }
+      return { total: boxes.length, undersized: undersized, tooClose: tooClose };
+    })()`)
+
+  /**
    * The colours the page is actually painted with, so a check can say which
    * palette it measured instead of trusting a flag.
    */
@@ -515,6 +575,7 @@ function makeContext(cdp) {
     doubleClickAt,
     display,
     contrast,
+    targets,
     palette,
     drag,
     key,
@@ -2158,6 +2219,41 @@ check('contrast', 'every label clears WCAG AA in both palettes', async (ctx) => 
   assertEqual(failures.length, 0, 'text below the contrast floor:\n        ' + failures.join('\n        '))
 })
 
+/* The screens a person can press a control on. The turn card is deliberately
+ * absent: it renders inside the host's transcript, not in this shell, and the
+ * buttons it draws are the host's, not this editor's. */
+const TARGET_ROUTES = [
+  { query: 'view=canvas&graph=monkey-testing&layout=raw', root: '.pg-root', why: 'the running plan' },
+  { query: 'view=canvas&graph=release-gate-review&layout=raw', root: '.pg-root', why: 'a plan in review, where the band adds two answers' },
+  { query: 'view=node&graph=monkey-testing&node=triage', root: '.pg-root', why: 'the inspector pane' },
+  { query: 'view=palette&graph=palette&layout=raw', root: '.pg-root', why: 'one of every kind' },
+  { query: 'view=launcher&launcher=overlay&graph=monkey-testing', root: '.pgx-dialog', why: 'the overlay, whose legend sits nearest an edge' }
+]
+
+check('targets', 'every control is at least 24px, or far enough from its neighbour', async (ctx) => {
+  const small = []
+  const close = []
+  let measured = 0
+
+  for (const route of TARGET_ROUTES) {
+    await ctx.open(route.query)
+    const rows = await ctx.targets(route.root)
+    /* A route that painted no control would pass this quietly, which is the one
+     * failure mode the check exists to catch. */
+    assert(rows.total > 0, `${route.why}: no control was found to measure`)
+    measured += rows.total
+    for (const hit of rows.undersized) small.push(`${route.why}: ${hit}`)
+    for (const hit of rows.tooClose) close.push(`${route.why}: ${hit}`)
+  }
+
+  assert(measured >= 30, `only ${measured} controls were measured across ${TARGET_ROUTES.length} screens`)
+  /* Plain assert, not assertEqual: the list is the whole message, and appending
+   * ": expected 0, got 10" after ten named controls reads as if the count were
+   * the finding. */
+  assert(small.length === 0, 'controls under 24 by 24:\n        ' + small.join('\n        '))
+  assert(close.length === 0, 'a small control within 24px of a neighbour:\n        ' + close.join('\n        '))
+})
+
 /* ------------------------------------------------------------------ */
 /* driver                                                             */
 /* ------------------------------------------------------------------ */
@@ -2237,7 +2333,13 @@ async function main() {
       } catch (error) {
         results.push({ entry, ok: false, message: error.message, ms: Date.now() - started })
         console.log(red('FAIL ') + dim(entry.group.padEnd(10) + '· ') + entry.name)
-        console.log('       ' + red(error.message.split('\n')[0]))
+        /* The whole message, indented, not its first line. A check that
+         * names the twelve controls it found undersized is worth nothing if
+         * only the header reaches the console: the reader is left holding a
+         * verdict with no subject in it. */
+        for (const line of String(error.message).split('\n')) {
+          console.log('       ' + red(line))
+        }
       }
     }
 

@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3809 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3814 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 799 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 402 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -890,8 +890,27 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the kind chips keep their hue and only lose a step of lightness, because the
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
+- **Every control is big enough to hit, and that is measured too.** Contrast was
+  checked before size was, which is the usual order and the wrong one here: two
+  controls could not be clicked comfortably and no colour test could see it. The
+  `targets` check walks five screens and holds every button, menu item and text
+  field to WCAG 2.2 SC 2.5.8 — 24 by 24 CSS pixels, or the screen-space exemption
+  where a smaller control's 24px circle reaches no other control's. Measured: the
+  legend's fold and close buttons were **16 by 16, six pixels apart**, so they
+  failed the size rule *and* the exemption it falls through to, and the two
+  centres sat 22px apart. The clipped-plan hint and the AI disclosure were 22 and
+  16 pixels tall — full-width, so only the vertical axis was ever wrong, which is
+  exactly the case a person notices last because the text beside it looks fine.
+  All four are now 24px and the legend's gap is 2px, which puts those centres
+  26px apart. What this does not prove: that the padding around a control is not
+  itself clickable, and that a touch user on a phone-sized window finds them.
+  Note also that a disabled control is skipped rather than measured: it cannot be
+  pressed, so calling it an unreachable target would be a false report. That
+  matters less than it used to, because the toolbar and the node pane no longer
+  render controls in a state where nothing can be done — those two fixes are
+  below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 74 checks that click the toolbar
+  boots the same page and drives it through CDP: 75 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1116,7 +1135,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 52 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 74 controls, each pressed and checked against the host
+npm run clickthrough    # 75 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

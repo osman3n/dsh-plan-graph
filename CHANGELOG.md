@@ -8,6 +8,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A check that every control is big enough to hit.** `scripts/clickthrough.mjs`'s
+  `targets` group holds five screens to WCAG 2.2 SC 2.5.8 in the live layout, both
+  halves of the rule: the 24px minimum and the spacing exemption. It skips disabled
+  controls, because a control that cannot be pressed is not an unreachable target.
+
 - **A test that types every `/graphy` subcommand.** `tests/command-verbs.mjs` drives
   `open`, `list`, `status` and `off --force` the way a person does — raw input strings,
   a real session, a real store — and pins what each says. Four of the five verbs had no
@@ -452,6 +457,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **Four controls were too small to hit, and nothing measured that.** The legend's
+  fold and close buttons were 16 by 16 CSS pixels six pixels apart, so they failed
+  WCAG 2.2 SC 2.5.8's 24px minimum *and* the spacing exemption that lets a smaller
+  target through when nothing else is near it — the two centres sat 22px apart. The
+  clipped-plan hint was 22px tall and the AI disclosure 16px, both full-width, so
+  only their vertical axis was ever wrong. All four are 24px now and the legend's
+  head gap is 2px. A `targets` check walks five screens and measures every button,
+  menu item and text field in the live layout, because padding, gap and flex shrink
+  all move the answer and a stylesheet cannot be read for it.
 
 - **`/graphy off --force` contradicted itself.** It answered "The run was aborted." and
   then, in the same message, "The run is still at node "survey" (task) and resumes where

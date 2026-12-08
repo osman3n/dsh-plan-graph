@@ -104,7 +104,7 @@ window.__ModuleLoader__.load({
     .pg-insp-foot .pg-btn:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .pg-insp-empty { padding: 16px; font-size: 12px; color: var(--pg-text-dim); }
 .pg-insp-ai { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
-.pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 24px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
 .pg-insp-ai-toggle:disabled { cursor: default; opacity: 0.6; }
 .pg-insp-ai-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
 .pg-insp-ai-caret { flex: none; font-size: 13px; line-height: 1; color: var(--pg-text-dim); }
