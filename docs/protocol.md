@@ -1,4 +1,4 @@
-# Graphy Planner — wire contract (frozen for 0.1.0)
+# Graphy Planner — wire contract (frozen for 0.2.0)
 
 Graphy Planner is the mode; `/graphy` enters it and `/graphy off` leaves it. Every
 identifier in this file is technical and stays technical: package
@@ -53,7 +53,7 @@ Semantics that are part of the contract, not advice:
 | `task` | Ordinary work. | None beyond the guard. |
 | `check` | A node that exists to be passed or failed. | Its `success` edge is a model claim, recorded and not verified (`§13`). |
 | `decide` | A branching point. | Must have at least two `option` edges and no other kind. Advancing with `success` requires `to` (`§12`). |
-| `delegate` | Work handed to the workflow engine or a subagent tool. | Treated exactly like `task` in 0.1.0. Spawns nothing. |
+| `delegate` | Work handed to the workflow engine or a subagent tool. | Treated exactly like `task` in 0.2.0. Spawns nothing. |
 | `human` | A pause point. | The model cannot advance out of it (`§14`). |
 | `always` | Unconditional exit. | Taken when no more specific edge applies, and the only exit for `skipped`. |
 | `success` | Exit for a positive outcome. | At most one per node. |
@@ -233,7 +233,7 @@ Structural rules checked at validation time:
 
 Two checks only, on purpose: `fs.stat` is the one fact the host can establish
 without trusting a claim and without running anything. There is no shell check and
-no exit-code check in 0.1.0, because both require the host to execute code the
+no exit-code check in 0.2.0, because both require the host to execute code the
 graph author chose, which would make the plan file a script (`design.md` §3).
 
 ### 6.2 Judged tier

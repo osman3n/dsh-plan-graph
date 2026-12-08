@@ -1,6 +1,6 @@
 # Graphy Planner — design
 
-Status: frozen for 0.1.0. This document carries the argument; `protocol.md` is the
+Status: frozen for 0.2.0. This document carries the argument; `protocol.md` is the
 wire contract; `use-cases.md` is the target; `decisions.md` records the choices
 that were not obvious.
 

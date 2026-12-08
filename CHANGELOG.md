@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+Nothing yet. The sections below are what `0.2.0` shipped.
+
+## [0.2.0] - 2026-12-09
+
 ### Added
 
 - **CI, because the README was already promising it.** The demo section said a

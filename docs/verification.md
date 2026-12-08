@@ -1,4 +1,4 @@
-# Verification report — Graphy Planner (`@osman3n/dsh-plan-graph` 0.1.0)
+# Verification report — Graphy Planner (`@osman3n/dsh-plan-graph` 0.1.0, 27 November 2026)
 
 Written by the `verifier` member of team `plan-graph`. Everything below was run against the
 working tree the report was written against — **12 commits, 26 tracked files, clean**

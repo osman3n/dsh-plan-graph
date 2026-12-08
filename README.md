@@ -285,7 +285,7 @@ the record; it just does not stop anything.
 - **It does not convert an existing Markdown plan into a graph.** Keeping `/plan`
   untouched was a deliberate trade ([`docs/decisions.md`](docs/decisions.md),
   ADR-005) and this is the cost of it: if you have a prose plan today, you cannot
-  import it in 0.1.0. You retype it, or the agent submits it as a graph from
+  import it in 0.2.0. You retype it, or the agent submits it as a graph from
   scratch.
 - **It does not fan out.** One cursor, one node at a time (ADR-001). The `delegate`
   node kind records that a step is best handed to a subagent; it is a kind, not an
@@ -588,7 +588,7 @@ names its target with `to:` and the run must match one of its `option` edges, so
 decision tree cannot be traversed by guessing. A `human` node is released with
 `by: "user"` — **Continue the run** in the canvas toolbar, which appears whenever
 `state` reports the cursor as a `human` node. The host accepts an optional note
-with the release and injects it into the agent; no 0.1.0 surface collects one yet.
+with the release and injects it into the agent; nothing collects one on screen yet.
 
 ## Layout
 
