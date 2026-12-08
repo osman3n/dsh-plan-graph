@@ -8,6 +8,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A test that types every `/graphy` subcommand.** `tests/command-verbs.mjs` drives
+  `open`, `list`, `status` and `off --force` the way a person does — raw input strings,
+  a real session, a real store — and pins what each says. Four of the five verbs had no
+  test at all before it.
+
 - **A test that holds the colour claim in the architecture notes to the stylesheets.**
   `tests/colours.mjs` counts the `--dsw-alias-*` tokens the client actually uses, lists the
   four local custom properties, and walks every local value — transitively, so a local that
@@ -422,6 +427,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **`/graphy off --force` contradicted itself.** It answered "The run was aborted." and
+  then, in the same message, "The run is still at node "survey" (task) and resumes where
+  it stopped." The position line was built before the abort and printed unconditionally,
+  so the one sentence a person reads to learn where their work stands was false exactly
+  when they had just destroyed the thing it described.
 
 - A paragraph in `docs/architecture.md` claimed the client had "zero non-`--dsw` custom
   properties". It has four, and always did. The claim is corrected rather than deleted,

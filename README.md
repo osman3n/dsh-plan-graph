@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `50/50 tests passed, 1 skipped`. With it, `51/51 tests passed`.
+says `51/51 tests passed, 1 skipped`. With it, `52/52 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -581,7 +581,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 
 | Path | Lines | What it is |
 | --- | --- | --- |
-| `index.js` | 1065 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
+| `index.js` | 1074 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
 | `lib/graph.js` | 1497 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
 | `lib/store.js` | 631 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
 | `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
@@ -687,6 +687,18 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   **Discard**. Both are rows now. Every `error.PLAN_GRAPH_*` code is present in both tables
   with the same `{placeholders}`, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
+- **Every subcommand of `/graphy` has now actually been typed, and one of them lied.**
+  `off` was covered twice. `open`, `list`, `status` and `off --force` are the whole
+  user-facing surface of the plugin — the way a person attaches a graph, lists what is
+  there, asks where the run is, and aborts it — and nothing had ever called them. Driving
+  them found a real defect on the first pass: `off --force` said "The run was aborted." and,
+  in the same message, "The run is still at node "survey" (task) and resumes where it
+  stopped." The position line was built from the guard entry and printed unconditionally;
+  it is now suppressed when the abort succeeded. The test also pins the behaviours that
+  look like bugs and are not: `displayDir` is deliberately workspace-relative, submitting a
+  graph reattaches the session to the new graph, and a graph whose id collides with a verb
+  (`open list`) is unreachable because the verb is `words[0]` — a limitation the test
+  records rather than a crash.
 - **The colour claim in the architecture notes is now measured, and one clause of it was false.**
   `docs/architecture.md` said the client spends its colours on `var(--dsw-alias-*)` theme
   properties — "17 distinct ones, zero hex colours and zero non-`--dsw` custom properties".
@@ -1022,7 +1034,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 51 tests; exit non-zero on the first one that fails
+npm test                # 52 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 73 controls, each pressed and checked against the host
 ```

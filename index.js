@@ -910,25 +910,34 @@ export async function apply(ctx, rawConfig) {
               attachedOverrides.delete(sessionId)
               snapshots.delete(sessionId)
               let suffix = ''
+              let aborted = false
               if (force && graphId !== null) {
                 const graph = await store.read(graphId).catch(() => undefined)
                 if (graph !== undefined && (graph.run?.status === 'running' || graph.run?.status === 'blocked')) {
-                  const aborted = advanceRun(
+                  const stopped = advanceRun(
                     graph,
                     { outcome: 'abort', evidence: { note: DETACH_NOTE } },
                     { now: new Date().toISOString(), dir: store.displayDir, maxRunSeq: config.maxRunSeq },
                   )
-                  if (aborted.refusal === undefined) {
+                  if (stopped.refusal === undefined) {
                     try {
-                      await store.write({ ...aborted.graph, updatedAt: new Date().toISOString() })
+                      await store.write({ ...stopped.graph, updatedAt: new Date().toISOString() })
                       suffix = ' The run was aborted.'
+                      aborted = true
                     } catch (error) {
                       suffix = ` The run could not be aborted (${error instanceof Error ? error.message : String(error)}).`
                     }
                   }
                 }
               }
-              const at = entry === undefined ? '' : ` The run is still at ${describeEntry(entry)} and resumes where it stopped.`
+              /* `at` is only true while the run is really still going. It used to
+               * be printed unconditionally, so `off --force` said the run "resumes
+               * where it stopped" in the same breath as "The run was aborted" —
+               * two sentences, one of them false, about the same run. */
+              const at =
+                entry === undefined || aborted
+                  ? ''
+                  : ` The run is still at ${describeEntry(entry)} and resumes where it stopped.`
               return ok(
                 `Left Graphy Planner. The policy section is gone and the tool guard is off.${at}` +
                   ` Nothing was deleted.${force ? '' : ' A run in progress is kept until you resume it or pass --force.'}${suffix}`,
