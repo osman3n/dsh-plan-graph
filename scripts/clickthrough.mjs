@@ -1468,16 +1468,26 @@ check('canvas', 'Double-clicking a step opens it in the pane', async (ctx) => {
 /* 4. the inspector                                                   */
 /* ------------------------------------------------------------------ */
 
-check('inspector', 'Submit writes the instruction and Revert throws the draft away', async (ctx) => {
+check('inspector', 'Submit appears with the first keystroke and writes the instruction', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=triage')
   const original = await ctx.value('#pg-node-triage-instruction')
+  /* The pane used to show Revert and Submit permanently, both disabled, until
+   * the first keystroke - two thirds of the action row was furniture. The
+   * commit button now exists only when there is something to commit. */
+  assertEqual(await ctx.count('[data-pg="submit"]'), 0, 'Submit was offered before anything had changed')
+  assertEqual(await ctx.count('[data-pg="revert"]'), 0, 'Revert was offered with nothing to revert')
+  const rowIdle = await ctx.evaluate(
+    'document.querySelectorAll(\'.pg-insp-edit-actions\').length === 0'
+  )
+  assert(rowIdle, 'the action row was painted over a box nobody had touched')
   await ctx.fill('#pg-node-triage-instruction', 'Replace this sentence entirely.')
   const submitDisabled = await ctx.evaluate(
     'document.querySelector(\'[data-pg="submit"]\').disabled === false'
   )
-  assert(submitDisabled, 'Submit stayed disabled while the box held a change')
+  assert(submitDisabled, 'Submit did not appear, or stayed disabled, once the box held a change')
   await ctx.click('[data-pg="revert"]')
   assertEqual(await ctx.value('#pg-node-triage-instruction'), original, 'Revert did not restore the box')
+  assertEqual(await ctx.count('[data-pg="submit"]'), 0, 'Submit outlived the change it was offering to write')
   await ctx.fill('#pg-node-triage-instruction', 'Replace this sentence entirely.')
   await ctx.click('[data-pg="submit"]')
   await ctx.sleep(160)

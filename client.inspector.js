@@ -100,6 +100,8 @@ window.__ModuleLoader__.load({
 .pg-insp-hint { font-size: 11px; color: var(--pg-text-dimmer); }
 .pg-insp-sep { height: 0.5px; background: var(--dsw-alias-border-l1); margin: 2px 0; }
 .pg-insp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
+    .pg-insp-foot .pg-btn { border-color: transparent; color: var(--pg-text-dim); }
+    .pg-insp-foot .pg-btn:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .pg-insp-empty { padding: 16px; font-size: 12px; color: var(--pg-text-dim); }
 .pg-insp-ai { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
 .pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
@@ -120,7 +122,7 @@ window.__ModuleLoader__.load({
 .pg-insp-framing { display: flex; flex-direction: column; gap: 8px; padding: 10px; border-bottom: 0.5px solid var(--dsw-alias-border-l1); }
 .pg-insp-state { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .pg-insp-now { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
-.pg-insp-now-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.pg-insp-now-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
 .pg-insp-now-name { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .pg-insp-now-body { font-size: 12px; line-height: 1.45; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
 .pg-insp-now-fact { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
@@ -128,6 +130,8 @@ window.__ModuleLoader__.load({
 .pg-insp-now-text--quiet { color: var(--dsw-alias-label-secondary); }
 .pg-insp-edit { display: flex; flex-direction: column; gap: 6px; }
 .pg-insp-edit-actions { display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+    .pg-insp-edit-actions .pg-insp-hint { margin-right: auto; }
+    .pg-insp-edit-actions .pg-insp-hint:empty { display: none; }
 .pg-insp-more { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .pg-insp-more-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
 .pg-insp-more-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
@@ -352,7 +356,7 @@ window.__ModuleLoader__.load({
                     disabled: busy,
                     onClick: run
                   },
-                  busy ? props.t('editor.phraseWorking') : props.t('action.expand')
+                  busy ? props.t('editor.phraseWorking') : props.t('editor.phraseRun')
                 ),
                 note ? h('span', { className: failed ? 'pg-insp-ai-error' : 'pg-insp-ai-note' }, note) : null
               )
@@ -404,21 +408,29 @@ window.__ModuleLoader__.load({
           placeholder: props.placeholder || '',
           onChange: (event) => setDraft(event.target.value)
         }),
-        h(
-          'div',
-          { className: 'pg-insp-edit-actions' },
-          dirty ? h('span', { className: 'pg-insp-hint' }, props.t('editor.unsaved')) : null,
-          h(
-            'button',
-            { type: 'button', className: 'pg-insp-btn', 'data-pg': 'revert', disabled: !dirty, onClick: () => setDraft(current) },
-            props.t('action.revert')
-          ),
-          h(
-            'button',
-            { type: 'button', className: 'pg-insp-btn pg-insp-btn--primary', 'data-pg': 'submit', disabled: !dirty, onClick: submit },
-            props.t('action.submit')
-          )
-        )
+        /* Nothing at all until the box differs from the plan. This row used to
+         * hold Revert and Submit permanently, both disabled, above a permanent
+         * "Unsaved" label that was lying; gating only Submit left a lone dead
+         * Revert floating right, which is the same furniture one button
+         * narrower. An unchanged box needs no way out of a change nobody
+         * made. */
+        dirty
+          ? h(
+              'div',
+              { className: 'pg-insp-edit-actions' },
+              h('span', { className: 'pg-insp-hint' }, props.t('editor.unsaved')),
+              h(
+                'button',
+                { type: 'button', className: 'pg-insp-btn', 'data-pg': 'revert', onClick: () => setDraft(current) },
+                props.t('action.revert')
+              ),
+              h(
+                'button',
+                { type: 'button', className: 'pg-insp-btn pg-insp-btn--primary', 'data-pg': 'submit', onClick: submit },
+                props.t('action.submit')
+              )
+            )
+          : null
       );
     }
 
@@ -439,6 +451,7 @@ window.__ModuleLoader__.load({
     function NowCard(props) {
       const node = props.node;
       const t = props.t;
+      const state = props.nodeState || 'pending';
       const missing = [];
       if (!node.acceptance) missing.push(t('editor.acceptance'));
       if (!Array.isArray(node.tools) || node.tools.length === 0) missing.push(t('editor.tools'));
@@ -450,8 +463,9 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'pg-insp-now-line' },
+          h('span', { className: 'pg-insp-state' }, t('nodeState.' + state)),
           h('span', { className: 'pg-insp-sub' }, t('nodeKind.' + node.kind)),
-          h('span', { className: 'pg-insp-now-name' }, node.title || node.id)
+          h('span', { className: 'pg-insp-now-name', title: node.id }, node.title || node.id)
         ),
         /* The box below shows the instruction, so this card only speaks when
          * there is none to show — otherwise the reader sees the same sentence
@@ -558,13 +572,7 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { className: 'pg-insp' },
-        h(
-          'div',
-          { className: 'pg-insp-head' },
-          h('span', { className: 'pg-insp-state' }, t('nodeState.' + (props.nodeState || 'pending'))),
-          h('span', { className: 'pg-insp-sub' }, node.id)
-        ),
-        h(NowCard, { node: node, t: t }),
+        h(NowCard, { node: node, t: t, nodeState: props.nodeState }),
         h(SubmittedField, {
           id: 'pg-node-' + node.id + '-instruction',
           label: t('editor.editInstruction'),
@@ -584,13 +592,17 @@ window.__ModuleLoader__.load({
         /* The step kind is not a field. Retyping a step has rules — leaving a
          * decision rewrites its branches — and the canvas already enforces them
          * for every entry point, so the way to do it is to right-click the step
-         * rather than to pick from a list here that cannot. */
-        h('div', { className: 'pg-insp-hint' }, t('editor.rightClickHint')),
+         * rather than to pick from a list here that cannot.
+         *
+         * The sentence used to be a paragraph of its own between the
+         * disclosures and this row, where it was the tallest thing in the
+         * bottom third of the pane and said nothing about the button under it.
+         * It is the Delete row's title now, so it costs no height at all. */
         h('div', { className: 'pg-insp-sep' }),
         h(
           'div',
           { className: 'pg-insp-foot' },
-          h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'delete-node', onClick: props.onDelete }, t('action.delete'))
+          h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'delete-node', onClick: props.onDelete, title: t('editor.rightClickHint') }, t('action.delete'))
         )
       );
     }

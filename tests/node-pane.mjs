@@ -150,8 +150,21 @@ check(
 
 /* ---- 2. exactly one editable field, with Submit ---- */
 check('the pane offers one editing box', (nodeHtml.match(/pg-insp-textarea/g) || []).length === 1)
-check('the pane offers Submit', nodeHtml.indexOf('>' + t('action.submit') + '<') >= 0)
-check('the pane offers Revert', nodeHtml.indexOf('>' + t('action.revert') + '<') >= 0)
+check(
+  'an untouched box offers no Submit',
+  nodeHtml.indexOf('>' + t('action.submit') + '<') < 0,
+  'a button that cannot act is the furniture this pane was simplified to lose'
+)
+check(
+  'an untouched box offers no action row either',
+  nodeHtml.indexOf('>' + t('action.revert') + '<') < 0 && nodeHtml.indexOf('pg-insp-edit-actions') < 0,
+  'a disabled Revert floating on its own is the same furniture, one button narrower'
+)
+check(
+  'and it does not claim the box is unsaved',
+  nodeHtml.indexOf(t('editor.unsaved')) < 0,
+  'nothing has been typed, so nothing is unsaved'
+)
 check(
   'the editing box is labelled as an edit, not as the instruction',
   nodeHtml.indexOf(t('editor.editInstruction')) >= 0
@@ -179,22 +192,23 @@ check('nothing was committed while rendering', patched === null)
 
 /* Children arrive as an array from `createElement`, so compare by rendered text. */
 const buttonText = (entry) => html(entry.props.children).trim()
-const submit = elements.find((entry) => entry.type === 'button' && buttonText(entry) === t('action.submit'))
-check('Submit is a button', submit !== undefined)
+const paneSource = readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8')
 check(
-  'Submit is disabled until the box differs from the plan',
-  submit !== undefined && submit.props.disabled === true,
-  'an untouched box must not offer a commit'
+  'the whole action row is gated on the box differing from the plan',
+  /dirty\s*\n\s*\?\s*h\(\s*\n\s*'div',\s*\n\s*\{ className: 'pg-insp-edit-actions' \}/.test(paneSource),
+  'Submit, Revert and the unsaved label appear together or not at all'
 )
 check(
   'Submit is marked primary so it is not mistaken for a secondary action',
-  submit !== undefined && String(submit.props.className).indexOf('pg-insp-btn--primary') >= 0
+  /'data-pg': 'submit'[^}]*className: 'pg-insp-btn pg-insp-btn--primary'|className: 'pg-insp-btn pg-insp-btn--primary', 'data-pg': 'submit'/.test(
+    paneSource.slice(paneSource.indexOf("'data-pg': 'submit'") - 160, paneSource.indexOf("'data-pg': 'submit'") + 40)
+  ),
+  'the only way to commit an edit is the loudest thing in its row'
 )
-const revert = elements.find((entry) => entry.type === 'button' && buttonText(entry) === t('action.revert'))
-check('Revert is offered beside Submit', revert !== undefined)
 check(
   'Revert returns the box to the plan, it does not commit',
-  revert !== undefined && typeof revert.props.onClick === 'function'
+  /'data-pg': 'revert'[^}]*onClick: \(\) => setDraft\(current\)/.test(paneSource),
+  'Revert must restore the draft, never submit it'
 )
 
 /* ---- 5. the AI expander stays a disclosure, not a box ---- */

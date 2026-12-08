@@ -141,6 +141,7 @@
   "action.framing": "起草起点与结果",
   "editor.phrase": "粗略备注",
   "editor.phraseHint": "写几个字就够，模型会补全这一步。",
+  "editor.phraseRun": "写出这一步",
   "editor.startField": "起点",
   "editor.expectedResult": "预期结果",
   "editor.startBadge": "起点",

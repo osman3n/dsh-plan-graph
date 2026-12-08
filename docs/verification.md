@@ -845,6 +845,7 @@ entry as open.
 | 5l | every colour traces to a theme alias, and the architecture note quotes the real count | PASS (one clause of that note was false: four local properties exist) |
 | 5m | every `/graphy` subcommand is driven and its answer pinned | PASS (`off --force` said the run was both aborted and resumable) |
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
+| 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 

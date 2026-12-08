@@ -591,11 +591,11 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 3793 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 787 | The node and edge inspector. |
+| `client.inspector.js` | 799 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 400 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 402 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 153 each, in 152 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 154 each, in 153 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -992,6 +992,28 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   close the editor. The check now pins both behaviours explicitly instead of
   depending on wherever the DOM happened to leave focus.
 
+- **The node pane stopped showing actions that could not act.**
+  Three complaints, one cause: controls were painted whether or not there was
+  anything for them to do. `Submit` and `Revert` were always rendered and always
+  disabled until the first keystroke, above a permanent `Unsaved` label that was
+  lying while the box matched the plan; the `Expand with AI` header and the
+  button inside it said the same four words 16px apart; and
+  `Right-click a step to change its kind.` sat in a paragraph of its own between
+  the disclosures and `Delete`, where it was the tallest thing in the bottom
+  third of the pane and described none of the buttons near it.
+  The action row now appears with the change it commits, and the label with it;
+  the disclosure is titled `Expand with AI` and its button says `Write the step`;
+  the right-click sentence became the `Delete` button's title, which costs no
+  height and is where a reader would look for it. The pane head used to open
+  with `Pending brief` and then `Task Write the release brief` 12px below it —
+  two rows naming the same step, and the reader had to work out they were not
+  two different things — so the state and the kind now share the name's row and
+  the step id became its tooltip.
+  Measured in the browser at 449×700: the pane is **390px tall where it was
+  446**, and the action row is absent rather than disabled on an untouched box.
+  `tests/node-pane.mjs` pins the absence, that the whole row is gated on `dirty`,
+  and that `Revert` restores the draft rather than submitting it; a new
+  clickthrough check presses `Revert` in a real browser, types again, and submits.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

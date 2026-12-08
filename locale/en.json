@@ -141,6 +141,7 @@
   "action.framing": "Draft start and result",
   "editor.phrase": "Rough note",
   "editor.phraseHint": "A few words are enough; the model writes the step.",
+  "editor.phraseRun": "Write the step",
   "editor.startField": "Start",
   "editor.expectedResult": "Expected result",
   "editor.startBadge": "Start",

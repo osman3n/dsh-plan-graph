@@ -363,6 +363,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   window that shrinks pulls a stranded panel back inside the viewport.
 
 ### Changed
+- The node pane no longer paints controls that cannot act: `Submit`, `Revert`
+  and the `Unsaved` label appear together with the first change instead of
+  standing there disabled (the label claimed the box was unsaved while it was
+  not), `Expand with AI`'s inner button says `Write the step` instead of
+  repeating the panel title, and `Right-click a step to change its kind.` moved
+  from a paragraph of its own into the `Delete` button's title. The pane head
+  merged into the name row, so `Pending` and `Task` sit beside the step's name
+  rather than in a second line naming it again. The pane is 56px shorter at
+  449×700.
 
 - The toolbar no longer offers controls that cannot do anything. `Delete`
   appears with a selection instead of sitting disabled, `Save` appears when the
