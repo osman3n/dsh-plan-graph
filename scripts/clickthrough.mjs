@@ -35,7 +35,8 @@ import {
   openPage,
   startServer,
   copySources,
-  waitForBoot
+  waitForBoot,
+  requestProblems
 } from './lib/browser.mjs'
 
 const VIEWPORT = { width: 1280, height: 800 }
@@ -232,6 +233,12 @@ function makeContext(cdp) {
       base.code = 'Digit0'
       base.windowsVirtualKeyCode = 48
       base.text = '0'
+    } else if (name === 'F10') {
+      base.windowsVirtualKeyCode = 121
+      base.code = 'F10'
+    } else if (name === 'ContextMenu') {
+      base.windowsVirtualKeyCode = 93
+      base.code = 'ContextMenu'
     }
     await cdp.send('Input.dispatchKeyEvent', Object.assign({ type: base.text ? 'keyDown' : 'rawKeyDown' }, base))
     await cdp.send('Input.dispatchKeyEvent', Object.assign({ type: 'keyUp' }, base, { text: undefined }))
@@ -245,6 +252,19 @@ function makeContext(cdp) {
    * value it wrote; the native setter plus a real `input` event is what a
    * person's typing produces, so this exercises the component's own onChange.
    */
+  /** Put the caret somewhere without pressing anything, the way clicking a
+   *  panel does. Used where the point is what happens NEXT, not how it got
+   *  there. */
+  async function focus(selector) {
+    await evaluate(`(function(){
+      var el = document.querySelector(${JSON.stringify(selector)});
+      if (!el) return 'missing';
+      el.focus();
+      return 'ok';
+    })()`)
+    await sleep(60)
+  }
+
   async function fill(selector, text) {
     const outcome = await evaluate(`(function(){
       var el = document.querySelector(${JSON.stringify(selector)});
@@ -616,6 +636,7 @@ function makeContext(cdp) {
     palette,
     drag,
     key,
+    focus,
     fill,
     fillAndBlur,
     value,
@@ -1647,6 +1668,101 @@ check('keyboard', 'every stop on the tab ring shows where the focus is', async (
   )
 })
 
+check('keyboard', 'the right-click menu can be opened, walked and answered from the keyboard', async (ctx) => {
+  /* Right-click is the only way to put a step at a chosen place and to change
+   * a step's kind, so a menu only a pointer can open is a capability half the
+   * people who own the editor cannot reach. Measured before this was fixed:
+   * Shift+F10 and the ContextMenu key both left the menu closed, and a
+   * pointer-opened menu left focus on the canvas, so the arrows walked the
+   * graph BEHIND the open menu. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+
+  const menus = () => ctx.evaluate(`document.querySelectorAll('.pg-ctx').length`)
+  const activeHook = () => ctx.evaluate(`(function(){
+    var a = document.activeElement;
+    return a && a.getAttribute('data-pg') ? a.getAttribute('data-pg') : (a ? a.tagName : 'none');
+  })()`)
+  const inMenu = () => ctx.evaluate(`!!(document.activeElement && document.activeElement.closest('.pg-ctx'))`)
+
+  await ctx.focus('.pg-root')
+  await ctx.key('F10', { shift: true })
+  assertEqual(await menus(), 1, 'Shift+F10 did not open the menu')
+  assertEqual(await inMenu(), true, 'the menu opened without taking the caret, so the keyboard cannot use it')
+  assertEqual(await activeHook(), 'ctx-task', 'the caret did not land on the first choice')
+
+  /* The selection behind the menu, recorded before the walk so the walk can
+   * be shown not to have moved it. A node says it is selected with
+   * `aria-selected`, which is also what a screen reader reads — there is no
+   * `--selected` class on a card. */
+  const nodeSelected = () => ctx.evaluate(`(function(){
+    var n = document.querySelector('.pg-node[aria-selected="true"]');
+    return n ? n.getAttribute('data-node-id') : 'none';
+  })()`)
+  const behind = await nodeSelected()
+
+  /* Walk it, including both ends. A menu whose arrows stop at the last row, or
+   * skip the first when going up, is a menu people stop trusting. */
+  const walk = []
+  for (const key of ['ArrowDown', 'ArrowDown', 'ArrowUp', 'End', 'Home', 'ArrowUp']) {
+    await ctx.key(key)
+    walk.push(`${key}->${await activeHook()}`)
+  }
+  assertEqual(
+    walk.join(','),
+    'ArrowDown->ctx-check,ArrowDown->ctx-decide,ArrowUp->ctx-check,End->ctx-human,Home->ctx-task,ArrowUp->ctx-human',
+    'the arrows do not walk the menu the way a menu walks'
+  )
+
+  /* The graph behind it must not have moved while the menu held the caret:
+   * this is the defect that was measured — ArrowDown in the open menu cycled
+   * the selection instead of the menu. */
+  assertEqual(await nodeSelected(), behind, 'the menu moved the selection behind it')
+
+  /* Enter answers whichever choice the caret is on, so walk back to the first
+   * one first: this presses Home, and then presses Enter on a known row.
+   * Measured while writing this: leaving the caret where the walk ended added a
+   * HUMAN step, which is the right behaviour and the wrong assertion. */
+  await ctx.key('Home')
+  assertEqual(await activeHook(), 'ctx-task', 'Home did not return to the first choice')
+
+  /* Enter answers it: the step is really added, and the plan is really dirty. */
+  const before = await ctx.count('.pg-node')
+  await ctx.key('Enter', { text: '\r' })
+  assertEqual(await menus(), 0, 'Enter left the menu open')
+  const after = await ctx.count('.pg-node')
+  assertEqual(after, before + 1, `Enter added ${after - before} steps, not one`)
+  assert(
+    /Unsaved|unsaved/i.test(await ctx.text('.pg-bar-meta')),
+    'the step was added without the plan being marked as changed'
+  )
+  assertEqual(await nodeSelected(), 'task', 'the step the menu added is not the step that is now selected')
+  assertEqual(
+    await ctx.evaluate(`document.querySelector('.pg-root').getAttribute('aria-activedescendant')`),
+    'pg-opt-task',
+    'the canvas and the menu disagree about which step is current'
+  )
+
+  /* Escape closes it and hands the canvas back, rather than throwing the caret
+   * off the editor entirely. */
+  await ctx.focus('.pg-root')
+  await ctx.key('F10', { shift: true })
+  assertEqual(await menus(), 1, 'the menu did not reopen')
+  await ctx.key('Escape')
+  assertEqual(await menus(), 0, 'Escape did not close the menu')
+  assertEqual(
+    await ctx.evaluate(`document.activeElement === document.querySelector('.pg-root')`),
+    true,
+    'Escape closed the menu and left the caret nowhere, so every shortcut went dead'
+  )
+
+  /* The dedicated key spells the same gesture, and it is not a synonym for
+   * "open the menu and forget the caret". */
+  await ctx.key('ContextMenu')
+  assertEqual(await menus(), 1, 'the ContextMenu key did not open the menu')
+  assertEqual(await inMenu(), true, 'the ContextMenu key opened a menu nobody can reach')
+  await ctx.key('Escape')
+})
+
 check('keyboard', 'Ctrl+Z takes back an added step', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.count('.pg-node')
@@ -2581,9 +2697,23 @@ async function main() {
        what is PAINTED rather than what is merely focused. */
     await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
+    /* A chunk that never loads reports as "no chunk registered as X" from
+     * inside the plugin, which names the symptom and not the request. Turning
+     * Network on lets the runner say which URL failed, which is the difference
+     * between a mystery and a diagnosis. Seen once: `client.inspector.js` was
+     * never registered on one route and every later check still passed. */
+    await cdp.send('Network.enable')
+
     const ctx = makeContext(cdp)
     const errors = []
+    const requests = []
     cdp.on((message) => {
+      if (message.method === 'Network.requestWillBeSent' ||
+        message.method === 'Network.loadingFailed' ||
+        message.method === 'Network.responseReceived') {
+        requests.push(message)
+        return
+      }
       if (message.method === 'Runtime.exceptionThrown') {
         const detail = message.params.exceptionDetails
         errors.push(
@@ -2599,10 +2729,13 @@ async function main() {
     for (const entry of selected) {
       current = entry
       errors.length = 0
+      requests.length = 0
       const started = Date.now()
       try {
         await entry.run(ctx)
-        const noise = errors.filter((line) => !/Download the React DevTools/.test(line))
+        const noise = errors
+          .concat(requestProblems(requests))
+          .filter((line) => !/Download the React DevTools/.test(line))
         if (noise.length) throw new Error(noise[0])
         results.push({ entry, ok: true, ms: Date.now() - started })
         /* The widest group is "turn card" at 9 characters, which leaves no

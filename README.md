@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `51/51 tests passed, 1 skipped`. With it, `52/52 tests passed`.
+says `52/52 tests passed, 1 skipped`. With it, `53/53 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3863 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3994 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 799 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 406 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1107,6 +1107,39 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   layout, where it was two rows. Proved by putting the pair back in the toolbar:
   `FAIL ... 1 failed, 2 passed`, then restored.
 
+- **A menu you can only reach with the mouse is not a menu.** The right-click
+  menu on the canvas carries `role="menu"`, five `role="menuitemradio"` rows and
+  `aria-checked`, and it could not be opened by any key: `Shift+F10` and the
+  `ContextMenu` key both did nothing, focus never entered it, and the arrow keys
+  steered the graph behind it. That mattered more than a missing shortcut
+  usually does — right-clicking empty canvas is the only way to place a step at
+  a spot of your choosing, and right-clicking a step is the only way to change
+  its kind, so both capabilities were pointer-only. `Shift+F10` and the
+  `ContextMenu` key now open it at the selected step (or the middle of the view
+  when nothing is selected), focus lands on the first row, the arrows and
+  `Home`/`End` walk it with wrap-around, `Escape` closes it and hands the caret
+  back to the canvas so the shortcuts keep working, and `Tab` dismisses it.
+  Measured before: `Shift+F10 -> menu count: 0`, `focus after right-click:
+  DIV inMenu=false`, `ArrowDown inside menu -> active: pg-root`. After:
+  `Shift+F10 -> menu count: 1`, `focus after open: BUTTON[ctx-task]
+  inMenu=true`, and the walk reads
+  `ArrowDown->ctx-check,ArrowDown->ctx-decide,ArrowUp->ctx-check,End->ctx-human,Home->ctx-task,ArrowUp->ctx-human`.
+
+- **A broken page now says which request broke it.** One run failed with
+  `no chunk registered as client.inspector.js` — the plugin's internal symptom,
+  naming no request at all — and the search for it was guesswork until the run
+  was repeated. The runner keeps the page's own request log now and reports the
+  URL. Two details decide whether that log is signal or noise: Chrome's
+  `Network.loadingFailed` carries a `requestId` and **no URL** (so the first
+  draft reported `request: Script failed (net::ERR_ABORTED) for 1234.5`, which
+  names nothing a person can look up), and the demo server has never served a
+  favicon, so every route's 404 would otherwise bury a real one under one
+  guaranteed line per page. `requestProblems()` in `scripts/lib/browser.mjs` is
+  a pure function over recorded CDP events for exactly that reason, and
+  `tests/harness-requests.mjs` holds it to eleven cases including both of those.
+  Proved by putting a missing chunk in `.demo/index.html`: the check now fails
+  with `request: 404 Script http://127.0.0.1:8781/nope-does-not-exist.js`.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -1181,9 +1214,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 52 tests; exit non-zero on the first one that fails
+npm test                # 53 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 78 controls, each pressed and checked against the host
+npm run clickthrough    # 79 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

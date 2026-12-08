@@ -418,6 +418,53 @@ export function assertNotBlank(name, image) {
 /* 5. driving one route                                               */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* 6. read the page's own request log                                 */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Build the error list a driver reports for one page load.
+ *
+ * Two kinds of noise hide a broken page. `Network.loadingFailed` carries a
+ * `requestId` and NO URL, so a reporter that logs it verbatim names nothing —
+ * and `Network.responseReceived` names every request, including the favicon
+ * the demo server has never served, which would drown a real 404.
+ *
+ * Pure on purpose: the reporter is the part of the harness that has to be
+ * right when everything else is broken, so it is tested against recorded CDP
+ * events rather than only exercised live.
+ */
+export function requestProblems(events, options) {
+  const ignore = (options && options.ignore) || /\/favicon\.ico$/
+  const urls = new Map()
+  const problems = []
+  for (const event of events) {
+    const method = event.method
+    const params = event.params || {}
+    if (method === 'Network.requestWillBeSent') {
+      urls.set(params.requestId, params.request && params.request.url)
+      continue
+    }
+    if (method === 'Network.loadingFailed') {
+      const type = String(params.type || '')
+      if (type !== 'Script' && type !== 'Stylesheet' && type !== 'Document') continue
+      /* A cancelled load is what a navigation does to its predecessor's
+         requests; it says nothing about whether the page works. */
+      if (params.canceled) continue
+      const url = urls.get(params.requestId) || '(unknown request)'
+      problems.push('request: ' + type + ' never loaded (' + params.errorText + '): ' + url)
+      continue
+    }
+    if (method === 'Network.responseReceived') {
+      const response = params.response || {}
+      if (!response.status || response.status < 400) continue
+      if (ignore.test(response.url || '')) continue
+      problems.push('request: ' + response.status + ' ' + String(params.type || '') + ' ' + response.url)
+    }
+  }
+  return problems
+}
+
 export async function waitForBoot(cdp, label, timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs
   let last = ''

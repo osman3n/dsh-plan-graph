@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A test that reads recorded CDP events, because the harness has to be right when nothing else
+  is.** `requestProblems()` in `scripts/lib/browser.mjs` is pure for that reason, and
+  `tests/harness-requests.mjs` holds it to eleven cases: a chunk that never loaded, a 404, a 200,
+  the favicon, a favicon-shaped name that is not the favicon, a navigation's own cancel, a failed
+  image, a failed stylesheet, and an empty page. Each of the five guards was disabled in turn to
+  confirm the matching case goes red.
+
 - **A check that measures the focus ring instead of trusting it.** `clickthrough` turns on
   focus emulation and walks every tab stop, reading the computed outline back from the page, so a
   control that swallows the caret without painting anything fails a test instead of shipping.
@@ -474,6 +481,23 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **The right-click menu could not be opened, walked or answered from the keyboard.**
+  It carries `role="menu"`, five `role="menuitemradio"` rows and `aria-checked`, and every one of
+  those promises was false: `Shift+F10` and the `ContextMenu` key opened nothing, focus stayed on
+  the canvas root, and the arrows moved the selection behind the menu. Right-click is the only way
+  to place a step where you point and the only way to change a step's kind, so two capabilities
+  were pointer-only. Both gestures now open it, the first row takes the focus, the arrows and
+  `Home`/`End` walk it with wrap-around, `Escape` closes it and returns the caret to the canvas,
+  and `Tab` dismisses it.
+
+- **A broken page named its symptom instead of the request that broke it.** One run booted with
+  `no chunk registered as client.inspector.js` and the report could not say which URL never
+  arrived. The runner now keeps the page's request log and reports failed scripts, stylesheets and
+  documents by URL, plus any response at or above 400 except the favicon the demo server has never
+  had. Chrome's `Network.loadingFailed` carries a request id and no URL, so the reporter joins it
+  against `requestWillBeSent`; a load cancelled by a navigation is not counted, which would
+  otherwise fire once per route.
 
 - **The first tab stop of the editor showed nothing when it had the focus.**
   The canvas root is where every shortcut fires from, and it carried no focus rule at all: the

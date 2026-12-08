@@ -1602,6 +1602,8 @@ window.__ModuleLoader__.load({
         {
           className: 'pg-ctx',
           role: 'menu',
+          ref: props.menuRef,
+          'aria-label': t(menu.nodeId ? 'editor.changeKind' : 'editor.addHere'),
           style: { left: menu.x, top: menu.y },
           onPointerDown: (event) => {
             /* The viewport press that dismisses the menu also starts a pan;
@@ -1734,6 +1736,15 @@ window.__ModuleLoader__.load({
        * to walk it — the claim was the only part that existed. */
       const menuRef = useRef(null);
       const menuButtonRef = useRef(null);
+      /* The right-click menu makes the same `role="menu"` promise and had the
+       * same hole, one layer worse: it could not be OPENED by a keyboard at
+       * all. Measured — Shift+F10 and the ContextMenu key both left the menu
+       * closed, because the only thing that ever opened it was a pointer
+       * event, and once a pointer had opened it focus stayed on the canvas so
+       * the arrows steered the graph behind it. Right-click is the only way to
+       * put a step at a chosen place, so a keyboard user had no way to do
+       * that at all. */
+      const ctxRef = useRef(null);
       const docRef = useRef(doc);
       const selRef = useRef(sel);
       const viewRef = useRef(view);
@@ -2628,6 +2639,113 @@ window.__ModuleLoader__.load({
 
       const closeCtxMenu = useCallback(() => setCtxMenu(null), []);
 
+      /* A menu that opens without taking the caret is a menu the keyboard
+       * cannot use: measured before this, the arrows after a right-click moved
+       * the selection BEHIND the open menu, and Escape closed the whole thing
+       * from a distance. So opening moves the caret to the first item, the
+       * arrows walk the items, and closing puts the caret back on the canvas
+       * where it was. */
+      useEffect(() => {
+        if (!ctxMenu) return undefined;
+        const focusFirst = () => {
+          const menu = ctxRef.current;
+          if (!menu) return;
+          const first = menu.querySelector('[role="menuitemradio"]:not([disabled])');
+          if (first) first.focus({ preventScroll: true });
+        };
+        focusFirst();
+        /* The menu is positioned from a press, so it can land partly off the
+           right or bottom edge. Nudging it back inside is cheap and stops a
+           menu opened at the edge from being unreadable. */
+        const menu = ctxRef.current;
+        if (menu) {
+          const box = menu.getBoundingClientRect();
+          const overX = box.right - window.innerWidth;
+          const overY = box.bottom - window.innerHeight;
+          if (overX > 0) menu.style.left = Math.max(0, menu.offsetLeft) - overX - 6 + 'px';
+          if (overY > 0) menu.style.top = Math.max(0, menu.offsetTop) - overY - 6 + 'px';
+        }
+
+        const onDown = (event) => {
+          const menu = ctxRef.current;
+          if (menu && menu.contains(event.target)) return;
+          setCtxMenu(null);
+        };
+        const onKey = (event) => {
+          const menu = ctxRef.current;
+          if (!menu) return;
+          const items = Array.prototype.slice.call(
+            menu.querySelectorAll('[role="menuitemradio"]:not([disabled])')
+          );
+          if (!items.length) return;
+          const here = items.indexOf(document.activeElement);
+          const go = (to) => {
+            event.preventDefault();
+            event.stopPropagation();
+            items[(to + items.length) % items.length].focus({ preventScroll: true });
+          };
+          if (event.key === 'ArrowDown' || event.key === 'ArrowRight') {
+            go(here < 0 ? 0 : here + 1);
+            return;
+          }
+          if (event.key === 'ArrowUp' || event.key === 'ArrowLeft') {
+            go(here < 0 ? -1 : here - 1);
+            return;
+          }
+          if (event.key === 'Home') return go(0);
+          if (event.key === 'End') return go(-1);
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            setCtxMenu(null);
+            const root = rootRef.current;
+            if (root) root.focus({ preventScroll: true });
+            return;
+          }
+          if (event.key === 'Tab') {
+            /* A menu is not a room to get lost in; Tab out of it dismisses it
+               rather than walking off into a menu nobody can see. */
+            setCtxMenu(null);
+          }
+        };
+        document.addEventListener('pointerdown', onDown, true);
+        document.addEventListener('keydown', onKey, true);
+        return () => {
+          document.removeEventListener('pointerdown', onDown, true);
+          document.removeEventListener('keydown', onKey, true);
+        };
+      }, [ctxMenu]);
+
+      /**
+       * The keyboard's way into the same menu, at the step the caret is on.
+       *
+       * A pointer says where it wants the menu by being there; a caret has to
+       * be asked. The selected step answers that question, and when nothing is
+       * selected the middle of the visible canvas does — the same place the
+       * toolbar button drops a new step, so both entries agree.
+       */
+      const openCtxMenuFromCaret = useCallback(() => {
+        const box = viewportRef.current ? viewportRef.current.getBoundingClientRect() : null;
+        const selected = selRef.current.primary
+          ? (docRef.current.nodes || []).filter((node) => node.id === selRef.current.primary)[0]
+          : null;
+        let local = { x: box ? box.width / 2 : 0, y: box ? box.height / 2 : 0 };
+        if (selected && selected.position) {
+          const v = viewRef.current;
+          local = {
+            x: selected.position.x * v.k + v.tx,
+            y: selected.position.y * v.k + v.ty
+          };
+        }
+        setCtxMenu({
+          x: local.x,
+          y: local.y,
+          world: viewToWorld(local, viewRef.current),
+          nodeId: selected ? selected.id : null,
+          nodeKind: selected ? selected.kind : null
+        });
+      }, []);
+
       const ctxItems = useCallback((menu) => ctxMenuItems(menu, t), [t]);
 
       /**
@@ -3029,6 +3147,18 @@ window.__ModuleLoader__.load({
            * menu had a handler of its own: ArrowDown in the open menu moved
            * the selection behind it. */
           if (target && target.closest && target.closest('[role="menu"]')) return;
+          /* The keyboard's ContextMenu gesture. Both spellings exist and mean
+           * the same thing — Shift+F10 on every desktop, and a dedicated key
+           * on some keyboards — and neither had ever opened the menu, because
+           * only a pointer could. */
+          if (
+            !typing &&
+            ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu')
+          ) {
+            event.preventDefault();
+            openCtxMenuFromCaret();
+            return;
+          }
           if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
             if (!docRef.current.nodes.length) return;
             event.preventDefault();
@@ -3783,6 +3913,7 @@ window.__ModuleLoader__.load({
               : null,
             h(CtxMenu, {
               menu: ctxMenu,
+              menuRef: ctxRef,
               t: t,
               items: ctxItems(ctxMenu),
               onPick: (kind) => {
