@@ -875,6 +875,14 @@ window.__ModuleLoader__.load({
             if (!open) return undefined;
             let alive = true;
             setView(function (before) {
+              /* A re-read of a plan that is already on screen must not blank the
+               * canvas. It did: every refresh flipped the overlay to the
+               * "Loading…" line, which unmounts the editor and takes its state
+               * with it — including the confirmation that an approval had gone
+               * through, wiped a few milliseconds after it was written. */
+              if (before.status === 'ready' && before.graph) {
+                return Object.assign({}, before, { error: null });
+              }
               return Object.assign({}, before, { status: 'loading', error: null });
             });
             bridge
@@ -994,11 +1002,16 @@ window.__ModuleLoader__.load({
               const payload = { graphId: id, baseRevision: revisionRef.current };
               if (status === 'running' || status === 'blocked') payload.node = cursor || undefined;
               return bridge.approve(payload, sessionId);
-            }).then(function () {
+            }).then(function (result) {
               bridge.notify(sessionId);
               setNonce(function (value) {
                 return value + 1;
               });
+              /* The host writes a sentence for every decision ("Approved. The
+               * run starts at node \"build\"."). This used to be dropped, so
+               * pressing Approve repainted nothing and the review bar stayed
+               * over a graph the host had already accepted. */
+              return { message: str(result && result.message) };
             });
           },
           [bridge, sessionId, view.graph]
@@ -1007,11 +1020,14 @@ window.__ModuleLoader__.load({
         const onReject = useCallback(
           function (note) {
             const id = str(view.graph && view.graph.id);
-            return bridge.reject({ graphId: id, baseRevision: revisionRef.current, note: str(note) || undefined }, sessionId).then(function () {
+            return bridge.reject({ graphId: id, baseRevision: revisionRef.current, note: str(note) || undefined }, sessionId).then(function (result) {
               bridge.notify(sessionId);
               setNonce(function (value) {
                 return value + 1;
               });
+              /* Same reason as `onApprove`: the host answers "Kept in review."
+               * and this threw it away. */
+              return { message: str(result && result.message) };
             });
           },
           [bridge, sessionId, view.graph]

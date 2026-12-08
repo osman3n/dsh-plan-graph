@@ -383,13 +383,17 @@ const THEME_DARK = `
       record('save', doc)
       return Promise.resolve({ graphId: doc.id, revision: doc.revision + 1 })
     },
+    /* The host answers a decision with a sentence, and the canvas shows it.
+     * Both of these used to resolve with `{}`, which is also what the client
+     * threw away, so neither end could show that anything had happened. */
     onApprove: (doc) => {
       record('approve', doc)
-      return Promise.resolve({})
+      const cursor = doc && doc.run ? String(doc.run.cursor || '') : ''
+      return Promise.resolve({ message: cursor ? 'Approved. The run starts at node "' + cursor + '".' : 'Approved.' })
     },
     onReject: (note) => {
       record('reject', note)
-      return Promise.resolve({})
+      return Promise.resolve({ message: 'Kept in review.' })
     },
     onRefresh: () => record('refresh'),
     onClose: () => record('close'),
@@ -415,10 +419,16 @@ const THEME_DARK = `
          * `client.js`'s `callRemote`, which turns the host's envelope into a
          * thrown error before the canvas ever sees it. A stub that resolved
          * instead would send the refusal down the success branch and the catch
-         * under test would never run. */
-        const refusal = new Error('Revision 4 is no longer current. Reload to continue.');
+         * under test would never run.
+         *
+         * The details are `stale(baseRevision, revision)`'s own bag, from
+         * `lib/panel.js`: `baseRevision` is the one that went out of date and
+         * `revision` is where the file is now. An earlier version of this stub
+         * sent `{revision: 4, current: 9}`, which no host call produces, so the
+         * note was measuring a shape the app never sees. */
+        const refusal = new Error('Revision 4 is no longer current; the graph is at revision 9.');
         refusal.code = 'PLAN_GRAPH_STALE_REVISION';
-        refusal.details = { revision: 4, current: 9 };
+        refusal.details = { baseRevision: 4, revision: 9 };
         return Promise.reject(refusal)
       }
       return Promise.resolve({ ok: true, framing: { title: input.title, start: input.start, expectedResult: input.expectedResult } })
@@ -468,6 +478,12 @@ const THEME_DARK = `
     stored.id = 'monkey-testing'
     stored.revision = 3
 
+    /* Approving a plan moves its run out of review, and the next read must say
+     * so. A stub that kept answering `review` would let the client leave the
+     * review bar standing over a run that had already started — which is the
+     * defect this fixture is here to expose, not to hide. */
+    let runStatus = stored.run && stored.run.status ? String(stored.run.status) : 'review'
+
     const plangraph = {
       state(payload) {
         recordHost('state', payload)
@@ -502,7 +518,9 @@ const THEME_DARK = `
             }
           }
         }
-        return { ok: true, dir: '/demo/plans', graph: stored }
+        const answer = JSON.parse(JSON.stringify(stored))
+        if (answer.run && typeof answer.run === 'object') answer.run.status = runStatus
+        return { ok: true, dir: '/demo/plans', graph: answer }
       },
       save(payload) {
         recordHost('save', payload)
@@ -512,13 +530,23 @@ const THEME_DARK = `
         recordHost('submit', payload)
         return { ok: true, graphId: 'submitted-plan', revision: 1 }
       },
+      /* `lib/panel.js` answers a decision with a sentence, through its `ok()`
+       * helper. Returning a bare `{ ok: true }` here would let the client drop
+       * the message and still look correct, which is exactly the defect this
+       * fixture exists to catch. */
       approve(payload) {
         recordHost('approve', payload)
-        return { ok: true }
+        if (payload && payload.node) {
+          runStatus = 'running'
+          return { ok: true, message: 'Gate released.', status: 'running', cursor: payload.node }
+        }
+        const start = String((stored.nodes[0] || {}).id || 'start')
+        runStatus = 'running'
+        return { ok: true, message: 'Approved. The run starts at node "' + start + '".', status: 'running', cursor: start }
       },
       reject(payload) {
         recordHost('reject', payload)
-        return { ok: true }
+        return { ok: true, message: 'Kept in review.', reviewRounds: 2 }
       },
       discard(payload) {
         recordHost('discard', payload)
@@ -540,8 +568,8 @@ const THEME_DARK = `
             ok: false,
             error: {
               code: 'PLAN_GRAPH_STALE_REVISION',
-              message: 'Revision 4 is no longer current. Reload to continue.',
-              details: { revision: 4, current: 9 }
+              message: 'Revision 4 is no longer current; the graph is at revision 9.',
+              details: { baseRevision: 4, revision: 9 }
             }
           }
         }

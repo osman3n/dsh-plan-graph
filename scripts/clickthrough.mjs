@@ -830,6 +830,52 @@ check('commit', 'Approve sends the reviewed plan to the host', async (ctx) => {
     'the approved document did not carry the six steps')
 })
 
+check('commit', 'Approve shows the sentence the host answered with', async (ctx) => {
+  /* The press reached the host before this check existed — and that was all it
+   * did. `onApprove` threw away the resolved value, so the host's
+   * "Approved. The run starts at node ..." never reached the screen, the review
+   * bar stayed over a run that had already started, and the only way to learn
+   * otherwise was to reload. A decision has to answer. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.count('.pg-banner'), 0, 'a banner was already up before Approve')
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(400)
+  const banner = await ctx.text('.pg-banner')
+  assert(/Approved/.test(banner), `the banner did not carry the host sentence: ${banner}`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(banner), `a placeholder survived to the screen: ${banner}`)
+  assertEqual(await ctx.count('.pg-banner--ok'), 1, 'the confirmation was painted as an error')
+})
+
+check('commit', 'Approving in the tab takes the review bar away', async (ctx) => {
+  /* The same press, one level up. The canvas route has no host behind it, so
+   * its plan cannot move; the overlay re-reads through `loadView`, which is what
+   * the real panel does. Before the fix the overlay painted nothing at all, so
+   * the bar sat over a run the host had already started — and the person's only
+   * clue was that nothing had happened. */
+  await ctx.open('view=launcher&launcher=overlay&graph=release-gate-review')
+  assertEqual(await ctx.count('.pgx-dialog [data-pg="approve"]'), 1, 'the review bar was not offered')
+  await ctx.click('.pgx-dialog [data-pg="approve"]')
+  await ctx.sleep(600)
+  const banner = await ctx.text('.pg-banner')
+  assert(/Approved/.test(banner), `the tab did not show the host sentence: ${banner}`)
+  assertEqual(await ctx.count('.pgx-dialog .pg-banner--ok'), 1, 'the confirmation was painted as an error')
+  assertEqual(await ctx.count('.pgx-dialog [data-pg="approve"]'), 0, 'the review bar outlived the approval')
+  assertEqual(await ctx.count('.pgx-dialog [data-pg="keep-planning"]'), 0, 'Keep planning outlived the approval')
+})
+
+check('commit', 'Keep planning clears the box it just delivered', async (ctx) => {
+  /* `reviewNote` was never cleared, so the next round of review opened with the
+   * previous round's feedback still in the box, and one Enter sent it back
+   * again. The host received the note, so the box owed the person a blank. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.fill('[data-pg="review-note"]', 'Add a rollback line.')
+  await ctx.click('[data-pg="keep-planning"]')
+  await ctx.sleep(400)
+  assertEqual(await ctx.lastCall('reject'), 'Add a rollback line.', 'the note the host received')
+  assertEqual(await ctx.value('[data-pg="review-note"]'), '', 'the delivered note is still in the box')
+  assert(/Kept in review/.test(await ctx.text('.pg-banner')), 'the host answer was not shown')
+})
+
 check('commit', 'Keep planning sends the sentence that was typed', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.fill('[data-pg="review-note"]', 'The gate needs a rollback line.')

@@ -1135,6 +1135,12 @@ window.__ModuleLoader__.load({
       '.pg-menu-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}',
       '.pg-banner{display:flex;align-items:flex-start;gap:8px;padding:6px 12px;font-size:12px;border-bottom:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-banner--error{color:var(--dsw-alias-state-error-primary);background:var(--dsw-alias-bg-layer-1)}',
+      /* A success banner is the same shape in the palette's ordinary
+       * label colour. It exists because `approve` and `reject` used to
+       * discard the host's own sentence and repaint nothing at all, which
+       * left the review bar sitting over a graph the host had already
+       * accepted. */
+      '.pg-banner--ok{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
       '.pg-body{flex:1 1 auto;display:flex;min-height:0}',
       '.pg-viewport{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;background:var(--dsw-alias-bg-base);touch-action:none;cursor:default}',
@@ -1717,7 +1723,11 @@ window.__ModuleLoader__.load({
         historyRef.current = empty;
         setHistory(empty);
         setDirty(false);
-        setNotice(null);
+        /* A success notice survives the reload it caused. `approve` resolves,
+         * the overlay re-reads the plan, and this effect runs a moment later —
+         * wiping the confirmation before it could be read. A refusal still
+         * clears, because the reload is the thing that answers it. */
+        setNotice((current) => (current && current.kind === 'ok' ? current : null));
         setSel({ kind: 'node', ids: [], primary: null });
         /* The framing is text the user may be halfway through rewriting, but a
          * host reload means the file on disk is now the truth, so the draft
@@ -2694,6 +2704,16 @@ window.__ModuleLoader__.load({
         });
       }, []);
 
+      /* A decision the host accepted. Both buttons used to resolve with no
+       * repaint at all, so the review bar stayed over a graph that had already
+       * started running, and the only way to find out was to reload. */
+      const announce = useCallback((result) => {
+        if (!mountedRef.current) return;
+        const message = result && result.message ? String(result.message) : '';
+        if (!message) return;
+        setNotice({ kind: 'ok', message: message });
+      }, []);
+
       const save = useCallback(async () => {
         if (busy) return;
         const problems = validateGraph(docRef.current);
@@ -2746,26 +2766,32 @@ window.__ModuleLoader__.load({
         setBusy(true);
         setNotice(null);
         try {
-          await props.onApprove(cloneDoc(docRef.current));
+          const result = await props.onApprove(cloneDoc(docRef.current));
+          announce(result);
         } catch (error) {
           reportError(error);
         } finally {
           if (mountedRef.current) setBusy(false);
         }
-      }, [busy, props.onApprove, reportError]);
+      }, [announce, busy, props.onApprove, reportError]);
 
       const reject = useCallback(async () => {
         if (busy) return;
         setBusy(true);
         setNotice(null);
         try {
-          await props.onReject(reviewNote.trim());
+          const result = await props.onReject(reviewNote.trim());
+          announce(result);
+          /* The note is delivered now, so leaving it in the box means the next
+           * review opens pre-filled with the previous round's feedback and a
+           * single Enter sends it again. */
+          if (mountedRef.current) setReviewNote('');
         } catch (error) {
           reportError(error);
         } finally {
           if (mountedRef.current) setBusy(false);
         }
-      }, [busy, props.onReject, reportError, reviewNote]);
+      }, [announce, busy, props.onReject, reportError, reviewNote]);
 
       /* -------- keyboard -------- */
 
@@ -3023,10 +3049,15 @@ window.__ModuleLoader__.load({
        * the one that is out of date. A `notice` already carries `code`,
        * `details`, `count` and `message`, which is everything `refusalText`
        * reads, so the banner asks the helper like every other surface does. */
+      /* A success notice carries `message` and no code: the host already wrote
+       * the sentence ("Approved. The run starts at node ..."), and there is
+       * nothing to fill in. A refusal goes through the helper. */
       const noticeText = notice
-        ? notice.code
-          ? refusalText(notice, t)
-          : t('error.generic')
+        ? notice.kind === 'ok'
+          ? String(notice.message || '')
+          : notice.code
+            ? refusalText(notice, t)
+            : t('error.generic')
         : '';
 
       return h(
@@ -3339,7 +3370,10 @@ window.__ModuleLoader__.load({
         notice
           ? h(
               'div',
-              { className: 'pg-banner pg-banner--error', role: 'status' },
+              {
+                className: cx('pg-banner', notice.kind === 'ok' ? 'pg-banner--ok' : 'pg-banner--error'),
+                role: 'status'
+              },
               h(
                 'div',
                 null,

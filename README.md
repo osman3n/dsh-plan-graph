@@ -820,7 +820,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the two ceilings are measured against a lowered limit). Neutering one `duplicate_id` branch reads
   `codes provoked 21 / 22`; a `push()` nothing documents fails the reverse comparison.
 
-**The text is readable, and that is now measured rather than assumed.** A
+- **The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a
   `--dsw-*` token, so the file looked theme-correct. Measured, 12 of 26 runs of
   text on one screen sat under the WCAG AA floor for their size, because the CSS
@@ -849,6 +849,30 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the wrong callback paints exactly like one that works. A page that dies mid-run
   fails the sweep instead of leaving the rest "passing" against a blank document.
   What it does not prove: that the real gateway answers the way the fake does.
+- **A decision answers you, in the words the host used.** Pressing **Approve**
+  reached the host and then stopped there: `onApprove` and `onReject` both threw
+  the resolved value away, so the sentence the host writes for every decision —
+  "Approved. The run starts at node \"brief\".", "Gate released.", "Kept in
+  review." — never reached the screen. The review bar went on offering Approve
+  over a run that had already started, and the only way to learn otherwise was to
+  reload. Measured, the press really did reach the host (the call log reads
+  `save`, `approve`, two reads), and the screen afterwards read the same as
+  before it. There was a second, deeper reason it could never have shown: the
+  overlay's re-read flipped its own state to `loading` on every refresh, which
+  unmounts the editor and takes its notice with it — so even a confirmation that
+  did get painted was wiped a few milliseconds later. Both are fixed: a re-read
+  of a plan that is already on screen keeps the plan and only replaces the data,
+  a success notice survives the reload it caused, and the canvas has a success
+  banner (`.pg-banner--ok`) distinct from the error one. A successful Keep
+  planning also clears the feedback box, which used to keep the delivered note so
+  that one Enter would send the previous round's feedback again. Each half is
+  pinned separately: `Approve shows the sentence the host answered with` on the
+  canvas route, `Approving in the tab takes the review bar away` on the overlay
+  route, and `Keep planning clears the box it just delivered`. Disabling the
+  re-read fix makes the first read `(none)`; reverting the notice to
+  `setNotice(null)` makes it read `(none)` again with the editor still in place,
+  so neither change is decoration.
+
 - **The four gestures the README prints are the four the driver presses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
@@ -895,8 +919,8 @@ All of that is executable rather than asserted:
 
 ```powershell
 npm test                # 47 tests; exit non-zero on the first one that fails
-npm run demo            # 13 screenshots, each decoded and checked for content
-npm run clickthrough    # 67 controls, each pressed and checked against the host
+npm run demo            # 14 screenshots, each decoded and checked for content
+npm run clickthrough    # 70 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

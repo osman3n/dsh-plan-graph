@@ -8,6 +8,29 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Approving a plan told nobody that it had worked.** `onApprove` and
+  `onReject` both threw away the value the host resolved with, so the sentence
+  the host writes for every decision — "Approved. The run starts at node
+  \"brief\".", "Gate released.", "Kept in review." — never reached the screen.
+  The press did reach the host; the review bar then went on offering Approve
+  over a run that had already started, and the only way to find out was to
+  reload. It could not have shown even a confirmation it painted: the overlay
+  flipped itself to `loading` on every re-read, which unmounts the editor and
+  takes its notice with it. Both are fixed — a re-read of a plan already on
+  screen keeps the plan and replaces only the data, a success notice survives
+  the reload it caused, and the canvas has a `.pg-banner--ok` distinct from the
+  error banner. A successful Keep planning also clears the feedback box, which
+  used to keep the delivered note so that one Enter resent the previous round's
+  feedback. Three click-through checks hold the halves separately, each proved
+  load-bearing by disabling the change it covers.
+
+- **Every advertised decision message was unhandled, and the demo hid it.** The
+  demo's `approve` and `reject` stubs answered a bare `{ ok: true }`, so a
+  client that dropped the message looked correct against them. They now answer
+  with the host's real sentences and track the run status the way `lib/panel.js`
+  does, and both refusal stubs send the `details` bag `stale()` really sends
+  (`{ baseRevision, revision }`) instead of an invented `{ revision, current }`.
+
 - **Markdown list continuations were rendering as separate paragraphs.**
   Thirty-five continuation lines across three bullets in the verification
   section had lost their two-space indent, so a bullet that reads as one

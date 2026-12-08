@@ -679,7 +679,7 @@ entry as open.
    the canvas mid-run, the review bar, the node pane, all five node kinds, the gate, the three
    self-check screens, the overlay's entry and index, the narrow window, the turn card, and the same
    running plan in the dark palette beside its light twin. `scripts/clickthrough.mjs` boots the real
-   entry, presses sixty-six controls, and asserts what each one did. What neither can tell you is
+   entry, presses seventy controls, and asserts what each one did. What neither can tell you is
    whether a person finds it pleasant. The dark-palette screenshot is still checked by eyes rather
    than by a rule, and the plugin only names `--dsw-*` tokens so it should follow any theme the app
    grows.
@@ -835,7 +835,8 @@ entry as open.
 | 5a | the index recovers from a crash between graph rename and index write | PASS |
 | 5b | a refused write keeps the old plan and throws | PASS |
 | 5c | two concurrent saves lose no update silently | PASS (one wins, the loser is told the revision to re-read) |
-| 5d | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
+| 5e | text contrast, 8 screens × 2 palettes, WCAG AA | PASS |
+| 5f | a decision's sentence reaches the screen, on both surfaces | PASS |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 
@@ -852,7 +853,7 @@ the remaining unproven areas listed above with a human procedure for each.
 as documented. Of the seven areas this file called unproven, the one that mattered most at the time
 was *no visual evidence*, because the editor was restructured after the report was written. That is
 now the best-covered area instead: `scripts/demo.mjs` captures fourteen screens from a real headless
-Chrome (including the same plan in both palettes), `scripts/clickthrough.mjs` presses sixty-six
+Chrome (including the same plan in both palettes), `scripts/clickthrough.mjs` presses seventy
 controls in a real browser and checks what each one did, and the `contrast` group measures every run
 of text against the background actually painted behind it. What remains unproven is listed above,
 and it is narrower than it was: a real model behind `expand` and `frame`, two DSH processes on one
