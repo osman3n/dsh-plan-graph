@@ -871,6 +871,31 @@ call was made and came back wrong, so only those four are worth retrying.
 sole candidate. When a `success` or `always` edge also exists it is taken and no
 error is raised; the step's `moved.kind` shows which edge won.
 
+### 17.2 Codes the editor raises without asking the host
+
+Three refusals never leave the browser: the canvas can see that a step cannot be
+added, that a connection cannot be added, and that a step cannot become a
+decision, all before a save is worth attempting. They carry the same
+`PLAN_GRAPH_` prefix and the same `error.*` locale keys as the seventeen above,
+which is the point — one vocabulary for one kind of answer — but they are not
+in §17.1 because no tool result ever contains them. A reader who greps for a
+code and finds nothing here now gets a sentence instead of nothing.
+
+| `code` | When | `message` |
+| --- | --- | --- |
+| `PLAN_GRAPH_TOO_MANY_NODES` | Add node pressed at `maxNodes` (also a §11 problem code) | `This plan already has {count} steps, which is the limit. Delete one to add another.` |
+| `PLAN_GRAPH_TOO_MANY_EDGES` | A connection drawn at `maxEdges` | `This plan already has {count} connections, which is the limit. Delete one to add another.` |
+| `PLAN_GRAPH_DECIDE_NEEDS_BRANCHES` | A step turned into a decision with fewer than two exits | `A decision needs at least two branches. Add them first.` |
+
+Two of the three mirror a rule the engine also holds — `too_many_nodes` and
+`too_many_edges` are validation problem codes in §11 — so the editor refusing
+early is convenience, not authority. The third is a rule only the editor holds:
+`lib/graph.js` permits a `decide` node with one exit and lets `advance` refuse it
+later, while the canvas will not let you create one in the first place. That
+asymmetry is deliberate: a graph loaded from a file keeps its shape, and a
+person editing on the canvas is stopped at the moment the mistake is one press
+old rather than at the next save.
+
 ## 18. Limits
 
 | Name | Default | Config key | Hard ceiling |

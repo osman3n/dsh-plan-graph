@@ -69,7 +69,25 @@ function extract(file) {
  * means did not list the two most common ones on the editor's own buttons. */
 const protocol = readFileSync('docs/protocol.md', 'utf8');
 {
-  const table = new Set([...protocol.matchAll(/^\| `PLAN_GRAPH_([A-Z_]+)` \|/gm)].map((m) => m[1]));
+  /* Scoped to §17.1. The document now carries a second table — §17.2, the three
+   * refusals the editor raises without asking the host — whose rows share the
+   * `PLAN_GRAPH_` prefix but are not engine codes, so a whole-file scan would
+   * read them as "listed but not implemented". */
+  const engineSection = protocol.slice(
+    protocol.indexOf('### 17.1'),
+    protocol.indexOf('### 17.2'),
+  );
+  const table = new Set([...engineSection.matchAll(/^\| `PLAN_GRAPH_([A-Z_]+)` \|/gm)].map((m) => m[1]));
+  const clientSection = protocol.slice(
+    protocol.indexOf('### 17.2'),
+    protocol.indexOf('## 18.'),
+  );
+  /* Captured with the prefix here, because these are compared against the
+   * canvas, which writes the whole code; §17.1 above drops it because the
+   * engine block is keyed by the bare name. */
+  const clientTable = new Set(
+    [...clientSection.matchAll(/^\| `(PLAN_GRAPH_[A-Z_]+)` \|/gm)].map((m) => m[1]),
+  );
   const graphjs = readFileSync('lib/graph.js', 'utf8');
   const start = graphjs.indexOf('const REFUSAL_MESSAGES');
   const block = graphjs.slice(start, graphjs.indexOf('})', start));
@@ -79,6 +97,31 @@ const protocol = readFileSync('docs/protocol.md', 'utf8');
     'missing from the table: ' + codes.filter((c) => !table.has(c)).join(', '));
   ck('the table lists nothing the engine cannot return', [...table].every((c) => codes.includes(c)),
     'listed but not implemented: ' + [...table].filter((c) => !codes.includes(c)).join(', '));
+
+  /* §17.2 states the three codes the canvas raises on its own. The other half of
+   * that claim is the interesting one: no engine code may hide in there, and no
+   * client code may be missing from it, or the two tables drift into two
+   * vocabularies for one kind of answer. */
+  const canvas = readFileSync('client.canvas.js', 'utf8');
+  const clientRaised = new Set(
+    [...canvas.matchAll(/setNotice\(\{\s*(?:kind: '[a-z]+',\s*)?code: '(PLAN_GRAPH_[A-Z_]+)'/g)].map(
+      (m) => m[1],
+    ),
+  );
+  /* The canvas also raises `PLAN_GRAPH_INVALID` for its own pre-save check —
+   * the same code, the same sentence, just caught before the round trip — so it
+   * belongs in §17.1, not here. What must hold is that every canvas code is
+   * documented somewhere, and that the two tables do not both list one code as
+   * if they were different things. */
+  const enginePrefixed = new Set([...table].map((c) => 'PLAN_GRAPH_' + c));
+  ck('every code the canvas raises is documented',
+    [...clientRaised].every((c) => clientTable.has(c) || enginePrefixed.has(c)),
+    'raised but undocumented: ' + [...clientRaised].filter((c) => !clientTable.has(c) && !table.has(c)).join(', '));
+  ck('§17.2 lists nothing the canvas does not raise',
+    [...clientTable].every((c) => clientRaised.has(c)),
+    'documented but not raised: ' + [...clientTable].filter((c) => !clientRaised.has(c)).join(', '));
+  ck('§17.2 lists only codes §17.1 does not', [...clientTable].every((c) => !enginePrefixed.has(c)),
+    'in both tables: ' + [...clientTable].filter((c) => enginePrefixed.has(c)).join(', '));
   /* The `details` paragraph is the other half of the contract: a code whose
    * keys are not written down is a code a client has to guess at. */
   const detailsLine = protocol.slice(protocol.indexOf('`details` keys per code:'));

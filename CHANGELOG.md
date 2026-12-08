@@ -8,6 +8,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **§17.2 in the protocol: the three refusals the editor raises without asking
+  the host.** `PLAN_GRAPH_TOO_MANY_NODES`, `PLAN_GRAPH_TOO_MANY_EDGES` and
+  `PLAN_GRAPH_DECIDE_NEEDS_BRANCHES` carry the same prefix and the same
+  locale keys as the seventeen engine codes, and none of them appeared in the
+  document. `tests/refusal-text.mjs` now reads the canvas's `setNotice` calls
+  and holds both directions: nothing raised is undocumented, nothing
+  documented is unraised, and no code sits in both tables.
+
 - **A check that reaches a connection with the arrow keys, and proves it by deleting one.**
 - `ConnectField` in the node pane: a picker and a Connect button that make an
   edge without a drag, and a sentence instead of a dead row when there is

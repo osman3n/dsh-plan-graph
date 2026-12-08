@@ -1264,6 +1264,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   holding the caret, so the attribute claimed seven times over that each card
   owned a key it did not.
 
+- **The protocol document describes every refusal the editor can show, and a
+  test reads both directions.** Three of the codes the canvas raises on its own
+  (`PLAN_GRAPH_TOO_MANY_NODES`, `PLAN_GRAPH_TOO_MANY_EDGES`,
+  `PLAN_GRAPH_DECIDE_NEEDS_BRANCHES`) shared the prefix, the sentences and the
+  locale keys of the seventeen engine codes and appeared in no document, so a
+  reader grepping the protocol for a message they had just seen found nothing.
+  §17.2 now lists the three, with the sentence each one shows, and says which
+  two of them mirror a §11 problem code and why the third is a client-only rule.
+  `tests/refusal-text.mjs` reads the canvas's `setNotice` calls and holds the
+  table both ways: no code raised and undocumented, none documented and
+  unraised, and no code sitting in both tables. Proved red by deleting the
+  `DECIDE_NEEDS_BRANCHES` row, which fails on
+  `raised but undocumented: PLAN_GRAPH_DECIDE_NEEDS_BRANCHES, PLAN_GRAPH_INVALID`.
+
 - **The four gestures the README prints are the four the driver presses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
