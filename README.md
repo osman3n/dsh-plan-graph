@@ -118,7 +118,14 @@ says `53/53 tests passed, 1 skipped`. With it, `54/54 tests passed`.
 Verified from a fresh `git clone` on a machine that had never run the demo:
 `tests/` holds 54 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
-capture. It copies the five
+capture.
+
+Re-measured for the `0.2.0` clone, and this time the run was also checked to
+change nothing: 53/53 with one skipped before the install, 54/54 after, 86/86
+controls, 14 routes captured, and `git status` empty afterwards — the fourteen
+PNGs it regenerated are byte-for-byte the ones in the repository, so the pictures
+in this file are what the current code draws and not a snapshot someone forgot to
+refresh. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
 captures one PNG per route.
