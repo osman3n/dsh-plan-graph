@@ -493,6 +493,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **A connection could be selected, edited and deleted with a pointer, and with nothing else.**
+- Enter was dead on every button in the editor. The canvas handles Enter on
+  its root to open the selected step in the pane, and that branch
+  `preventDefault()`ed unconditionally, so a key pressed on a focused button
+  bubbled in and was swallowed: measured, Enter on `add-node` added no node,
+  Enter on `expand-toggle` revealed nothing and Enter on the overflow button
+  opened no menu, while Space worked on all three. The canvas now declines
+  Enter when the focused element is a button, a link, a summary, or anything
+  with a menuitem, tab or button role.
 - A plan could not be finished without dragging a port. The only way to draw
   an edge was to press the 12px dot on the right edge of a card and drag it
   onto another card, which left the one gesture that adds a second step as the

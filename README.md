@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4106 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4125 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 885 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 418 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1183,6 +1183,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   owner gained the duplicate guard the drag never had. Two checks drive it:
   pick, press, the edge count rises by one, and the step that was just linked
   drops out of the list.
+- **Enter presses the control that has focus.** The canvas listens for keys on
+  its root, which is correct — a plan is one composite widget — but the Enter
+  branch above it called `preventDefault()` on the way past, whoever had
+  focused it. Measured with real key events: Enter on `add-node` left the node
+  count at 6 and fired no click, while Space on the same button added the node;
+  Enter on `expand-toggle` opened nothing, and Enter on the overflow button did
+  not open the menu. Every button in the editor and the pane was dead to the
+  one key a keyboard user presses to activate them. The overflow items were
+  the exception, and that is what kept it hidden: they live inside
+  `role="menu"`, and the menu guard returns before the Enter branch is reached.
+  The canvas now declines Enter when the focused element is a button, a link, a
+  summary, or anything carrying a menuitem, tab or button role, so the key
+  reaches the control. Space was never the canvas's to take, which is why the
+  defect could sit behind it for so long. A check presses Enter on a toolbar
+  button, on the overflow button and on a pane disclosure, then puts the caret
+  back on the canvas root to confirm Enter still opens the selected step there.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

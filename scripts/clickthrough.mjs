@@ -2136,6 +2136,54 @@ check('inspector', 'More reveals the remaining fields and a rename sticks to the
   assertEqual(card, 'Scope the run', 'the card title after a rename')
 })
 
+check('keyboard', 'Enter presses the control that has focus', async (ctx) => {
+  /* The canvas root handles Enter to open the selected step in the pane, and
+   * its handler is a prop on the root — so a key pressed on a focused button
+   * bubbled into it and was swallowed. Measured with real key events before
+   * the guard: Enter on `add-node` left the node count at 6 and fired no
+   * click, while Space on the same button added the node; Enter on
+   * `expand-toggle`, on `more`, and on every pane button did nothing. The
+   * overflow menu items worked only because the `[role="menu"]` guard returns
+   * before the Enter branch. Space was never the canvas's key, which is why
+   * the defect could hide behind it. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+
+  /* A button. */
+  const nodes = await ctx.count('.pg-node')
+  await ctx.focus('[data-pg="add-node"]')
+  await ctx.key('Enter')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-node'), nodes + 1, 'Enter on Add node did not add a node')
+
+  /* The overflow button. */
+  await ctx.focus('[data-pg="more"]')
+  await ctx.key('Enter')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-menu'), 1, 'Enter on the overflow button did not open the menu')
+  await ctx.key('Escape')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-menu'), 0, 'Escape did not close the menu Enter opened')
+
+  /* A disclosure inside the pane. */
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(240)
+  const open = await ctx.count('.pg-insp-ai-body')
+  await ctx.focus('[data-pg="expand-toggle"]')
+  await ctx.key('Enter')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-insp-ai-body'), open + 1,
+    'Enter on the pane disclosure did not reveal the box Enter is supposed to open')
+
+  /* And the canvas still owns Enter when the root itself has focus. */
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(200)
+  await ctx.focus('.pg-root')
+  await ctx.key('Enter')
+  await ctx.sleep(320)
+  const title = await ctx.text('.pg-insp-now-name')
+  assert(title !== null, 'Enter on the canvas root no longer opens the selected step')
+})
+
 check('inspector', 'a connection can be made without dragging a port', async (ctx) => {
   /* The only way to draw an edge was to press a 12px dot on the right edge of
    * a card and drag it onto another card. That made the one gesture that

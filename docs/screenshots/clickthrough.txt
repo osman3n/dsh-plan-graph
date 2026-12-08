@@ -1,4 +1,4 @@
-plan-graph click-through — 82 checks
+plan-graph click-through — 83 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -56,6 +56,7 @@ PASS  inspector · Submit appears with the first keystroke and writes the instru
 PASS  inspector · Expand with AI sends the rough note and applies only the instruction
 PASS  inspector · Expand with AI refuses an empty note without calling the model
 PASS  inspector · More reveals the remaining fields and a rename sticks to the card
+PASS  keyboard · Enter presses the control that has focus
 PASS  inspector · a connection can be made without dragging a port
 PASS  inspector · a step pointed at every other step is told so instead of shown a dead picker
 PASS  inspector · Delete in the pane removes the step
@@ -83,4 +84,4 @@ PASS  layout · a plan that does not fit says so, and the hint fits it
 PASS  contrast · every label clears WCAG AA in both palettes
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-82/82 passed
+83/83 passed

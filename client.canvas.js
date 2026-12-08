@@ -3145,6 +3145,25 @@ window.__ModuleLoader__.load({
               target.tagName === 'TEXTAREA' ||
               target.tagName === 'SELECT' ||
               target.isContentEditable === true);
+          /* A control that carries its own Enter has to keep it. This handler
+           * is a prop on the root, so a key pressed on a focused button
+           * bubbles here too — and the Enter branch below preventDefaults
+           * unconditionally, which meant every button in the toolbar and the
+           * pane was dead to Enter. Measured with real key events: Enter on
+           * `add-node` left the node count at 6 and fired no click at all,
+           * while Space on the same button added the node; Enter on
+           * `expand-toggle` and on the overflow button did nothing. The menu
+           * items only worked because the `[role="menu"]` guard returns before
+           * this branch. Space was never ours, which is why the defect hid
+           * behind it. */
+          const interactive =
+            Boolean(target) &&
+            typeof target.closest === 'function' &&
+            Boolean(
+              target.closest(
+                'button, a[href], summary, [role="button"], [role="menuitem"], [role="menuitemradio"], [role="menuitemcheckbox"], [role="tab"]'
+              )
+            );
           const mod = event.metaKey || event.ctrlKey;
           if (mod && !typing && (event.key === 'z' || event.key === 'Z')) {
             event.preventDefault();
@@ -3244,7 +3263,7 @@ window.__ModuleLoader__.load({
             runAutoLayout();
             return;
           }
-          if (event.key === 'Enter') {
+          if (event.key === 'Enter' && !interactive) {
             event.preventDefault();
             if (!selRef.current.primary) cycleSelection(1);
             setFocusToken((value) => value + 1);
