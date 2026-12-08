@@ -730,14 +730,14 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   carries an inert seat and one check reads its computed `display` in the overlay
   (`block`), inside the tab (`none`), and after leaving (`block` again).
 - **The dialog's `aria-modal` is true, and a check now proves it.** A Tab walk over the open
-overlay found that nine presses put focus on `document.body` and a tenth walked into the demo
-page behind the scrim — the dialog claimed the rest of the page was inert and nothing made it so.
-`Frame` wraps `Tab` at both ends and pulls focus back in if it is ever found outside; the check
-drives fifteen presses forward and four backward and then asserts `Escape` still closes, which is
-what proves the handler only ever intercepted `Tab`. The same walk settled a question I had
-written down as a limitation: the inspector pane does sit after the canvas in DOM order, but
-`Enter` reaches it in one keypress even when the press has to pick a selection first, so tabbing
-forward is for the toolbar and `Enter` is for the step you just chose.
+  overlay found that nine presses put focus on `document.body` and a tenth walked into the demo
+  page behind the scrim — the dialog claimed the rest of the page was inert and nothing made it so.
+  `Frame` wraps `Tab` at both ends and pulls focus back in if it is ever found outside; the check
+  drives fifteen presses forward and four backward and then asserts `Escape` still closes, which is
+  what proves the handler only ever intercepted `Tab`. The same walk settled a question I had
+  written down as a limitation: the inspector pane does sit after the canvas in DOM order, but
+  `Enter` reaches it in one keypress even when the press has to pick a selection first, so tabbing
+  forward is for the toolbar and `Enter` is for the step you just chose.
 
 **The plan list survives the crash it was designed around.** `index.json` is a
   cache of what is beside it, and the write order that makes a save atomic — graph
@@ -791,34 +791,34 @@ forward is for the toolbar and `Enter` is for the step you just chose.
   `"undefined"`. What this does not prove: two DSH processes writing one file, since
   the mutex is per store instance.
 - **A refusal arrives as a sentence, with its values filled in.** Two `.catch`
-blocks in the canvas and the pane used to build their own
-`t('error.' + code)` and call the formatter with no values. The formatter
-leaves a template alone when it is given nothing to substitute, so a stale
-revision read "Revision {revision} is no longer current." — braces, on screen,
-at the one moment the text has to carry facts. Both now go through a
-`refusalText` helper that reads the host's `details` (including `count`, which
-on an invalid graph is the length of `details.problems` rather than a field of
-its own), falls back to the host's own sentence for a code with no entry, and
-never paints the key. The overlay went further wrong: it filled `{revision}`
-with the revision the tab was on — the *stale* number — so the sentence named
-the out-of-date revision as though it were the current one, while the detail
-line beside it named the right one, and the canvas banner had a fourth variant
-that fell back to the revision on screen. There is one helper now, and the test
-fails if any surface starts spelling an error key of its own again.
-`tests/refusal-text.mjs` holds the three copies of the helper — the chunks
-cannot share code — to each other and fails if they drift; the click-through
-presses Draft start with the host refusing and reads the note beside the
-button, and reads the overlay's headline against the table's own string.
+  blocks in the canvas and the pane used to build their own
+  `t('error.' + code)` and call the formatter with no values. The formatter
+  leaves a template alone when it is given nothing to substitute, so a stale
+  revision read "Revision {revision} is no longer current." — braces, on screen,
+  at the one moment the text has to carry facts. Both now go through a
+  `refusalText` helper that reads the host's `details` (including `count`, which
+  on an invalid graph is the length of `details.problems` rather than a field of
+  its own), falls back to the host's own sentence for a code with no entry, and
+  never paints the key. The overlay went further wrong: it filled `{revision}`
+  with the revision the tab was on — the *stale* number — so the sentence named
+  the out-of-date revision as though it were the current one, while the detail
+  line beside it named the right one, and the canvas banner had a fourth variant
+  that fell back to the revision on screen. There is one helper now, and the test
+  fails if any surface starts spelling an error key of its own again.
+  `tests/refusal-text.mjs` holds the three copies of the helper — the chunks
+  cannot share code — to each other and fails if they drift; the click-through
+  presses Draft start with the host refusing and reads the note beside the
+  button, and reads the overlay's headline against the table's own string.
 - **Every advertised validation code can actually be provoked.** `docs/protocol.md`
-§11 is a table of 22 problem codes, and the verification document claimed each one had
-been "triggered with a crafted fixture" — a claim no test in the suite could rerun.
-`tests/problem-codes.mjs` compares the table to the `push()` literals in both directions and then
-hands `validateGraph()` a graph that is wrong in exactly one way for each of the 22. Fifteen are
-provoked by an otherwise-valid graph, so the code fires *because* of the single edit; the file
-records why the other seven cannot be (a duplicate id leaves the edge naming an ambiguous node,
-a collapsed self-edge strands its neighbour, the three structural codes describe one shape, and
-the two ceilings are measured against a lowered limit). Neutering one `duplicate_id` branch reads
-`codes provoked 21 / 22`; a `push()` nothing documents fails the reverse comparison.
+  §11 is a table of 22 problem codes, and the verification document claimed each one had
+  been "triggered with a crafted fixture" — a claim no test in the suite could rerun.
+  `tests/problem-codes.mjs` compares the table to the `push()` literals in both directions and then
+  hands `validateGraph()` a graph that is wrong in exactly one way for each of the 22. Fifteen are
+  provoked by an otherwise-valid graph, so the code fires *because* of the single edit; the file
+  records why the other seven cannot be (a duplicate id leaves the edge naming an ambiguous node,
+  a collapsed self-edge strands its neighbour, the three structural codes describe one shape, and
+  the two ceilings are measured against a lowered limit). Neutering one `duplicate_id` branch reads
+  `codes provoked 21 / 22`; a `push()` nothing documents fails the reverse comparison.
 
 **The text is readable, and that is now measured rather than assumed.** A
   `color-mix` review of the stylesheet would have passed: every colour was a

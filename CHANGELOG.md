@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Markdown list continuations were rendering as separate paragraphs.**
+  Thirty-five continuation lines across three bullets in the verification
+  section had lost their two-space indent, so a bullet that reads as one
+  paragraph on GitHub read as eighteen in the source and, worse, the
+  parenthetical evidence under each claim broke away from the claim it was
+  evidence for. Re-indented; no prose changed.
+
 - **The stale-revision sentence named the revision that was still current.**
   `lib/panel.js` sends `details: { baseRevision: 3, revision: 9 }`, where
   `baseRevision` is the revision that went out of date and `revision` is where
