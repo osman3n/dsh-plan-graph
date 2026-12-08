@@ -56,7 +56,13 @@ do](#what-it-does-not-do), and the honest sentence is this one, from
 ## Install
 
 The plugin is a bundle: one package directory with a `cordis.patch.yml` that
-inserts one plugin row.
+inserts one plugin row. Current release is
+[v0.2.0](https://github.com/osman3n/dsh-plan-graph/releases/tag/v0.2.0); clone it
+wherever you keep checkouts.
+
+```powershell
+git clone https://github.com/osman3n/dsh-plan-graph
+```
 
 ```powershell
 # from a DeepSeek Harness session
