@@ -443,9 +443,18 @@ deleted; `tests/locale-usage.mjs` keeps the rest honest by failing on any string
 no call site, concatenated family or plugin-manager read can reach.
 
 Colours are `var(--dsw-alias-*)` theme properties — 17 distinct ones across
-the client, zero hex colours and zero non-`--dsw` custom properties. Six of
-the seventeen fall outside the fourteen-token alias core the Theme provider
-guarantees (`--dsw-alias-label-tertiary`, `-label-caption`, `-border-l3`,
+the client, and zero hex colours anywhere. There are four custom properties
+that are not theme tokens (`--pg-text-dim`, `--pg-text-dimmer`, `--pg-ring`,
+`--pg-kind-mark`), and an earlier version of this paragraph claimed there were
+none. That was wrong, and the wrongness was interesting: every one of the four
+is only a local *name* whose value is computed from alias tokens — two are
+`color-mix`s that pull a label colour 60% of the way toward primary so dimmed
+text still tracks the theme, and `--pg-kind-mark` reads `--pg-text-dimmer`
+rather than an alias directly. It is one hop of indirection, not a palette.
+`tests/colours.mjs` pins it that way: the walk is transitive and fails on a
+value that never reaches an alias. Six of the seventeen fall outside the
+fourteen-token alias core the Theme provider guarantees
+(`--dsw-alias-label-tertiary`, `-label-caption`, `-border-l3`,
 `-interactive-bg-hover`, `-interactive-bg-active`, `-button-info-fill`); those
 are app-level tokens, which is legitimate for a plugin that has to colour a
 node by run state, but it means the guaranteed alias list is a floor rather

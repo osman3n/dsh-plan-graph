@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `49/49 tests passed, 1 skipped`. With it, `50/50 tests passed`.
+says `50/50 tests passed, 1 skipped`. With it, `51/51 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -687,6 +687,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   **Discard**. Both are rows now. Every `error.PLAN_GRAPH_*` code is present in both tables
   with the same `{placeholders}`, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
+- **The colour claim in the architecture notes is now measured, and one clause of it was false.**
+  `docs/architecture.md` said the client spends its colours on `var(--dsw-alias-*)` theme
+  properties — "17 distinct ones, zero hex colours and zero non-`--dsw` custom properties".
+  Two of those three were right and the third had never been true: four local custom
+  properties exist. What is true is more useful than what was written, though — every one of
+  the four is a local *name* whose value resolves to alias tokens, two of them through a
+  `color-mix` that dims a label colour by pulling it 60% toward primary, and one of them
+  (`--pg-kind-mark`) by reading `--pg-text-dimmer` rather than an alias directly. That is a
+  hop of indirection, not a private palette. `tests/colours.mjs` pins the real shape: it counts
+  the aliases the document counts, lists the four locals, and walks each local value
+  transitively to an alias, failing on a value that never gets there. The paragraph is
+  corrected in place and the test fails if the false sentence ever comes back. Proved red
+  three ways: a `--pg-bad:#ff0000` in a stylesheet, the document's count changed from 17 to
+  18, and the "zero non-`--dsw`" clause restored.
 - **Every string in the dictionary is reachable, and fifteen were not.** A key nothing
   names is not a crash; it is a sentence a person was meant to see. Fifteen had
   accumulated: the five `command.*` strings for a `/graphy` whose description is a
@@ -1008,7 +1022,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 50 tests; exit non-zero on the first one that fails
+npm test                # 51 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 73 controls, each pressed and checked against the host
 ```

@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A test that holds the colour claim in the architecture notes to the stylesheets.**
+  `tests/colours.mjs` counts the `--dsw-alias-*` tokens the client actually uses, lists the
+  four local custom properties, and walks every local value — transitively, so a local that
+  names another local still resolves — to a theme alias. It also reads the document and fails
+  when the number it quotes drifts from the code, which is how the false clause above was
+  found and how it stays found.
+
 - **A test that every string in the dictionary is reachable.** `tests/locale-usage.mjs`
   classifies all 151 keys by the evidence that something shows them: a literal use, a
   concatenated family (`t('nodeKind.' + kind)`), or the DSH plugin-manager detail page
@@ -415,6 +422,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- A paragraph in `docs/architecture.md` claimed the client had "zero non-`--dsw` custom
+  properties". It has four, and always did. The claim is corrected rather than deleted,
+  because what the four actually are is the interesting part: each is a local name whose
+  value resolves to alias tokens, one of them one hop away through another local. The
+  colour claim is now measured by `tests/colours.mjs` instead of asserted in prose.
 
 - **Every keyboard shortcut ran and none of them was announced.** Ten keys
   worked — `n`, `Delete`, `L`, `0`, `+`, `-`, `Ctrl+Z`, `Ctrl+Shift+Z`,
