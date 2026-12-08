@@ -1720,7 +1720,19 @@ window.__ModuleLoader__.load({
                 return value;
               },
               function (error) {
-                return { ok: false, code: str(error && error.code), message: str(error && error.message) };
+                /* `details` travels with the refusal. Dropping it here is
+                 * harmless for the seventeen lines that are plain sentences and
+                 * fatal for the two that take values — the problem count and the
+                 * stale-revision pair — because a surface with no `details` has
+                 * nothing to fill and can only fall back to the raw message.
+                 * Both of these envelopes used to drop it, which put a template
+                 * in front of a reader on the turn card. */
+                return {
+                  ok: false,
+                  code: str(error && error.code),
+                  message: str(error && error.message),
+                  details: isObject(error && error.details) ? error.details : null
+                };
               }
             );
           },
@@ -2009,7 +2021,19 @@ window.__ModuleLoader__.load({
                 return value;
               },
               function (error) {
-                return { ok: false, code: str(error && error.code), message: str(error && error.message) };
+                /* `details` travels with the refusal. Dropping it here is
+                 * harmless for the seventeen lines that are plain sentences and
+                 * fatal for the two that take values — the problem count and the
+                 * stale-revision pair — because a surface with no `details` has
+                 * nothing to fill and can only fall back to the raw message.
+                 * Both of these envelopes used to drop it, which put a template
+                 * in front of a reader on the turn card. */
+                return {
+                  ok: false,
+                  code: str(error && error.code),
+                  message: str(error && error.message),
+                  details: isObject(error && error.details) ? error.details : null
+                };
               }
             );
           },

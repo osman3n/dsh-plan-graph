@@ -115,15 +115,19 @@ const protocol = readFileSync('docs/protocol.md', 'utf8');
   ck('every code renders a sentence with no holes in it', broken.length === 0, broken.join('\n       '));
 }
 
-const COPIES = ['client.js', 'client.canvas.js', 'client.inspector.js'];
+/* Four files, because there are four surfaces and each needs the builder in its
+ * own bundle. Three were compared and the fourth — the turn card — went on
+ * painting `The graph was not saved: {count} problems.` for as long as nobody
+ * listed it here. */
+const COPIES = ['client.js', 'client.canvas.js', 'client.inspector.js', 'client.surfaces.js'];
 const bodies = {};
 for (const file of COPIES) {
   ck(`${file} has the helper`, typeof extract(file) === 'string');
   bodies[file] = extract(file);
 }
 ck(
-  'all three copies are identical',
-  bodies['client.js'] === bodies['client.canvas.js'] && bodies['client.js'] === bodies['client.inspector.js'],
+  'all four copies are identical',
+  COPIES.every((file) => bodies[file] === bodies['client.js']),
   'the copies drifted apart; they are kept in step on purpose — ' +
     COPIES.filter((file) => bodies[file] !== bodies['client.js']).join(', ')
 );
@@ -230,7 +234,8 @@ ck('an invalid notice counts its problems', /\b2\b/.test(bannerInvalid), bannerI
 for (const [file, name] of [
   ['client.inspector.js', 'inspector'],
   ['client.canvas.js', 'canvas'],
-  ['client.js', 'overlay']
+  ['client.js', 'overlay'],
+  ['client.surfaces.js', 'turn card']
 ]) {
   const source = readFileSync(file, 'utf8');
   /* The helper is the one place allowed to spell the key. A second one is a

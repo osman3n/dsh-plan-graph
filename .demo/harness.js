@@ -484,9 +484,38 @@ const THEME_DARK = `
      * defect this fixture is here to expose, not to hide. */
     let runStatus = stored.run && stored.run.status ? String(stored.run.status) : 'review'
 
+    /* The turn card is the fourth surface that paints a refusal, and the only
+     * one with no route of its own until now. Its strip is fed by a cheap state
+     * read, so the way to make it paint an error is to fail that read.
+     *
+     * The envelope carries a `details` bag on purpose. The two dictionary lines
+     * that take values — the problem count and the stale-revision pair — can
+     * only be filled from `details`, and a stub that sent a bare code and
+     * message would let a surface that drops `details` look correct. */
+    const cardBroken = mode === 'card' && params.get('card') === 'broken'
+
     const plangraph = {
       state(payload) {
         recordHost('state', payload)
+        if (cardBroken) {
+          /* The gateway's failed envelope nests under `error`; a flat
+           * `{ok:false, code, message}` reaches `callRemote` as an empty failure
+           * and paints the generic line instead of this one. Same shape as the
+           * `load` stub above, for the same reason. */
+          return {
+            ok: false,
+            error: {
+              code: 'PLAN_GRAPH_INVALID',
+              message: 'The graph was not saved: 2 problems.',
+              details: {
+                problems: [
+                  { path: '/nodes/0/title', code: 'missing', detail: 'needs a title' },
+                  { path: '/edges/1', code: 'unknown_endpoint', detail: 'no such node' }
+                ]
+              }
+            }
+          }
+        }
         if (mode === 'pick' || mode === 'empty') {
           return { ok: true, attached: false, mode: 'enforce', open: true }
         }

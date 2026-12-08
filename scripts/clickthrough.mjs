@@ -1827,6 +1827,41 @@ check('turn card', 'the card for a paused run says it paused, and Open reaches t
   assert(/advanced/i.test(advanced || ''), `an advanced turn's card said "${advanced}"`)
 })
 
+check('turn card', 'a card that reports a refusal names the count, not the braces', async (ctx) => {
+  /* The turn card is the fourth surface that paints a refusal, and it was the
+   * one that never filled its dictionary line: it looked the key up, found it,
+   * and put the template on screen, so a failed read read "The graph was not
+   * saved: {count} problems." next to a card that otherwise looked fine. Two
+   * things had to be true for that and both are pinned here — the card calls
+   * the shared builder, and the refusal reaches it with its `details` bag
+   * intact. `readState` used to drop `details`, which left the builder nothing
+   * to substitute and made the first alone insufficient. */
+  await ctx.open('view=launcher&launcher=card&card=broken')
+  /* The strip appears when the cheap state read rejects, which is a round trip
+   * after boot, so poll rather than trusting the settle delay. */
+  let shown = null
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    shown = await ctx.text('.pgs-strip__error')
+    if (shown) break
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  assert(shown, 'the card never reported the refusal it was handed')
+  assert(/2 problems/i.test(shown), `the card said "${shown}" instead of naming the count`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(shown), `a template reached the screen: "${shown}"`)
+  assert(!/error\.PLAN_GRAPH_/.test(shown), `a bare key reached the screen: "${shown}"`)
+
+  /* The tooltip carries the host's own sentence. It is a second rendering of
+   * the same refusal and used to be the only place the raw message survived —
+   * so if the visible line gets a sentence and the tooltip keeps the template,
+   * the two disagree about one fact in front of the reader. */
+  const tip = await ctx.evaluate(
+    `(function(){ var el = document.querySelector('.pgs-strip__error');` +
+      ` return el ? el.getAttribute('title') : null; })()`
+  )
+  assert(/2 problems/i.test(tip || ''), `the tooltip read "${tip}"`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(tip || ''), `a template reached the tooltip: "${tip}"`)
+})
+
 check('layout', 'a plan that does not fit says so, and the hint fits it', async (ctx) => {
   /* Below about 1300px a seven-card plan cannot be shown at the 55% floor, and
    * the honest answer is to say so rather than to pretend. Measured on this

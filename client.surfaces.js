@@ -326,7 +326,7 @@ window.__ModuleLoader__.load({
     function readState(raw) {
       if (!raw || typeof raw !== 'object') return { data: null, error: null } ;
       if (raw.ok === false) {
-        return { data: null, error: { code: str(raw.code), message: str(raw.message) } };
+        return { data: null, error: readFailure(raw) };
       }
       const source = raw.payload && typeof raw.payload === 'object' ? raw.payload : raw;
       const status = str(source.status);
@@ -350,12 +350,22 @@ window.__ModuleLoader__.load({
       };
     }
 
+    /**
+     * A refusal reduced to the four fields every surface paints from.
+     *
+     * `details` is the one that matters most and used to be dropped: the two
+     * dictionary lines that take values — the problem count and the stale
+     * revision pair — can only be filled from it, and without it a caller has
+     * nothing to substitute, so the template went to the screen with its braces
+     * intact.
+     */
     function readFailure(error) {
-      if (!error) return { code: '', message: '' };
+      if (!error) return { code: '', message: '', details: null };
+      const details = error && error.details && typeof error.details === 'object' ? error.details : null;
       if (typeof error === 'object') {
-        return { code: str(error.code), message: str(error.message) };
+        return { code: str(error.code), message: str(error.message), details: details };
       }
-      return { code: '', message: String(error) };
+      return { code: '', message: String(error), details: null };
     }
 
     /* ------------------------------------------------------------------ */
@@ -564,16 +574,42 @@ window.__ModuleLoader__.load({
         return translate(bound, key, params);
       }
 
-      /** An error code becomes its dictionary line; otherwise the raw message. */
-      function tError(error) {
-        const code = error && typeof error === 'object' ? str(error.code) : '';
-        if (code) {
-          const key = 'error.' + code;
-          const text = t(key);
-          if (text !== key) return text;
-        }
-        if (error && typeof error.message === 'string' && error.message) return error.message;
-        return t('error.generic');
+      /**
+       * A refusal arrives as a sentence, with its values filled in.
+       *
+       * This is the fourth copy of the same builder, for the same reason as the
+       * other three: the chunks cannot be loaded into one another, so there is no
+       * module to share. The copies are held to each other by `tests/refusal-text.mjs`,
+       * which parses all four out of the sources and compares them byte for byte.
+       *
+       * Putting the dictionary line straight on screen without filling it is what
+       * this function exists to prevent: two of the seventeen lines carry
+       * placeholders, and a caller that cannot supply them has to fall back to the
+       * sentence the host wrote, never to half a template with braces in it.
+       *
+       * @param {object|null} error the refusal, as thrown or as received
+       * @param {function} t the dictionary lookup for the surface's locale
+       * @returns {string} a complete sentence, never a template
+       */
+      function refusalText(error, t) {
+        const code = error && error.code ? String(error.code) : '';
+        const details = error && error.details && typeof error.details === 'object' ? error.details : null;
+        const template = code ? t('error.' + code) : '';
+        const fallback = (error && error.message ? String(error.message) : '') || t('error.generic');
+        if (!template || template === 'error.' + code) return fallback;
+        let complete = true;
+        const filled = template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+          let value = details ? details[name] : undefined;
+          if (name === 'count' && !Number.isSafeInteger(value)) {
+            value = details && Array.isArray(details.problems) ? details.problems.length : (error && error.count);
+          }
+          if (value === undefined || value === null) {
+            complete = false;
+            return match;
+          }
+          return String(value);
+        });
+        return complete ? filled : fallback;
       }
 
       function openGraph(graphId) {
@@ -870,7 +906,7 @@ window.__ModuleLoader__.load({
         NS: NS,
         store: store,
         t: t,
-        tError: tError,
+        refusalText: refusalText,
         install: install,
         dispose: dispose,
         refresh: refresh,
@@ -1022,7 +1058,7 @@ window.__ModuleLoader__.load({
           h(
             'span',
             { key: 'error', className: 'pgs-strip__error', title: slice.error.message || '' },
-            surface.tError(slice.error),
+            surface.refusalText(slice.error, t),
           ),
         );
       }

@@ -589,10 +589,10 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2085 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 3599 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 787 | The node and edge inspector. |
-| `client.surfaces.js` | 1206 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
+| `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 423 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
 | `locale/en.json`, `locale/zh.json` | 164 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
@@ -846,7 +846,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 67 checks that click the toolbar
+  boots the same page and drives it through CDP: 71 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -859,6 +859,27 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the wrong callback paints exactly like one that works. A page that dies mid-run
   fails the sweep instead of leaving the rest "passing" against a blank document.
   What it does not prove: that the real gateway answers the way the fake does.
+- **A refusal reaches the turn card as a sentence, with its values filled in.**
+  The card is the one surface that lives in the conversation rather than in a
+  window, and it was the only one that printed templates: a failed read showed
+  `The graph was not saved: {count} problems.` and `Revision {baseRevision} is no
+  longer current; the graph is at revision {revision}.` — the braces, on screen.
+  Three layers had each dropped the field that fills them: `bridge.state` and
+  `api.load` answered `{ok:false, code, message}` with no `details`, `readState`
+  dropped it again, and `tError` returned the raw template after checking only
+  that the key existed. All three now carry `details`, and `tError` is the fourth
+  copy of the shared refusal builder. The copies are unavoidable — the chunks
+  cannot import from one another — so `tests/refusal-text.mjs` compares all four
+  byte for byte and fails when any one drifts; it was comparing three, which is
+  exactly why this fourth went unnoticed. Writing the check found two more bugs
+  on the same path: `surface.refusalText(slice.error)` was called without the
+  dictionary and crashed the whole card with `TypeError: t is not a function`, and
+  the demo's refusal stub used a flat `{ok:false, code}` envelope where the real
+  gateway nests under `error`, so the route would have shown the generic line
+  even with the fix in place. Pinned by `a card that reports a refusal names the
+  count, not the braces`, which reads both the visible text and its `title`; making
+  the card append a stray `{count}` turns it red with
+  `a template reached the screen: "The graph was not saved: 2 problems.{count}"`.
 - **A decision answers you, in the words the host used.** Pressing **Approve**
   reached the host and then stopped there: `onApprove` and `onReject` both threw
   the resolved value away, so the sentence the host writes for every decision —
@@ -930,7 +951,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 48 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 70 controls, each pressed and checked against the host
+npm run clickthrough    # 71 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
