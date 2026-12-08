@@ -110,8 +110,9 @@ Without it that test skips loudly (exit 77) instead of passing, and the count
 says `52/52 tests passed, 1 skipped`. With it, `53/53 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
-all), then `npm i --no-save` and all 14 routes capture. It copies the five
+`tests/` holds 53 test files, every one of them ran but the Cordis test (that
+clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
+capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
 captures one PNG per route.
@@ -1263,6 +1264,14 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   an option in a listbox and `Enter` opens the **selection**, not the card
   holding the caret, so the attribute claimed seven times over that each card
   owned a key it did not.
+
+- **The fresh-clone note counted tests that no longer existed.** It read "46
+  tests passed and the Cordis one skipped" beside a `tests/` directory holding
+  53 files, so it described a repository three sessions old. The number was
+  re-measured against a real `git clone` of the pushed branch, and it now states
+  the count of test files with the one that skips named — both halves read from
+  disk by `tests/readme-counts.mjs`, because a count that depends on whether an
+  optional package happens to be installed is not a number a README can promise.
 
 - **The protocol document describes every refusal the editor can show, and a
   test reads both directions.** Three of the codes the canvas raises on its own

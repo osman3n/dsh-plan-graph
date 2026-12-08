@@ -14,7 +14,7 @@
  * otherwise pass.
  */
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -120,6 +120,33 @@ ck(
   'the command block states the same number, and it is the same number',
   commandClaim === realChecks,
   `README says ${commandClaim}, the driver has ${realChecks}`
+);
+
+/* The same rot, one paragraph down: the fresh-clone note said how many tests a
+ * clone with no `node_modules` runs. It said 46 while `tests/` held 53 files and
+ * 52 of them ran there, so the sentence described a repository three sessions
+ * old. The exact count depends on whether Cordis happens to be installed, which
+ * is not something a README can promise, so the sentence now states the number
+ * of test files — a fact read from disk — and names the one that skips. Both
+ * halves are checked. */
+const testFiles = readdirSync(join(ROOT, 'tests')).filter(
+  (name) => (name.endsWith('.mjs') || name.endsWith('.cjs')) && name !== 'run-all.mjs'
+);
+const cloneClaim = Number((readme.match(/`tests\/` holds (\d+) test files/) || [])[1]);
+ck(
+  'the fresh-clone note states how many test files there are',
+  cloneClaim === testFiles.length,
+  `README says ${cloneClaim}, tests/ holds ${testFiles.length}`
+);
+/* And it must still name the one test a bare clone cannot run. If the Cordis
+ * test is ever made unconditional, the sentence becomes a lie nobody notices. */
+const cordisOptional = /process\.exit\(77\)/.test(
+  readFileSync(join(ROOT, 'tests', 'inject.mjs'), 'utf8')
+);
+ck(
+  'the note names the test a bare clone skips, and that test still skips',
+  cordisOptional && /every one of them ran but the Cordis test/.test(readme),
+  `inject.mjs ${cordisOptional ? 'still skips' : 'no longer skips'}`
 );
 
 console.log(`${passed} passed, ${failed} failed`);

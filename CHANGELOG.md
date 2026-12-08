@@ -8,6 +8,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A guard on the fresh-clone note, after finding it wrong.** The README said
+  "46 tests passed and the Cordis one skipped" while `tests/` held 53 files;
+  re-measured against a real clone of the pushed branch, the true figure was 52
+  of 53. The sentence now states the number of test files and names the one that
+  skips, because the exact count depends on whether an optional package is
+  installed. `tests/readme-counts.mjs` reads both halves from disk, and also
+  asserts that `tests/inject.mjs` still has the `exit(77)` branch the sentence
+  describes — otherwise the note would go on describing a skip that no longer
+  exists.
+
 - **§17.2 in the protocol: the three refusals the editor raises without asking
   the host.** `PLAN_GRAPH_TOO_MANY_NODES`, `PLAN_GRAPH_TOO_MANY_EDGES` and
   `PLAN_GRAPH_DECIDE_NEEDS_BRANCHES` carry the same prefix and the same

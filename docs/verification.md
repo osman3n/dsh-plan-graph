@@ -860,6 +860,7 @@ entry as open.
 | 5x | a connection is reachable from the keyboard, named, editable and deletable | PASS (ten arrow presses reached zero connections and the tree held no edge; a connection now reads as an option named from its two ends, opens a pane headed "Connection details", and `Delete` removes it) |
 | 5w | a page that cannot load a chunk names the request, not the plugin's symptom | PASS (`no chunk registered as client.inspector.js` named no URL; `Network.loadingFailed` carries a request id and no URL, so the reporter joins it against `requestWillBeSent`) |
 | 5y | the protocol document lists every refusal the editor can raise, checked in both directions | PASS (three client-only codes were in no document; §17.2 now carries them and the test reads `setNotice` to hold the table) |
+| 5z | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 
