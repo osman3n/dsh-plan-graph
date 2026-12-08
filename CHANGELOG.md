@@ -8,6 +8,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The connection picker explains the ceiling instead of disappearing.** At
+  160 connections the field vanished from the node pane, which is the same
+  defect the Add-node button had — the action becomes impossible and nothing
+  says why. It now prints the sentence the banner already carries, and the
+  pane's two ceiling checks are pinned by `tests/node-pane.mjs`. A one-step
+  plan still shows nothing, because "you have reached 160 connections" is a lie
+  about a graph with none.
+
 - **A guard on the fresh-clone note, after finding it wrong.** The README said
   "46 tests passed and the Cordis one skipped" while `tests/` held 53 files;
   re-measured against a real clone of the pushed branch, the true figure was 52

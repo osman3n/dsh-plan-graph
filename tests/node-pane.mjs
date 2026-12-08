@@ -261,6 +261,33 @@ fresh.forEach((key) => {
   )
 })
 
+/* ---- 7b. at the connection ceiling the pane says so instead of vanishing ---- */
+const atCeiling = html(
+  React.createElement(Inspector, {
+    t,
+    node,
+    edge: null,
+    nodeState: 'pending',
+    focusToken: 0,
+    connectTargets: [{ id: 'other', title: 'Other step', linked: false }],
+    canConnect: false,
+    edgeLimit: 160,
+    onConnect: () => {},
+    onUpdateNode: () => {},
+    onUpdateEdge: () => {},
+    onDelete: () => {}
+  })
+)
+check(
+  'the pane prints the connection limit rather than hiding the field',
+  atCeiling.indexOf(t('error.PLAN_GRAPH_TOO_MANY_EDGES', { count: 160 })) >= 0,
+  'nothing said why the picker disappeared'
+)
+check(
+  'and it does not offer a picker that cannot act',
+  atCeiling.indexOf('data-pg="connect-to"') < 0 && atCeiling.indexOf('data-pg="connect-add"') < 0
+)
+
 /* ---- 8. the pane carries no hardcoded colour ---- */
 const source = readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8')
 check('the inspector uses theme tokens, not hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(source))

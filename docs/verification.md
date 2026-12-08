@@ -861,6 +861,7 @@ entry as open.
 | 5w | a page that cannot load a chunk names the request, not the plugin's symptom | PASS (`no chunk registered as client.inspector.js` named no URL; `Network.loadingFailed` carries a request id and no URL, so the reporter joins it against `requestWillBeSent`) |
 | 5y | the protocol document lists every refusal the editor can raise, checked in both directions | PASS (three client-only codes were in no document; §17.2 now carries them and the test reads `setNotice` to hold the table) |
 | 5z | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
+| 6a | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 

@@ -605,6 +605,7 @@ window.__ModuleLoader__.load({
           t: t,
           targets: props.connectTargets,
           canConnect: props.canConnect,
+          edgeLimit: props.edgeLimit,
           onConnect: (toId) => props.onConnect(node.id, toId)
         }),
         h('div', { className: 'pg-insp-sep' }),
@@ -631,8 +632,22 @@ window.__ModuleLoader__.load({
       const targets = Array.isArray(props.targets) ? props.targets : [];
       const [choice, setChoice] = useState('');
       const free = targets.filter((target) => !target.linked);
-      if (props.canConnect === false) return null;
+      /* A one-step plan has nowhere to connect to, and the ceiling sentence
+       * would be a lie about a graph with no edges. Nothing to offer, nothing
+       * to say. */
       if (!targets.length) return null;
+      /* At the ceiling the field used to disappear, which is the same defect
+       * the Add-node button had: an action becomes impossible and nothing says
+       * why. The canvas already has the sentence, so the pane prints it instead
+       * of going quiet. */
+      if (props.canConnect === false) {
+        return h(
+          'div',
+          { className: 'pg-insp-field' },
+          h(Label, { id: 'pg-connect-to' }, t('editor.connectTo')),
+          h('span', { className: 'pg-insp-hint' }, t('error.PLAN_GRAPH_TOO_MANY_EDGES', { count: props.edgeLimit }))
+        );
+      }
       /* Every other step already has an edge out of this one: a select holding
        * nothing but its placeholder and a Connect button that can never
        * enable are two controls that cannot act, which is the thing this
@@ -865,6 +880,7 @@ window.__ModuleLoader__.load({
               nodeState: props.nodeState,
               connectTargets: props.connectTargets,
               canConnect: props.canConnect,
+              edgeLimit: props.edgeLimit,
               onConnect: props.onConnect,
               onUpdateNode: props.onUpdateNode,
               onDelete: props.onDelete,

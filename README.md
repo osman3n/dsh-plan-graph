@@ -598,8 +598,8 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4206 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 885 | The node and edge inspector. |
+| `client.canvas.js` | 4207 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 901 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 424 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1221,7 +1221,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the button carries `aria-disabled` and states the limit as its title before
   it is pressed. It keeps its place in the tab ring, because a control that
   vanishes cannot be asked why. The same sentence answers the 160-connection
-  ceiling, which had the same silent `return` on the drag path.
+  ceiling, which had the same silent `return` on the drag path — and the pane's
+  connection picker, which vanished at the ceiling instead, now prints it too.
+  `tests/node-pane.mjs` renders the pane at `canConnect: false` to hold that.
 - **The legend can be moved without a pointer.** Dragging the panel was the
   only move in the editor with no keyboard path, and the reach audit said so:
   of every element carrying a `data-pg` hook, `legend-grip` was the one no Tab

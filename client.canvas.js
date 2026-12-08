@@ -4162,6 +4162,7 @@ window.__ModuleLoader__.load({
                   focusToken: focusToken,
                   connectTargets: connectTargets,
                   canConnect: doc.edges.length < MAX_EDGES,
+                  edgeLimit: MAX_EDGES,
                   onConnect: (fromId, toId) => connect(fromId, toId),
                   onUpdateNode: updateNode,
                   onUpdateEdge: updateEdge,
