@@ -226,6 +226,26 @@
       truncated.length ? truncated.join('; ') :
         cards.length + ' cards, titles and branch chips fit their boxes')
 
+    /* 2a-bis. and nothing sticks out of the card.
+     * `clip.truncation` catches text crushed INSIDE its box; this catches the
+     * opposite, which is what the fixed 104px card did once its children
+     * stopped being allowed to shrink: the second title line was drawn past
+     * the card's bottom border, on top of the branch chips. Both are needed —
+     * one box cannot be both too small and too large, so a card that satisfies
+     * this pair has been sized to its content rather than guessed at. */
+    var spilling = []
+    cards.forEach(function (card) {
+      var id = card.getAttribute('data-node-id')
+      var bottom = box(card).bottom
+      Array.prototype.slice.call(card.children).forEach(function (child) {
+        if (child.classList.contains('pg-port')) return
+        var over = box(child).bottom - bottom
+        if (over > 0.5) spilling.push(id + ' ' + child.className.split(' ')[0] + ' runs ' + round(over) + 'px past the card')
+      })
+    })
+    add('clip.overflow', spilling.length === 0,
+      spilling.length ? spilling.join('; ') : 'every card holds what it paints')
+
     /* 2b. the glyphs are still where the browser says they are.
      * Every corner of every text rectangle is hit-tested. If the card itself
      * is clipped (the returned clip-path), corners near the slanted edge

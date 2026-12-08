@@ -603,7 +603,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4207 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4221 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 901 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 424 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1259,6 +1259,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   and `ArrowDown` exactly 8px down, and the selected id is unchanged after
   both. The new place is written to storage by the same path a drag writes it,
   so a nudged panel comes back where it was put.
+- **A card is tall enough to hold the largest thing it can be asked to show.**
+  The fixed 104px card was shorter than its own design: a two-line title, the
+  two rows of branch chips a decision can carry, and the state foot together
+  need **125px** measured, so the title's second line was drawn past the card's
+  bottom border and printed on top of the chips. It survived every test in this
+  repository and it broke the Linux CI run, because the font there is wider and
+  only a wider font made the title wrap. The card is 132px now, the title and
+  the chips are `flex: 0 0 auto` so nothing is squeezed into a box that cannot
+  hold it, and two assertions hold both halves of that: `clip.truncation`
+  catches text crushed inside its box, and a new `clip.overflow` catches a card
+  that paints past its own edge. Neither alone would have found this — the bug
+  was both at once, a card too short for its content whose content was then
+  allowed to shrink. Forcing the box back to 104px turns `clip.overflow` red
+  with `choose pg-node-foot runs 8.75px past the card`.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

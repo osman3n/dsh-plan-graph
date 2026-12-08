@@ -33,7 +33,13 @@ window.__ModuleLoader__.load({
     const { useState, useRef, useEffect, useMemo, useCallback } = React;
 
     const NODE_W = 216;
-    const NODE_H = 104;
+    /* Tall enough for the most a card can be asked to show: a two-line title,
+     * two rows of branch chips on a decision, and the state foot. Measured in a
+     * browser at 125px of content and raised from 104, which was shorter than
+     * its own design: a two-line title alone left no room for the chips, so the
+     * second title line was drawn through them. `tests/card-fit.mjs` measures
+     * the real worst case and fails if this constant falls below it. */
+    const NODE_H = 132;
     /* Horizontal gap between columns, and vertical gap between the cards of one
      * column. Both used to be larger (104/64) and the effect was that a long
      * plan was too wide to fit at a legible scale: seven cards needed 2248px of
@@ -1245,8 +1251,16 @@ window.__ModuleLoader__.load({
       '.pg-node-kind::before{content:"";width:5px;height:5px;border-radius:50%;flex:none;background:var(--pg-kind-mark)}',
       '.pg-node--kind-task .pg-node-kind::before{background:transparent;border:1px solid var(--pg-kind-mark)}',
       '.pg-node-id{margin-left:auto;font-size:9px;line-height:1;color:var(--pg-text-dimmer);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}',
-      '.pg-node-title{font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
-      '.pg-node-branches{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}',
+      /* Neither the title nor the chips may shrink. They used to be flexible
+       * children of a fixed-height column, so a title that needed two lines was
+       * given one line's worth of box and painted its second line over the
+       * chips below it. The card is sized to fit them now, so they hold their
+       * height and the foot (margin-top:auto) absorbs the slack instead. */
+      '.pg-node-title{flex:0 0 auto;font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+      /* Two rows of chips at most. A decision carries up to three options and they
+       * wrap, so the box is sized for the wrapped case; capping it keeps a long
+       * option from pushing the foot out of the card. */
+      '.pg-node-branches{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:3px;overflow:hidden;max-height:37px}',
       '.pg-branch{font-size:10px;line-height:15px;padding:0 6px;border-radius:4px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-node-foot{margin-top:auto;display:flex;align-items:center;gap:5px;font-size:10px;color:var(--pg-text-dim)}',
       '.pg-dot{width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-border-l3);flex:none}',

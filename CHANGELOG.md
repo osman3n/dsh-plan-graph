@@ -550,6 +550,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A two-line title printed on top of the branch chips.** The card was a fixed
+  104px box and its title and chips were allowed to shrink, so a title that
+  needed two lines got one line's worth of height and drew the rest outside the
+  card. Measured, the worst card needs 125px. It now gets 132px, the title and
+  chips no longer shrink, and the foot takes the slack. Found by the first Linux
+  CI run, where the wider font is what made the title wrap.
 - **Two tests named the maintainer's home directory in a public repository.**
   `tests/live-guard.mjs` and `tests/live-run.mjs` both hard-coded
   `C:/Users/osman_lam/Projects/Basic/.dsh/plan-graph/...` as the path to the real

@@ -330,6 +330,12 @@ async function captureRoute(cdp, route) {
         total: report ? report.total : null,
         skipped: report ? report.skipped : null,
         failedIds: report ? report.checks.filter(function(c){return c.status==='fail'}).map(function(c){return c.id}) : [],
+        /* The id alone says WHICH assertion turned red and nothing about what
+         * it measured. In CI that is the whole difference between "clip.truncation
+         * failed" and "the title on node X needs 214px and gets 198" -- and the
+         * first version of this driver shipped only the id, so a Linux font
+         * metric produced a red build nobody could act on. */
+        failedDetails: report ? report.checks.filter(function(c){return c.status==='fail'}).map(function(c){return c.id + ': ' + c.detail}) : [],
         text: document.querySelector('#report') ? document.querySelector('#report').textContent : '',
         cards: document.querySelectorAll('.pg-world > .pg-node').length,
         edges: document.querySelectorAll('svg .pg-edge').length,
@@ -449,7 +455,13 @@ async function main() {
           logLines.push(info.text.trim())
           logLines.push('')
           if (!info.pass) {
-            problems.push(`${route.name}: self-check failed (${(info.failedIds || []).join(', ')})`)
+            problems.push(`${route.name}: self-check failed (${(info.failedIds || []).join(', ')})` +
+            ((info.failedDetails || []).length ? ' — ' + info.failedDetails.join('; ') : ''))
+            /* Printed as well as collected: the summary line stays short, and a
+             * reader of CI output still gets the measurement that went red. */
+            for (const detail of info.failedDetails || []) {
+              console.log(red('         red: ' + detail))
+            }
           }
         }
 

@@ -62,7 +62,12 @@ check('a lone edge still has geometry', solo !== null && typeof solo.d === 'stri
  * straight line between the ports. The bound is the curve's own sag, not an
  * arbitrary tolerance: with both control points at y=0 on a horizontal run the
  * cubic stays at y=0, so the midpoint is exactly on the axis. */
-const soloMid = (solo.label.y - (a.position.y + 52)) - ((b.position.y + 52) - (a.position.y + 52)) / 2
+/* The port sits at the card's vertical centre, so the axis is half a card
+ * below the top. It reads the exported constant rather than restating it: the
+ * literal 52 here was half of the old 104px card, and raising the card made
+ * this guard fail on geometry that was still perfectly straight. */
+const HALF = canvas.NODE_H / 2
+const soloMid = (solo.label.y - (a.position.y + HALF)) - ((b.position.y + HALF) - (a.position.y + HALF)) / 2
 check(
   'a lone edge is not bowed',
   Math.abs(soloMid) < 0.001,
