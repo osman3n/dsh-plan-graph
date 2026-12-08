@@ -95,6 +95,9 @@ window.__ModuleLoader__.load({
   outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; border-color: var(--dsw-alias-brand-primary);
 }
 .pg-insp-select { cursor: pointer; }
+.pg-insp-connect { display: flex; gap: 6px; align-items: center; }
+.pg-insp-connect select { flex: 1 1 auto; min-width: 0; }
+.pg-insp-connect button { flex: none; }
 .pg-insp-row { display: flex; gap: 8px; }
 .pg-insp-row > * { flex: 1 1 0; min-width: 0; }
 .pg-insp-hint { font-size: 11px; color: var(--pg-text-dimmer); }
@@ -598,11 +601,86 @@ window.__ModuleLoader__.load({
          * disclosures and this row, where it was the tallest thing in the
          * bottom third of the pane and said nothing about the button under it.
          * It is the Delete row's title now, so it costs no height at all. */
+        h(ConnectField, {
+          t: t,
+          targets: props.connectTargets,
+          canConnect: props.canConnect,
+          onConnect: (toId) => props.onConnect(node.id, toId)
+        }),
         h('div', { className: 'pg-insp-sep' }),
         h(
           'div',
           { className: 'pg-insp-foot' },
           h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'delete-node', onClick: props.onDelete, title: t('editor.rightClickHint') }, t('action.delete'))
+        )
+      );
+    }
+
+    /**
+     * Connect this step to another one without a drag.
+     *
+     * The canvas has always required a press inside a 12px port and a drag to
+     * a 216px card. That is a fine gesture on a mouse and an impossible one on
+     * a keyboard, and unreliable for anybody with a tremor — and it was the
+     * ONLY way to make a connection, so a plan could not be finished without
+     * it. The select reuses the same defaults as the drag because the canvas
+     * hands in one `connect` that both call.
+     */
+    function ConnectField(props) {
+      const t = props.t;
+      const targets = Array.isArray(props.targets) ? props.targets : [];
+      const [choice, setChoice] = useState('');
+      const free = targets.filter((target) => !target.linked);
+      if (props.canConnect === false) return null;
+      if (!targets.length) return null;
+      /* Every other step already has an edge out of this one: a select holding
+       * nothing but its placeholder and a Connect button that can never
+       * enable are two controls that cannot act, which is the thing this
+       * whole pass removes. Say the sentence and stop. */
+      if (!free.length) {
+        return h(
+          'div',
+          { className: 'pg-insp-field' },
+          h(Label, { id: 'pg-connect-to' }, t('editor.connectTo')),
+          h('span', { className: 'pg-insp-hint' }, t('editor.allLinked'))
+        );
+      }
+      return h(
+        'div',
+        { className: 'pg-insp-field' },
+        h(Label, { id: 'pg-connect-to' }, t('editor.connectTo')),
+        h(
+          'div',
+          { className: 'pg-insp-connect' },
+          h(
+            'select',
+            {
+              id: 'pg-connect-to',
+              className: 'pg-insp-select',
+              'data-pg': 'connect-to',
+              value: choice,
+              onChange: (event) => setChoice(event.target.value)
+            },
+            h('option', { value: '' }, t('editor.connectPick')),
+            free.map((target) =>
+              h('option', { key: target.id, value: target.id }, target.title)
+            )
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pg-insp-btn',
+              'data-pg': 'connect-add',
+              disabled: choice === '',
+              onClick: () => {
+                if (!choice) return;
+                props.onConnect(choice);
+                setChoice('');
+              }
+            },
+            t('action.connect')
+          )
         )
       );
     }
@@ -785,6 +863,9 @@ window.__ModuleLoader__.load({
               node: node,
               t: t,
               nodeState: props.nodeState,
+              connectTargets: props.connectTargets,
+              canConnect: props.canConnect,
+              onConnect: props.onConnect,
               onUpdateNode: props.onUpdateNode,
               onDelete: props.onDelete,
               onExpand: props.onExpand

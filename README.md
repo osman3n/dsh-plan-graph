@@ -590,12 +590,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4064 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 804 | The node and edge inspector. |
+| `client.canvas.js` | 4106 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 885 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 410 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 418 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 158 each, in 157 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 162 each, in 161 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1165,6 +1165,24 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   Proved by putting a missing chunk in `.demo/index.html`: the check now fails
   with `request: 404 Script http://127.0.0.1:8781/nope-does-not-exist.js`.
 
+- **A plan can be finished without a mouse.** An edge could only be drawn by
+  pressing the 12px dot on the right edge of a card and dragging it onto
+  another card. Measured on the canvas route: `beginEdgeDraft` was bound to
+  `onPointerDown` on `.pg-port--out` and to nothing else — no menu item, no
+  keyboard path, no pane field. Everything else in the editor could be done
+  from the keyboard, including selecting a connection, editing it and deleting
+  it, but the one gesture that puts a second step on the map could not. The
+  pane now carries a picker: a `select` listing every step this one does not
+  already point at, and a Connect button that is disabled until a step is
+  picked. It lists only unlinked steps, so it cannot offer a connection the
+  editor will refuse, and when every other step is linked the row becomes the
+  sentence "This step already points at every other step." instead of a select
+  holding nothing but its placeholder and a button that can never enable. Both
+  paths now build the edge through one `connect(fromId, toId)` owner, so the
+  drag and the picker cannot disagree about ids, kinds or labels — and that
+  owner gained the duplicate guard the drag never had. Two checks drive it:
+  pick, press, the edge count rises by one, and the step that was just linked
+  drops out of the list.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

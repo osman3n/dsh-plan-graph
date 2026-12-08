@@ -846,6 +846,7 @@ entry as open.
 | 5m | every `/graphy` subcommand is driven and its answer pinned | PASS (`off --force` said the run was both aborted and resumable) |
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 5p | a connection can be made without a pointer, and the picker cannot offer one it will refuse | PASS (drag-only port replaced by a select; the row becomes a sentence when nothing is left to link) |
 | 5p | the review answer sits on the same row as the sentence it answers | PASS (measured at 1280: the answer moved from the toolbar's next row to the note box's own row; the duplicated `In review` chip is suppressed) |
 | 5q | every control is at least 24px, or far enough from its neighbour | PASS (the legend's fold and close buttons were 16x16 with centres 22px apart, failing SC 2.5.8 and its spacing exemption at once; all four undersized controls are 24px now, and `targets` measures five screens in the live layout) |
 | 5r | the legend folds, and the shortcut line survives the fold | PASS (the disclosure shipped unguarded: `legend-toggle` was the one control in the editor no check had pressed; folded the panel is 74px against 262px open, and the key line is deliberately outside the fold) |

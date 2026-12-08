@@ -2523,6 +2523,45 @@ window.__ModuleLoader__.load({
         return () => window.removeEventListener('resize', settle);
       }, []);
 
+      /* One owner for "there is now a connection from A to B".
+       *
+       * Only the pointer could do this, and nothing else could: a keyboard
+       * user, or anyone who finds dragging between two 12px dots unreliable,
+       * had no way to connect two steps at all. The pane asks for this same
+       * function now, so a connection made by pointing and one made by
+       * choosing cannot pick different defaults or different ids. Returns the
+       * new edge, or null when that pair cannot be connected.
+       */
+      const connect = useCallback(
+        (fromId, toId) => {
+          const previous = docRef.current;
+          const fromNode = nodeById(previous, fromId);
+          const toNode = nodeById(previous, toId);
+          if (!fromNode || !toNode) return null;
+          if (previous.edges.length >= MAX_EDGES) return null;
+          const kind = defaultEdgeKind(previous, fromNode);
+          if (toId === fromId && kind !== 'always') return null;
+          const duplicate = previous.edges.some(
+            (edge) => edge.from === fromId && edge.to === toId && edge.kind === kind
+          );
+          if (duplicate) return null;
+          const edge = { id: nextEdgeId(previous), from: fromId, to: toId, kind: kind };
+          if (kind === 'predicate') edge.condition = { tier: 'judged', text: '' };
+          if (kind === 'option') {
+            const count = previous.edges.filter(
+              (item) => item.from === fromId && item.kind === 'option'
+            ).length;
+            edge.label = t('edgeKind.option') + ' ' + (count + 1);
+          }
+          commit((base) =>
+            Object.assign({}, base, { edges: base.edges.concat([cloneEdge(edge)]) })
+          );
+          setSelection({ kind: 'edge', ids: [edge.id], primary: edge.id });
+          return edge;
+        },
+        [commit, setSelection, t]
+      );
+
       const beginEdgeDraft = useCallback(
         (event, node) => {
           if (event.button !== 0) return;
@@ -2539,28 +2578,11 @@ window.__ModuleLoader__.load({
               setDraft(null);
               const target = hitTest(worldPoint(endEvent));
               if (!target) return;
-              const fromNode = nodeById(docRef.current, node.id);
-              if (!fromNode) return;
-              if (docRef.current.edges.length >= MAX_EDGES) return;
-              const kind = defaultEdgeKind(docRef.current, fromNode);
-              if (target.id === node.id && kind !== 'always') return;
-              const previous = docRef.current;
-              const edge = { id: nextEdgeId(previous), from: node.id, to: target.id, kind: kind };
-              if (kind === 'predicate') edge.condition = { tier: 'judged', text: '' };
-              if (kind === 'option') {
-                const count = previous.edges.filter(
-                  (item) => item.from === node.id && item.kind === 'option'
-                ).length;
-                edge.label = t('edgeKind.option') + ' ' + (count + 1);
-              }
-              commit((base) =>
-                Object.assign({}, base, { edges: base.edges.concat([cloneEdge(edge)]) })
-              );
-              setSelection({ kind: 'edge', ids: [edge.id], primary: edge.id });
+              connect(node.id, target.id);
             }
           });
         },
-        [commit, hitTest, setSelection, startSession, t, worldPoint]
+        [connect, hitTest, startSession, worldPoint]
       );
 
       const onBackgroundPointerDown = useCallback(
@@ -3344,6 +3366,23 @@ window.__ModuleLoader__.load({
       const selectionNode =
         sel.kind === 'node' && sel.primary ? nodeMap.get(sel.primary) || null : null;
       const selectionEdge = sel.kind === 'edge' && sel.primary ? edgeById(doc, sel.primary) : null;
+      /* Every other step, and whether this one already points at it. The pane
+       * turns this into a list, so connecting two steps does not require a
+       * drag between two 12px dots. */
+      const connectTargets = useMemo(() => {
+        if (!selectionNode) return [];
+        const outgoing = (Array.isArray(doc.edges) ? doc.edges : []).filter(
+          (edge) => edge.from === selectionNode.id
+        );
+        return (Array.isArray(doc.nodes) ? doc.nodes : [])
+          .filter((candidate) => candidate.id !== selectionNode.id)
+          .map((candidate) => ({
+            id: candidate.id,
+            title: candidate.title || candidate.id,
+            kind: candidate.kind,
+            linked: outgoing.some((edge) => edge.to === candidate.id)
+          }));
+      }, [doc, selectionNode]);
 
       const branchesFor = useCallback(
         (node) =>
@@ -4021,6 +4060,9 @@ window.__ModuleLoader__.load({
                   edge: selectionEdge,
                   nodeState: selectionNode ? nodeStates.get(selectionNode.id) || 'pending' : null,
                   focusToken: focusToken,
+                  connectTargets: connectTargets,
+                  canConnect: doc.edges.length < MAX_EDGES,
+                  onConnect: (fromId, toId) => connect(fromId, toId),
                   onUpdateNode: updateNode,
                   onUpdateEdge: updateEdge,
                   onDelete: deleteSelection,

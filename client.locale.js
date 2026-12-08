@@ -106,6 +106,10 @@ window.__ModuleLoader__.load({
 
       'editor.title': 'Plan graph',
       'editor.edgeInspector': 'Connection details',
+      'editor.connectTo': 'Connect to another step',
+      'editor.connectPick': 'Pick a step…',
+      'editor.allLinked': 'This step already points at every other step.',
+      'action.connect': 'Connect',
       'editor.titleField': 'Title',
       'action.revert': "Revert",
       'action.submit': "Submit",
@@ -288,6 +292,10 @@ window.__ModuleLoader__.load({
 
       'editor.title': '计划图',
       'editor.edgeInspector': '连接详情',
+      'editor.connectTo': '连到另一步',
+      'editor.connectPick': '选一步……',
+      'editor.allLinked': '这一步已经连到其他所有步骤。',
+      'action.connect': '连接',
       'editor.titleField': '标题',
       'action.revert': "还原",
       'action.submit': "提交",

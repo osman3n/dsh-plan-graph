@@ -9,6 +9,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - **A check that reaches a connection with the arrow keys, and proves it by deleting one.**
+- `ConnectField` in the node pane: a picker and a Connect button that make an
+  edge without a drag, and a sentence instead of a dead row when there is
+  nothing left to connect to.
   `scripts/clickthrough.mjs` presses past the last step, reads the option the caret landed on out
   of the accessibility tree, checks its name carries no unfilled placeholder, asserts the pane that
   opens is not headed "Node details", and deletes the connection with `Delete`. Proved red twice:
@@ -490,6 +493,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Fixed
 
 - **A connection could be selected, edited and deleted with a pointer, and with nothing else.**
+- A plan could not be finished without dragging a port. The only way to draw
+  an edge was to press the 12px dot on the right edge of a card and drag it
+  onto another card, which left the one gesture that adds a second step as the
+  only gesture with no keyboard path. The node pane now offers the same move as
+  a picker listing the steps this one does not already point at, and both
+  paths build the edge through one `connect()` owner that also refuses a
+  duplicate.
   The arrow keys walked the steps and stopped: ten `ArrowRight` presses selected zero edges, and
   the accessibility tree held six options and no connections at all. A connection has no text of
   its own — it is a line between two cards — so it could not even be named. The ring now holds

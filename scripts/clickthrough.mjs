@@ -2136,6 +2136,113 @@ check('inspector', 'More reveals the remaining fields and a rename sticks to the
   assertEqual(card, 'Scope the run', 'the card title after a rename')
 })
 
+check('inspector', 'a connection can be made without dragging a port', async (ctx) => {
+  /* The only way to draw an edge was to press a 12px dot on the right edge of
+   * a card and drag it onto another card. That made the one gesture that
+   * FINISHES a plan the only gesture with no keyboard path and no menu path:
+   * a plan could be started, renamed, retyped and saved from the keyboard,
+   * and could not be given its second step. The pane now offers the same move
+   * as a picker, and it lists only the steps that are not already pointed at,
+   * so the control cannot fail either. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  const start = await ctx.count('.pg-edge')
+
+  /* Nothing is selected, so there is no step to run the picker from. */
+  assertEqual(await ctx.count('[data-pg="connect-to"]'), 0,
+    'the pane offers a picker with no step selected')
+
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('[data-pg="connect-to"]'), 1,
+    'selecting a step did not offer a way to connect it')
+
+  /* The button is not a press that may or may not work: it is dead until a
+   * target is picked, which is what "disabled" is for. */
+  const dead = await ctx.evaluate(
+    `document.querySelector('[data-pg="connect-add"]').disabled`
+  )
+  assertEqual(dead, true, 'Connect is pressable before a target is picked')
+
+  const offered = await ctx.evaluate(`(function(){
+    var s = document.querySelector('[data-pg="connect-to"]');
+    return Array.prototype.map.call(s.options, function(o){ return o.value; }).filter(Boolean);
+  })()`)
+  assert(offered.length > 0, 'the picker offers no step to connect to')
+  assert(offered.indexOf('choose') < 0, 'the picker offers the step being connected')
+
+  await ctx.evaluate(`(function(){
+    var s = document.querySelector('[data-pg="connect-to"]');
+    s.value = 'smoke';
+    s.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`)
+  await ctx.sleep(160)
+  assertEqual(await ctx.evaluate(`document.querySelector('[data-pg="connect-add"]').disabled`), false,
+    'Connect stays dead after a target was picked')
+
+  await ctx.click('[data-pg="connect-add"]')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-edge'), start + 1, 'edge count after connecting through the pane')
+
+  /* And the step it just pointed at is gone from the list: a control that
+   * offers a connection it will refuse is worse than one offering nothing. */
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(240)
+  const after = await ctx.evaluate(`(function(){
+    var s = document.querySelector('[data-pg="connect-to"]');
+    return Array.prototype.map.call(s.options, function(o){ return o.value; }).filter(Boolean);
+  })()`)
+  assert(after.indexOf('smoke') < 0, 'the picker still offers a step it is already connected to')
+  assertEqual(await ctx.count('.pg-edge'), start + 1,
+    'the second visit to the picker wrote a connection by itself')
+})
+
+check('inspector', 'a step pointed at every other step is told so instead of shown a dead picker', async (ctx) => {
+  /* With every other step already linked, the select holds nothing but its
+   * placeholder and Connect can never enable: two dead controls. The row
+   * becomes the sentence instead. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(240)
+  for (const target of ['smoke', 'brief', 'gate']) {
+    await ctx.click('.pg-node[data-node-id="choose"]')
+    await ctx.sleep(200)
+    const present = await ctx.count('[data-pg="connect-to"]')
+    if (!present) break
+    const has = await ctx.evaluate(`(function(){
+      var s = document.querySelector('[data-pg="connect-to"]');
+      for (var i = 0; i < s.options.length; i++) if (s.options[i].value === '${target}') return true;
+      return false;
+    })()`)
+    if (!has) continue
+    await ctx.evaluate(`(function(){
+      var s = document.querySelector('[data-pg="connect-to"]');
+      s.value = '${target}';
+      s.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`)
+    await ctx.sleep(160)
+    await ctx.click('[data-pg="connect-add"]')
+    await ctx.sleep(240)
+  }
+
+  /* Connecting selects the connection it just made — the drag path has always
+   * done that, because naming a new edge is the next thing a person wants.
+   * So step back onto the step before asking what its pane says. */
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('[data-pg="connect-to"]'), 0,
+    'the picker is still offered with nothing left to pick')
+  assertEqual(await ctx.count('[data-pg="connect-add"]'), 0,
+    'a Connect button is still offered with nothing left to pick')
+  const hint = await ctx.text('.pg-insp-connect')
+  assert(hint === null, 'the picker row is still painted')
+  const sentence = await ctx.evaluate(`(function(){
+    var hints = document.querySelectorAll('.pg-insp-field .pg-insp-hint');
+    return hints.length ? hints[0].textContent : null;
+  })()`)
+  assert(sentence && sentence.length > 10, `nothing explains why the picker is gone: ${sentence}`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(sentence), `the explanation still carries a placeholder: ${sentence}`)
+})
+
 check('inspector', 'Delete in the pane removes the step', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=scope')
   const before = await ctx.count('.pg-node')
