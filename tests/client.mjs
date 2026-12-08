@@ -901,9 +901,13 @@ if (typeof readyHtml === 'string' && readyHtml.indexOf('pg-root') >= 0) {
     ['Write the design', 'Pick a direction', 'Approve the plan'].every((title) => readyHtml.indexOf(title) >= 0))
   check('the painted editor names the run state', readyHtml.indexOf(locale.EN['runStatus.running']) >= 0)
   check('the painted editor marks the cursor node', readyHtml.indexOf(t('nodeState.current')) >= 0)
-  check('the painted editor names the taken and untaken states',
-    readyHtml.indexOf(locale.EN['editor.takenPath']) >= 0 && readyHtml.indexOf(locale.EN['editor.untakenPath']) >= 0)
+  /* The legend opens folded now, so its swatch rows are not in the first
+   * paint. What must always be there is the panel itself and the key line —
+   * the affordances somebody has to be able to find without unfolding
+   * anything. The rows are proven to exist by expanding them, below. */
   check('the painted editor shows the legend', readyHtml.indexOf(locale.EN['editor.legend']) >= 0)
+  check('the painted editor prints the key line without unfolding anything',
+    readyHtml.indexOf(locale.EN['editor.keysFoot']) >= 0)
   check('the painted editor paints the adopted graph, not the fixture from the harness',
     calls.load.some((call) => call.name === 'state' || call.name === 'load'))
 }

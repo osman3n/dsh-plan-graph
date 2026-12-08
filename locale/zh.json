@@ -58,6 +58,8 @@
   "action.zoomIn": "放大",
   "action.zoomOut": "缩小",
   "action.redo": "重做",
+  "action.foldLegend": "收起图例说明",
+  "action.unfoldLegend": "展开图例说明",
   "action.hideLegend": "隐藏图例",
   "action.showLegend": "显示图例",
   "action.moveLegend": "拖动以移动图例",

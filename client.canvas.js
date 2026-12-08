@@ -1261,6 +1261,12 @@ window.__ModuleLoader__.load({
       '.pg-legend-title{font-weight:600;color:var(--dsw-alias-label-primary);font-size:11px}',
       '.pg-legend-grip{cursor:grab;user-select:none;touch-action:none;padding-right:2px}',
       '.pg-legend-grip:active{cursor:grabbing}',
+      '.pg-legend-toggle{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;',
+      'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
+      'cursor:pointer;color:var(--pg-text-dim);font-size:10px;line-height:1}',
+      '.pg-legend-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);',
+      'color:var(--dsw-alias-label-primary)}',
+      '.pg-legend-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-legend-hide{flex:none;width:16px;height:16px;display:inline-flex;align-items:center;',
       'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
       'cursor:pointer;color:var(--pg-text-dim);font-size:12px;line-height:1}',
@@ -1331,6 +1337,15 @@ window.__ModuleLoader__.load({
          * reader guessing which one a dashed red line means. */
         ['edgefailed', t('editor.edgeFailed')]
       ];
+      /* The swatch dictionary is reference material, not a control, and it
+       * was the heaviest thing on the canvas: measured in a 482px-tall
+       * viewport, seven rows plus the edge sentence took 179px of the panel
+       * while the plan underneath had barely 300. It folds away now.
+       *
+       * What does NOT fold is the key line. That one is a set of affordances
+       * somebody has to be able to find, and putting it behind a disclosure
+       * triangle would have undone the point of printing it. */
+      const open = props.open !== false;
       if (place && place.hidden) {
         /* Still reachable when hidden, otherwise "hide" would be a one-way
          * door for anyone who forgets the label is the way back. */
@@ -1371,6 +1386,19 @@ window.__ModuleLoader__.load({
             'button',
             {
               type: 'button',
+              className: 'pg-legend-toggle',
+              'data-pg': 'legend-toggle',
+              'aria-expanded': open ? 'true' : 'false',
+              onClick: () => props.onToggle(),
+              title: open ? t('action.foldLegend') : t('action.unfoldLegend'),
+              'aria-label': open ? t('action.foldLegend') : t('action.unfoldLegend')
+            },
+            open ? '\u25be' : '\u25b8'
+          ),
+          h(
+            'button',
+            {
+              type: 'button',
               className: 'pg-legend-hide',
               'data-pg': 'legend-hide',
               onClick: () => props.onHide(),
@@ -1380,19 +1408,21 @@ window.__ModuleLoader__.load({
             '\u00d7'
           )
         ),
-        h(
-          'div',
-          { className: 'pg-legend-rows' },
-          nodeRows.concat(edgeRows).map((row) =>
-            h(
+        open
+          ? h(
               'div',
-              { key: row[0], style: { display: 'contents' } },
-              h('span', { className: 'pg-legend-swatch pg-legend-swatch--' + row[0] }),
-              h('span', null, row[1])
+              { className: 'pg-legend-rows' },
+              nodeRows.concat(edgeRows).map((row) =>
+                h(
+                  'div',
+                  { key: row[0], style: { display: 'contents' } },
+                  h('span', { className: 'pg-legend-swatch pg-legend-swatch--' + row[0] }),
+                  h('span', null, row[1])
+                )
+              )
             )
-          )
-        ),
-        h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint')),
+          : null,
+        open ? h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint')) : null,
         h(
           'div',
           {
@@ -1643,6 +1673,12 @@ window.__ModuleLoader__.load({
        * browser rather than in the graph: moving it must not dirty the document
        * or create a revision. `null` means the default corner. */
       const [legend, setLegend] = useState(readLegendPlace);
+      /* Folded state is a view preference, not a stored place, so it lives in
+       * React and starts folded. Where the panel sits and whether it exists at
+       * all are already persisted; how much of a reference sheet is showing is
+       * not worth a storage key, and a folded default is the one that gives
+       * the plan its room back. */
+      const [legendOpen, setLegendOpen] = useState(false);
       /* The framing is committed on blur, like every other text field here, so
        * one sentence is one undo step. While it is being typed it lives here;
        * once committed it lives in `doc.meta` like any other plan data. */
@@ -3296,9 +3332,11 @@ window.__ModuleLoader__.load({
           h(
             'span',
             { className: 'pg-bar-meta' },
+            /* Revision and save state only. The node and edge counts were
+             * repeated here from the legend and the overlay, and a line of
+             * three facts all saying "nothing has happened yet" is noise on
+             * an empty plan. */
             t('editor.revision', { revision: doc.revision }) +
-              ' \u00b7 ' +
-              t('editor.nodeCount', { nodes: doc.nodes.length, edges: doc.edges.length }) +
               ' \u00b7 ' +
               (dirty ? t('editor.dirty') : t('editor.saved'))
           ),
@@ -3315,23 +3353,23 @@ window.__ModuleLoader__.load({
               { type: 'button', className: 'pg-btn', 'data-pg': 'add-node', onClick: addNode, 'aria-keyshortcuts': 'N' },
               t('action.addNode')
             ),
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'pg-btn',
-                'data-pg': 'delete',
-                onClick: deleteSelection,
-                disabled: !sel.ids.length,
-                'aria-keyshortcuts': 'Delete Backspace'
-              },
-              t('action.delete')
-            ),
-            h(
-              'button',
-              { type: 'button', className: 'pg-btn', 'data-pg': 'fit', onClick: fitFromButton, 'aria-keyshortcuts': '0' },
-              t('action.fitToView')
-            ),
+            /* Offered only once something is selected. A permanently
+             * disabled Delete took the width of a real control and said
+             * nothing with it; the key it advertises is printed in the legend
+             * and `Delete` on an empty selection does nothing anyway. */
+            sel.ids.length
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pg-btn',
+                    'data-pg': 'delete',
+                    onClick: deleteSelection,
+                    'aria-keyshortcuts': 'Delete Backspace'
+                  },
+                  t('action.delete')
+                )
+              : null,
             h(
               'button',
               {
@@ -3386,6 +3424,26 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'pg-menu-key' }, 'Ctrl+Shift+Z')
                   ),
                   h('div', { className: 'pg-menu-sep' }),
+                  /* Fit belongs with the other view actions, not beside Add
+                   * node. It has always had `0`, so nothing lost its only way
+                   * in, and the bar stopped offering two buttons of equal
+                   * weight for one thing a person does occasionally. */
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-menu-item',
+                      'data-pg': 'fit',
+                      'aria-keyshortcuts': '0',
+                      role: 'menuitem',
+                      onClick: () => {
+                        setMoreMenu(false);
+                        fitFromButton();
+                      }
+                    },
+                    t('action.fitToView'),
+                    h('span', { className: 'pg-menu-key' }, '0')
+                  ),
                   h(
                     'button',
                     {
@@ -3467,18 +3525,25 @@ window.__ModuleLoader__.load({
                   t('action.approve')
                 )
               : null,
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'pg-btn pg-btn--primary',
-                'data-pg': 'save',
-                onClick: save,
-                disabled: busy || !dirty,
-                'aria-keyshortcuts': 'Control+S'
-              },
-              busy ? t('action.saving') : t('action.save')
-            ),
+            /* Only offered while there is something to save. A primary
+             * button greyed out for the whole life of a clean plan was the
+             * loudest thing in the bar and the least useful; `Ctrl+S` saves
+             * from anywhere, and the button arrives the moment the plan
+             * differs from the file. */
+            busy || dirty
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pg-btn pg-btn--primary',
+                    'data-pg': 'save',
+                    onClick: save,
+                    disabled: busy,
+                    'aria-keyshortcuts': 'Control+S'
+                  },
+                  busy ? t('action.saving') : t('action.save')
+                )
+              : null,
             h(
               'button',
               {
@@ -3661,6 +3726,8 @@ window.__ModuleLoader__.load({
             h(Legend, {
               t: t,
               place: legend,
+              open: legendOpen,
+              onToggle: () => setLegendOpen((value) => !value),
               onDragStart: moveLegend,
               onHide: hideLegend,
               onShow: showLegend

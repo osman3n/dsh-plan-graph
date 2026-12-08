@@ -57,7 +57,7 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 [pass] clip.ports         5 in-ports and 5 out-ports clear
 [pass] clip.labels        3 label group(s) painted after every visible edge path
 [pass] fit.scale          k=0.727, floor=0.55
-[pass] fit.origin         first card starts at 56,106.46 from the panel corner
+[pass] fit.origin         first card starts at 56,246.55 from the panel corner
 [pass] fit.anchor         bbox 1151x75.57 in 1263x568.67, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 5 cards are on screen
 [pass] fit.legend         nothing is parked under the legend

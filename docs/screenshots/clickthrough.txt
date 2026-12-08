@@ -2,7 +2,7 @@ plan-graph click-through — 73 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
-PASS  toolbar · Delete is disabled until something is selected
+PASS  toolbar · Delete appears with a selection and not before it
 PASS  toolbar · Fit to view brings the graph back after zooming away
 PASS  toolbar · the overflow menu reports its own state, and Escape closes it
 PASS  toolbar · Undo takes back an added step

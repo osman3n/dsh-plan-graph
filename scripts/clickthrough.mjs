@@ -591,17 +591,20 @@ check('toolbar', 'Delete removes the selected step and its edges', async (ctx) =
   assertEqual(await ctx.count('.pg-node[data-node-id="stage"]'), 0, 'the deleted step is gone')
 })
 
-check('toolbar', 'Delete is disabled until something is selected', async (ctx) => {
+check('toolbar', 'Delete appears with a selection and not before it', async (ctx) => {
+  /* This used to be a greyed-out button. It is now absent until there is
+   * something to delete, because a permanently disabled control takes the
+   * width of a real one and says nothing with it. The property worth pinning
+   * is the same either way, and absence is the stronger form of it: there is
+   * no pressable Delete while nothing is selected. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  const disabled = await ctx.evaluate(
-    'document.querySelector(\'[data-pg="delete"]\').disabled === true'
-  )
-  assert(disabled, 'Delete is pressable with nothing selected')
+  assertEqual(await ctx.count('[data-pg="delete"]'), 0, 'Delete was offered with nothing selected')
   await ctx.click('.pg-node[data-node-id="stage"]')
-  const enabled = await ctx.evaluate(
+  assertEqual(await ctx.count('[data-pg="delete"]'), 1, 'Delete did not appear after selecting a step')
+  const disabled = await ctx.evaluate(
     'document.querySelector(\'[data-pg="delete"]\').disabled === false'
   )
-  assert(enabled, 'Delete stayed disabled after selecting a step')
+  assert(disabled, 'Delete arrived but stayed disabled')
 })
 
 check('toolbar', 'Fit to view brings the graph back after zooming away', async (ctx) => {
@@ -1180,13 +1183,16 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
     'INPUT[frame-expected]',
     'BUTTON[frame-draft]',
     'BUTTON[add-node]',
-    'BUTTON[fit]',
     'BUTTON[more]',
     'BUTTON[refresh]',
     'BUTTON[legend-hide]'
   ]
   const missed = wanted.filter((selector) => stops.indexOf(selector) < 0)
   assertEqual(missed.length, 0, `one lap of Tab never reached ${missed.join(', ')}`)
+  /* Fit to view left the bar for the view menu, so it is not a top-level tab
+   * stop any more. It still has `0`, which the keyboard group proves, and the
+   * menu it moved into is reached here — so nothing lost its way in. */
+  assert(stops.indexOf('BUTTON[fit]') < 0, 'a control that left the bar is still in the tab order')
   assert(stops.indexOf('canvas') >= 0, 'one lap of Tab never came back to the canvas')
 
   /* The canvas did not silently change its selection while Tab passed by. */
@@ -1227,7 +1233,23 @@ check('keyboard', 'Tab never leaves the dialog while it is up', async (ctx) => {
   assertEqual(leakedBack.length, 0, `focus escaped the dialog backwards on ${leakedBack.join(', ')}`)
 
   /* The trap must not have eaten anything else: Escape still closes, which is
-   * the check that the handler skipped keys other than Tab. */
+   * the check that the handler skipped keys other than Tab.
+   *
+   * Escape is pressed from the canvas root on purpose. The lap above ends
+   * wherever the DOM happens to leave focus, and after the toolbar lost two
+   * controls that turned out to be a text field — where Escape is defined to
+   * leave the field rather than close the editor. That behaviour is worth
+   * pinning too, so it is pinned first, explicitly. */
+  await ctx.evaluate(`document.querySelector('[data-pg="frame-start"]').focus(); 'ok'`)
+  await ctx.key('Escape')
+  await ctx.sleep(250)
+  assertEqual(await ctx.count('.pgx-dialog'), 1, 'one Escape inside a text field closed the whole editor')
+  const blurred = await ctx.evaluate(
+    'document.activeElement.getAttribute(\'data-pg\') !== \'frame-start\' || document.activeElement.className === \'pg-root\''
+  )
+  assert(blurred, 'Escape inside a text field did not leave the field')
+
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
   await ctx.key('Escape')
   await ctx.sleep(400)
   assertEqual(await ctx.count('.pgx-dialog'), 0, 'Escape stopped closing the dialog once the trap was added')
