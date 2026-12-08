@@ -44,7 +44,7 @@
   "action.save": "Save",
   "action.saving": "Saving…",
   "action.approving": "Approving…",
-  "editor.waiting": "Still waiting on the app for {seconds}s. Nothing has been saved; reload the plan if this lasts.",
+  "editor.waiting": "Still waiting on the app for {seconds}s. Nothing has been saved; reload the page if this lasts.",
   "action.keeping": "Keeping…",
   "action.undo": "Undo",
   "action.autoLayout": "Auto-layout",

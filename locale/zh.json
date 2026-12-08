@@ -44,7 +44,7 @@
   "action.save": "保存",
   "action.saving": "保存中…",
   "action.approving": "批准中…",
-  "editor.waiting": "已经等了 {seconds} 秒，还没有回应。目前没有保存任何内容；如果一直这样，重新加载这份计划。",
+  "editor.waiting": "已经等了 {seconds} 秒，还没有回应。目前没有保存任何内容；如果一直这样，重新加载这个页面。",
   "action.keeping": "退回中…",
   "action.undo": "撤销",
   "action.autoLayout": "自动排布",

@@ -4009,9 +4009,10 @@ window.__ModuleLoader__.load({
         /* A call that has stopped looking like a round trip says so. The
          * threshold is four seconds — a host that answers normally never
          * reaches it, and one that has died does not need three minutes of
-         * silence to make the point. `aria-live` on the banner above already
-         * announces notices; this one is a `status` too so the wait is spoken
-         * rather than only painted. */
+         * silence to make the point. `role="status"` is itself an implicit
+         * `aria-live="polite"` region, so the wait is spoken as it counts and
+         * not only painted: begin-transition semantics, which is what a
+         * sentence that appears and then changes needs. */
         waitSeconds >= 4
           ? h(
               'div',

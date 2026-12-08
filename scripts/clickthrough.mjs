@@ -1105,6 +1105,19 @@ check('commit', 'a host that never answers says so instead of going quiet', asyn
    * been written, and reloading is the way out. */
   assert(/saved|save/i.test(said), `the banner does not say whether anything was saved: ${said}`)
 
+  /* Whatever it tells the reader to do has to be something they can do while
+   * it is on screen. The first draft said "reload the plan", which is the
+   * refresh button's job — and that button is disabled for exactly as long as
+   * the banner is up, so the advice named a control that was dead at the
+   * moment it was given. Measured: `refreshDisabled: true` at +5.2s. The
+   * escape hatch is therefore the page, which the reader always owns. */
+  const dead = await ctx.attribute('[data-pg="refresh"]', 'disabled')
+  assert(dead !== null, 'the refresh control vanished, so this proves nothing')
+  assert(dead === '', `the refresh button was usable while the banner spoke, so this proves nothing: ${dead}`)
+  assert(/reload the page/i.test(said), `the banner does not name an escape hatch the reader has: ${said}`)
+  assert(!/reload the plan/i.test(said),
+    `the banner points at the refresh button, which is disabled while it speaks: ${said}`)
+
   /* The clock counts rather than freezing on its first reading. */
   await ctx.sleep(1400)
   const later = await ctx.text('.pg-banner--wait')
