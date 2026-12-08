@@ -1640,6 +1640,12 @@ window.__ModuleLoader__.load({
 
       const rootRef = useRef(null);
       const viewportRef = useRef(null);
+      /* The overflow menu claims `role="menu"`, which is a promise a screen
+       * reader repeats and a keyboard user relies on. Nothing kept a handle on
+       * it, so there was no way to put focus inside it when it opened and no way
+       * to walk it — the claim was the only part that existed. */
+      const menuRef = useRef(null);
+      const menuButtonRef = useRef(null);
       const docRef = useRef(doc);
       const selRef = useRef(sel);
       const viewRef = useRef(view);
@@ -1666,6 +1672,48 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         if (typeof props.onDirtyChange === 'function') props.onDirtyChange(dirty);
       }, [dirty, props.onDirtyChange]);
+
+      /* The overflow menu is a `role="menu"`, so it has to behave like one:
+       * opening it puts focus on the first item that is enabled, Escape closes
+       * it and hands focus back to the button that opened it, and an outside
+       * click closes it. Without this the role was decoration — a screen reader
+       * announced a menu whose items a keyboard could not reach at all, because
+       * nothing moved focus into it when it appeared. */
+      useEffect(() => {
+        if (!moreMenu) return;
+        const menu = menuRef.current;
+        if (!menu) return;
+        const items = () => Array.prototype.slice.call(menu.querySelectorAll('[role="menuitem"]:not([disabled])'));
+        const first = items()[0];
+        if (first) first.focus({ preventScroll: true });
+        /* `pointerdown`, not `mousedown`. The canvas handles presses with
+         * pointer events and calls preventDefault() on a plain background
+         * press, which suppresses the compatibility mouse events that would
+         * otherwise follow -- so a listener on `mousedown` never fires for
+         * exactly the press a person would make to dismiss this menu. Listening
+         * for the pointer event also means a pen or a touch closes it. */
+        const onDown = (event) => {
+          if (menu.contains(event.target) || (menuButtonRef.current && menuButtonRef.current.contains(event.target))) return;
+          setMoreMenu(false);
+        };
+        const onKey = (event) => {
+          if (event.key !== 'Escape') return;
+          /* Escape belongs to the menu while it is open. The canvas handler
+           * already refuses to close the editor over an open menu; this stops
+           * the event before it gets the chance to be ambiguous. */
+          event.preventDefault();
+          event.stopPropagation();
+          setMoreMenu(false);
+          const button = menuButtonRef.current;
+          if (button) button.focus({ preventScroll: true });
+        };
+        document.addEventListener('pointerdown', onDown, true);
+        document.addEventListener('keydown', onKey, true);
+        return () => {
+          document.removeEventListener('pointerdown', onDown, true);
+          document.removeEventListener('keydown', onKey, true);
+        };
+      }, [moreMenu]);
 
       /* -------- mount: take focus, hand it back on the way out -------- */
 
@@ -3224,6 +3272,7 @@ window.__ModuleLoader__.load({
                 type: 'button',
                 className: cx('pg-btn', 'pg-btn--icon', moreMenu && 'is-on'),
                 'data-pg': 'more',
+                ref: menuButtonRef,
                 onClick: () => setMoreMenu(!moreMenu),
                 title: t('action.more'),
                 'aria-label': t('action.more'),
@@ -3235,7 +3284,7 @@ window.__ModuleLoader__.load({
             moreMenu
               ? h(
                   'div',
-                  { className: 'pg-menu', role: 'menu' },
+                  { className: 'pg-menu', role: 'menu', ref: menuRef },
                   h(
                     'button',
                     {

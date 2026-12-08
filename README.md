@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3599 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3648 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 787 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 423 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -846,7 +846,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 71 checks that click the toolbar
+  boots the same page and drives it through CDP: 72 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -904,6 +904,18 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `setNotice(null)` makes it read `(none)` again with the editor still in place,
   so neither change is decoration.
 
+- **The overflow menu behaves like the menu it claims to be.** It carried
+  `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
+  `<div>`, so a screen reader announced a menu that no keyboard could enter. It
+  now focuses the first enabled item when it opens, `Escape` closes it and hands
+  the caret back to the button that opened it, and a press anywhere else closes
+  it. That last part was listening for `mousedown`, which never arrives: the
+  canvas handles presses with pointer events and calls `preventDefault()` on a
+  plain background press, which suppresses the compatibility mouse events that
+  would have followed — so the one gesture a person makes to dismiss the menu
+  was the one gesture it could not hear. It listens for `pointerdown` now, which
+  also covers pen and touch.
+
 - **The four gestures the README prints are the four the driver presses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
@@ -951,7 +963,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 48 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 71 controls, each pressed and checked against the host
+npm run clickthrough    # 72 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

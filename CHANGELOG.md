@@ -401,6 +401,18 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The overflow menu claimed a role it did not honour.** It rendered
+  `role="menu"` with three `role="menuitem"` rows, and opening it left focus on
+  the wrapper `<div>` — a screen reader announced a menu no keyboard could
+  reach. It now focuses the first enabled item, `Escape` closes it and returns
+  the caret to the button that opened it, and an outside press closes it. That
+  last listener was on `mousedown`, which the canvas never fires for a
+  background press: it handles presses with pointer events and calls
+  `preventDefault()` on a plain one, which suppresses the compatibility mouse
+  events. It listens for `pointerdown` now. `emptyPoint()` in the driver also
+  learned to skip the floating menu and toolbar, so "click somewhere else" stops
+  clicking the menu it meant to dismiss.
+
 - **The turn card printed a refusal's template instead of its sentence.** A card
   that reported a failed read showed `The graph was not saved: {count} problems.`
   and `Revision {baseRevision} is no longer current; the graph is at revision

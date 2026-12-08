@@ -454,7 +454,14 @@ function makeContext(cdp) {
         for (var x = r.left + 30; x < r.right - 30; x += 24) {
           var el = document.elementFromPoint(x, y);
           if (!el) continue;
+          /* The overflow menu and the toolbar float over the canvas and are
+           * still inside the viewport, so a point under either of them is not
+           * an empty point at all -- a check that wanted "somewhere else" would
+           * be pressing the menu it meant to dismiss. Deliberately spelled
+           * without backticks: this whole block is inside a template literal,
+           * and a backtick here ends the string early. */
           if (el.closest('.pg-node') || el.closest('.pg-legend') || el.closest('.pg-ctx')) continue;
+          if (el.closest('.pg-menu') || el.closest('.pg-toolbar') || el.closest('.pg-banner')) continue;
           if (!el.closest('.pg-viewport')) continue;
           return { x: x, y: y };
         }
@@ -1295,6 +1302,45 @@ check('keyboard', 'L lays the plan out in ranks', async (ctx) => {
   const tidy = await ctx.box('.pg-node[data-node-id="stage"]')
   assert(Math.abs(tidy.x - moved.x) > 8 || Math.abs(tidy.y - moved.y) > 8,
     'L left the dragged step exactly where the drag left it')
+})
+
+check('keyboard', 'the overflow menu behaves like the menu it claims to be', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* Measured first, because the role is a promise a screen reader repeats: the
+   * menu said `role="menu"` and opening it left focus on the wrapper `<div>`,
+   * so a keyboard could not reach a single item. `openMenu` clicks the button;
+   * where focus lands afterwards is the whole question. */
+  await ctx.openMenu()
+  const landed = await ctx.evaluate(
+    "(function(){var a=document.activeElement;return a?a.getAttribute('data-pg')||a.tagName.toLowerCase():'none'})()"
+  )
+  assert(
+    landed !== 'none' && landed !== 'div' && landed !== 'body',
+    `opening the menu left the caret on ${landed}, so no item could be reached`
+  )
+  const inside = await ctx.evaluate(
+    "(function(){var m=document.querySelector('.pg-menu');return !!m && m.contains(document.activeElement)})()"
+  )
+  assert(inside, 'the caret was not inside the menu that had just opened')
+
+  /* Escape closes the menu and hands the caret back to the button that opened
+   * it. Closing the whole editor instead would be a destructive reading of an
+   * ambiguous key, and leaving focus nowhere would strand a keyboard user. */
+  await ctx.key('Escape')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pg-menu'), 0, 'Escape did not close the menu')
+  assertEqual(await ctx.count('.pg-root'), 1, 'Escape closed the whole editor, not just the menu')
+  const returned = await ctx.evaluate(
+    "(function(){var a=document.activeElement;return a?a.getAttribute('data-pg')||a.tagName.toLowerCase():'none'})()"
+  )
+  assertEqual(returned, 'more', `Escape did not give the caret back to the menu button (it is on ${returned})`)
+
+  /* A press anywhere else closes it too. */
+  await ctx.openMenu()
+  const spot = await ctx.emptyPoint()
+  await ctx.clickAt(spot.x, spot.y)
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pg-menu'), 0, 'a press on the canvas left the menu open')
 })
 
 check('keyboard', 'Ctrl+S saves without reaching for the toolbar', async (ctx) => {
