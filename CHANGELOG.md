@@ -401,6 +401,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The arrow keys pressed in the open overflow menu steered the graph behind
+  it.** Focus had been moved into the menu, and `ArrowDown` still stepped the
+  canvas selection from the canvas key handler — the caret sat on Undo while a
+  card lit up behind the popup. The menu now owns the arrows: `ArrowDown` and
+  `ArrowUp` move between its items and wrap, `Home` and `End` jump to the ends,
+  and the canvas declines a key whose target is inside anything with
+  `role="menu"`, so a second menu inherits nothing. Measured before either
+  handler existed: `after ArrowDown, focus: auto-layout | selected nodes: 1`.
 - **The overflow menu claimed a role it did not honour.** It rendered
   `role="menu"` with three `role="menuitem"` rows, and opening it left focus on
   the wrapper `<div>` — a screen reader announced a menu no keyboard could

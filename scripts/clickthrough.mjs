@@ -496,6 +496,13 @@ function makeContext(cdp) {
     if (!open) throw new Error('the overflow menu did not open')
   }
 
+  /** Which menu item holds the caret, by its data-pg name, or 'none'. */
+  async function focusedItem() {
+    return evaluate(
+      "(function(){var a=document.activeElement;if(!a||!a.closest('.pg-menu'))return 'none';return a.getAttribute('data-pg')||a.tagName.toLowerCase()})()"
+    )
+  }
+
   return {
     sleep,
     evaluate,
@@ -525,6 +532,7 @@ function makeContext(cdp) {
     waitForHost,
     transform,
     emptyPoint,
+    focusedItem,
     nodePoint,
     nodeIds,
     selectedIds,
@@ -1341,6 +1349,51 @@ check('keyboard', 'the overflow menu behaves like the menu it claims to be', asy
   await ctx.clickAt(spot.x, spot.y)
   await ctx.sleep(220)
   assertEqual(await ctx.count('.pg-menu'), 0, 'a press on the canvas left the menu open')
+})
+
+check('keyboard', 'the arrows move through the menu, not the graph behind it', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* Measured, after the check above went green: focus was inside the menu, and
+   * ArrowDown still stepped the canvas selection from the key listener on
+   * `window` in the capture phase, which runs before anything bound to the
+   * menu. The caret sat on Undo while a card lit up behind the popup. */
+  await ctx.key('n')
+  await ctx.sleep(220)
+  /* Which node is selected, not how many. `cycleSelection` steps to the next
+   * card and keeps the count at one, so counting agreed with a graph that was
+   * being steered behind the menu. */
+  const selectedBefore = (await ctx.selectedIds()).join(',')
+
+  await ctx.openMenu()
+  const enabled = await ctx.count('.pg-menu [role="menuitem"]:not([disabled])')
+  assert(enabled >= 2, `only ${enabled} enabled item(s) in the menu, so there is nothing to move between`)
+  const first = await ctx.focusedItem()
+  await ctx.key('ArrowDown')
+  await ctx.sleep(160)
+  const second = await ctx.focusedItem()
+  assert(second !== first, `ArrowDown left the caret on ${second}, the item it started on`)
+  assert(
+    (await ctx.count('.pg-menu')) === 1,
+    'ArrowDown closed the menu instead of moving inside it'
+  )
+  assertEqual(
+    (await ctx.selectedIds()).join(','),
+    selectedBefore,
+    'ArrowDown steered the canvas selection while the caret was inside the menu'
+  )
+  await ctx.key('ArrowUp')
+  await ctx.sleep(160)
+  assertEqual(await ctx.focusedItem(), first, 'ArrowUp did not come back to the item it left')
+
+  /* The list wraps, because a menu of three items that stops at the ends
+   * strands the caret on the last one for no reason a person can see. */
+  await ctx.key('ArrowUp')
+  await ctx.sleep(160)
+  const wrapped = await ctx.focusedItem()
+  const last = await ctx.evaluate(
+    "(function(){var i=document.querySelectorAll('.pg-menu [role=\"menuitem\"]:not([disabled])');return i.length?i[i.length-1].getAttribute('data-pg'):'none'})()"
+  )
+  assertEqual(wrapped, last, `ArrowUp did not wrap to the last item (it went to ${wrapped})`)
 })
 
 check('keyboard', 'Ctrl+S saves without reaching for the toolbar', async (ctx) => {

@@ -1696,7 +1696,31 @@ window.__ModuleLoader__.load({
           if (menu.contains(event.target) || (menuButtonRef.current && menuButtonRef.current.contains(event.target))) return;
           setMoreMenu(false);
         };
+        const move = (step) => {
+          const list = items();
+          if (!list.length) return;
+          const at = list.indexOf(document.activeElement);
+          const next = at < 0 ? 0 : (at + step + list.length) % list.length;
+          list[next].focus({ preventScroll: true });
+        };
         const onKey = (event) => {
+          /* The menu's own keys, stopped here so they do not reach the canvas
+           * root at all: this listener is on `document` in the capture phase,
+           * which runs before the event can bubble anywhere near it. */
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            event.stopPropagation();
+            move(event.key === 'ArrowDown' ? 1 : -1);
+            return;
+          }
+          if (event.key === 'Home' || event.key === 'End') {
+            event.preventDefault();
+            event.stopPropagation();
+            const list = items();
+            const target = event.key === 'Home' ? list[0] : list[list.length - 1];
+            if (target) target.focus({ preventScroll: true });
+            return;
+          }
           if (event.key !== 'Escape') return;
           /* Escape belongs to the menu while it is open. The canvas handler
            * already refuses to close the editor over an open menu; this stops
@@ -2907,6 +2931,16 @@ window.__ModuleLoader__.load({
            * frame every time, and the eight controls after it in DOM order were
            * reachable only by Shift+Tab, in reverse and blind. A canvas is a
            * grid; the arrows move through it, and Tab means Tab again. */
+          /* A caret inside a menu belongs to the menu. This handler is a prop
+           * on the canvas root, so the key reaches it only after bubbling out
+           * of the menu; the overflow menu's own handler already stops the
+           * arrows, which is why this guard is the second line and not the
+           * first. It is here because the first line belongs to one menu:
+           * anything else that announces `role="menu"` inherits this canvas's
+           * arrow keys unless the canvas declines them. Measured before the
+           * menu had a handler of its own: ArrowDown in the open menu moved
+           * the selection behind it. */
+          if (target && target.closest && target.closest('[role="menu"]')) return;
           if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
             if (!docRef.current.nodes.length) return;
             event.preventDefault();
