@@ -1064,6 +1064,15 @@ window.__ModuleLoader__.load({
       'color:var(--dsw-alias-label-secondary);font-size:13px;line-height:1}',
       '.pg-zoomctl__step:hover{background:var(--dsw-alias-interactive-bg-hover);',
       'color:var(--dsw-alias-label-primary)}',
+      /* The canvas is the first tab stop and every shortcut fires from here,
+         so it has to say when it is holding the keyboard. It had no rule at
+         all: measured with focus emulation on, the root held focus and painted
+         nothing, while all eleven controls after it painted a ring. A person
+         tabbing in had no way to tell the editor was listening — which is
+         exactly the moment every shortcut becomes dead. Inset, because the
+         root is the whole window and a ring outside it would be clipped. */
+      '.pg-root:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);',
+      'outline-offset:-2px}',
       '.pg-zoomctl__step:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);',
       'outline-offset:-2px}',
       '.pg-bar-title{font-weight:600;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -1079,7 +1088,13 @@ window.__ModuleLoader__.load({
       'color:var(--dsw-alias-label-primary);text-overflow:ellipsis}',
       '.pg-frame-input::placeholder{color:var(--dsw-alias-label-tertiary)}',
       '.pg-frame-input:hover{border-color:var(--dsw-alias-border-l2)}',
-      '.pg-frame-input:focus{outline:none;border-color:var(--dsw-alias-brand-primary);',
+      /* Focus was a 1px border in the SAME token the resting state already
+         resolves to, so tabbing into a field changed its box from 1px to 1px
+         and the only visible difference was the faint background tint. Every
+         button draws a 2px ring; a text field typed into for the first time is
+         a better place to be obvious, not a worse one. */
+      '.pg-frame-input:focus{outline:2px solid var(--dsw-alias-brand-primary);',
+      'outline-offset:-1px;border-color:var(--dsw-alias-brand-primary);',
       'background:var(--dsw-alias-bg-base)}',
       '.pg-frame-note{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);',
       'max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -1097,6 +1112,8 @@ window.__ModuleLoader__.load({
       'font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);',
       'background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);',
       'border-radius:7px;outline:none}',
+      '.pg-review-input:focus{outline:2px solid var(--dsw-alias-brand-primary);',
+      'outline-offset:-1px;border-color:var(--dsw-alias-brand-primary)}',
       '.pg-review-input::placeholder{color:var(--dsw-alias-label-caption)}',
       '.pg-review-input:hover{border-color:var(--dsw-alias-border-l3)}',
       '.pg-review-input:focus{border-color:var(--dsw-alias-brand-primary)}',

@@ -8,6 +8,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A check that measures the focus ring instead of trusting it.** `clickthrough` turns on
+  focus emulation and walks every tab stop, reading the computed outline back from the page, so a
+  control that swallows the caret without painting anything fails a test instead of shipping.
+
 - **A check that reads the accessibility tree, not the attributes.** `clickthrough`'s
   `axActive` resolves `aria-activedescendant` through `Accessibility.getFullAXTree` and
   names the option it points at, so a card the browser does not treat as an option, or an
@@ -470,6 +474,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **The first tab stop of the editor showed nothing when it had the focus.**
+  The canvas root is where every shortcut fires from, and it carried no focus rule at all: the
+  caret could sit on the editor, `:focus-visible` could match, and the screen did not change. The
+  two text fields were quieter still, answering focus with a 1px border in a token that resolved
+  close to their resting border. All three now draw the 2px brand outline every button draws.
 
 - **The canvas was silent to a screen reader, and its cards said less than they show.**
   The canvas is one focus stop with the arrow keys moving between cards, which makes it a

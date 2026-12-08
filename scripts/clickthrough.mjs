@@ -1575,6 +1575,78 @@ check('keyboard', 'Tab never leaves the dialog while it is up', async (ctx) => {
   assertEqual(await ctx.count('.pgx-dialog'), 0, 'Escape stopped closing the dialog once the trap was added')
 })
 
+check('keyboard', 'every stop on the tab ring shows where the focus is', async (ctx) => {
+  /* The editor is keyboard-first — eleven shortcuts fire from the canvas root
+   * alone — so the caret has to be visible wherever Tab leaves it. Measured
+   * with focus emulation on, every button painted a 2px ring and the two
+   * places a person actually types did not: the canvas root had no focus rule
+   * at all, so the first tab stop of the whole editor was silent, and a text
+   * field answered focus with a 1px border in the same token its resting state
+   * already resolved to. A shortcut you cannot tell is armed is a shortcut you
+   * cannot trust. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+
+  const rows = JSON.parse(await ctx.evaluate(`(function(){
+    var root = document.querySelector('.pg-root');
+    var all = [root].concat(Array.prototype.slice.call(
+      root.querySelectorAll('button,input,textarea,[tabindex]')
+    ));
+    var out = [];
+    for (var i = 0; i < all.length; i += 1) {
+      var el = all[i];
+      if (el !== root && (el.disabled || el.tabIndex < 0)) continue;
+      el.focus();
+      var paint = getComputedStyle(el);
+      out.push({
+        hook: el === root ? 'the canvas' : (el.getAttribute('data-pg') || el.tagName.toLowerCase()),
+        focused: document.activeElement === el,
+        visible: el.matches(':focus-visible'),
+        ring: parseFloat(paint.outlineWidth) > 0 && paint.outlineStyle !== 'none'
+      });
+    }
+    return JSON.stringify(out);
+  })()`))
+
+  assert(rows.length >= 10, `only ${rows.length} stops were found, so this measured almost nothing`)
+  const silent = rows.filter((row) => !row.focused || !row.visible).map((row) => row.hook)
+  assertEqual(silent.length, 0, `a stop never took the focus: ${silent.join(', ')}`)
+
+  /* The ring itself, on every one of them — not merely "something changed".
+   * The first version of this allowed any difference, and a text field whose
+   * focus was a 1px border recolour passed it: the border changed colour by a
+   * token that resolved close to its resting value, so it satisfied "changed"
+   * while looking identical. A stop that does not draw the ring is a stop a
+   * keyboard user has to guess at, so the ring is what gets required. */
+  const bare = rows.filter((row) => !row.ring).map((row) => row.hook)
+  assertEqual(bare.length, 0, `a stop draws no focus ring: ${bare.join(', ')}`)
+
+  /* And it is one ring, not two looks: the canvas, the buttons and the fields
+   * all answer with the same 2px brand outline, so focus reads as one system
+   * rather than as whatever each control happened to inherit. */
+  const outlines = JSON.parse(await ctx.evaluate(`(function(){
+    var seen = {};
+    var all = [document.querySelector('.pg-root')].concat(Array.prototype.slice.call(
+      document.querySelectorAll('.pg-root button, .pg-root input, .pg-root textarea')
+    ));
+    for (var i = 0; i < all.length; i += 1) {
+      var el = all[i];
+      if (el.disabled) continue;
+      el.focus();
+      var cs = getComputedStyle(el);
+      var key = cs.outlineWidth + ' ' + cs.outlineStyle;
+      if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) === 0) continue;
+      seen[key] = (seen[key] || 0) + 1;
+    }
+    return JSON.stringify(seen);
+  })()`))
+  const widths = Object.keys(outlines)
+  assert(widths.length >= 1, 'no control painted an outline at all')
+  assert(
+    widths.every((key) => /^2px solid$/.test(key)),
+    `the ring is not one ring: ${JSON.stringify(outlines)}`
+  )
+})
+
 check('keyboard', 'Ctrl+Z takes back an added step', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.count('.pg-node')
@@ -2502,6 +2574,12 @@ async function main() {
       deviceScaleFactor: 1,
       mobile: false
     })
+    /* A headless page never reports itself as focused, so `:focus-visible`
+       never matches even while `document.activeElement` is set — which made a
+       ring that a person sees every day measure as missing, and a ring that
+       was genuinely absent measure the same. Emulation is the only way to ask
+       what is PAINTED rather than what is merely focused. */
+    await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true })
 
     const ctx = makeContext(cdp)
     const errors = []

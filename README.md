@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3846 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3863 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 799 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 406 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -793,6 +793,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   that drifts from the picture fails. Proved red three ways: the pointer removed ("one arrow
   press, and the accessibility tree still names no step"), the bare title restored ("does not say
   what kind of step it is"), and the listbox name removed ("the list of steps has no name").
+- **Every stop on the tab ring draws the same ring, and one of them drew nothing.** Focus
+  was measured, not assumed: `Emulation.setFocusEmulationEnabled` on the headless page, then
+  `.focus()` on each of the twelve tab stops and the computed outline read back. Eleven of them
+  answered with the 2px brand outline `.pg-btn:focus-visible` gives them. The twelfth is the first
+  stop of all — the canvas root, the element eleven shortcuts fire from — and it had no focus rule,
+  so the caret could sit on the editor, `:focus-visible` could match, and nothing on screen changed.
+  Two text fields were quieter than that: their focus was a 1px border recoloured by a token that
+  resolved close to the resting border, which read as "unchanged" to anyone not comparing tokens.
+  All three now draw the same outline the buttons draw, and the check requires the ring rather than
+  any difference at all — the weaker form passed a field whose only change was a border shade.
+  Proved red four ways: deleting the root rule, deleting the field rule, restoring the 1px border,
+  and widening a single control to 3px (`the ring is not one ring: {"2px solid":11,"3px solid":1}`).
+
 - **The dialog's `aria-modal` is true, and a check now proves it.** A Tab walk over the open
   overlay found that nine presses put focus on `document.body` and a tenth walked into the demo
   page behind the scrim — the dialog claimed the rest of the page was inert and nothing made it so.
@@ -945,7 +958,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 77 checks that click the toolbar
+  boots the same page and drives it through CDP: 78 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1170,7 +1183,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 52 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 77 controls, each pressed and checked against the host
+npm run clickthrough    # 78 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

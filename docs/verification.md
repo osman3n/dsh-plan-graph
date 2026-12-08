@@ -679,7 +679,7 @@ entry as open.
    the canvas mid-run, the review bar, the node pane, all five node kinds, the gate, the three
    self-check screens, the overlay's entry and index, the narrow window, the turn card, and the same
    running plan in the dark palette beside its light twin. `scripts/clickthrough.mjs` boots the real
-   entry, presses seventy-seven controls, and asserts what each one did. What neither can tell you is
+   entry, presses seventy-eight controls, and asserts what each one did. What neither can tell you is
    whether a person finds it pleasant. The dark-palette screenshot is still checked by eyes rather
    than by a rule, and the plugin only names `--dsw-*` tokens so it should follow any theme the app
    grows.
@@ -850,6 +850,7 @@ entry as open.
 | 5q | every control is at least 24px, or far enough from its neighbour | PASS (the legend's fold and close buttons were 16x16 with centres 22px apart, failing SC 2.5.8 and its spacing exemption at once; all four undersized controls are 24px now, and `targets` measures five screens in the live layout) |
 | 5r | the legend folds, and the shortcut line survives the fold | PASS (the disclosure shipped unguarded: `legend-toggle` was the one control in the editor no check had pressed; folded the panel is 74px against 262px open, and the key line is deliberately outside the fold) |
 | 5s | the canvas names the current step to a screen reader, and each step says what it is | PASS (the tree read `focused=true` with no `activedescendant` and no live region anywhere, so every arrow press was silent; an unnamed `listbox` was announced as "list box"; the cards announced only their title) |
+| 5t | every stop on the tab ring draws the focus ring, and it is one ring | PASS (the canvas root painted nothing at all before; two fields only recoloured a 1px border) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 
