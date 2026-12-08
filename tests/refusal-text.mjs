@@ -144,8 +144,8 @@ const invalid = refusalText(
 ck('an INVALID refusal names the count, not the braces', /\b2\b/.test(invalid), invalid);
 ck('and no template survives', !/\{[A-Za-z0-9_]+\}/.test(invalid), invalid);
 
-const stale = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', message: 'old', details: { revision: 7 } }, t);
-ck('a stale revision names the revision', /\b7\b/.test(stale), stale);
+const stale = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', message: 'old', details: { baseRevision: 3, revision: 7 } }, t);
+ck('a stale revision names the revision the graph is at', /\b7\b/.test(stale), stale);
 ck('and no template survives', !/\{[A-Za-z0-9_]+\}/.test(stale), stale);
 
 /* A sentence with no placeholders is left exactly as written. */
@@ -164,8 +164,21 @@ const nothing = refusalText(null, t);
 ck('a non-error does not throw', nothing === en['error.generic'], nothing);
 
 /* values that are not strings still read as text */
-const numeric = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', details: { revision: 0 }, message: 'm' }, t);
-ck('a zero revision is printed, not swallowed', /\b0\b/.test(numeric) && !/\{/.test(numeric), numeric);
+const numeric = refusalText({ code: 'PLAN_GRAPH_STALE_REVISION', details: { baseRevision: 0, revision: 7 }, message: 'm' }, t);
+ck('a zero revision is printed, not swallowed', /Revision 0/.test(numeric) && !/\{/.test(numeric), numeric);
+
+/* A template with a placeholder the refusal cannot fill is abandoned rather
+ * than printed half-substituted: the host writes a complete sentence for every
+ * refusal it can send, and "{baseRevision} is no longer current" is worse than
+ * the sentence it replaced. Measured before the rule: a details bag missing one
+ * field painted "Revision {baseRevision} is no longer current; the graph is at
+ * revision 9." — a brace on screen at the moment the text must carry facts. */
+const partial = refusalText(
+  { code: 'PLAN_GRAPH_STALE_REVISION', message: 'The graph moved on; reload.', details: { revision: 9 } },
+  t
+);
+ck('an unfillable placeholder falls back to the host sentence', partial === 'The graph moved on; reload.', partial);
+ck('and never leaves a brace on screen', !/\{/.test(partial), partial);
 
 /* The stale-revision case, with the host's real envelope. `stale(baseRevision,
  * revision)` in `lib/panel.js` sends `{baseRevision, revision}`, and the overlay
@@ -178,8 +191,15 @@ const staleEnvelope = {
   details: { baseRevision: 3, revision: 9 }
 };
 const staleNow = refusalText(staleEnvelope, t);
-ck('the stale sentence names the revision the file is at', /\b9\b/.test(staleNow), staleNow);
-ck('and not the one that is out of date', !/\b3\b/.test(staleNow), staleNow);
+ck('the stale sentence names the revision that went out of date', /revision 3 is no longer current/i.test(staleNow), staleNow);
+ck('and says where the graph is now', /graph is at revision 9/i.test(staleNow), staleNow);
+ck('with no template left over', !/\{[A-Za-z0-9_]+\}/.test(staleNow), staleNow);
+/* The defect this replaces: `{revision}` was filled from `details.revision`,
+ * which is the CURRENT revision, so the sentence read "Revision 9 is no longer
+ * current" — naming the one number that was up to date as the out-of-date one.
+ * The template calls its placeholder `revision` while meaning the base
+ * revision, so the two are pinned apart here and in the locale files. */
+ck('it does not call the current revision out of date', !/Revision 9 is no longer current/.test(staleNow), staleNow);
 
 /* An INVALID refusal carries the list, not a count. */
 const fromList = refusalText(
@@ -198,7 +218,7 @@ const banner = refusalText(
   { kind: 'error', code: 'PLAN_GRAPH_STALE_REVISION', message: 'm', details: { baseRevision: 3, revision: 9 } },
   t
 );
-ck('a stale revision notice names the file, not the screen', /\b9\b/.test(banner) && !/\b3\b/.test(banner), banner);
+ck('a stale revision notice names the stale revision and the current one', /revision 3 is no longer current/i.test(banner) && /graph is at revision 9/i.test(banner), banner);
 
 const bannerInvalid = refusalText(
   { kind: 'error', code: 'PLAN_GRAPH_INVALID', count: 2, problems: ['a', 'b'] },

@@ -97,19 +97,20 @@ window.__ModuleLoader__.load({
       return parts.join(' ');
     }
 
-                /* A refusal arrives as a thrown Error carrying the host's `code`.
+    /* A refusal arrives as a thrown Error carrying the host's `code`.
      *
-     * Building the sentence at the call site, as the four hand-written copies did
-     * did, is wrong three ways: the values handed over were literals rather than
-     * the refusal's own; a template with nothing to substitute comes back with its
-     * braces still on; and a code with no sentence in the table painted the key.
-     * The overlay went further and filled `{revision}` with the revision the tab
-     * was on, which is the STALE number — the sentence said "Revision 3 is no
-     * longer current" when the whole point was that the file had moved to 9.
+     * Building the sentence at each call site, as four copies once did, is wrong
+     * three ways: the values handed over were literals rather than the refusal's
+     * own; a template with nothing to substitute comes back with its braces still
+     * on; and a code with no sentence in the table painted the key.
      *
-     * So: every value comes from the host's `details`, `count` also understands
-     * `details.problems` (an INVALID refusal sends the list, not a number), and a
-     * code the table does not know falls back to what the host said.
+     * Two rules keep this honest. A placeholder is filled from the host's
+     * `details`, never from a guess at the call site: a template's `{revision}`
+     * and the host's `details.revision` can mean different revisions, and when
+     * they do, the template is describing the older one. And when a placeholder
+     * cannot be filled the template is abandoned for the host's own `message`,
+     * because the host writes a complete sentence for every refusal it can send
+     * and half a template with "null" in it is worse than the sentence it replaced.
      *
      * The chunks cannot share code, so this function exists three times — here,
      * in `client.canvas.js` and in `client.inspector.js`. `tests/refusal-text.mjs`
@@ -118,19 +119,21 @@ window.__ModuleLoader__.load({
       const code = error && error.code ? String(error.code) : '';
       const details = error && error.details && typeof error.details === 'object' ? error.details : null;
       const template = code ? t('error.' + code) : '';
-      if (template && template !== 'error.' + code) {
-        return template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
-          if (name === 'count') {
-            if (Number.isSafeInteger(details && details.count)) return String(details.count);
-            if (details && Array.isArray(details.problems)) return String(details.problems.length);
-            if (Number.isSafeInteger(error && error.count)) return String(error.count);
-            return '0';
-          }
-          const value = details ? details[name] : undefined;
-          return value === undefined || value === null ? match : String(value);
-        });
-      }
-      return (error && error.message ? String(error.message) : '') || t('error.generic');
+      const fallback = (error && error.message ? String(error.message) : '') || t('error.generic');
+      if (!template || template === 'error.' + code) return fallback;
+      let complete = true;
+      const filled = template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+        let value = details ? details[name] : undefined;
+        if (name === 'count' && !Number.isSafeInteger(value)) {
+          value = details && Array.isArray(details.problems) ? details.problems.length : (error && error.count);
+        }
+        if (value === undefined || value === null) {
+          complete = false;
+          return match;
+        }
+        return String(value);
+      });
+      return complete ? filled : fallback;
     }
 
 

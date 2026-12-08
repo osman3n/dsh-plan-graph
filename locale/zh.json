@@ -133,7 +133,7 @@
   "error.PLAN_GRAPH_INVALID": "图未保存：有 {count} 处问题。",
   "error.PLAN_GRAPH_NOT_FOUND": "这张计划图在磁盘上已不存在。",
   "error.PLAN_GRAPH_NOT_RUNNING": "这张图上没有进行中的运行。",
-  "error.PLAN_GRAPH_STALE_REVISION": "修订 {revision} 已不是最新。请重新加载后继续。",
+  "error.PLAN_GRAPH_STALE_REVISION": "修订 {baseRevision} 已不是最新，图当前在修订 {revision}。请重新加载后继续。",
   "error.PLAN_GRAPH_NO_ELIGIBLE_EDGE": "该节点没有这个结果对应的出口。运行没有移动。",
   "error.PLAN_GRAPH_CONDITION_FALSE": "该条件不成立，这条边无法走。",
   "error.PLAN_GRAPH_JUDGEMENT_REQUIRED": "这条边需要至少 20 个字符的判断说明。",

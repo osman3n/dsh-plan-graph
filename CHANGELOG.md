@@ -8,6 +8,20 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The stale-revision sentence named the revision that was still current.**
+  `lib/panel.js` sends `details: { baseRevision: 3, revision: 9 }`, where
+  `baseRevision` is the revision that went out of date and `revision` is where
+  the file is now. The table's template was `Revision {revision} is no longer
+  current`, so the filled sentence read "Revision 9 is no longer current" —
+  naming the one number that was up to date. The template now carries both
+  (`Revision {baseRevision} is no longer current; the graph is at revision
+  {revision}`), and `refusalText` refuses to paint a template it cannot fill
+  completely: a missing value hands the screen back to the host's own
+  `message` rather than leaving "null" or a bare `{revision}` in a sentence.
+  `tests/refusal-text.mjs` had pinned the wrong answer (it asserted the stale
+  number must be absent); it now asserts the sentence names 3 as out of date
+  and 9 as current, and fails on `Revision 9 is no longer current`.
+
 - **A lost update was reported as a successful save.** `save` read the file,
   compared `baseRevision` and wrote it back, with two awaits between the
   comparison and the rename. Two saves that both carried `baseRevision: 1` both

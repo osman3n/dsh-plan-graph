@@ -133,7 +133,7 @@
   "error.PLAN_GRAPH_INVALID": "The graph was not saved: {count} problems.",
   "error.PLAN_GRAPH_NOT_FOUND": "That plan graph no longer exists on disk.",
   "error.PLAN_GRAPH_NOT_RUNNING": "No run is active on this graph.",
-  "error.PLAN_GRAPH_STALE_REVISION": "Revision {revision} is no longer current. Reload to continue.",
+  "error.PLAN_GRAPH_STALE_REVISION": "Revision {baseRevision} is no longer current; the graph is at revision {revision}. Reload to continue.",
   "error.PLAN_GRAPH_NO_ELIGIBLE_EDGE": "This node has no exit for that outcome. The run did not move.",
   "error.PLAN_GRAPH_CONDITION_FALSE": "That condition is false, so the edge cannot be taken.",
   "error.PLAN_GRAPH_JUDGEMENT_REQUIRED": "This edge needs a judgement note of at least 20 characters.",

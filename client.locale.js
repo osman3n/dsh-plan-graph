@@ -177,7 +177,7 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_INVALID': 'The graph was not saved: {count} problems.',
       'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
       'error.PLAN_GRAPH_NOT_RUNNING': 'No run is active on this graph.',
-      'error.PLAN_GRAPH_STALE_REVISION': 'Revision {revision} is no longer current. Reload to continue.',
+      'error.PLAN_GRAPH_STALE_REVISION': 'Revision {baseRevision} is no longer current; the graph is at revision {revision}. Reload to continue.',
       'error.PLAN_GRAPH_NO_ELIGIBLE_EDGE':
         'This node has no exit for that outcome. The run did not move.',
       'error.PLAN_GRAPH_CONDITION_FALSE': 'That condition is false, so the edge cannot be taken.',
@@ -364,7 +364,7 @@ window.__ModuleLoader__.load({
       'error.PLAN_GRAPH_INVALID': '图未保存：有 {count} 处问题。',
       'error.PLAN_GRAPH_NOT_FOUND': '这张计划图在磁盘上已不存在。',
       'error.PLAN_GRAPH_NOT_RUNNING': '这张图上没有进行中的运行。',
-      'error.PLAN_GRAPH_STALE_REVISION': '修订 {revision} 已不是最新。请重新加载后继续。',
+      'error.PLAN_GRAPH_STALE_REVISION': '修订 {baseRevision} 已不是最新，图当前在修订 {revision}。请重新加载后继续。',
       'error.PLAN_GRAPH_NO_ELIGIBLE_EDGE': '该节点没有这个结果对应的出口。运行没有移动。',
       'error.PLAN_GRAPH_CONDITION_FALSE': '该条件不成立，这条边无法走。',
       'error.PLAN_GRAPH_JUDGEMENT_REQUIRED': '这条边需要至少 20 个字符的判断说明。',
