@@ -1,4 +1,4 @@
-plan-graph click-through — 79 checks
+plan-graph click-through — 80 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -35,6 +35,7 @@ PASS  canvas · The legend hides, comes back, and can be dragged
 PASS  canvas · The legend key folds away and the canvas gets its height back
 PASS  keyboard · n adds a step
 PASS  keyboard · The arrow keys cycle the selection and Escape closes the editor
+PASS  keyboard · the arrows reach a connection, which the pointer could always do
 PASS  keyboard · the canvas tells a screen reader which step the arrows are on
 PASS  toolbar · the review decision sits beside the sentence that explains it
 PASS  keyboard · Tab moves focus out of the canvas instead of eating the key
@@ -80,4 +81,4 @@ PASS  layout · a plan that does not fit says so, and the hint fits it
 PASS  contrast · every label clears WCAG AA in both palettes
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-79/79 passed
+80/80 passed

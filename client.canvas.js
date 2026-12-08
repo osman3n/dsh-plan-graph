@@ -1632,13 +1632,41 @@ window.__ModuleLoader__.load({
       );
     }
 
+    /* What a screen reader hears for a connection. A connection has no text of
+     * its own on the canvas — it is a line between two cards — so the only way
+     * to name it is to read back the two things a person uses to tell one from
+     * another: where it goes from and to, and (for the edges that carry one)
+     * the label painted on the line. Two connections leaving one decision node
+     * are indistinguishable without the label. */
+    function edgeOptionName(edge, t, fromTitle, toTitle) {
+      const kind = t('edgeKind.' + edge.kind);
+      const label = edgeLabelText(edge, t);
+      return label
+        ? t('editor.edgeNameLabel', { kind: kind, label: label, from: fromTitle, to: toTitle })
+        : t('editor.edgeName', { kind: kind, from: fromTitle, to: toTitle });
+    }
+
     function EdgeShape(props) {
       const edge = props.edge;
       const geometry = props.geometry;
       if (!geometry) return null;
       return h(
         'g',
-        { className: cx('pg-edge', 'pg-edge--' + props.state, props.selected && 'pg-edge--selected') },
+        {
+          className: cx('pg-edge', 'pg-edge--' + props.state, props.selected && 'pg-edge--selected'),
+          /* A connection is a thing you can select, edit and delete, and it
+             was reachable with a pointer only: the arrow keys walked the steps
+             and this group carried no role at all, so a screen reader heard
+             seven steps and no connections. Measured in the accessibility tree
+             before this line existed: six options and no edge anywhere. The
+             group is proud of being an option now, and `aria-owns` on the
+             listbox is what exposes it — the edges are painted in a sibling
+             <svg>, so there is no child relation for a reader to walk. */
+          id: 'pg-opt-' + edge.id,
+          role: 'option',
+          'aria-selected': props.selected ? 'true' : 'false',
+          'aria-label': props.label
+        },
         h('path', { className: 'pg-edge-line', d: geometry.d }),
         h('path', { className: 'pg-edge-arrow', d: geometry.arrow }),
         h('path', {
@@ -1988,15 +2016,28 @@ window.__ModuleLoader__.load({
         setSel(next);
       }, []);
 
+      /* The arrows walk the steps, then the connections between them. Before
+         this they walked the steps only, which left a connection reachable by
+         pointer alone — no keyboard route to select it, change its kind, or
+         delete it. Steps come first because that is the order a plan is read
+         in, and the wrap still goes round: the last connection steps back to
+         the first step. */
       const cycleSelection = useCallback(
         (step) => {
-          const nodes = docRef.current.nodes;
-          if (!nodes.length) return;
+          const doc = docRef.current;
+          const nodes = doc.nodes;
+          const edges = doc.edges;
+          const order = [];
+          for (let i = 0; i < nodes.length; i += 1) order.push({ kind: 'node', id: nodes[i].id });
+          for (let i = 0; i < edges.length; i += 1) order.push({ kind: 'edge', id: edges[i].id });
+          if (!order.length) return;
           const current = selRef.current;
-          const index = current.primary ? nodes.findIndex((node) => node.id === current.primary) : -1;
-          const nextIndex = (((index + step) % nodes.length) + nodes.length) % nodes.length;
-          const node = nodes[nextIndex];
-          setSelection({ kind: 'node', ids: [node.id], primary: node.id });
+          const index = current.primary
+            ? order.findIndex((entry) => entry.id === current.primary)
+            : -1;
+          const nextIndex = (((index + step) % order.length) + order.length) % order.length;
+          const next = order[nextIndex];
+          setSelection({ kind: next.kind, ids: [next.id], primary: next.id });
         },
         [setSelection]
       );
@@ -3370,7 +3411,18 @@ window.__ModuleLoader__.load({
       const activeId =
         sel.kind === 'node' && sel.primary && nodeMap.get(sel.primary)
           ? 'pg-opt-' + sel.primary
-          : null;
+          : sel.kind === 'edge' && sel.primary && edgeById(doc, sel.primary)
+            ? 'pg-opt-' + sel.primary
+            : null;
+
+      /* Every option the listbox owns, steps and connections together. The
+         edges are drawn in a sibling <svg>, so they are not children of the
+         listbox and a reader would never reach them; `aria-owns` is the only
+         relation that spans the two. */
+      const ownedIds = doc.nodes
+        .map((node) => 'pg-opt-' + node.id)
+        .concat(doc.edges.map((edge) => 'pg-opt-' + edge.id))
+        .join(' ');
 
       return h(
         'div',
@@ -3803,6 +3855,8 @@ window.__ModuleLoader__.load({
                     parallelOf(edge)
                   );
                   if (!geometry) return null;
+                  const fromNode = nodeMap.get(edge.from);
+                  const toNode = nodeMap.get(edge.to);
                   return h(EdgeShape, {
                     key: edge.id,
                     edge: edge,
@@ -3810,6 +3864,12 @@ window.__ModuleLoader__.load({
                     state: edgeStates.get(edge.id) || 'untaken',
                     selected: sel.kind === 'edge' && sel.ids.indexOf(edge.id) >= 0,
                     t: t,
+                    label: edgeOptionName(
+                      edge,
+                      t,
+                      (fromNode && (fromNode.title || fromNode.id)) || edge.from,
+                      (toNode && (toNode.title || toNode.id)) || edge.to
+                    ),
                     onPointerDown: (event) => {
                       event.stopPropagation();
                       setSelection({ kind: 'edge', ids: [edge.id], primary: edge.id });
@@ -3862,8 +3922,18 @@ window.__ModuleLoader__.load({
                    accessibility tree: `listbox name=""`, seven options. The
                    name says what the list holds and how many, which is the
                    only description the widget itself can honestly give. */
-                'aria-label': t('editor.canvasList', { count: doc.nodes.length }),
+                'aria-label': t('editor.canvasList', {
+                  steps: doc.nodes.length,
+                  edges: doc.edges.length
+                }),
                 'aria-multiselectable': 'true',
+                /* The connections are painted in a sibling <svg>, not inside
+                   this listbox, so nothing in the tree says they belong to it
+                   and a reader walking the list never reaches them. `aria-owns`
+                   is the only relation that spans the two containers. Without
+                   it the fix above is invisible to everybody who is not using
+                   a pointer: the groups are options, and no list admits them. */
+                'aria-owns': ownedIds || undefined,
                 style: { transform: 'translate(' + view.tx + 'px, ' + view.ty + 'px) scale(' + view.k + ')' }
               },
               doc.nodes.map((node) =>

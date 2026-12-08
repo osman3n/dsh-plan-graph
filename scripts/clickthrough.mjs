@@ -567,6 +567,18 @@ function makeContext(cdp) {
       'Array.prototype.map.call(document.querySelectorAll(\'.pg-node[aria-selected="true"]\'), function (el) { return el.getAttribute("data-node-id") })'
     )
 
+  /**
+   * The id of whatever the caret is on, step or connection.
+   *
+   * `selectedIds` answers a narrower question — which steps are selected — and
+   * the arrow ring now holds both kinds, so a check about "the selected thing"
+   * cannot use it without silently meaning something else.
+   */
+  const selectionId = () =>
+    evaluate(
+      'document.querySelector(\'.pg-root\').getAttribute("aria-activedescendant")'
+    )
+
   /** Open the overflow menu the way a person does, and wait for it. */
   async function openMenu() {
     await click('[data-pg="more"]')
@@ -655,6 +667,7 @@ function makeContext(cdp) {
     nodePoint,
     nodeIds,
     selectedIds,
+    selectionId,
     openMenu
   }
 }
@@ -1342,14 +1355,87 @@ check('keyboard', 'n adds a step', async (ctx) => {
 
 check('keyboard', 'The arrow keys cycle the selection and Escape closes the editor', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* `selectionId()` reads whichever kind of thing is selected. Counting only
+   * `.pg-node` said "the reverse arrow selected nothing" the moment the
+   * connections joined the same ring: one press left from the first step now
+   * wraps to the last connection, which is a correct answer to a question the
+   * helper was not asking. */
   await ctx.key('ArrowRight')
-  assertEqual((await ctx.selectedIds()).length, 1, 'the arrow key selected nothing')
-  /* Back the other way, so the reverse binding is not dead. */
+  const first = await ctx.selectionId()
+  assert(first !== null, 'the arrow key selected nothing')
+  await ctx.key('ArrowRight')
+  const second = await ctx.selectionId()
+  assert(second !== null && second !== first, 'the second press did not move on from the first')
+  /* Back the other way, so the reverse binding is not dead. The ring wraps, so
+   * one press right from nothing lands on the first item and one press left
+   * from there lands on the last — the pair is an inverse, not a return. */
   await ctx.key('ArrowLeft')
-  assertEqual((await ctx.selectedIds()).length, 1, 'the reverse arrow selected nothing')
+  const back = await ctx.selectionId()
+  assertEqual(back, first, 'the reverse arrow did not undo the press that just moved forward')
   await ctx.key('Escape')
   await ctx.sleep(200)
   assert((await ctx.calls()).indexOf('close') >= 0, 'Escape never told the host to close')
+})
+
+check('keyboard', 'the arrows reach a connection, which the pointer could always do', async (ctx) => {
+  /* A connection is selectable, editable and deletable — with a pointer. The
+   * arrow keys walked the steps only, so none of that existed on a keyboard,
+   * and a screen reader heard six steps and no connections at all. Measured
+   * before this: ten ArrowRight presses, zero edges selected at every step.
+   *
+   * The order is the steps and then the connections, so the first connection
+   * is one press past the last step. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  const steps = await ctx.count('.pg-node')
+  const edges = await ctx.count('.pg-edge')
+  assert(steps > 0 && edges > 0, `the fixture is empty: ${steps} steps, ${edges} connections`)
+
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  const idle = await ctx.selectionId()
+  assertEqual(idle, null, 'something was already selected before any arrow was pressed')
+
+  for (let i = 0; i < steps; i += 1) await ctx.key('ArrowRight')
+  const lastStep = await ctx.selectionId()
+  assert(lastStep !== null && lastStep.indexOf('pg-opt-') === 0, `after ${steps} presses the caret is on ${lastStep}`)
+
+  await ctx.key('ArrowRight')
+  const onEdge = await ctx.evaluate(`(function(){
+    var id = document.querySelector('.pg-root').getAttribute('aria-activedescendant');
+    var el = id ? document.getElementById(id) : null;
+    return JSON.stringify({
+      id: id,
+      tag: el ? el.tagName : null,
+      role: el ? el.getAttribute('role') : null,
+      selected: el ? el.getAttribute('aria-selected') : null,
+      name: el ? el.getAttribute('aria-label') : null,
+      nodesPicked: document.querySelectorAll('.pg-node[aria-selected="true"]').length
+    });
+  })()`)
+  const edge = JSON.parse(onEdge)
+  assert(edge.tag === 'g', `one press past the last step landed on a <${edge.tag}>, not a connection`)
+  assertEqual(edge.role, 'option', 'the connection is not exposed as an option')
+  assertEqual(edge.selected, 'true', 'the connection is not marked selected')
+  assertEqual(edge.nodesPicked, 0, 'a step is still selected while the caret is on a connection')
+
+  /* A connection has no text of its own — it is a line between two cards — so
+   * a name is the only thing that makes it readable, and the two ends are the
+   * only honest way to say which one it is. */
+  assert(typeof edge.name === 'string' && edge.name.length > 8, `the connection has no name ("${edge.name}")`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(edge.name), `the connection's name still carries a placeholder: ${edge.name}`)
+
+  /* The pane is the point of selecting it, and it used to be headed "Node
+   * details" while a connection was in it. */
+  const title = await ctx.text('.pg-insp-title')
+  assert(title !== null && title.indexOf('Node') < 0, `a selected connection is headed "${title}"`)
+  const fields = await ctx.count('.pg-insp-select, .pg-insp-input')
+  assert(fields > 0, 'a selected connection offers nothing to edit')
+
+  /* And it can be deleted, which is what a selection is for. */
+  const before = await ctx.count('.pg-edge')
+  await ctx.key('Delete')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-edge'), before - 1, 'connection count after pressing Delete')
+  assertEqual(await ctx.selectionId(), null, 'the connection is still selected after being deleted')
 })
 
 check('keyboard', 'the canvas tells a screen reader which step the arrows are on', async (ctx) => {

@@ -590,12 +590,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3994 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 799 | The node and edge inspector. |
+| `client.canvas.js` | 4064 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 804 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 406 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 410 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 156 each, in 155 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 158 each, in 157 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -958,7 +958,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 78 checks that click the toolbar
+  boots the same page and drives it through CDP: 80 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1125,6 +1125,31 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   inMenu=true`, and the walk reads
   `ArrowDown->ctx-check,ArrowDown->ctx-decide,ArrowUp->ctx-check,End->ctx-human,Home->ctx-task,ArrowUp->ctx-human`.
 
+- **A connection was a pointer-only kind of thing.** The arrows walked the
+  steps and stopped there: ten `ArrowRight` presses selected zero connections,
+  and the accessibility tree held six options and no edge anywhere — so a
+  keyboard user could not select a connection, read which two steps it joins,
+  change its condition, or delete it, though every one of those existed on a
+  pointer. The harder half is naming it. A connection has no text of its own;
+  it is a line between two cards, and two connections leaving one decision are
+  indistinguishable without the label painted on the line, so the name is built
+  from the two ends plus, where there is one, that label:
+  `On success connection from "Write the release brief" to "Which host takes
+  the smoke?"` and `Option connection "the VDI host" from "Which host takes the
+  smoke?" to "Hand the run folder over"`. The ring is the steps and then the
+  connections, and `aria-owns` on the listbox is what admits them — they are
+  painted in a sibling `<svg>`, so there is no child relation for a reader to
+  walk, and without that attribute every new `role="option"` would be
+  unreachable anyway. The pane a connection opens was headed **Node details**,
+  because the two kinds of selection share one component and only the node side
+  had been named; it says `Connection details` now, and `editor.inspector` — dead
+  ever since the node pane started naming the node itself — was deleted rather
+  than left to rot. Proved red twice, on two different assertions: dropping the
+  connections from the ring fails `one press past the last step landed on a
+  <DIV>, not a connection`; keeping them in the ring but stripping `role`
+  fails `the connection is not exposed as an option: expected "option", got
+  null`.
+
 - **A broken page now says which request broke it.** One run failed with
   `no chunk registered as client.inspector.js` — the plugin's internal symptom,
   naming no request at all — and the search for it was guesswork until the run
@@ -1216,7 +1241,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 53 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 79 controls, each pressed and checked against the host
+npm run clickthrough    # 80 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

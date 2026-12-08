@@ -641,7 +641,12 @@ window.__ModuleLoader__.load({
         h(
           'div',
           { className: 'pg-insp-head' },
-          h('span', { className: 'pg-insp-title' }, t('editor.inspector')),
+          /* This pane was headed "Node details" while a connection was
+             selected, because the two kinds of selection share one
+             component and only the node side had been named. A connection
+             is not a node: it has no kind, no tools and no acceptance
+             line, and the heading said otherwise. */
+          h('span', { className: 'pg-insp-title' }, t('editor.edgeInspector')),
           h('span', { className: 'pg-insp-sub' }, edge.id + ' · ' + edge.from + ' → ' + edge.to)
         ),
         h(SelectField, {

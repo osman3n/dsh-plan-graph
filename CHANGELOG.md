@@ -8,6 +8,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A check that reaches a connection with the arrow keys, and proves it by deleting one.**
+  `scripts/clickthrough.mjs` presses past the last step, reads the option the caret landed on out
+  of the accessibility tree, checks its name carries no unfilled placeholder, asserts the pane that
+  opens is not headed "Node details", and deletes the connection with `Delete`. Proved red twice:
+  dropping the connections from the ring fails on `<DIV>, not a connection`; keeping them in the
+  ring but stripping `role="option"` fails on `expected "option", got null`.
+
 - **A test that reads recorded CDP events, because the harness has to be right when nothing else
   is.** `requestProblems()` in `scripts/lib/browser.mjs` is pure for that reason, and
   `tests/harness-requests.mjs` holds it to eleven cases: a chunk that never loaded, a 404, a 200,
@@ -481,6 +488,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **A connection could be selected, edited and deleted with a pointer, and with nothing else.**
+  The arrow keys walked the steps and stopped: ten `ArrowRight` presses selected zero edges, and
+  the accessibility tree held six options and no connections at all. A connection has no text of
+  its own — it is a line between two cards — so it could not even be named. The ring now holds
+  both kinds, each connection is an option with a name built from its two ends and, where it has
+  one, the label painted on the line, and `aria-owns` on the listbox admits the edges painted in
+  the sibling `<svg>`, which no child relation reaches. The pane a connection opens used to be
+  headed "Node details"; it says "Connection details" and `editor.inspector` — dead since the node
+  pane started naming the node — is gone.
 
 - **The right-click menu could not be opened, walked or answered from the keyboard.**
   It carries `role="menu"`, five `role="menuitemradio"` rows and `aria-checked`, and every one of
