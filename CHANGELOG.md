@@ -8,6 +8,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A test that every string in the dictionary is reachable.** `tests/locale-usage.mjs`
+  classifies all 151 keys by the evidence that something shows them: a literal use, a
+  concatenated family (`t('nodeKind.' + kind)`), or the DSH plugin-manager detail page
+  reading `meta.title` from the JSON. It fails on a key nothing names, on the two tables
+  disagreeing, and on the classifier itself going blind — a scan that finds no literal
+  uses or no concatenations fails rather than reporting every key dead.
 - **A test that holds the announcements to the handler.** `tests/shortcuts.mjs`
   reads `client.canvas.js` in both directions: every `aria-keyshortcuts` value
   must match a branch the key handler really has, and every key a person can
@@ -479,6 +485,21 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   feedback. Three click-through checks hold the halves separately, each proved
   load-bearing by disabling the change it covers.
 
+- **The committed test report changed on every green run.**
+  `docs/screenshots/clickthrough.txt` records the result of all 73 browser
+  checks, and every line carried its elapsed milliseconds — the one part that
+  cannot repeat. A green run therefore left the file modified, so `git status`
+  after a passing test was never clean and a real change was indistinguishable
+  from timing noise. The timings are gone from the committed report (they are
+  still printed to the console); the file is now byte-identical across runs,
+  which is checked by running the suite twice and comparing a hash.
+- **A dead sentence contradicted a live one.** `editor.staleRevision` still read
+  "Revision {revision} is no longer current" — the inverted wording that had already
+  been fixed in `error.PLAN_GRAPH_STALE_REVISION`, where `{revision}` is where the file
+  *is*. Nothing rendered it, so nothing caught it; the next person to reach for a
+  stale-revision sentence would have reached for that one. It and thirteen other strings
+  nothing names are deleted from all four tables, and `tests/locale-usage.mjs` now fails
+  on any string no code, no concatenated family and no plugin-manager read can reach.
 - **Every advertised decision message was unhandled, and the demo hid it.** The
   demo's `approve` and `reject` stubs answered a bare `{ ok: true }`, so a
   client that dropped the message looked correct against them. They now answer

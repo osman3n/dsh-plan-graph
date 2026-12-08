@@ -2192,9 +2192,13 @@ async function main() {
        * was the only part that was wrong, so nothing looked broken enough to
        * check. A label that reads `undefined` is a report that cannot be
        * trusted to name what failed. */
+      /* The elapsed milliseconds are not in the committed report. They are the
+       * only part of it that changes on every run, so keeping them meant the
+       * file was modified by every green run and a real diff drowned in
+       * timing noise. A failing line still carries its message. */
       entry.ok
-        ? `PASS  ${entry.entry.group} · ${entry.entry.name} (${entry.ms} ms)`
-        : `FAIL  ${entry.entry.group} · ${entry.entry.name} (${entry.ms} ms)\n        ${entry.message}`
+        ? `PASS  ${entry.entry.group} · ${entry.entry.name}`
+        : `FAIL  ${entry.entry.group} · ${entry.entry.name}\n        ${entry.message}`
     ),
     '',
     failed.length

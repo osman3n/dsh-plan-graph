@@ -841,6 +841,7 @@ entry as open.
 | 5h | the overflow menu takes focus, answers Escape, and closes on an outside press | PASS |
 | 5i | the arrows move through the open menu and leave the graph alone | PASS |
 | 5j | every announced shortcut is implemented, and every keyboard-reachable one is announced | PASS |
+| 5k | every string in the dictionary is reachable from code, from a concatenated family, or from the plugin manager | PASS (15 were not; they are deleted) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 

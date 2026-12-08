@@ -41,12 +41,6 @@ window.__ModuleLoader__.load({
       'mode.offRunning':
         'Graphy Planner is off. The run is still at {node} and resumes there when you turn the mode back on.',
 
-      'command.graphy': 'Turn Graphy Planner on and open the plan graph list.',
-      'command.off':
-        'Turn Graphy Planner off. A run in progress is named, not lost. Add --force to abort it.',
-      'command.offForce': 'Turn Graphy Planner off and record the unfinished run as aborted.',
-      'command.list': 'Turn Graphy Planner on and open the list of stored plan graphs.',
-      'command.open': 'Turn Graphy Planner on and attach a stored plan graph in the editor.',
 
       'runStatus.review': 'In review',
       'runStatus.running': 'Running',
@@ -83,12 +77,10 @@ window.__ModuleLoader__.load({
       'action.open': 'Open',
       'action.save': 'Save',
       'action.saving': 'Saving…',
-      'action.cancel': 'Cancel',
       'action.undo': 'Undo',
       'action.autoLayout': 'Auto-layout',
       'action.addNode': 'Add node',
       'action.delete': 'Delete',
-      'action.rename': 'Rename',
       'action.close': 'Close',
       'action.retry': 'Try again',
       'action.releaseGate': 'Continue the run',
@@ -124,7 +116,6 @@ window.__ModuleLoader__.load({
       'editor.instructionPlaceholder': "Say what this step has to do, in a sentence or two.",
       'editor.toolsHint': "One tool per line. Empty leaves the step unrestricted.",
       'editor.noInstruction': "No instruction yet",
-      'editor.instruction': 'Instruction',
       'editor.acceptance': "Acceptance",
       'editor.tools': "Allowed tools",
       'editor.note': "Note",
@@ -139,7 +130,6 @@ window.__ModuleLoader__.load({
       'editor.clipped': 'Part of this plan is off screen',
       'editor.keyboard':
         'n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, the arrow keys move between nodes, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.',
-      'editor.staleRevision': 'Revision {revision} is no longer current. Reload to see the latest.',
       'editor.edgeFailed': 'Failed edge',
     'editor.takenPath': 'Taken path',
       'editor.untakenPath': 'Not taken',
@@ -156,8 +146,6 @@ window.__ModuleLoader__.load({
       'review.pending': 'Waiting for your decision. The run has not started.',
       'review.feedbackLabel': 'What should change?',
       'review.feedbackPlaceholder': 'One line is enough.',
-      'review.approved': 'Approved. The run starts at {node}.',
-      'review.rejected': 'Sent back to planning.',
 
       'card.submitted': 'Submitted a plan graph',
       'card.edited': 'Edited the plan graph',
@@ -170,10 +158,7 @@ window.__ModuleLoader__.load({
 
       'empty.noGraphs': 'No plan graphs yet.',
       'empty.noGraphsBody': 'Turn the mode on and ask for a plan, or open a stored graph.',
-      'empty.noGraph': 'This session has no plan graph attached.',
-      'empty.noGraphTitle': 'Nothing to show',
       'loading.graph': 'Loading the plan graph…',
-      'loading.list': 'Loading plan graphs…',
 
       'error.PLAN_GRAPH_INVALID': 'The graph was not saved: {count} problems.',
       'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
@@ -231,11 +216,6 @@ window.__ModuleLoader__.load({
       'mode.offForced': 'Graphy Planner 已关闭。未完成的运行已记录为中止。',
       'mode.offRunning': 'Graphy Planner 已关闭。运行仍停在 {node}，重新开启模式后从那里继续。',
 
-      'command.graphy': '开启 Graphy Planner 并打开计划图列表。',
-      'command.off': '关闭 Graphy Planner。进行中的运行只会被点名，不会丢失；加上 --force 可中止它。',
-      'command.offForce': '关闭 Graphy Planner，并把未完成的运行记录为中止。',
-      'command.list': '开启 Graphy Planner 并打开已保存计划图的列表。',
-      'command.open': '开启 Graphy Planner 并在编辑器中挂载一张已保存的计划图。',
 
       'runStatus.review': '待审阅',
       'runStatus.running': '运行中',
@@ -272,12 +252,10 @@ window.__ModuleLoader__.load({
       'action.open': '打开',
       'action.save': '保存',
       'action.saving': '保存中…',
-      'action.cancel': '取消',
       'action.undo': '撤销',
       'action.autoLayout': '自动排布',
       'action.addNode': '添加节点',
       'action.delete': '删除',
-      'action.rename': '重命名',
       'action.close': '关闭',
       'action.retry': '重试',
       'action.releaseGate': '继续运行',
@@ -313,7 +291,6 @@ window.__ModuleLoader__.load({
       'editor.instructionPlaceholder': "用一两句话说明这一步要做什么。",
       'editor.toolsHint': "每行一个工具。留空表示不限制。",
       'editor.noInstruction': "还没有说明",
-      'editor.instruction': '指令',
       'editor.acceptance': "验收标准",
       'editor.tools': "允许的工具",
       'editor.note': "备注",
@@ -327,7 +304,6 @@ window.__ModuleLoader__.load({
       'editor.emptySelection': '选择一个节点来编辑它。',
       'editor.clipped': '这张图有一部分在屏幕外',
       'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，方向键切换节点，l 自动排版，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+Shift+Z 重做，Ctrl+S 保存。',
-      'editor.staleRevision': '修订 {revision} 已不是最新。请重新加载。',
       'editor.edgeFailed': '失败连线',
     'editor.takenPath': '已走过的路径',
       'editor.untakenPath': '未走过',
@@ -344,8 +320,6 @@ window.__ModuleLoader__.load({
       'review.pending': '等待你的决定。运行尚未开始。',
       'review.feedbackLabel': '需要改什么？',
       'review.feedbackPlaceholder': '一行就够。',
-      'review.approved': '已批准。运行从 {node} 开始。',
-      'review.rejected': '已退回重新规划。',
 
       'card.submitted': '提交了一张计划图',
       'card.edited': '编辑了计划图',
@@ -358,10 +332,7 @@ window.__ModuleLoader__.load({
 
       'empty.noGraphs': '还没有计划图。',
       'empty.noGraphsBody': '开启该模式并请求一份计划，或打开一张已保存的图。',
-      'empty.noGraph': '本会话没有挂载计划图。',
-      'empty.noGraphTitle': '暂无内容',
       'loading.graph': '正在加载计划图…',
-      'loading.list': '正在加载计划图列表…',
 
       'error.PLAN_GRAPH_INVALID': '图未保存：有 {count} 处问题。',
       'error.PLAN_GRAPH_NOT_FOUND': '这张计划图在磁盘上已不存在。',

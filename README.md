@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `48/48 tests passed, 1 skipped`. With it, `49/49 tests passed`.
+says `49/49 tests passed, 1 skipped`. With it, `50/50 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -590,12 +590,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3714 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3726 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 787 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 425 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 396 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 165 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 151 each, in 150 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -687,6 +687,25 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   **Discard**. Both are rows now. Every `error.PLAN_GRAPH_*` code is present in both tables
   with the same `{placeholders}`, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
+- **Every string in the dictionary is reachable, and fifteen were not.** A key nothing
+  names is not a crash; it is a sentence a person was meant to see. Fifteen had
+  accumulated: the five `command.*` strings for a `/graphy` whose description is a
+  hard-coded English literal, `action.cancel` and `action.rename`, a singular
+  `empty.noGraph` beside the plural that is actually rendered, and `editor.staleRevision`
+  — which still read "Revision {revision} is no longer current", the inverted wording that
+  had already been fixed in `error.PLAN_GRAPH_STALE_REVISION`. A dead sentence that
+  contradicts a live one is worse than no sentence: it is the copy somebody reaches for
+  first. All fifteen are gone from all four tables (165 strings each became 151), and
+  `tests/locale-usage.mjs` now classifies every key by the evidence that it is reachable
+  — a literal use, a concatenated family like `t('nodeKind.' + kind)`, or the plugin
+  manager reading `meta.title` straight from the JSON. `editor.keyboard` was the one worth
+  keeping: it is the only full list of the eleven shortcuts, so it is now the `title` on
+  the legend's key line, corrected to mention `l` and `Ctrl+Shift+Z`. Proved red by adding
+  a string nothing names, and by deleting the four `nodeKind` call sites so the family
+  really goes dead. The suite also stopped rewriting the transcript it commits:
+  every line carried its elapsed milliseconds, so a green run left the file
+  modified and a real diff looked like timing noise. Two consecutive runs now
+  produce a byte-identical file.
 - **Every value an enum can take has a sentence in both languages, and the list is not hand-written.**
   The chunks build these keys by concatenation, so a new node kind or run status with no entry would
   paint `nodeKind.<new>` and nothing would catch it: the parity test compared the two dictionaries
@@ -989,7 +1008,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 49 tests; exit non-zero on the first one that fails
+npm test                # 50 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 73 controls, each pressed and checked against the host
 ```

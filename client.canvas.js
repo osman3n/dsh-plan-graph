@@ -1393,7 +1393,19 @@ window.__ModuleLoader__.load({
           )
         ),
         h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint')),
-        h('div', { className: 'pg-legend-keys' }, t('editor.keysFoot'))
+        h(
+          'div',
+          {
+            className: 'pg-legend-keys',
+            /* The line is deliberately short so it stays readable at 11px;
+             * the full sentence — Escape, the arrow keys, Ctrl+S — is what the
+             * title carries for anyone who wants the whole list. Screen-reader
+             * users do not need it: each control announces its own key through
+             * aria-keyshortcuts, which is more precise than a paragraph. */
+            title: t('editor.keyboard'),
+          },
+          t('editor.keysFoot')
+        )
       );
     }
 

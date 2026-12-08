@@ -89,5 +89,16 @@ ck(
   `table says ${statedLocale}, en has ${flat(en).length}, zh has ${flat(zh).length}`
 );
 
+/* The row makes a second claim in the same cell — "in N top-level groups" — and
+ * nothing checked it. It said 163 for a long time while the truth was 164: the
+ * first check above reads the string count and stops, so half of a sentence went
+ * unverified. A cell with two numbers needs two checks. */
+const statedGroups = localeRow ? Number((localeRow.match(/in (\d+) top-level/) || [])[1]) : NaN;
+ck(
+  'and the number of top-level groups that sentence also names',
+  statedGroups === Object.keys(en).length && Object.keys(en).length === Object.keys(zh).length,
+  `table says ${statedGroups}, en has ${Object.keys(en).length}, zh has ${Object.keys(zh).length}`
+);
+
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

@@ -435,15 +435,22 @@ build's own parity check compares values byte for byte; a string that drifts bet
 the JSON and the dictionary is a hard failure, because the alternative is a screen
 that disagrees with the file it claims to describe.
 
-Every visible string is a key. Colours are `var(--dsw-alias-*)` theme properties —
-17 distinct ones across the client, zero hex colours and zero non-`--dsw` custom
-properties. Six of the seventeen fall outside the fourteen-token alias core the
-Theme provider guarantees (`--dsw-alias-label-tertiary`, `-label-caption`,
-`-border-l3`, `-interactive-bg-hover`, `-interactive-bg-active`,
-`-button-info-fill`); those are app-level tokens, which is legitimate for a plugin
-that has to colour a node by run state, but it means the guaranteed alias list is
-a floor rather than the whole palette. The honest claim is "no hard-coded
-colours", not "only alias tokens".
+Every visible string is a key, with one deliberate exception: `/graphy`'s
+description is a hard-coded English literal in `index.js`, because the commands
+service takes a plain string and offers no locale indirection. Its five
+`command.*` strings were written for a mechanism that was never built and are now
+deleted; `tests/locale-usage.mjs` keeps the rest honest by failing on any string
+no call site, concatenated family or plugin-manager read can reach.
+
+Colours are `var(--dsw-alias-*)` theme properties — 17 distinct ones across
+the client, zero hex colours and zero non-`--dsw` custom properties. Six of
+the seventeen fall outside the fourteen-token alias core the Theme provider
+guarantees (`--dsw-alias-label-tertiary`, `-label-caption`, `-border-l3`,
+`-interactive-bg-hover`, `-interactive-bg-active`, `-button-info-fill`); those
+are app-level tokens, which is legitimate for a plugin that has to colour a
+node by run state, but it means the guaranteed alias list is a floor rather
+than the whole palette. The honest claim is "no hard-coded colours", not "only
+alias tokens".
 
 ### Two browser-side patterns worth explaining
 
