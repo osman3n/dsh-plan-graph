@@ -8,6 +8,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A check that presses the legend's fold, the one control nothing had pressed.**
+  The disclosure shipped with the toolbar simplification and `legend-toggle` was
+  not in any check: the legend's own test covered hiding, showing and dragging,
+  and none of those touches the fold. It pins the folded default, the height the
+  rows take when opened, and that the shortcut line stays outside the disclosure
+  in both directions. Proved red by reopening the dictionary by default and,
+  separately, by folding the key line with it.
+
 - **A check that every control is big enough to hit.** `scripts/clickthrough.mjs`'s
   `targets` group holds five screens to WCAG 2.2 SC 2.5.8 in the live layout, both
   halves of the rule: the 24px minimum and the spacing exemption. It skips disabled

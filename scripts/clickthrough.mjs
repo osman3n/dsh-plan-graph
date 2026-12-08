@@ -1188,6 +1188,89 @@ check('canvas', 'The legend hides, comes back, and can be dragged', async (ctx) 
     'the legend forgot where it was put across a reload')
 })
 
+check('canvas', 'The legend key folds away and the canvas gets its height back', async (ctx) => {
+  /* The swatch dictionary is reference material and it was the heaviest thing
+   * on the canvas: measured in a 482px-tall viewport the panel took 262px,
+   * of which 149px was rows of colour chips, while the plan underneath had
+   * barely 300px to be drawn in. It is folded by default now.
+   *
+   * The key line is NOT folded. An affordance nobody can find is not an
+   * affordance, and those six chords are the only way into a menu of view
+   * actions — so the line stays on screen while the dictionary goes.
+   *
+   * Nothing above proved any of this: `legend-toggle` is the control the fold
+   * added, and no check had ever pressed it. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+
+  const folded = await ctx.evaluate(`(function(){
+    function box(sel){ var el = document.querySelector(sel); if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height) }; }
+    var toggle = document.querySelector('[data-pg="legend-toggle"]');
+    return {
+      panel: box('.pg-legend'),
+      rows: box('.pg-legend-rows'),
+      keys: box('.pg-legend-keys'),
+      viewport: box('.pg-viewport'),
+      expanded: toggle ? toggle.getAttribute('aria-expanded') : null,
+      label: toggle ? (toggle.getAttribute('aria-label') || '') : null
+    };
+  })()`)
+
+  /* Folded is the shipping default. If the panel reopened itself on load the
+   * measurement that justified the fold would be undone without a word. */
+  assertEqual(folded.expanded, 'false', 'the legend dictionary is open by default')
+  assertEqual(folded.rows, null, 'the legend still paints its swatch rows')
+  assert(folded.keys !== null && folded.keys.h > 0, 'the shortcut line was folded away with the dictionary')
+  assert(folded.label.length > 0, 'the fold button has no accessible name')
+
+  const foldedPanel = folded.panel.h
+  const foldedViewport = folded.viewport.h
+
+  await ctx.click('[data-pg="legend-toggle"]')
+  await ctx.sleep(200)
+
+  const open = await ctx.evaluate(`(function(){
+    function box(sel){ var el = document.querySelector(sel); if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return { w: Math.round(r.width), h: Math.round(r.height) }; }
+    var toggle = document.querySelector('[data-pg="legend-toggle"]');
+    return {
+      panel: box('.pg-legend'),
+      rows: box('.pg-legend-rows'),
+      keys: box('.pg-legend-keys'),
+      viewport: box('.pg-viewport'),
+      expanded: toggle ? toggle.getAttribute('aria-expanded') : null
+    };
+  })()`)
+
+  assertEqual(open.expanded, 'true', 'pressing the fold button did not say it was open')
+  assert(open.rows !== null && open.rows.h > 80, 'the swatch rows did not appear, or appeared empty')
+  assert(open.keys !== null && open.keys.h > 0, 'the shortcut line vanished when the dictionary opened')
+  /* The dictionary is what makes the panel tall, and it is tall enough that
+   * folding it is a real saving rather than a rounding difference. */
+  assert(open.panel.h - foldedPanel > 50,
+    `the fold only changes the panel by ${open.panel.h - foldedPanel}px`)
+  assert(open.viewport.h <= foldedViewport,
+    'the canvas did not give up the space the legend took')
+
+  /* And it folds again. A disclosure that only opens is a button, not a
+   * disclosure. */
+  await ctx.click('[data-pg="legend-toggle"]')
+  await ctx.sleep(200)
+  const again = await ctx.evaluate(`(function(){
+    var toggle = document.querySelector('[data-pg="legend-toggle"]');
+    return {
+      expanded: toggle ? toggle.getAttribute('aria-expanded') : null,
+      rows: document.querySelectorAll('.pg-legend-rows').length,
+      keys: document.querySelectorAll('.pg-legend-keys').length
+    };
+  })()`)
+  assertEqual(again.expanded, 'false', 'the fold button never folded it back')
+  assertEqual(again.rows, 0, 'the rows survived a second press')
+  assertEqual(again.keys, 1, 'the shortcut line did not survive the round trip')
+})
+
 /* ------------------------------------------------------------------ */
 /* 3. the keyboard                                                    */
 /* ------------------------------------------------------------------ */

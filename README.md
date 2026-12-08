@@ -890,6 +890,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the kind chips keep their hue and only lose a step of lightness, because the
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
+- **The legend folds, and folding it is what gives the canvas its height back.**
+  The swatch dictionary is reference material and it was the heaviest thing on
+  screen: in a 482px-tall viewport the panel measured **262px**, of which
+  **149px** was rows of colour chips, while the plan underneath had barely
+  300px to be drawn in. It sits behind a disclosure now and the panel is 74px.
+  What is *not* behind the disclosure is the shortcut line — six chords that are
+  the only visible way into a menu of view actions, and an affordance nobody can
+  find is not an affordance. The check that holds this presses
+  `[data-pg="legend-toggle"]` and pins three things at once: folded is the
+  default, opening it paints more than 80px of rows, and the key line survives
+  both directions. It was written *after* the fold shipped and would have caught
+  it unguarded — `legend-toggle` was the one control in the editor that no check
+  had ever pressed. Proved red twice: reopening the dictionary by default fails
+  with `the legend dictionary is open by default`, and folding the key line with
+  it fails with `the shortcut line was folded away with the dictionary`.
+
 - **Every control is big enough to hit, and that is measured too.** Contrast was
   checked before size was, which is the usual order and the wrong one here: two
   controls could not be clicked comfortably and no colour test could see it. The
@@ -910,7 +926,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 75 checks that click the toolbar
+  boots the same page and drives it through CDP: 76 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1135,7 +1151,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 52 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 75 controls, each pressed and checked against the host
+npm run clickthrough    # 76 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
