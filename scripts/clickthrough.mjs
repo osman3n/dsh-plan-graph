@@ -1066,6 +1066,57 @@ check('commit', 'Continue the run appears only when the run waits on a person', 
   assert((await ctx.calls()).indexOf('approve') >= 0, 'Continue the run never reached the host')
 })
 
+check('commit', 'a host that never answers says so instead of going quiet', async (ctx) => {
+  /* Measured against a host call that never settles: 1.5s after the press the
+   * screen was byte-identical to the moment before it — grey buttons still
+   * reading "Approve" and "Keep planning", no banner, no sentence — and it was
+   * still identical 9s later. `Save` had always said "Saving..."; the two
+   * buttons that decide a run's fate went silent at exactly the moment the
+   * person needed to know whether their press had landed.
+   *
+   * `?hang=approve` is the demo page's stub returning a promise that never
+   * settles, which is what a disconnected host, a locking store or a dropped
+   * socket looks like from the canvas. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw&hang=approve')
+  assertEqual(await ctx.count('.pg-banner'), 0, 'something was already saying the host was slow')
+
+  const idle = await ctx.text('[data-pg="approve"]')
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(1200)
+
+  /* The label names the wait within a second, so the press visibly landed. */
+  const waiting = await ctx.text('[data-pg="approve"]')
+  assert(waiting !== idle, `the button still said "${waiting}" after the press`)
+  assert(!/\.\.\.$/.test(idle), 'the resting label already ended in an ellipsis, so this proves nothing')
+
+  /* And the banner names it with a number once the wait stops being ordinary.
+   * Before the threshold the two buttons have to stay quiet: a host that
+   * answers in 20ms must never see a notice flash. */
+  assertEqual(await ctx.count('.pg-banner--wait'), 0,
+    'a millionth-of-a-second press was already being described as a wait')
+
+  await ctx.sleep(4200)
+  assertEqual(await ctx.count('.pg-banner--wait'), 1, 'a host that never answered said nothing at all')
+  const said = await ctx.text('.pg-banner--wait')
+  assert(/\d+s/.test(said), `the banner does not carry a number: ${said}`)
+  assert(!/\{[A-Za-z0-9_]+\}/.test(said), `the banner printed a placeholder: ${said}`)
+  assert(!/error\.PLAN_GRAPH_/.test(said), `the banner printed a key: ${said}`)
+  /* It says the two things a person needs, and says them plainly: nothing has
+   * been written, and reloading is the way out. */
+  assert(/saved|save/i.test(said), `the banner does not say whether anything was saved: ${said}`)
+
+  /* The clock counts rather than freezing on its first reading. */
+  await ctx.sleep(1400)
+  const later = await ctx.text('.pg-banner--wait')
+  assert(later !== said, `the banner stopped counting: ${later}`)
+
+  /* The rest of the editor is still usable while it waits: a stuck call is not
+   * a reason to make the plan unreadable, and only the controls that would
+   * race the pending write are disabled. */
+  assertEqual(await ctx.count('.pg-root'), 1, 'the editor unmounted while waiting')
+  assertEqual(await ctx.count('.pg-node') > 0, true, 'the plan disappeared while waiting')
+})
+
 /* ------------------------------------------------------------------ */
 /* 2. the canvas                                                      */
 /* ------------------------------------------------------------------ */

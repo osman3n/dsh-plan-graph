@@ -550,6 +550,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A control that had been pressed went silent while the host was thinking.**
+  Nothing bounded a host call, so a promise that never settled left `busy` true
+  for as long as the page lived: measured 1.5s and 10.5s after pressing
+  **Approve** against a stub that never answers, the screen was identical — the
+  same grey buttons reading `Approve` and `Keep planning`, no banner. Each call
+  now records which one is in flight, so the pressed button says `Approving…` or
+  `Keeping…`, and after four seconds a banner says how long it has waited, that
+  nothing was written, and that a reload is the way out.
+
 - **A two-line title printed on top of the branch chips.** The card was a fixed
   104px box and its title and chips were allowed to shrink, so a title that
   needed two lines got one line's worth of height and drew the rest outside the

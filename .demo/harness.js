@@ -381,6 +381,10 @@ const THEME_DARK = `
     Inspector: insp.Inspector,
     onSave: (doc) => {
       record('save', doc)
+      /* `?hang=save` makes this call never settle, which is what a host call
+       * that is stuck, disconnected or waiting on a lock does. The point is to
+       * measure what the bar does while that promise is outstanding. */
+      if (params.get('hang') === 'save') return new Promise(function () {})
       return Promise.resolve({ graphId: doc.id, revision: doc.revision + 1 })
     },
     /* The host answers a decision with a sentence, and the canvas shows it.
@@ -388,6 +392,7 @@ const THEME_DARK = `
      * threw away, so neither end could show that anything had happened. */
     onApprove: (doc) => {
       record('approve', doc)
+      if (params.get('hang') === 'approve') return new Promise(function () {})
       const cursor = doc && doc.run ? String(doc.run.cursor || '') : ''
       return Promise.resolve({ message: cursor ? 'Approved. The run starts at node "' + cursor + '".' : 'Approved.' })
     },

@@ -1165,6 +1165,7 @@ window.__ModuleLoader__.load({
        * left the review bar sitting over a graph the host had already
        * accepted. */
       '.pg-banner--ok{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-banner--wait{border-color:var(--dsw-alias-state-warn-primary);background:var(--dsw-alias-bg-layer-2)}',
       '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
       '.pg-body{flex:1 1 auto;display:flex;min-height:0}',
       '.pg-viewport{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;background:var(--dsw-alias-bg-base);touch-action:none;cursor:default}',
@@ -1770,7 +1771,25 @@ window.__ModuleLoader__.load({
        * `plan-graph: ... and said: <note>` and injects it for the model, so a
        * rejection without a note is a rejection the model cannot act on. */
       const [reviewNote, setReviewNote] = useState('');
+      /* WHICH host call is outstanding, not merely whether one is.
+       * `busy` used to be a boolean, so every control that waited on the host
+       * greyed out together and none of them said why. Measured with the
+       * approve call replaced by a promise that never settles: 1.5s in, and
+       * still at 10.5s, `approve` and `keep-planning` were both `disabled` and
+       * both still read "Approve" and "Keep planning" — the only difference
+       * between a stuck app and a working one was a grey the reader had to
+       * notice. `Saving…` had existed for `save` the whole time; the two
+       * buttons that decide a run's fate never got the same sentence. */
       const [busy, setBusy] = useState(false);
+      const [busyCall, setBusyCall] = useState('');
+      /* How long the current host call has been outstanding. A host that
+       * answers in the usual 20ms must never see a notice flash, so the
+       * sentence only appears once the wait stops looking like a round trip.
+       * Measured with the approve call replaced by a promise that never
+       * settles: without this the screen was identical at 1.5s and 10.5s —
+       * grey buttons and no sentence — which is indistinguishable from a
+       * frozen tab, and the reader's only options were to guess or reload. */
+      const [waitSeconds, setWaitSeconds] = useState(0);
       const [panning, setPanning] = useState(false);
       const [focusToken, setFocusToken] = useState(0);
       /* The legend is a reading aid, so where it sits is the reader's business.
@@ -3137,6 +3156,40 @@ window.__ModuleLoader__.load({
         setNotice({ kind: 'ok', message: message });
       }, []);
 
+      /* Tick once a second while a call is outstanding, so the wait can be
+       * reported rather than merely felt. The interval is cleared in the
+       * effect's own cleanup, which is the only place it can be: `runBusy` is
+       * a callback and has no unmount of its own. */
+      useEffect(() => {
+        if (!busy) {
+          if (waitSeconds !== 0) setWaitSeconds(0);
+          return undefined;
+        }
+        const started = Date.now();
+        const timer = setInterval(() => {
+          if (!mountedRef.current) return;
+          setWaitSeconds(Math.round((Date.now() - started) / 1000));
+        }, 1000);
+        return () => clearInterval(timer);
+      }, [busy]);
+
+      /* Run one host call and name it while it is outstanding, so the control
+       * that started it can say what it is waiting for. Written as a wrapper
+       * rather than four more setBusy pairs because the four callers differ
+       * only in which string they hand it. */
+      const runBusy = useCallback(async (name, work) => {
+        setBusyCall(name);
+        setBusy(true);
+        try {
+          return await work();
+        } finally {
+          if (mountedRef.current) {
+            setBusy(false);
+            setBusyCall('');
+          }
+        }
+      }, []);
+
       const save = useCallback(async () => {
         if (busy) return;
         const problems = validateGraph(docRef.current);
@@ -3144,26 +3197,25 @@ window.__ModuleLoader__.load({
           setNotice({ kind: 'error', code: 'PLAN_GRAPH_INVALID', count: problems.length, problems: problems });
           return;
         }
-        setBusy(true);
         setNotice(null);
         try {
-          const result = await props.onSave(cloneDoc(docRef.current));
-          const next = Object.assign({}, docRef.current, {
-            id: result && result.graphId ? result.graphId : docRef.current.id,
-            revision:
-              result && Number.isFinite(result.revision) ? result.revision : docRef.current.revision
+          await runBusy('save', async () => {
+            const result = await props.onSave(cloneDoc(docRef.current));
+            const next = Object.assign({}, docRef.current, {
+              id: result && result.graphId ? result.graphId : docRef.current.id,
+              revision:
+                result && Number.isFinite(result.revision) ? result.revision : docRef.current.revision
+            });
+            docRef.current = next;
+            if (mountedRef.current) {
+              setDoc(next);
+              setDirty(false);
+            }
           });
-          docRef.current = next;
-          if (mountedRef.current) {
-            setDoc(next);
-            setDirty(false);
-          }
         } catch (error) {
           reportError(error);
-        } finally {
-          if (mountedRef.current) setBusy(false);
         }
-      }, [busy, props.onSave, reportError]);
+      }, [busy, props.onSave, reportError, runBusy]);
 
       /* Leaving the document replaces the working copy wholesale, so the two
        * presses are: the first says what is about to go, the second goes.
@@ -3186,35 +3238,33 @@ window.__ModuleLoader__.load({
 
       const approve = useCallback(async () => {
         if (busy) return;
-        setBusy(true);
         setNotice(null);
         try {
-          const result = await props.onApprove(cloneDoc(docRef.current));
-          announce(result);
+          await runBusy('approve', async () => {
+            const result = await props.onApprove(cloneDoc(docRef.current));
+            announce(result);
+          });
         } catch (error) {
           reportError(error);
-        } finally {
-          if (mountedRef.current) setBusy(false);
         }
-      }, [announce, busy, props.onApprove, reportError]);
+      }, [announce, busy, props.onApprove, reportError, runBusy]);
 
       const reject = useCallback(async () => {
         if (busy) return;
-        setBusy(true);
         setNotice(null);
         try {
-          const result = await props.onReject(reviewNote.trim());
-          announce(result);
-          /* The note is delivered now, so leaving it in the box means the next
-           * review opens pre-filled with the previous round's feedback and a
-           * single Enter sends it again. */
-          if (mountedRef.current) setReviewNote('');
+          await runBusy('reject', async () => {
+            const result = await props.onReject(reviewNote.trim());
+            announce(result);
+            /* The note is delivered now, so leaving it in the box means the
+             * next review opens pre-filled with the previous round's feedback
+             * and a single Enter sends it again. */
+            if (mountedRef.current) setReviewNote('');
+          });
         } catch (error) {
           reportError(error);
-        } finally {
-          if (mountedRef.current) setBusy(false);
         }
-      }, [announce, busy, props.onReject, reportError, reviewNote]);
+      }, [announce, busy, props.onReject, reportError, reviewNote, runBusy]);
 
       /* -------- keyboard -------- */
 
@@ -3618,12 +3668,12 @@ window.__ModuleLoader__.load({
                 h(
                   'button',
                   { type: 'button', className: 'pg-btn', 'data-pg': 'keep-planning', onClick: reject, disabled: busy },
-                  t('action.keepPlanning')
+                  busyCall === 'reject' ? t('action.keeping') : t('action.keepPlanning')
                 ),
                 h(
                   'button',
                   { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'approve', onClick: approve, disabled: busy },
-                  t('action.approve')
+                  busyCall === 'approve' ? t('action.approving') : t('action.approve')
                 )
               )
             )
@@ -3919,7 +3969,7 @@ window.__ModuleLoader__.load({
               ? h(
                   'button',
                   { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'release-gate', onClick: approve, disabled: busy },
-                  t('action.releaseGate')
+                  busyCall === 'approve' ? t('action.approving') : t('action.releaseGate')
                 )
               : null,
             /* Only offered while there is something to save. A primary
@@ -3938,7 +3988,7 @@ window.__ModuleLoader__.load({
                     disabled: busy,
                     'aria-keyshortcuts': 'Control+S'
                   },
-                  busy ? t('action.saving') : t('action.save')
+                  busyCall === 'save' ? t('action.saving') : t('action.save')
                 )
               : null,
             h(
@@ -3956,6 +4006,19 @@ window.__ModuleLoader__.load({
             )
           )
         ),
+        /* A call that has stopped looking like a round trip says so. The
+         * threshold is four seconds — a host that answers normally never
+         * reaches it, and one that has died does not need three minutes of
+         * silence to make the point. `aria-live` on the banner above already
+         * announces notices; this one is a `status` too so the wait is spoken
+         * rather than only painted. */
+        waitSeconds >= 4
+          ? h(
+              'div',
+              { className: 'pg-banner pg-banner--wait', role: 'status' },
+              h('div', null, t('editor.waiting', { seconds: waitSeconds }))
+            )
+          : null,
         notice
           ? h(
               'div',

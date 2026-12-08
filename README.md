@@ -603,12 +603,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4221 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4284 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 901 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 424 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 164 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 167 each, in 166 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -987,7 +987,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 85 checks that click the toolbar
+  boots the same page and drives it through CDP: 86 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1274,6 +1274,24 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   allowed to shrink. Forcing the box back to 104px turns `clip.overflow` red
   with `choose pg-node-foot runs 8.75px past the card`.
 
+- **A host that never answers says so, instead of going quiet.** A press that
+  talks to the host set `busy`, disabled the controls that would race it, and
+  waited for the promise to settle — and nothing in this repository gave that
+  promise a deadline. Measured against a stub that returns a promise which never
+  settles: 1.5s after pressing **Approve** the screen was byte-identical to the
+  moment before the press — buttons greyed but still reading `Approve` and
+  `Keep planning`, no banner, no sentence — and it was still identical nine
+  seconds later. **Save** had always swapped its label for `Saving…`; the two
+  buttons that decide a run's fate went silent at exactly the moment a person
+  needed to know whether their press had landed. Each call now runs through one
+  wrapper that records which call is in flight, so the button that was pressed
+  names the wait (`Approving…`, `Keeping…`) within a second; past four seconds a
+  banner states how long it has been, that nothing has been written, and that
+  reloading the plan is the way out. Four seconds is the threshold because the
+  demo's own stubs answer in under 20ms and a notice that flashes on every
+  ordinary save is noise, which the same check pins in both directions: nothing
+  at 1.2s, the banner at 4.7s, and a fast host never sees it at all.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -1411,7 +1429,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 85 controls, each pressed and checked against the host
+npm run clickthrough    # 86 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
