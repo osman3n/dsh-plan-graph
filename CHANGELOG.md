@@ -364,6 +364,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The toolbar no longer offers controls that cannot do anything. `Delete`
+  appears with a selection instead of sitting disabled, `Save` appears when the
+  plan differs from the file instead of sitting disabled, `Fit to view` moved
+  into the overflow menu beside the other view actions, the meta line dropped
+  the counts the legend already states, and the legend's swatch rows fold behind
+  a disclosure (262px to 74px at a 482px-tall window). The key line still
+  prints: an affordance nobody can find is not an affordance.
+
 - **The launcher is a switch, not a door.** It arms or disarms the mode by running
   `/graphy` or `/graphy off` on the session, and no longer opens the editor. A
   control that both reports state and performs a different action cannot be read —

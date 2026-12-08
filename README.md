@@ -960,6 +960,38 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   so counting agreed with a graph that was being steered. Disabling the menu's
   arrow branch turns it red.
 
+- **The toolbar stopped offering controls that could not do anything.** A
+  screenshot of the review-state canvas drew the complaint "too many button and
+  un useful button", and measuring it first was worth the time: at a 482px-tall
+  window the `.pg-review` band took 47px, the framing row 39px, the toolbar
+  45px — and the legend took **262px**, because seven swatch rows plus an edge
+  sentence were always open. The legend, not the toolbar, was the heaviest
+  thing on screen, and the plan underneath had 300px to live in.
+  The toolbar did carry real dead weight. `Delete` rendered always and disabled
+  until something was selected; `Save` was a primary button greyed out for the
+  whole life of a clean plan, which made it the loudest control in the bar and
+  the least useful; `Fit to view` sat beside `Add node` at equal weight for
+  something a person does occasionally. Now `Delete` is absent until there is a
+  selection, `Save` appears exactly when the plan differs from the file,
+  `Fit to view` lives in the overflow menu with its `0` hint on the row, the
+  meta line dropped the node and edge counts that the legend and overlay both
+  already state, and the legend's swatch rows fold behind a disclosure —
+  262px to 74px, which hands the canvas 84px back. The **key line does not
+  fold**: that one is a set of affordances somebody has to be able to find,
+  and hiding it would have undone the point of printing it. In the review
+  state that is eight controls (two disabled) down to five, none disabled; in
+  the running state, three.
+  Three checks moved with it. `Delete is disabled until something is selected`
+  was reading `.disabled` off an element that no longer exists, and now asserts
+  absence-then-presence. The Tab lap asserted `BUTTON[fit]` was reachable in one
+  lap; it is not a top-level stop any more, so the lap asserts it is **not**, and
+  the keyboard group still proves `0` works. The third one was telling me
+  something real: `Tab never leaves the dialog while it is up` began failing on
+  Escape after the toolbar got shorter, because the lap above it now ends on a
+  text field, and Escape in a field is defined to leave the field rather than
+  close the editor. The check now pins both behaviours explicitly instead of
+  depending on wherever the DOM happened to leave focus.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
