@@ -8,6 +8,25 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **CI, because the README was already promising it.** The demo section said a
+  broken canvas "fails CI instead of shipping a picture of nothing", and there
+  was no CI — a sentence about a pipeline that did not exist. `.github/workflows/
+  verify.yml` now runs the same commands the README tells you to run: the test
+  suite, `readme-counts`, the colour gate, the demo with `--self-test`, and the
+  click-through. Deliberately thin, because a workflow that checks something
+  different from the documented commands is a second source of truth.
+
+  Two things had to move for it to work on a real runner. The screenshot diff was
+  dropped: the committed PNGs were captured on Windows and the runner is Linux,
+  where text antialiasing differs, so `git diff --exit-code` would have failed on
+  a perfectly good build — the step that already proves every route painted is
+  the honest one. And `scripts/lib/browser.mjs` gained `CHROME_FLAGS`, an escape
+  hatch for containers that run as root, plus three more Linux install paths
+  (`google-chrome-stable`, `/opt/google/chrome/chrome`, `/snap/bin/chromium`).
+  `tests/chrome-flags.mjs` holds both: the spread's position in the argument
+  list, the whitespace parsing, that no `--no-sandbox` became a default, and that
+  `CHROME_PATH` is still consulted first.
+
 - **The demo's route count, the README's own numbers, and a dated report —
   measured.**
   `tests/readme-counts.mjs` already held the Layout table, the locale counts and

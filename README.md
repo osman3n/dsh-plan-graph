@@ -107,10 +107,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `52/52 tests passed, 1 skipped`. With it, `53/53 tests passed`.
+says `53/53 tests passed, 1 skipped`. With it, `54/54 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 53 test files, every one of them ran but the Cordis test (that
+`tests/` holds 54 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -119,7 +119,12 @@ captures one PNG per route.
 
 It exits non-zero on a blank or truncated PNG, on an uncaught console error, on a
 failed self-check, or on a route whose assertion count dropped — so a broken canvas
-fails CI instead of shipping a picture of nothing.
+fails the build instead of shipping a picture of nothing. `.github/workflows/verify.yml`
+runs this file, the test suite and the click-through on every push, so that failure
+arrives with the commit rather than the release. The workflow is deliberately thin: it
+calls the same commands this README tells you to run, because a CI that checks
+something else is a second source of truth, and `tests/readme-counts.mjs` exists to
+keep there being only one.
 
 `--self-test` is the part worth trusting. It re-introduces the seven defects this
 work existed to fix, one at a time, and fails if the check does not go red for each:
@@ -647,6 +652,22 @@ are clamped with one warning line rather than rejected.
 Tool names are matched as written, so a node that lists `read_file` allows
 `read_file` and nothing else. The five never-denied tools exist because a guard
 that blocks planning, reading or asking is a guard that traps the model.
+
+## Chrome, and the browser gates
+
+`npm run demo` and `npm run clickthrough` drive a real Chromium browser. The
+search list covers Chrome and Edge on Windows, Chrome on macOS, and the Debian,
+Google and snap packages on Linux; `CHROME_PATH` overrides all of it. A container
+that runs as root usually needs two more flags before Chrome will start at all,
+so `CHROME_FLAGS` appends to the argument list:
+
+```bash
+CHROME_FLAGS="--no-sandbox --disable-dev-shm-usage" npm run demo
+```
+
+Those flags are not defaults on purpose. `--no-sandbox` trades a real security
+boundary for convenience, and a contributor working in a normal account should not
+inherit that trade because a container once needed it.
 
 ## License
 
@@ -1275,6 +1296,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   disk by `tests/readme-counts.mjs`, because a count that depends on whether an
   optional package happens to be installed is not a number a README can promise.
 
+- **The README promised CI and there was none.** The demo section said a broken
+  canvas "fails CI instead of shipping a picture of nothing" — a sentence about
+  a pipeline that did not exist, in a repository with no `.github/` directory.
+  The workflow now runs the same commands the README documents, which is the
+  whole design: a CI that tests something else is a second source of truth, and
+  the counts test exists to keep there being only one.
+
+  Writing it surfaced two things a Linux runner would have hit immediately. The
+  committed screenshots are Windows captures, so diffing them on Linux fails on
+  text antialiasing alone — that step is gone, replaced by a note saying why,
+  because "delete the failing check" and "the check was wrong" look identical in
+  a diff. And Chrome needs `--no-sandbox` in a root container, which is a real
+  security boundary to trade away, so it is an opt-in `CHROME_FLAGS` rather than
+  a new default; `tests/chrome-flags.mjs` reads the argument list to prove the
+  default set is unchanged and the escape hatch parses.
+
 - **The numbers a reader trusts without running anything are the numbers a
   script reads back.** Three of them had gone wrong in the same way, so there is
   now one place that holds all three. `tests/readme-counts.mjs` already checked
@@ -1357,7 +1394,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 53 tests; exit non-zero on the first one that fails
+npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 85 controls, each pressed and checked against the host
 ```

@@ -149,8 +149,11 @@ export function findChrome() {
     'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
     '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
     '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/opt/google/chrome/chrome',
     '/usr/bin/chromium',
-    '/usr/bin/chromium-browser'
+    '/usr/bin/chromium-browser',
+    '/snap/bin/chromium'
   ].filter(Boolean)
   for (const candidate of candidates) {
     if (existsSync(candidate)) return candidate
@@ -236,6 +239,13 @@ export async function launchChrome() {
     '--disable-features=Translate,MediaRouter',
     '--remote-debugging-port=0',
     '--user-data-dir=' + userDataDir,
+    /* An escape hatch, not a default. A container that runs as root needs
+     * --no-sandbox to start Chrome at all, and adding that flag everywhere
+     * would trade a real local security boundary for convenience nobody asked
+     * for. So the flags stay as they are and CHROME_FLAGS can add to them. */
+    ...String(process.env.CHROME_FLAGS || '')
+      .split(/\s+/)
+      .filter(Boolean),
     'about:blank'
   ]
   const child = spawn(binary, args, { stdio: ['ignore', 'pipe', 'pipe'] })

@@ -1,0 +1,56 @@
+name: verify
+
+# The three gates the README tells a reader to run, run again here on every push.
+# They are the same commands, in the same order, with the same exit codes — this
+# file is deliberately thin, because a CI that tests something different from
+# what the README promises is a second source of truth, and the point of
+# tests/readme-counts.mjs is that there is only one.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      # The plugin itself stays dependency-free: package.json has no dependencies
+      # and no lockfile, so nothing is installed into it. The demo does need
+      # React 18 UMD on disk, which is exactly what a fresh clone does too.
+      - name: Put React next to the demo, as a fresh clone must
+        run: npm install --no-save --no-audit --no-fund react@18 react-dom@18
+
+      - name: Every unit and integration test
+        run: node tests/run-all.mjs
+
+      # Runs before the screenshots so a stale README number is reported as a
+      # documentation failure rather than buried under a browser timeout.
+      - name: The README's numbers match the files
+        run: node tests/readme-counts.mjs
+
+      - name: Every colour traces to a theme alias
+        run: node tests/colours.mjs
+
+      - name: Every route paints, and --self-test proves the check can fail
+        run: node scripts/demo.mjs
+
+      - name: Every control is pressed
+        run: node scripts/clickthrough.mjs
+
+      # Deliberately NOT a `git diff --exit-code` on docs/screenshots. The
+      # committed PNGs were captured on Windows and this runs on Linux; text
+      # antialiasing differs, so the bytes never match and the step would fail
+      # on a correct build. What matters is that every route still painted and
+      # the self-test could still break it, which the step above already proves.
