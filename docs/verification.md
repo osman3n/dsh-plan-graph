@@ -840,6 +840,7 @@ entry as open.
 | 5g | a refusal's template is filled on the turn card, not printed | PASS |
 | 5h | the overflow menu takes focus, answers Escape, and closes on an outside press | PASS |
 | 5i | the arrows move through the open menu and leave the graph alone | PASS |
+| 5j | every announced shortcut is implemented, and every keyboard-reachable one is announced | PASS |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 

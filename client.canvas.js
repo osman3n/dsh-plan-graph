@@ -1283,6 +1283,10 @@ window.__ModuleLoader__.load({
       '.pg-legend-swatch--untaken{border:none;height:2px;background:var(--dsw-alias-border-l2)}',
       '.pg-legend-swatch--edgefailed{border:none;height:2px;background:repeating-linear-gradient(90deg,var(--dsw-alias-state-error-primary) 0 3px,transparent 3px 6px)}',
       '.pg-legend-foot{margin-top:6px;color:var(--pg-text-dimmer);line-height:1.35}',
+      '.pg-legend-keys{margin-top:5px;padding-top:5px;border-top:0.5px solid var(--dsw-alias-border-l1);'
+        + 'color:var(--pg-text-dim);line-height:1.5;display:grid;grid-template-columns:auto 1fr;gap:1px 7px}',
+      '.pg-legend-key{font-family:inherit;border:0.5px solid var(--dsw-alias-border-l1);border-radius:3px;'
+        + 'padding:0 3px;color:var(--dsw-alias-label-secondary);white-space:nowrap;justify-self:start}',
       '.pg-side{flex:none;width:336px;border-left:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);overflow:auto}',
       '.pg-side-empty{padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px}',
       /* Narrow windows. Nothing here was responsive: the side pane was a hard
@@ -1388,7 +1392,8 @@ window.__ModuleLoader__.load({
             )
           )
         ),
-        h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint'))
+        h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint')),
+        h('div', { className: 'pg-legend-keys' }, t('editor.keysFoot'))
       );
     }
 
@@ -3293,13 +3298,28 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pg-group' },
-            h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'add-node', onClick: addNode }, t('action.addNode')),
             h(
               'button',
-              { type: 'button', className: 'pg-btn', 'data-pg': 'delete', onClick: deleteSelection, disabled: !sel.ids.length },
+              { type: 'button', className: 'pg-btn', 'data-pg': 'add-node', onClick: addNode, 'aria-keyshortcuts': 'N' },
+              t('action.addNode')
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pg-btn',
+                'data-pg': 'delete',
+                onClick: deleteSelection,
+                disabled: !sel.ids.length,
+                'aria-keyshortcuts': 'Delete Backspace'
+              },
               t('action.delete')
             ),
-            h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'fit', onClick: fitFromButton }, t('action.fitToView')),
+            h(
+              'button',
+              { type: 'button', className: 'pg-btn', 'data-pg': 'fit', onClick: fitFromButton, 'aria-keyshortcuts': '0' },
+              t('action.fitToView')
+            ),
             h(
               'button',
               {
@@ -3318,13 +3338,14 @@ window.__ModuleLoader__.load({
             moreMenu
               ? h(
                   'div',
-                  { className: 'pg-menu', role: 'menu', ref: menuRef },
+                  { className: 'pg-menu', role: 'menu', ref: menuRef, 'aria-label': t('action.more') },
                   h(
                     'button',
                     {
                       type: 'button',
                       className: 'pg-menu-item',
                       'data-pg': 'undo',
+                      'aria-keyshortcuts': 'Control+Z',
                       role: 'menuitem',
                       onClick: () => {
                         setMoreMenu(false);
@@ -3341,6 +3362,7 @@ window.__ModuleLoader__.load({
                       type: 'button',
                       className: 'pg-menu-item',
                       'data-pg': 'redo',
+                      'aria-keyshortcuts': 'Control+Shift+Z',
                       role: 'menuitem',
                       onClick: () => {
                         setMoreMenu(false);
@@ -3358,6 +3380,7 @@ window.__ModuleLoader__.load({
                       type: 'button',
                       className: 'pg-menu-item',
                       'data-pg': 'auto-layout',
+                      'aria-keyshortcuts': 'L',
                       role: 'menuitem',
                       onClick: () => {
                         setMoreMenu(false);
@@ -3376,6 +3399,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         className: 'pg-menu-step',
                         'data-pg': 'zoom-out',
+                        'aria-keyshortcuts': '-',
                         onClick: () => zoomBy(1 / 1.15),
                         title: t('action.zoomOut'),
                         'aria-label': t('action.zoomOut')
@@ -3389,6 +3413,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         className: 'pg-menu-step',
                         'data-pg': 'zoom-in',
+                        'aria-keyshortcuts': '+',
                         onClick: () => zoomBy(1.15),
                         title: t('action.zoomIn'),
                         'aria-label': t('action.zoomIn')
@@ -3432,7 +3457,14 @@ window.__ModuleLoader__.load({
               : null,
             h(
               'button',
-              { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'save', onClick: save, disabled: busy || !dirty },
+              {
+                type: 'button',
+                className: 'pg-btn pg-btn--primary',
+                'data-pg': 'save',
+                onClick: save,
+                disabled: busy || !dirty,
+                'aria-keyshortcuts': 'Control+S'
+              },
               busy ? t('action.saving') : t('action.save')
             ),
             h(

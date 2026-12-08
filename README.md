@@ -100,7 +100,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `47/47 tests passed, 1 skipped`. With it, `48/48 tests passed`.
+says `48/48 tests passed, 1 skipped`. With it, `49/49 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
 46 tests passed and the Cordis one skipped (that clone had no `node_modules` at
@@ -590,12 +590,12 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3682 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3714 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 787 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 423 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 425 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 164 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 165 each, in 163 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -927,6 +927,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   was the one gesture it could not hear. It listens for `pointerdown` now, which
   also covers pen and touch.
 
+- **The shortcuts are announced, and only the ones that exist.** Ten keys ran
+  and `aria-keyshortcuts` appeared nowhere in the chunk, so a screen reader was
+  told nothing about any of them — and the README justified hiding undo, redo,
+  layout and zoom inside the `⋯` menu with "every one of them already has a
+  keyboard shortcut", which was true and undiscoverable. `Add node`, `Delete`,
+  `Fit to view`, `Save` and the five menu rows now carry the key that drives
+  them, and the legend footer lists the seven a sighted keyboard user has no
+  other way to learn. The sentence behind `editor.keyboard` had been stale since
+  the first commit — it never mentioned `L` or `Ctrl+Shift+Z` — so it was
+  corrected in all four tables rather than wired as it stood. `tests/shortcuts.mjs`
+  checks both directions against the handler's own branches: nothing is promised
+  that nothing implements, and nothing keyboard-reachable goes unannounced. It
+  also refuses `Enter` on a card, which the first draft had put there: a card is
+  an option in a listbox and `Enter` opens the **selection**, not the card
+  holding the caret, so the attribute claimed seven times over that each card
+  owned a key it did not.
+
 - **The four gestures the README prints are the four the driver presses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
@@ -972,7 +989,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 48 tests; exit non-zero on the first one that fails
+npm test                # 49 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 73 controls, each pressed and checked against the host
 ```

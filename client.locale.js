@@ -138,7 +138,7 @@ window.__ModuleLoader__.load({
       'editor.emptySelection': 'Select a node to edit it.',
       'editor.clipped': 'Part of this plan is off screen',
       'editor.keyboard':
-        'n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, the arrow keys move between nodes, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes and Ctrl+S saves.',
+        'n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, the arrow keys move between nodes, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.',
       'editor.staleRevision': 'Revision {revision} is no longer current. Reload to see the latest.',
       'editor.edgeFailed': 'Failed edge',
     'editor.takenPath': 'Taken path',
@@ -148,6 +148,7 @@ window.__ModuleLoader__.load({
       'editor.port': 'Link port',
       'editor.legend': 'Legend',
       'editor.edgeHint': "Drag from a node's link port to another node to connect them.",
+      'editor.keysFoot': 'n add · Enter open · Del delete · L layout · + − zoom · 0 fit · Ctrl+Z undo',
       'editor.dirty': 'Unsaved changes',
       'editor.saved': 'Saved',
 
@@ -325,7 +326,7 @@ window.__ModuleLoader__.load({
       'editor.emptyGraph': '这张图还没有节点。用「添加节点」开始。',
       'editor.emptySelection': '选择一个节点来编辑它。',
       'editor.clipped': '这张图有一部分在屏幕外',
-      'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，方向键切换节点，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+S 保存。',
+      'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，方向键切换节点，l 自动排版，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+Shift+Z 重做，Ctrl+S 保存。',
       'editor.staleRevision': '修订 {revision} 已不是最新。请重新加载。',
       'editor.edgeFailed': '失败连线',
     'editor.takenPath': '已走过的路径',
@@ -335,6 +336,7 @@ window.__ModuleLoader__.load({
       'editor.port': '连接端口',
       'editor.legend': '图例',
       'editor.edgeHint': '从节点的连接端口拖到另一个节点即可连线。',
+      'editor.keysFoot': 'n 添加 · Enter 打开 · Del 删除 · L 排版 · + − 缩放 · 0 适应 · Ctrl+Z 撤销',
       'editor.dirty': '有未保存的更改',
       'editor.saved': '已保存',
 

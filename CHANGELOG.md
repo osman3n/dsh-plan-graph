@@ -8,6 +8,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A test that holds the announcements to the handler.** `tests/shortcuts.mjs`
+  reads `client.canvas.js` in both directions: every `aria-keyshortcuts` value
+  must match a branch the key handler really has, and every key a person can
+  reach only by keyboard must be announced somewhere. It also pins the
+  `editor.keyboard` sentence to the shortcuts it claims to describe, refuses a
+  `keyshortcut` on a card, and requires the element carrying a key to be one
+  with a `data-pg` hook. Proved red four ways: announcing `Control+G`, dropping
+  `L`, putting `Enter` back on the cards, and restoring the stale sentence.
+
 - **A test for the README's own line counts.** The Layout table states how long
   thirteen files are and nothing had ever counted one; six had already drifted
   (`lib/store.js` 566 → 631, `lib/panel.js` 658 → 710, `client.js` 1978 → 2085,
@@ -400,6 +409,22 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **Every keyboard shortcut ran and none of them was announced.** Ten keys
+  worked — `n`, `Delete`, `L`, `0`, `+`, `-`, `Ctrl+Z`, `Ctrl+Shift+Z`,
+  `Ctrl+S` and the arrows — and `aria-keyshortcuts` appeared nowhere in the
+  canvas chunk, so assistive technology was told nothing about any of them. The
+  README's own justification for moving undo, redo, layout and zoom into the
+  `⋯` menu was that "every one of them already has a keyboard shortcut", which
+  was true and could not be discovered. The four buttons and five menu rows now
+  carry the key that drives them, and the legend footer lists the seven keys a
+  sighted keyboard user had no way to learn. `editor.keyboard`, the sentence
+  that described them, had been stale since the first client commit — it never
+  mentioned `L` or `Ctrl+Shift+Z` — so it was corrected in all four tables
+  instead of being wired as it stood. A card deliberately does **not** carry
+  `Enter`: the card is an option in a listbox and `Enter` opens the current
+  selection, so the first draft of this fix announced a key that seven cards
+  did not own.
 
 - **The arrow keys pressed in the open overflow menu steered the graph behind
   it.** Focus had been moved into the menu, and `ArrowDown` still stepped the
