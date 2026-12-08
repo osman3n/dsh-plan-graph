@@ -8,6 +8,19 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The demo's route count, the README's own numbers, and a dated report —
+  measured.**
+  `tests/readme-counts.mjs` already held the Layout table, the locale counts and
+  the "85 controls" sentences. It did not hold the demo's route count, and it did
+  not hold the verification report at all. So `npm run demo # 14 screenshots` was
+  a sentence with nothing behind it, and `docs/verification.md` was still
+  introducing itself as a live status board for a tree with 12 commits and 26
+  tracked files. Both are guarded now: the route count is read out of the driver's
+  own `ROUTES` table and must appear, the same number, in the command block and in
+  the prose; and the report must keep the section that says what it is *not*, with
+  its dated framing intact. Four new checks, each proved red by reintroducing the
+  rot it exists to catch.
+
 - **The connection picker explains the ceiling instead of disappearing.** At
   160 connections the field vanished from the node pane, which is the same
   defect the Add-node button had — the action becomes impossible and nothing
@@ -517,6 +530,17 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **Two tests named the maintainer's home directory in a public repository.**
+  `tests/live-guard.mjs` and `tests/live-run.mjs` both hard-coded
+  `C:/Users/osman_lam/Projects/Basic/.dsh/plan-graph/...` as the path to the real
+  graph the plugin was first tested against. It worked on exactly one machine,
+  published a username, and made a `git clone` anywhere else fall back to the
+  fixture for a reason a reader could not see. The path is derived from
+  `import.meta.url` now, so it still finds the live store here and still falls
+  back to `tests/fixtures/live-plan.json` everywhere else. Both tests pass either
+  way, which is the point: the fixture was always sufficient, so the absolute path
+  bought nothing and cost a leak.
 
 - **The README claimed eighty-five controls in one place and eighty in
   another, and neither number was measured.** Five checks had been added over

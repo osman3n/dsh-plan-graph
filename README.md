@@ -1275,6 +1275,29 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   disk by `tests/readme-counts.mjs`, because a count that depends on whether an
   optional package happens to be installed is not a number a README can promise.
 
+- **The numbers a reader trusts without running anything are the numbers a
+  script reads back.** Three of them had gone wrong in the same way, so there is
+  now one place that holds all three. `tests/readme-counts.mjs` already checked
+  the Layout table, the locale rows and the "eighty-five controls" sentences.
+  It did not check `npm run demo # 14 screenshots`, so nothing noticed that the
+  sentence and the driver's `ROUTES` table were two independent facts that
+  happened to agree. It also did not check `docs/verification.md`, which opened
+  by describing itself against "the working tree at 12 commits, 26 tracked
+  files" — true on the day it was written, and a description of a tree that had
+  not existed for a hundred commits. The route count is now read out of `ROUTES`
+  and must appear, unchanged, in both the command block and the prose; and the
+  report must keep the section that says what it is (a dated record) and what it
+  is not (a status board), with no sentence left presenting a commit count as
+  today's. Both were proved red by reintroducing exactly the rot they exist to
+  catch: a route count edited by one, and a "still 12 commits" sentence put back.
+
+  The lesson generalises past this file. A document that restates a number which
+  changes on every commit is wrong for most of its life; the fix is not to
+  restate it more carefully, it is to stop restating it and say plainly what the
+  document is a record of. Where a number genuinely belongs — a control count, a
+  line count, a route count — a script should read it from the source that makes
+  it true, which is what this one does.
+
 - **The protocol document describes every refusal the editor can show, and a
   test reads both directions.** Three of the codes the canvas raises on its own
   (`PLAN_GRAPH_TOO_MANY_NODES`, `PLAN_GRAPH_TOO_MANY_EDGES`,

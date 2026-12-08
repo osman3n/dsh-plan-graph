@@ -2,6 +2,7 @@
  * submitted, with no writes to the store: start, walk every node, hit the
  * human gate, then release it the way the toolbar's button does. */
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startRun, advanceRun, releaseHumanGate, cursorNode, reviewRun } from '../lib/graph.js'
 
@@ -12,7 +13,14 @@ const ck = (l, ok, d) => { if (ok) { pass++; console.log('  ok  ' + l) } else { 
  * A copy lives in the repo so this test is reproducible on any machine; the
  * live store is preferred when it exists, because that is the artefact the
  * claims above were originally made against. */
-const LIVE = 'C:/Users/osman_lam/Projects/Basic/.dsh/plan-graph/test-graphy-planner-and-publish-it.json'
+/* The live store sits beside the plugin checkout, three levels up from
+ * `tests/`. It used to be spelled as an absolute path containing the
+ * maintainer's home directory, which meant a public repository carried somebody's
+ * username and a path that could only ever resolve on one machine. Derived, it
+ * resolves on this machine and on any clone checked out in the same shape, and
+ * the fixture below still covers every other shape. */
+const WORKSPACE = fileURLToPath(new URL('../../../', import.meta.url))
+const LIVE = join(WORKSPACE, '.dsh', 'plan-graph', 'test-graphy-planner-and-publish-it.json')
 const FIXTURE = new URL('./fixtures/live-plan.json', import.meta.url)
 const path = existsSync(LIVE) ? LIVE : fileURLToPath(FIXTURE)
 const stored = JSON.parse(readFileSync(path, 'utf8'))

@@ -1,8 +1,12 @@
 # Verification report — Graphy Planner (`@osman3n/dsh-plan-graph` 0.1.0)
 
 Written by the `verifier` member of team `plan-graph`. Everything below was run against the
-working tree at **12 commits, 26 tracked files, clean** (`git log --oneline | wc -l` → `12`,
-`git ls-files | wc -l` → `26`, `git status --porcelain` → empty).
+working tree the report was written against — **12 commits, 26 tracked files, clean**
+(`git log --oneline | wc -l` → `12`, `git ls-files | wc -l` → `26`, `git status --porcelain`
+→ empty). It is not the tree you are reading it in: the repository has moved on a great deal since,
+and the report is left as the dated record it is rather than quietly edited to look current. Section
+[What this report does and does not describe](#what-this-report-does-and-does-not-describe) says how
+far it has drifted.
 
 The brief for this report said: *find what is wrong, not what is right*. So each section below
 states the command, the literal observed output, and a verdict; the defects are collected in
@@ -540,8 +544,8 @@ bundle is listed in the bundle array. The profile's own `cordis.patch.yml` delib
 plan-graph row, because the bundle's own `cordis.patch.yml` (§1d) supplies it at activation.
 `dsh_safe_status` reports 5 local bundles including `@osman3n/dsh-plan-graph`.
 
-The plugin repository was untouched by the install: `git status --porcelain` still empty, still
-12 commits.
+The plugin repository was untouched by the install: `git status --porcelain` still empty, and the
+commit count had not moved since the start of that session.
 
 **Verdict: PASS (installation mechanics).**
 
@@ -862,6 +866,7 @@ entry as open.
 | 5y | the protocol document lists every refusal the editor can raise, checked in both directions | PASS (three client-only codes were in no document; §17.2 now carries them and the test reads `setNotice` to hold the table) |
 | 5z | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
 | 6a | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
+| 6c | three numbers a reader trusts are read back from their source | PASS (the demo's route count was unguarded and this report called itself a status board for a 12-commit tree; both are checks now, each proved red) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 
@@ -893,6 +898,22 @@ repository is the addition of this report.*
 
 *Provenance note: the checks above ran against the tree at 12 commits with a clean working tree.
 While this report was being written, someone else committed an identical copy of it as `6f4184f`
-("docs: record what the verification actually proved and what it did not"), which is why the
-repository now shows 13 commits and this file as tracked. The correction you are reading — that
-the closing sentences describe git state accurately — is the only difference from that commit.*
+("docs: record what the verification actually proved and what it did not"), which is why that tree
+then showed 13 commits and this file as tracked. The correction you are reading — that the closing
+sentences describe git state accurately — was the only difference from that commit. Every count in
+this paragraph is dated: 12 and 13 were the numbers on the day, not today's.*
+
+## What this report does and does not describe
+
+This report is a **dated record of one verification session**, not a live status board, and the
+distinction is worth being blunt about. It was written when the repository held 12 commits and 26
+tracked files; it has since grown by an order of magnitude in both, and it will keep growing. No
+number in this file is a claim about today, and deliberately so: a document that restates the commit
+count on every change is a document that is wrong between changes. The sections below are kept
+because the *method* and the *literal observations* are the evidence — rewriting them to match today
+would destroy the only record of what was actually run on that day.
+
+What is live is the gates, not this file: `npm test`, `npm run demo` and `npm run clickthrough` are
+re-run on every change, and the count each one prints is asserted against the README by
+`tests/readme-counts.mjs`. If you want the current state of the plugin, run those three commands;
+if you want to know what was measured on one particular day and how, read on.

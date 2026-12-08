@@ -149,5 +149,57 @@ ck(
   `inject.mjs ${cordisOptional ? 'still skips' : 'no longer skips'}`
 );
 
+/* The same rot a third time, in the command block: `npm run demo` claimed 14
+ * screenshots and nothing counted the routes. A route added to the driver and
+ * not to the sentence would leave the README describing a smaller demo than the
+ * one that runs -- and a route REMOVED while the sentence kept its number would
+ * leave it describing screenshots that no longer exist. Both directions are
+ * read from the route table itself. */
+const demo = readFileSync(join(ROOT, 'scripts/demo.mjs'), 'utf8');
+const routeTable = demo.slice(demo.indexOf('const ROUTES = ['), demo.indexOf('];', demo.indexOf('const ROUTES = [')));
+const realRoutes = (routeTable.match(/^\s+name: '[^']+\.png',$/gm) || []).length;
+ck(
+  'the demo route table was found and it holds the routes',
+  realRoutes >= 10,
+  `found ${realRoutes} named routes in ROUTES`
+);
+const demoProseClaim = Number((readme.match(/all (\d+) routes\s*\n?capture/) || [])[1]);
+const demoCommandClaim = Number((readme.match(/npm run demo +# (\d+) screenshots/) || [])[1]);
+ck(
+  'the README states how many routes the demo captures, in the prose',
+  demoProseClaim === realRoutes,
+  `README says ${demoProseClaim}, ROUTES holds ${realRoutes}`
+);
+ck(
+  'and the command block states the same number',
+  demoCommandClaim === realRoutes,
+  `README says ${demoCommandClaim}, ROUTES holds ${realRoutes}`
+);
+
+/* docs/verification.md is a dated record, and it used to read like a live status
+ * board: the header said "the working tree at 12 commits, 26 tracked files" and a
+ * closing note said the repository "now shows 13 commits". Both were true on the
+ * day and became false within a week -- the repository is past a hundred commits,
+ * so the sentences aged into claims about a tree that no longer exists. The fix
+ * was to stop restating a number that moves, and say plainly that the numbers are
+ * dated. Nothing guarded that, so it could be "helpfully" updated back into rot.
+ * These two checks hold the shape: a section that says what the report is not
+ * (a live board, today's counts), and no sentence presenting a commit count as
+ * the current one. */
+const verification = readFileSync(join(ROOT, 'docs', 'verification.md'), 'utf8');
+ck(
+  'the verification report says it is a dated record rather than a live status board',
+  /## What this report does and does not describe/.test(verification) &&
+    /No\s+\n?number in this file is a claim about today/.test(verification),
+  'the "what this report does and does not describe" section is missing or lost its point'
+);
+ck(
+  'and nothing in it presents a commit count as the current one',
+  !/working tree at \*\*12 commits/.test(verification) &&
+    !/repository now shows 13 commits/.test(verification) &&
+    !/still\s*\n?12 commits/.test(verification),
+  'a sentence still states a live commit count'
+);
+
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

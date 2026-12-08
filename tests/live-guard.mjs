@@ -1,13 +1,21 @@
 /* Reads the REAL graph this session just submitted and puts the REAL applyOps
  * against it while pretending a run stands on a node. Nothing is written. */
 import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { applyOps, allowedToolsOf } from '../lib/graph.js'
 
 let pass = 0, fail = 0
 const ck = (l, ok, d) => { if (ok) { pass++; console.log('  ok  ' + l) } else { fail++; console.log('  FAIL ' + l + (d ? ' :: ' + d : '')) } }
 
-const LIVE = 'C:/Users/osman_lam/Projects/Basic/.dsh/plan-graph/test-graphy-planner-and-publish-it.json'
+/* The live store sits beside the plugin checkout, three levels up from
+ * `tests/`. It used to be spelled as an absolute path containing the
+ * maintainer's home directory, which meant a public repository carried somebody's
+ * username and a path that could only ever resolve on one machine. Derived, it
+ * resolves on this machine and on any clone checked out in the same shape, and
+ * the fixture below still covers every other shape. */
+const WORKSPACE = fileURLToPath(new URL('../../../', import.meta.url))
+const LIVE = join(WORKSPACE, '.dsh', 'plan-graph', 'test-graphy-planner-and-publish-it.json')
 const FIXTURE = new URL('./fixtures/live-plan.json', import.meta.url)
 const path = existsSync(LIVE) ? LIVE : fileURLToPath(FIXTURE)
 const stored = JSON.parse(readFileSync(path, 'utf8'))
