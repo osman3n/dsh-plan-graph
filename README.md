@@ -603,7 +603,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4284 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4285 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 901 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1287,10 +1287,24 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   wrapper that records which call is in flight, so the button that was pressed
   names the wait (`Approving…`, `Keeping…`) within a second; past four seconds a
   banner states how long it has been, that nothing has been written, and that
-  reloading the plan is the way out. Four seconds is the threshold because the
+  reloading the page is the way out. Four seconds is the threshold because the
   demo's own stubs answer in under 20ms and a notice that flashes on every
   ordinary save is noise, which the same check pins in both directions: nothing
   at 1.2s, the banner at 4.7s, and a fast host never sees it at all.
+
+- **The way out it named was a button that was dead while it spoke.** The
+  banner's first draft ended "reload the plan if this lasts", which is the
+  refresh button's job — and that button carries `disabled` for exactly as long
+  as the call is in flight, which is exactly as long as the banner is up.
+  Measured: `refreshDisabled: true` at +5.2s, with the advice on screen. Every
+  other control in the bar was still usable, so the sentence pointed at the one
+  control it could not use and at nothing else. It names the page now, and the
+  check holds both halves: `reload the page` must be present, `reload the plan`
+  must be absent, and the refresh button must still be disabled at that moment —
+  because if it ever becomes usable then the advice would be true and the
+  assertion would be testing nothing. Proving it red also had to be aimed at the
+  right file: `locale/*.json` is the source the tests read, but the page runs
+  the `client.locale.js` mirror, so reverting only the JSON left the check green.
 
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper

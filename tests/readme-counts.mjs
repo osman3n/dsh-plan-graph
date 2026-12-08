@@ -201,5 +201,20 @@ ck(
   'a sentence still states a live commit count'
 );
 
+/* Every row in the summary table is cited by its id -- "5z" in an issue, a
+ * commit message or a reply -- so an id that names two findings, or three,
+ * cannot be followed. The table had grown four collisions this way, one id
+ * carrying three unrelated PASS rows: each was added beside its neighbour and
+ * nobody renumbered. Reading the ids back is the only way to notice. */
+const summaryIds = [...verification.matchAll(/^\| ([0-9][A-Za-z0-9]*) \|/gm)].map((m) => m[1]);
+const idCounts = new Map();
+for (const id of summaryIds) idCounts.set(id, (idCounts.get(id) || 0) + 1);
+const collisions = [...idCounts].filter(([, n]) => n > 1).map(([id, n]) => `${id} x${n}`);
+ck(
+  'every row in the verification summary can be cited by an id that names only it',
+  summaryIds.length >= 50 && collisions.length === 0,
+  `the summary table has ${summaryIds.length} rows and these ids name more than one: ${collisions.join(', ') || 'none'}`
+);
+
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

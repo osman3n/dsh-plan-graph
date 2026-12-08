@@ -559,6 +559,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   `Keeping…`, and after four seconds a banner says how long it has waited, that
   nothing was written, and that a reload is the way out.
 
+- **That way out was a button that was disabled while the sentence offering it
+  was on screen.** The banner said "reload the plan", which is the refresh
+  control's job, and refresh carries `disabled` for exactly the span of the call
+  it would interrupt — measured `refreshDisabled: true` at +5.2s with the advice
+  visible. It names the page now, and the check asserts the page is named, the
+  plan is not, and refresh is still disabled at that moment, so the assertion
+  cannot quietly pass on advice that happens to be true.
+
 - **A two-line title printed on top of the branch chips.** The card was a fixed
   104px box and its title and chips were allowed to shrink, so a title that
   needed two lines got one line's worth of height and drew the rest outside the

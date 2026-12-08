@@ -851,7 +851,7 @@ entry as open.
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 5p | a card is sized to the largest thing it can be asked to show | PASS (125px of content in a 104px box was drawn over the chips; the card is 132px and two assertions hold both halves) |
-| 5p | a connection can be made without a pointer, and the picker cannot offer one it will refuse | PASS (drag-only port replaced by a select; the row becomes a sentence when nothing is left to link) |
+| 5aa | a connection can be made without a pointer, and the picker cannot offer one it will refuse | PASS (drag-only port replaced by a select; the row becomes a sentence when nothing is left to link) |
 | 5q | Enter activates the control that has focus, and still opens the step from the canvas | PASS (before the guard, Enter on Add node added nothing while Space added one) |
 | 5y | the review answer sits on the same row as the sentence it answers | PASS (measured at 1280: the answer moved from the toolbar's next row to the note box's own row; the duplicated `In review` chip is suppressed) |
 | 5z | every control is at least 24px, or far enough from its neighbour | PASS (the legend's fold and close buttons were 16x16 with centres 22px apart, failing SC 2.5.8 and its spacing exemption at once; all four undersized controls are 24px now, and `targets` measures five screens in the live layout) |
@@ -864,13 +864,15 @@ entry as open.
 | 5v | the right-click menu can be opened, walked and answered from the keyboard | PASS (`Shift+F10` and the `ContextMenu` key opened nothing and focus never entered a `role="menu"`; right-click was the only way to place or retype a step) |
 | 5x | a connection is reachable from the keyboard, named, editable and deletable | PASS (ten arrow presses reached zero connections and the tree held no edge; a connection now reads as an option named from its two ends, opens a pane headed "Connection details", and `Delete` removes it) |
 | 5w | a page that cannot load a chunk names the request, not the plugin's symptom | PASS (`no chunk registered as client.inspector.js` named no URL; `Network.loadingFailed` carries a request id and no URL, so the reporter joins it against `requestWillBeSent`) |
-| 5y | the protocol document lists every refusal the editor can raise, checked in both directions | PASS (three client-only codes were in no document; §17.2 now carries them and the test reads `setNotice` to hold the table) |
+| 5ab | the protocol document lists every refusal the editor can raise, checked in both directions | PASS (three client-only codes were in no document; §17.2 now carries them and the test reads `setNotice` to hold the table) |
 | 6a | a host call that never settles names the wait and then says so | PASS (1.5s and 10.5s after the press the screen was identical; the pressed button now reads `Approving…` and a banner counts the wait past 4s, while a host that answers in 20ms never sees either) |
-| 5z | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
-| 6a | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
+| 6g | the banner's escape hatch is something the reader can actually do | PASS (it said "reload the plan", i.e. the refresh button, which is `disabled` for exactly as long as the banner is up: measured `refreshDisabled: true` at +5.2s with the advice on screen; it names the page now, and the check holds both halves plus the disabled state so it cannot pass on advice that is true) |
+| 6h | every row of the summary table can be cited by an id that names only it | PASS (four ids had been reused and one carried three unrelated PASS rows: `6a` x3, `5p`/`5y`/`5z` x2; each later row is renumbered and `readme-counts.mjs` reads the ids back) |
+| 5ac | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
+| 6e | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
 | 6c | three numbers a reader trusts are read back from their source | PASS (the demo's route count was unguarded and this report called itself a status board for a 12-commit tree; both are checks now, each proved red) |
 | 6d | the commands CI runs are the commands the README documents | PASS (no `.github/` existed while the demo section promised "fails CI"; the workflow is those commands, plus `tests/chrome-flags.mjs` for the runner differences) |
-| 6a | install mechanics | PASS |
+| 6f | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 
 One medium finding (F1: no browser create path, contradicting the README — **since closed**, the
