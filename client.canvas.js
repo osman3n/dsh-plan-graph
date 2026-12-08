@@ -1087,7 +1087,7 @@ window.__ModuleLoader__.load({
       /* The review bar. Amber, not red: nothing is wrong, a person simply has
          not answered yet. It sits above the framing row so a plan in review
          says so before it shows its fields. */
-      '.pg-review{display:flex;align-items:center;gap:10px;padding:6px 12px;',
+      '.pg-review{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:6px 12px;',
       'border-bottom:1px solid var(--dsw-alias-border-l1);',
       'background:var(--dsw-alias-bg-layer-2)}',
       '.pg-review-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:none}',
@@ -1100,6 +1100,7 @@ window.__ModuleLoader__.load({
       '.pg-review-input::placeholder{color:var(--dsw-alias-label-caption)}',
       '.pg-review-input:hover{border-color:var(--dsw-alias-border-l3)}',
       '.pg-review-input:focus{border-color:var(--dsw-alias-brand-primary)}',
+      '.pg-review-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}',
       '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:5px;font-size:11px;line-height:18px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
       '.pg-chip--brand{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
@@ -3206,9 +3207,10 @@ window.__ModuleLoader__.load({
           onKeyDown: onKeyDown
         },
         h('style', { dangerouslySetInnerHTML: { __html: CSS } }),
-        /* A plan waiting for a decision says so first, and takes the sentence
-         * that explains why it was sent back. Without this row the editor
-         * showed `In review` in a chip. */
+        /* A plan waiting for a decision says so first, takes the sentence that
+         * explains why it was sent back, and offers the two answers to it. It
+         * is one row on purpose: the question, the reason and the answer are
+         * read together or not at all. */
         runStatus === 'review'
           ? h(
               'div',
@@ -3234,7 +3236,27 @@ window.__ModuleLoader__.load({
                     reject();
                   }
                 }
-              })
+              }),
+              /* The decision sits beside the sentence that explains it. Both
+                 buttons used to live at the far end of the toolbar, two rows
+                 below this box: measured at 1280 the note box ended at x=1268
+                 of the row while `approve` began at x=1172 of the NEXT row, so
+                 answering a review meant crossing the window to press a button
+                 that answered a sentence typed somewhere else. */
+              h(
+                'div',
+                { className: 'pg-review-actions' },
+                h(
+                  'button',
+                  { type: 'button', className: 'pg-btn', 'data-pg': 'keep-planning', onClick: reject, disabled: busy },
+                  t('action.keepPlanning')
+                ),
+                h(
+                  'button',
+                  { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'approve', onClick: approve, disabled: busy },
+                  t('action.approve')
+                )
+              )
             )
           : null,
         /* The framing: where this plan starts and what it must produce.
@@ -3326,7 +3348,14 @@ window.__ModuleLoader__.load({
             { className: 'pg-bar-lead' },
             h('span', { className: 'pg-bar-title' }, doc.title || t('editor.title')),
             props.mode ? h('span', { className: 'pg-chip pg-chip--brand' }, t('mode.' + props.mode)) : null,
-            h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus))
+            /* Every state but review is stated only here, so the chip stays.
+               In review it would be the second `In review` on the same screen
+               forty pixels apart: the band above already opens with the words,
+               over the sentence that explains them, and a chip repeating a
+               heading it sits under is decoration. */
+            runStatus === 'review'
+              ? null
+              : h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus))
           ),
           /* provenance, deliberately quieter than the identity above */
           h(
@@ -3494,8 +3523,9 @@ window.__ModuleLoader__.load({
                 )
               : null
           ),
-          /* commit: the two actions that change the stored graph, last so the
-             eye lands on them after reading the state above */
+          /* commit: what changes the stored graph, last so the eye lands on it
+             after reading the state above. A review decision is not here: it
+             belongs to the sentence that explains it, in the row above. */
           h(
             'div',
             { className: 'pg-group pg-group--end' },
@@ -3509,20 +3539,6 @@ window.__ModuleLoader__.load({
                   'button',
                   { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'release-gate', onClick: approve, disabled: busy },
                   t('action.releaseGate')
-                )
-              : null,
-            runStatus === 'review'
-              ? h(
-                  'button',
-                  { type: 'button', className: 'pg-btn', 'data-pg': 'keep-planning', onClick: reject, disabled: busy },
-                  t('action.keepPlanning')
-                )
-              : null,
-            runStatus === 'review'
-              ? h(
-                  'button',
-                  { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'approve', onClick: approve, disabled: busy },
-                  t('action.approve')
                 )
               : null,
             /* Only offered while there is something to save. A primary

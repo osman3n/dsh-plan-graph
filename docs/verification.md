@@ -679,7 +679,7 @@ entry as open.
    the canvas mid-run, the review bar, the node pane, all five node kinds, the gate, the three
    self-check screens, the overlay's entry and index, the narrow window, the turn card, and the same
    running plan in the dark palette beside its light twin. `scripts/clickthrough.mjs` boots the real
-   entry, presses seventy-three controls, and asserts what each one did. What neither can tell you is
+   entry, presses seventy-four controls, and asserts what each one did. What neither can tell you is
    whether a person finds it pleasant. The dark-palette screenshot is still checked by eyes rather
    than by a rule, and the plugin only names `--dsw-*` tokens so it should follow any theme the app
    grows.
@@ -846,6 +846,7 @@ entry as open.
 | 5m | every `/graphy` subcommand is driven and its answer pinned | PASS (`off --force` said the run was both aborted and resumable) |
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 5p | the review answer sits on the same row as the sentence it answers | PASS (measured at 1280: the answer moved from the toolbar's next row to the note box's own row; the duplicated `In review` chip is suppressed) |
 | 6a | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 

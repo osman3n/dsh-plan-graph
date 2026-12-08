@@ -1,4 +1,4 @@
-plan-graph click-through — 73 checks
+plan-graph click-through — 74 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -34,6 +34,7 @@ PASS  canvas · Shift and drag selects several steps
 PASS  canvas · The legend hides, comes back, and can be dragged
 PASS  keyboard · n adds a step
 PASS  keyboard · The arrow keys cycle the selection and Escape closes the editor
+PASS  toolbar · the review decision sits beside the sentence that explains it
 PASS  keyboard · Tab moves focus out of the canvas instead of eating the key
 PASS  keyboard · Tab never leaves the dialog while it is up
 PASS  keyboard · Ctrl+Z takes back an added step
@@ -74,4 +75,4 @@ PASS  turn card · a card that reports a refusal names the count, not the braces
 PASS  layout · a plan that does not fit says so, and the hint fits it
 PASS  contrast · every label clears WCAG AA in both palettes
 
-73/73 passed
+74/74 passed

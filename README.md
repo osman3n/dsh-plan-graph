@@ -590,7 +590,7 @@ with the release and injects it into the agent; no 0.1.0 surface collects one ye
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 3793 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 3809 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 799 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 402 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -891,7 +891,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 73 checks that click the toolbar
+  boots the same page and drives it through CDP: 74 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1014,6 +1014,32 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `tests/node-pane.mjs` pins the absence, that the whole row is gated on `dirty`,
   and that `Revert` restores the draft rather than submitting it; a new
   clickthrough check presses `Revert` in a real browser, types again, and submits.
+- **The review answer sits with the question it answers.**
+  A plan in review opened with a 47px band saying `Review this plan` /
+  `Waiting for your decision. The run has not started.`, then the framing row,
+  then the toolbar — and the two buttons that *answered* that sentence,
+  `Keep planning` and `Approve`, were at the far right of the toolbar, on a
+  different row from the box where the reason gets typed. Measured at 1280: the
+  note box ended at x=1087 and `Approve` began at x=1201 **on the row below**,
+  so sending a review back meant reading a sentence at the top of the window and
+  pressing the answer to it near the bottom. The band and the decision are one
+  row now: the note box, then the two answers immediately after it, at
+  x=1097 and x=1201 on the *same* line as the box they belong to. The toolbar's
+  commit group keeps only what changes the stored graph.
+  Two smaller things fell out of it. The band said `In review` and so did the
+  toolbar chip 39px below it, so the chip is suppressed while the band is up —
+  the band is where the state is read, and a chip repeating a heading it sits
+  under is decoration. And the band gained `flex-wrap`, because at 390px the
+  answers would otherwise have been pushed off the right edge; measured there,
+  the band is 85px tall with the note and both answers sharing the second line
+  and `overflowing: []` at 1280, 449 and 390.
+  New check `the review decision sits beside the sentence that explains it`
+  asserts both answers are inside the band and neither survives in the toolbar,
+  that all three controls share a line within 2px, and that the gap between the
+  box and the answer is under 300px — the number that would have caught the old
+  layout, where it was two rows. Proved by putting the pair back in the toolbar:
+  `FAIL ... 1 failed, 2 passed`, then restored.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -1090,7 +1116,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 52 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 73 controls, each pressed and checked against the host
+npm run clickthrough    # 74 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

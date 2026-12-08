@@ -363,6 +363,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   window that shrinks pulls a stranded panel back inside the viewport.
 
 ### Changed
+
+- A plan in review offers `Keep planning` and `Approve` beside the sentence and
+  the note box that explain them, instead of at the far end of a toolbar on the
+  next row. The toolbar keeps only what changes the stored graph, and the chip
+  that repeated `In review` 39px under the band that already says it is gone
+  while the band is up. Measured at 1280: the note box ends at x=1087 and
+  `Approve` begins at x=1097..1268 on that same row, where it used to start
+  on the toolbar row below.
 - The node pane no longer paints controls that cannot act: `Submit`, `Revert`
   and the `Unsaved` label appear together with the first change instead of
   standing there disabled (the label claimed the box was unsaved while it was

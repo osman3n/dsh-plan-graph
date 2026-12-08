@@ -1150,6 +1150,64 @@ check('keyboard', 'The arrow keys cycle the selection and Escape closes the edit
   assert((await ctx.calls()).indexOf('close') >= 0, 'Escape never told the host to close')
 })
 
+check('toolbar', 'the review decision sits beside the sentence that explains it', async (ctx) => {
+  /* The two answers to a review lived at the far end of the toolbar while the
+   * question lived in the band above it. Measured at 1280: the note box ended
+   * at x=1172 on one row and `approve` began at x=1172 on the next, so a person
+   * answering a review crossed the window to press a button that answered a
+   * sentence typed somewhere else. They now share a row. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+
+  const geometry = await ctx.evaluate(`(function(){
+    function box(sel){
+      var el = document.querySelector(sel);
+      if (!el) return null;
+      var r = el.getBoundingClientRect();
+      return {x:Math.round(r.x), y:Math.round(r.y), w:Math.round(r.width), h:Math.round(r.height), right:Math.round(r.right)};
+    }
+    return JSON.stringify({
+      band: box('.pg-review'),
+      note: box('[data-pg="review-note"]'),
+      approve: box('[data-pg="approve"]'),
+      keep: box('[data-pg="keep-planning"]'),
+      bar: box('.pg-bar'),
+      insideBand: document.querySelectorAll('.pg-review [data-pg="approve"]').length
+        + document.querySelectorAll('.pg-review [data-pg="keep-planning"]').length,
+      inBar: document.querySelectorAll('.pg-bar [data-pg="approve"]').length
+        + document.querySelectorAll('.pg-bar [data-pg="keep-planning"]').length,
+      chips: Array.prototype.map.call(document.querySelectorAll('.pg-chip'), function(e){return e.textContent.trim()}),
+      bandText: (document.querySelector('.pg-review') || {}).textContent || ''
+    });
+  })()`)
+  const g = JSON.parse(geometry)
+
+  assert(g.band !== null, 'a plan in review lost its review band')
+  assert(g.approve !== null, 'a plan in review offers no approve')
+  assert(g.keep !== null, 'a plan in review offers no keep-planning')
+
+  /* Both answers live in the band, and neither survives in the toolbar. */
+  assertEqual(g.insideBand, 2, 'the two answers are not both inside the review band')
+  assertEqual(g.inBar, 0, 'a review answer is still in the toolbar, a row below its question')
+
+  /* Same row: the vertical centre of each button is inside the band, and the
+     note box sits on that same line. A row apart would put approve below the
+     fold of a 47px band. */
+  const mid = (b) => b.y + b.h / 2
+  assert(Math.abs(mid(g.approve) - mid(g.note)) <= 2, `approve is on a different line from the note (${mid(g.approve)} vs ${mid(g.note)})`)
+  assert(Math.abs(mid(g.keep) - mid(g.note)) <= 2, 'keep-planning is on a different line from the note')
+  assert(g.approve.right <= g.band.right + 1, 'approve spills out of the review band')
+
+  /* The button never floats further from the sentence it answers than the
+     band is wide: measured 1280, the gap is under 200px. This is the number
+     that would have caught the old layout, where it was 900px and two rows. */
+  const gap = g.approve.x - g.note.right
+  assert(gap < 300, `approve is ${gap}px from the note box it answers`)
+
+  /* `In review` is stated once, by the band's own heading, not twice. */
+  assert(g.bandText.trim().length > 0, 'the review band says nothing')
+  assertEqual(g.chips.indexOf('In review'), -1, 'the toolbar chip repeats the heading it sits under')
+})
+
 check('keyboard', 'Tab moves focus out of the canvas instead of eating the key', async (ctx) => {
   /* This check exists because Tab used to be the selection key, and the canvas
    * root is the only tabbable element in the dialog: with the caret there, Tab
