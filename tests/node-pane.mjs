@@ -200,9 +200,7 @@ check(
 )
 check(
   'Submit is marked primary so it is not mistaken for a secondary action',
-  /'data-pg': 'submit'[^}]*className: 'pg-insp-btn pg-insp-btn--primary'|className: 'pg-insp-btn pg-insp-btn--primary', 'data-pg': 'submit'/.test(
-    paneSource.slice(paneSource.indexOf("'data-pg': 'submit'") - 160, paneSource.indexOf("'data-pg': 'submit'") + 40)
-  ),
+  /className: 'pg-insp-btn pg-insp-btn--primary',\s*'data-pg': 'submit'/.test(paneSource),
   'the only way to commit an edit is the loudest thing in its row'
 )
 check(

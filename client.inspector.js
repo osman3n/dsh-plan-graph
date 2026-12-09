@@ -358,7 +358,8 @@ window.__ModuleLoader__.load({
                     className: 'pg-insp-btn',
                     'data-pg': 'expand-run',
                     disabled: busy,
-                    onClick: run
+                    onClick: run,
+                    'aria-keyshortcuts': 'Control+Enter Meta+Enter'
                   },
                   busy ? props.t('editor.phraseWorking') : props.t('editor.phraseRun')
                 ),
@@ -410,7 +411,18 @@ window.__ModuleLoader__.load({
           rows: rows,
           value: draft,
           placeholder: props.placeholder || '',
-          onChange: (event) => setDraft(event.target.value)
+          onChange: (event) => setDraft(event.target.value),
+          /* The phrase box inside the AI disclosure has always answered this
+           * key; the box that holds the instruction answered nothing, so the
+           * one field a reader actually edits still needed the mouse. Enter on
+           * its own stays a newline, which an instruction needs. */
+          onKeyDown: (event) => {
+            if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+              event.preventDefault();
+              submit();
+            }
+          },
+          'aria-keyshortcuts': 'Control+Enter Meta+Enter'
         }),
         /* Nothing at all until the box differs from the plan. This row used to
          * hold Revert and Submit permanently, both disabled, above a permanent
@@ -430,7 +442,13 @@ window.__ModuleLoader__.load({
               ),
               h(
                 'button',
-                { type: 'button', className: 'pg-insp-btn pg-insp-btn--primary', 'data-pg': 'submit', onClick: submit },
+                {
+                  type: 'button',
+                  className: 'pg-insp-btn pg-insp-btn--primary',
+                  'data-pg': 'submit',
+                  onClick: submit,
+                  'aria-keyshortcuts': 'Control+Enter Meta+Enter'
+                },
                 props.t('action.submit')
               )
             )

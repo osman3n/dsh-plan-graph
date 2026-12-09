@@ -2461,6 +2461,33 @@ check('inspector', 'the pane folds with the same mark the legend folds with', as
   assertEqual(legend, folded, 'the legend mark, on the canvas')
 })
 
+check('inspector', 'the instruction writes on Control+Enter, and the box says so', async (ctx) => {
+  /* The AI phrase box answered Control+Enter from the day it was written and
+   * told nobody; the instruction box answered nothing. A person editing the one
+   * field the pane exists for still had to reach for the mouse. */
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  assertEqual(await ctx.count('[data-pg="submit"]'), 0, 'Submit was offered before anything had changed')
+  await ctx.fill('#pg-node-triage-instruction', 'Pressed the key, not the button.')
+  assertEqual(
+    await ctx.attribute('[data-pg="submit"]', 'aria-keyshortcuts'),
+    'Control+Enter Meta+Enter',
+    'the announcement on Submit'
+  )
+  assertEqual(
+    await ctx.attribute('#pg-node-triage-instruction', 'aria-keyshortcuts'),
+    'Control+Enter Meta+Enter',
+    'the announcement on the box itself'
+  )
+  await ctx.key('Enter', { ctrl: true })
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('[data-pg="submit"]'), 0, 'the keystroke wrote nothing, the row still offers it')
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(240)
+  const doc = await ctx.lastCall('save')
+  const node = doc && doc.nodes ? doc.nodes.find((entry) => entry.id === 'triage') : null
+  assertEqual(node && node.instruction, 'Pressed the key, not the button.', 'the saved instruction')
+})
+
 check('inspector', 'Submit appears with the first keystroke and writes the instruction', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=triage')
   const original = await ctx.value('#pg-node-triage-instruction')

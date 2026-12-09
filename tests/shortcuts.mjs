@@ -129,6 +129,62 @@ for (const key of ['N', 'L', '0']) {
   check('the key line has no placeholder to fill', !/\{[A-Za-z0-9_]+\}/.test(en['editor.keysFoot'] || '') && !/\{[A-Za-z0-9_]+\}/.test(zh['editor.keysFoot'] || ''), 'contains a placeholder')
 }
 
+/* The pane carried the same defect in a smaller place, found the same way: its
+ * AI phrase box answered Control+Enter and announced nothing, and the box above
+ * it - the instruction, the one field a reader actually edits - answered
+ * nothing at all, so it had no key to announce. */
+{
+  const inspector = readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8')
+  const PANE_KEYS = ['Control+Enter', 'Meta+Enter']
+  const answered = (
+    inspector.match(/event\.key === 'Enter' && \(event\.metaKey \|\| event\.ctrlKey\)/g) || []
+  ).length
+  check('both text areas in the pane answer Control+Enter', answered >= 2, answered + ' branches')
+
+  const announcedPane = []
+  const panePattern = /'aria-keyshortcuts':\s*'([^']+)'/g
+  let paneHit
+  while ((paneHit = panePattern.exec(inspector)) !== null) announcedPane.push(paneHit[1])
+  check('the pane announces something at all', announcedPane.length >= 3, announcedPane.length + ' elements')
+
+  const paneDistinct = [...new Set(announcedPane.flatMap((value) => value.split(/\s+/)))]
+  console.log('announced in the pane:', paneDistinct.join(', '))
+  for (const key of paneDistinct) {
+    check('"' + key + '" in the pane is a key the pane handles', PANE_KEYS.indexOf(key) >= 0, 'not among the handler branches')
+  }
+  for (const key of PANE_KEYS) {
+    check('' + key + ' is announced in the pane', paneDistinct.indexOf(key) >= 0, 'implemented and never announced')
+  }
+
+  /* The field itself has to carry it, not only the button that saves it: a
+   * screen reader reads the box you are typing in, and that is where the key
+   * has to be promised. */
+  const editing = inspector.slice(inspector.indexOf('function SubmittedField'), inspector.indexOf('function NowCard'))
+  check('the instruction box was found', editing.length > 500, 'the slice was empty')
+  /* On the textarea itself, not somewhere else in the same component: the
+   * Submit button below it carries the same value, so a slice-wide test goes
+   * green while the box the reader is typing in says nothing. */
+  const boxStart = editing.indexOf("h('textarea', {")
+  const box = boxStart < 0 ? '' : editing.slice(boxStart, editing.indexOf('}),', boxStart))
+  check('the instruction box was found', box.length > 100, 'the textarea block was empty')
+  check(
+    'the instruction box carries its own key',
+    box.indexOf("'aria-keyshortcuts'") >= 0,
+    'the textarea has no announcement'
+  )
+  check(
+    'and it is the box that answers the key',
+    box.indexOf('onKeyDown') >= 0 && box.indexOf('metaKey') >= 0 && box.indexOf('ctrlKey') >= 0,
+    'the handler is not on the textarea'
+  )
+  check(
+    'and it saves only with a modifier, so Enter still breaks a line',
+    /event\.key === 'Enter' && \(event\.metaKey \|\| event\.ctrlKey\)/.test(editing) &&
+      !/if \(event\.key === 'Enter'\) \{/.test(editing),
+    'a bare Enter submits'
+  )
+}
+
 if (failures.length) {
   console.log('\n' + failures.length + ' FAILED')
   for (const f of failures) console.log('  - ' + f)
