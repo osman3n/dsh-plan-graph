@@ -3792,10 +3792,17 @@ window.__ModuleLoader__.load({
                 'aria-label': t('review.feedbackLabel'),
                 onChange: (event) => setReviewNote(event.target.value),
                 onKeyDown: (event) => {
-                  if (event.key === 'Enter' && !busy) {
-                    event.preventDefault();
-                    reject();
-                  }
+                  if (event.key !== 'Enter' || busy) return;
+                  /* Enter in an empty box used to send `reject ""`: measured,
+                   * a press on a focused box with nothing typed answered the
+                   * host with an empty reason and sent the plan back with
+                   * nothing to act on. The box's own placeholder says what it
+                   * is for, and pressing Keep planning is still a deliberate
+                   * way to reject without a note, so the keystroke asks for a
+                   * line instead of spending the decision. */
+                  if (!reviewNote.trim()) return;
+                  event.preventDefault();
+                  reject();
                 }
               }),
               /* The decision sits beside the sentence that explains it. Both

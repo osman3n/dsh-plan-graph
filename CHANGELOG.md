@@ -77,6 +77,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **Enter in an empty feedback box spent the decision.** The review note rejects the
+  plan with its line on Enter, and nothing checked that there was a line: a press on a
+  focused empty box answered the host with `reject ""` and sent the plan back with no
+  reason. Enter now does nothing until there is something to send. Pressing Keep
+  planning still rejects without a note.
+
 - **A port was a smaller target the further out you looked, and a wire starts there.**
   The out-port is a 12px dot in world units, so the area a drag could start on was 9px
   of screen at the default zoom and 6px three steps out. A transparent ring written as

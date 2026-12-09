@@ -1,4 +1,4 @@
-plan-graph click-through — 99 checks
+plan-graph click-through — 100 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -22,6 +22,7 @@ PASS  commit · Approving in the tab takes the review bar away
 PASS  commit · Keep planning clears the box it just delivered
 PASS  commit · Keep planning sends the sentence that was typed
 PASS  commit · Enter in the feedback box keeps planning
+PASS  commit · Enter in an empty feedback box answers nothing, because it says nothing
 PASS  commit · Continue the run appears only when the run waits on a person
 PASS  commit · a host that never answers says so instead of going quiet
 PASS  canvas · Right-click on empty canvas offers every kind, and creates one
@@ -100,4 +101,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-99/99 passed
+100/100 passed

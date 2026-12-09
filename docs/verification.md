@@ -888,6 +888,7 @@ entry as open.
 | 6f | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 | 6k | the bar states the mode once, and says nothing about the saved state while there is nothing to say | PASS (the mode chip and `Saved` shared a row with the run state: 53px of lead reclaimed, `Saved` no longer printed, refresh labelled; `tests/bar-lead.mjs` proved red four ways) |
+| 6p | Enter in an empty feedback box sends no decision | PASS (it used to answer the host with `reject ""`; it now sends nothing until a line is typed) |
 | 6o | a port keeps a grab area you can hit at any zoom | PASS (7px of screen at the default zoom and 7px zoomed out became 15px and 17px) |
 | 6n | a wire keeps the same press band at every zoom | PASS (14 world px measured 9px of screen at the default zoom and 7px two steps out; `non-scaling-stroke` makes it 15px at both) |
 | 6m | a refusal that cannot change offers no retry, and the one that can still does | PASS (`launcher=error` reissued `state, load` and repainted the identical note; the empty list still retries and still issues `list`) |

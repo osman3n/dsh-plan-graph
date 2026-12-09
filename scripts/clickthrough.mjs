@@ -1102,6 +1102,28 @@ check('commit', 'Enter in the feedback box keeps planning', async (ctx) => {
   assertEqual(await ctx.lastCall('reject'), 'Say who signs off.', 'the note sent by Enter')
 })
 
+check('commit', 'Enter in an empty feedback box answers nothing, because it says nothing', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const point = await ctx.centre('[data-pg="review-note"]')
+  await ctx.clickAt(point.x, point.y)
+  await ctx.clearCalls()
+  await ctx.key('Enter')
+  await ctx.sleep(240)
+  assertEqual((await ctx.calls()).indexOf('reject'), -1,
+    'Enter in an empty box sent a rejection with no reason')
+  await ctx.fill('[data-pg="review-note"]', '   ')
+  await ctx.clearCalls()
+  await ctx.key('Enter')
+  await ctx.sleep(240)
+  assertEqual((await ctx.calls()).indexOf('reject'), -1,
+    'Enter in a box holding only spaces sent a rejection with no reason')
+  await ctx.fill('[data-pg="review-note"]', 'Name the owner.')
+  await ctx.clearCalls()
+  await ctx.key('Enter')
+  await ctx.sleep(240)
+  assertEqual(await ctx.lastCall('reject'), 'Name the owner.', 'the note Enter sends once there is one')
+})
+
 check('commit', 'Continue the run appears only when the run waits on a person', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual(await ctx.count('[data-pg="release-gate"]'), 0,
