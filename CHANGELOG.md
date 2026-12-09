@@ -93,6 +93,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- A new step was named after its own kind: the card showed **Task** in the kind
+  chip, **Task** as its title and `task` as its id, and the second one of a kind
+  became "Task 2". The name now comes from the dictionary (`editor.newStep`), so it
+  says what it is and the id is derived from a name a person chose.
+- A brand-new plan was seeded in English in every language: `blankDraft()` filled in
+  `Untitled plan`, `First step` and `Describe what happens in this step.` as literals.
+  The launcher now passes `editor.untitledPlan`, `editor.newStep` and
+  `editor.newStepInstruction`.
 - Selecting a step could hide it. The pane mounts on the pick and takes its
   width out of the canvas in the same frame, so the step just clicked stayed
   behind it — measured `61`px of the selected card behind the pane on the

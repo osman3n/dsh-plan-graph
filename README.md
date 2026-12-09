@@ -616,13 +616,13 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2153 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4544 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 4548 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 910 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 432 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 438 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 168 each, in 167 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 171 each, in 170 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1099,8 +1099,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   pressing Keep planning still rejects without a note, because that is a labelled
   button pressed on purpose. The check presses Enter three ways, empty, spaces and a
   real line, and requires that the first two reach the host with nothing.
+- **A new step was named after its own kind, and every locale was seeded in
+  English.** `createNodeAt` drew the name from `t('nodeKind.' + kind)` and derived the
+  id from that same string, so a fresh card read **Task** in the chip, **Task** as the
+  title and `task` as its id — one word three times — and the second step of a kind was
+  numbered "Task 2", which tells nobody anything. The seed of a brand-new plan had the
+  mirror-image defect: `blankDraft()` filled in `Untitled plan`, `First step` and
+  `Describe what happens in this step.` as English literals, so a reader of the Chinese
+  build opened their first plan in a language they had not chosen. The name now comes
+  from `editor.newStep` and the seed from three keys the launcher passes in, and three
+  checks hold both: on a real card the new step's name must differ from the kind chip
+  beside it, no default name may equal any of the five kind labels in either table, and
+  `client.js` must pass the dictionary into `blankDraft`. Each was proved red first —
+  reverting the call site fails two assertions, naming the default `Task` fails the
+  clash check, and dropping the arguments fails the seed check.
+
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 103 checks that click the toolbar
+  boots the same page and drives it through CDP: 104 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1901,7 +1916,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 103 controls, each pressed and checked against the host
+npm run clickthrough    # 104 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
