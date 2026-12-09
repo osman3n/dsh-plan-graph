@@ -850,6 +850,7 @@ entry as open.
 | 5m | every `/graphy` subcommand is driven and its answer pinned | PASS (`off --force` said the run was both aborted and resumable) |
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 5p4 | a plan that cannot start says why, and never that the file is missing | PASS (empty, cyclic and two-root plans all claimed the graph was gone; the refusal now names the shape and, for several roots, the roots) |
 | 5p3 | a wire label paints above the cards, and the wires stay below them | PASS (`ship without a smoke` was 100% under a card; ink cost 7.4 x 2.0px) |
 | 5p2 | a refusal longer than the banner is truncated and says how many it dropped | PASS (13 problems listed 8 + `5 more not shown`; the check fails if the count line is removed) |
 | 5p | a card is sized to the largest thing it can be asked to show | PASS (125px of content in a 104px box was drawn over the chips; the card is 132px and two assertions hold both halves) |

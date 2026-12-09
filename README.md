@@ -35,7 +35,7 @@ result of `plan_graph_advance`, which returns the new legal set; and
 `plan_graph_read`, which returns the whole graph on demand.
 
 The host refuses in three places, all in the Node process: `plan_graph_advance`
-validates every move against the transition table and returns one of seventeen
+validates every move against the transition table and returns one of eighteen
 codes instead of moving; a `human` node cannot be advanced by the model at all;
 and a synchronous tool guard denies a tool call that the current node does not
 list.
@@ -608,7 +608,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | Path | Lines | What it is |
 | --- | --- | --- |
 | `index.js` | 1074 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
-| `lib/graph.js` | 1497 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
+| `lib/graph.js` | 1525 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
 | `lib/store.js` | 631 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
 | `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
@@ -619,13 +619,13 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `client.canvas.js` | 4369 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 432 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 434 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 168 each, in 167 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 169 each, in 168 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
-frozen data contract (types, the seventeen error codes, limits, the file layout).
+frozen data contract (types, the eighteen error codes, limits, the file layout).
 [`docs/decisions.md`](docs/decisions.md) records nine ADRs and why each
 alternative was rejected. [`docs/architecture.md`](docs/architecture.md) explains
 the seam between the Node half and the browser half.
@@ -721,7 +721,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 - **The strings match.** `locale/en.json` and `locale/zh.json` hold the same keys
   with the same `{placeholders}`, and the protocol's error table is compared to the engine in both
   directions: every code `lib/graph.js` can return is a row, every row is a code, every row
-  documents its `details` keys, and all seventeen are rendered from one set of details with a
+  documents its `details` keys, and all eighteen are rendered from one set of details with a
   failure on any that leaves a placeholder, prints `undefined`, or comes back empty. That check
   found the table listing fifteen: `PLAN_GRAPH_NO_MODEL` and `PLAN_GRAPH_RUN_ACTIVE` had been added
   to the engine after §17.1 was written and never reached it, so the document a reader consults to
@@ -759,6 +759,25 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   thirteen problems with real presses, checks that eight problems plus one count line are
   listed, and checks the count line names the five it stands for. Proved red by removing the
   `.concat(...)` that renders it — the banner then lists 8 lines instead of 9.
+- **A plan that could not start was told it did not exist.** `startRun` asked
+  `startNodeId` where to begin, and that helper answers `null` for *two* different shapes: a
+  plan with no step free of an incoming edge, and a plan with more than one. Both went to
+  `PLAN_GRAPH_NOT_FOUND`, whose sentence is `No plan graph "g" in .dsh/plan-graph. Nothing was
+  changed.` So an empty plan, a cyclic plan, and a plan with two roots all told the reader their
+  file was missing — at the moment the engine had just read it. The three shapes need three
+  different repairs, so the sentence could not simply name the code: it now speaks by shape.
+  An empty plan gets `This plan has no steps, so the run has nothing to start on. Add a step,
+  then approve again. Nothing was changed.`; a cycle gets `Every step in this plan has an
+  incoming edge, so there is nowhere to start. Break the loop into the first step, then approve
+  again.`; and two roots get `The run cannot tell where to start: "a", "b" have no incoming
+  edge. Leave exactly one step without one, then approve again.` That last one names the roots
+  it found, which is the whole difference between a refusal you can act on and one that makes
+  you re-read your own file. Only a graph that already passed §11 reaches this branch, but a
+  hand-edited file or a write from another session can, and the wrong sentence sends a person
+  looking in the wrong place. `startNodeId` is now written in terms of a new `startRoots`, so
+  the two derivations cannot drift apart about what a start even is; `tests/start-node.mjs`
+  covers all five shapes, asserts the refusal never mentions a missing file, and fails nine
+  checks if the old refusal is put back.
 - **The colour claim in the architecture notes is now measured, and one clause of it was false.**
   `docs/architecture.md` said the client spends its colours on `var(--dsw-alias-*)` theme
   properties — "17 distinct ones, zero hex colours and zero non-`--dsw` custom properties".

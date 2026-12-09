@@ -12,6 +12,13 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Added
 
+- **A test for the shape of a plan that cannot start, and a code that names it.**
+  `PLAN_GRAPH_NO_START` carries `graphId`, `nodeCount` and `roots[]`, which is
+  what lets one code speak three sentences without the client branching on
+  anything but the refusal it was handed. `tests/start-node.mjs` grew from 18 to
+  31 checks: the five start shapes, the three sentences, and the agreement
+  between `startNodeId` and `startRoots`.
+
 - **CI, because the README was already promising it.** The demo section said a
   broken canvas "fails CI instead of shipping a picture of nothing", and there
   was no CI — a sentence about a pipeline that did not exist. `.github/workflows/
@@ -567,6 +574,24 @@ Nothing yet. The sections below are what `0.2.0` shipped.
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **A run that could not start said the plan did not exist.** `startRun` derived
+  the start with `startNodeId`, which answers `null` both when a plan has *no*
+  step without an incoming edge and when it has *several*. The refusal it
+  returned in that case was `PLAN_GRAPH_NOT_FOUND`, whose sentence is `No plan
+  graph "g" in .dsh/plan-graph. Nothing was changed.` — so a reader whose plan
+  was a cycle, or had two roots, or was empty, was told the file was missing
+  while the engine had just finished reading it. Only a graph that already
+  passed `§11` reaches that branch, but a hand-edited file or a write from
+  another session can, and the sentence sent them looking for the wrong thing.
+
+  `PLAN_GRAPH_NO_START` is now its own code with three sentences chosen by its
+  `details`, because the three shapes need three different fixes: no steps at
+  all, every step caught in a loop, or several roots (which the message names).
+  `startNodeId` is expressed in terms of a new `startRoots`, so the two
+  derivations cannot disagree about what a start is. `tests/start-node.mjs`
+  covers all five shapes and asserts the refusal never mentions a missing file;
+  reverting the refusal alone fails nine of those checks.
 
 - **A wire's label was painted under the card it crossed.** The plates were
   drawn inside the wire `<svg>`, which paints before `.pg-world`, so any plate

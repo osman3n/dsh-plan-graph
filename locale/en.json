@@ -133,6 +133,7 @@
   "loading.graph": "Loading the plan graph…",
   "error.PLAN_GRAPH_INVALID": "The graph was not saved: {count} problem(s).",
   "error.PLAN_GRAPH_NOT_FOUND": "That plan graph no longer exists on disk.",
+  "error.PLAN_GRAPH_NO_START": "No step is left without an incoming edge, or more than one is, so the run has nowhere to start.",
   "error.PLAN_GRAPH_NOT_RUNNING": "No run is active on this graph.",
   "error.PLAN_GRAPH_STALE_REVISION": "Revision {baseRevision} is no longer current; the graph is at revision {revision}. Reload to continue.",
   "error.PLAN_GRAPH_NO_ELIGIBLE_EDGE": "This node has no exit for that outcome. The run did not move.",

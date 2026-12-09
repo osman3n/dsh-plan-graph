@@ -100,6 +100,68 @@ check('a duplicate id is reported exactly once',
 check('a duplicate id does not also report a start problem',
   !has(brokenProblems, 'incoming edge'), JSON.stringify(brokenProblems))
 
+/* ---- a graph with no single start must say SO, not that the file is missing ----
+ *
+ * `startRun` used to answer `PLAN_GRAPH_NOT_FOUND` for every shape `startNodeId`
+ * cannot resolve. The sentence is "No plan graph \"\" in \". Nothing was changed.",
+ * which is false at the exact moment the graph has just been read: the run was
+ * refused because of the plan's shape, and the reader was sent looking for a
+ * missing file. Only a graph that could not have passed §11 reaches this
+ * branch, but a hand-edited file or a write from another session can.
+ */
+{
+  const engine = await import('../lib/graph.js')
+  const review = (nodes, edges) => ({
+    id: 'g', revision: 1, title: 'Graph', nodes, edges,
+    run: { status: 'review', cursor: null, seq: 0, reviewRounds: 0 },
+  })
+  const RUN_NODE = (id) => ({ id, kind: 'task', title: id, instruction: 'x', acceptance: [] })
+  const RUN_EDGE = (from, to) => ({ id: from + '-' + to, from, to, kind: 'always' })
+
+  const none = engine.startRun(review([], []), { dir: '.dsh/plan-graph' })
+  check('a plan with no steps is refused as having no start',
+    none.refusal !== undefined && none.refusal.code === 'PLAN_GRAPH_NO_START', none.refusal && none.refusal.code)
+  check('and it does not claim the file is missing',
+    none.refusal.message.indexOf('No plan graph') < 0, none.refusal.message)
+  check('and it names the real reason: no steps',
+    /no steps/.test(none.refusal.message), none.refusal.message)
+
+  const twoRoots = engine.startRun(review([RUN_NODE('a'), RUN_NODE('b')], []), { dir: 'x' })
+  check('two starting steps are refused as having no single start',
+    twoRoots.refusal.code === 'PLAN_GRAPH_NO_START', twoRoots.refusal.code)
+  check('and it does not claim the file is missing',
+    twoRoots.refusal.message.indexOf('No plan graph') < 0, twoRoots.refusal.message)
+  check('and it names both roots',
+    /"a"/.test(twoRoots.refusal.message) && /"b"/.test(twoRoots.refusal.message), twoRoots.refusal.message)
+  check('and it says how many steps the plan has',
+    twoRoots.refusal.details.nodeCount === 2, JSON.stringify(twoRoots.refusal.details))
+
+  const cycle = engine.startRun(
+    review([RUN_NODE('a'), RUN_NODE('b')], [RUN_EDGE('a', 'b'), RUN_EDGE('b', 'a')]), { dir: 'x' })
+  check('a cycle is refused as having no single start',
+    cycle.refusal.code === 'PLAN_GRAPH_NO_START', cycle.refusal.code)
+  check('and it names the loop as the reason',
+    /incoming edge/.test(cycle.refusal.message) && /loop/.test(cycle.refusal.message), cycle.refusal.message)
+
+  const chain = engine.startRun(
+    review([RUN_NODE('a'), RUN_NODE('b')], [RUN_EDGE('a', 'b')]), { dir: 'x' })
+  check('a normal chain still starts at its root', chain.refusal === undefined && chain.cursor === 'a',
+    chain.refusal ? chain.refusal.message : chain.cursor)
+
+  const lone = engine.startRun(review([RUN_NODE('only')], []), { dir: 'x' })
+  check('one step with no edges still starts', lone.refusal === undefined && lone.cursor === 'only',
+    lone.refusal ? lone.refusal.message : lone.cursor)
+
+  /* The two helpers must agree: whatever `startNodeId` refuses, `startRoots` explains. */
+  check('the two derivations agree on the empty plan',
+    engine.startNodeId(review([], [])) === null && engine.startRoots(review([], [])).length === 0)
+  check('the two derivations agree on the cycle',
+    engine.startNodeId(review([RUN_NODE('a'), RUN_NODE('b')],
+      [RUN_EDGE('a', 'b'), RUN_EDGE('b', 'a')])) === null)
+  check('the two derivations agree on the two-root shape',
+    engine.startRoots(review([RUN_NODE('a'), RUN_NODE('b')], [])).join(',') === 'a,b')
+}
+
 /* ---- the badge is wired to the derivation, and the derivation can say null ---- */
 check('the card is told which node is the start', /isStart: node\.id === startId/.test(source))
 check('the derivation has no first-node fallback', !/return nodes\.length \? nodes\[0\]\.id : null/.test(source),

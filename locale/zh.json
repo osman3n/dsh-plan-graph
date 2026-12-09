@@ -133,6 +133,7 @@
   "loading.graph": "正在加载计划图…",
   "error.PLAN_GRAPH_INVALID": "图未保存：{count} 处问题。",
   "error.PLAN_GRAPH_NOT_FOUND": "这张计划图在磁盘上已不存在。",
+  "error.PLAN_GRAPH_NO_START": "没有（或不止一个）节点没有入边，运行无处可开始。",
   "error.PLAN_GRAPH_NOT_RUNNING": "这张图上没有进行中的运行。",
   "error.PLAN_GRAPH_STALE_REVISION": "修订 {baseRevision} 已不是最新，图当前在修订 {revision}。请重新加载后继续。",
   "error.PLAN_GRAPH_NO_ELIGIBLE_EDGE": "该节点没有这个结果对应的出口。运行没有移动。",

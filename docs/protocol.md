@@ -834,6 +834,7 @@ surface show; it is English and not localised.
 | --- | --- | --- |
 | `PLAN_GRAPH_INVALID` | Validation found problems | `The graph was not saved: {count} problem(s).` followed by one `{path} [{code}] {detail}` line per problem |
 | `PLAN_GRAPH_NOT_FOUND` | No attached graph, or the requested id has no file | `No plan graph "{graphId}" in {dir}. Nothing was changed.` |
+| `PLAN_GRAPH_NO_START` | `approve` over a graph with no single start node (no nodes, a cycle, or several roots) | One of three sentences, chosen by `details`: `This plan has no steps, so the run has nothing to start on. Add a step, then approve again. Nothing was changed.` — `Every step in this plan has an incoming edge, so there is nowhere to start. Break the loop into the first step, then approve again. Nothing was changed.` — `The run cannot tell where to start: {roots} have no incoming edge. Leave exactly one step without one, then approve again. Nothing was changed.` |
 | `PLAN_GRAPH_NOT_RUNNING` | Advance outside a running run | `The plan graph is not running (status {status}). Ask the user to approve it, then call plan_graph_read.` |
 | `PLAN_GRAPH_STALE_REVISION` | `baseRevision` is not the current revision, or the write lost a race with another writer | `Revision {baseRevision} is no longer current; the graph is at revision {revision}. Call plan_graph_read, then reapply the change.` Two other sentences exist for the same code: a save that named no base revision is told so, and one whose base revision is not a number is told that. |
 | `PLAN_GRAPH_NO_ELIGIBLE_EDGE` | No candidate edge, and the outcome cannot finish the run | `Node "{nodeId}" has no {outcome} exit. {detail} The run did not move.` |
@@ -851,7 +852,7 @@ surface show; it is English and not localised.
 | `PLAN_GRAPH_RUN_ACTIVE` | `discard` over a graph whose run is running or blocked | `Graph "{graphId}" is {status}, so it cannot be deleted. Finish the run, or stop it first.` |
 
 `details` keys per code: `INVALID` → `problems[]`; `NOT_FOUND` → `graphId`,
-`dir`; `NOT_RUNNING` → `status`; `STALE_REVISION` → `baseRevision`, `revision`;
+`dir`; `NOT_RUNNING` → `status`; `NO_START` → `graphId`, `nodeCount`, `roots[]`; `STALE_REVISION` → `baseRevision`, `revision`;
 `NO_ELIGIBLE_EDGE` → `nodeId`, `outcome`, `eligible[]`;
 `CONDITION_FALSE` → `edgeId`, `check`, `path`, `observed`; `JUDGEMENT_REQUIRED` →
 `edgeId`; `AMBIGUOUS_EDGE` → `nodeId`, `edgeIds[]`; `CHOICE_REQUIRED` → `nodeId`,
@@ -876,7 +877,7 @@ error is raised; the step's `moved.kind` shows which edge won.
 Three refusals never leave the browser: the canvas can see that a step cannot be
 added, that a connection cannot be added, and that a step cannot become a
 decision, all before a save is worth attempting. They carry the same
-`PLAN_GRAPH_` prefix and the same `error.*` locale keys as the seventeen above,
+`PLAN_GRAPH_` prefix and the same `error.*` locale keys as the eighteen above,
 which is the point — one vocabulary for one kind of answer — but they are not
 in §17.1 because no tool result ever contains them. A reader who greps for a
 code and finds nothing here now gets a sentence instead of nothing.
