@@ -94,6 +94,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The step pane's instruction box now saves on `Control+Enter` or `Command+Enter`,
+  which the AI phrase box beside it had always answered and announced to nobody; the
+  box, the Submit button and the AI button all announce it now.
+
 - **Enter in an empty feedback box spent the decision.** The review note rejects the
   plan with its line on Enter, and nothing checked that there was a line: a press on a
   focused empty box answered the host with `reject ""` and sent the plan back with no

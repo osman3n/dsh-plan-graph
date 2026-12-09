@@ -890,6 +890,7 @@ entry as open.
 | 6k | the bar states the mode once, and says nothing about the saved state while there is nothing to say | PASS (the mode chip and `Saved` shared a row with the run state: 53px of lead reclaimed, `Saved` no longer printed, refresh labelled; `tests/bar-lead.mjs` proved red four ways) |
 | 6p | Enter in an empty feedback box sends no decision | PASS (it used to answer the host with `reject ""`; it now sends nothing until a line is typed) |
 | 6r | every label names something, and the pane folds like the legend | PASS (one of 167 strings was a generic word; the pane said `+` where the legend said a triangle) |
+| 6s | the pane's keys work and the box that takes them says so | PASS (the instruction box answered nothing while the AI box beside it answered `Control+Enter` silently; both answer it and both announce it) |
 | 6q | the editor calls a step a step and a wire a connection | PASS (16 GUI strings said node where 16 said step, and `Add node` sat above a pane saying `Edit this step`; 19 EN and 21 ZH values changed, and a guard fails on any that drifts back) |
 | 6o | a port keeps a grab area you can hit at any zoom | PASS (7px of screen at the default zoom and 7px zoomed out became 15px and 17px) |
 | 6n | a wire keeps the same press band at every zoom | PASS (14 world px measured 9px of screen at the default zoom and 7px two steps out; `non-scaling-stroke` makes it 15px at both) |

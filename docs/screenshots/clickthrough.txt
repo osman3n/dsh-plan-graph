@@ -1,4 +1,4 @@
-plan-graph click-through — 101 checks
+plan-graph click-through — 102 checks
 
 PASS  toolbar · Add step puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -61,6 +61,7 @@ PASS  keyboard · Ctrl+S saves without reaching for the toolbar
 PASS  layout · nothing selected leaves the canvas the whole window
 PASS  canvas · Double-clicking a step opens it in the pane
 PASS  inspector · the pane folds with the same mark the legend folds with
+PASS  inspector · the instruction writes on Control+Enter, and the box says so
 PASS  inspector · Submit appears with the first keystroke and writes the instruction
 PASS  inspector · Expand with AI sends the rough note and applies only the instruction
 PASS  inspector · Expand with AI refuses an empty note without calling the model
@@ -102,4 +103,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-101/101 passed
+102/102 passed

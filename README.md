@@ -1867,6 +1867,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   that names nothing :: [["editor.moreFields","More"]]`, restoring `更多` fails the
   same check, and putting `+` / `-` back fails
   `the pane folds with the same mark the legend folds with`.
+- **The pane had a keyboard path and told nobody, then lost the one that mattered.**
+  A scan of `client.inspector.js` found one `Control+Enter` branch, on the AI phrase
+  box, and no `aria-keyshortcuts` anywhere in the chunk: the pane's only keyboard
+  shortcut worked, silently. Worse, the box above it — the instruction, the one
+  field the pane exists to edit — answered nothing, so the person editing a plan had
+  to reach for the mouse while the box beside them took a key. Both boxes answer
+  `Control+Enter` (or `Command+Enter`) now, the textarea carries the announcement
+  itself rather than trusting the button below it, and both buttons announce it too.
+  `tests/shortcuts.mjs` grew a pane section that reads the source in both
+  directions, and it slices the textarea's own block rather than the component,
+  because the Submit button below the box carries the same value and a
+  component-wide search went green while the box said nothing. Proved red twice:
+  removing the handler fails `both text areas in the pane answer Control+Enter` and
+  the browser check, and removing only the announcement on the box fails
+  `the instruction box carries its own key`.
 All of that is executable rather than asserted:
 
 ```powershell
