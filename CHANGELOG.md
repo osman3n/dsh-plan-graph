@@ -575,6 +575,23 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **Approve was the one press that skipped the check.** Measured on
+  `release-gate-review`: press **Add node** and the document grows a step with
+  no instruction. **Save** on that document answers `The plan has 2 problem(s).`
+  and sends nothing. **Approve** on the *same* document called `onApprove` with
+  all seven nodes and painted `Approved.` — the editor told a person their plan
+  was accepted while its own banner said it was not savable, and `onApprove`
+  saves before it approves, so the host would have refused it and returned a
+  raw error instead of the bulleted list. Both presses run `validateGraph` now.
+  `onApprove` was already `async`, so the guard is synchronous and costs no
+  round trip. The sentence also stopped naming the Save button: the plan has
+  problems whether you save it or approve it, and `{count} more not shown. Fix
+  these first and press Save again.` was wrong on the Approve path for the same
+  reason. `PLAN_GRAPH_INVALID` reads `The plan has {count} problem(s). Fix them,
+  then save or approve it.` in all four locale tables, in the three host
+  builders (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in
+  `docs/protocol.md`, which documents the sentence.
+
 - **A refusal and a success wore the same grey, and the refusal was cut off.**
   The framing row's note rendered `className: 'pg-frame-note'` whatever the
   outcome, so a stale-revision refusal and `Applied. Undo reverts it.` measured

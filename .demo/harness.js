@@ -511,13 +511,15 @@ const THEME_DARK = `
             ok: false,
             error: {
               code: 'PLAN_GRAPH_INVALID',
-              /* The host writes `problem(s)` — with the brackets — in all four
-               * of its own builders (`lib/graph.js`, `lib/panel.js`,
-               * `lib/tools.js`, and the contract in `docs/protocol.md`). This
-               * stub said `problems`, which is the wording the client used to
-               * carry before it was corrected, so the fixture and the screen
-               * were wrong in the same direction and neither showed it. */
-              message: 'The graph was not saved: 2 problem(s).',
+              /* The host writes this sentence in all four of its own builders
+               * (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`, and the
+               * contract in `docs/protocol.md`). It used to read "The graph was
+               * not saved: 2 problem(s)." — true of Save and false of Approve,
+               * which reaches the same check. This stub said `problems` before
+               * that, which is the wording the client used to carry, so the
+               * fixture and the screen were wrong in the same direction and
+               * neither showed it. */
+              message: 'The plan has 2 problem(s). Fix them, then save or approve it.',
               details: {
                 problems: [
                   { path: '/nodes/0/title', code: 'missing', detail: 'needs a title' },

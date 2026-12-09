@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4395 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4413 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 434 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -748,7 +748,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   presses Save again gets the same sentence back with five problems nobody had mentioned.
   One round trip per batch, and no way to learn how many there are. The cap stays, because a
   banner has room for about eight lines before it starts pushing the plan off screen; it now
-  says what it stands for — `5 more not shown. Fix these first and press Save again.` The same
+  says what it stands for — `5 more not shown. Fix these first, then save or approve.` The same
   sentence was also wrong in a quieter way: the client wrote `{count} problems` while the host
   writes `problem(s)` in all four of its own builders and in `docs/protocol.md:835`, so a
   refusal quoted back from the host and one raised in the editor read differently. The demo's
@@ -1037,7 +1037,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 95 checks that click the toolbar
+  boots the same page and drives it through CDP: 96 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1523,6 +1523,27 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   nothing overlaps. Proved red by moving the layer back: `the labels no longer
   paint after the cards, so a label can be buried again`.
 
+- **Approve was the one press that skipped the validation every other press runs.** The
+  canvas has exactly one `validateGraph` call and it lived inside `save`, so the two buttons
+  disagreed about the same document. Measured on `release-gate-review`: one press of **Add
+  node** grows a step with no instruction; **Save** then answers `The plan has 2 problem(s).`
+  and `__DEMO_CALLS__` stays empty, while **Approve** on the identical document painted
+  `Approved.` and called `onApprove(id, title, revision, nodes, edges, meta, run nodes=7)` with
+  the empty step inside. `onApprove` saves before it approves (`client.js`), so the real host
+  would have refused it and the refusal would have arrived as a thrown error rather than the
+  bulleted list, but the demo stub answered `ok: true` and the screen said the plan was
+  accepted. Approve runs the same check now and the guard is synchronous, so it costs no round
+  trip. The press also stopped borrowing the Save button's sentence: `The graph was not saved:
+  {count} problem(s).` is a true sentence about Save and a false one about Approve, and `{count}
+  more not shown. Fix these first and press Save again.` told a person to press a button they
+  had not pressed. Both read `The plan has {count} problem(s). Fix them, then save or approve
+  it.` in the four locale tables, in the three host builders that write the same message
+  (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in `docs/protocol.md`, which documents
+  it. Proved red in a real browser by removing the guard: the same three presses returned
+  `{"cls":"pg-banner pg-banner--ok","text":"Approved."}` with `approveCalls: 1`, and the
+  click-through check that now covers it asserts `approveCalls === 0`, one `pg-banner--error`,
+  zero `pg-banner--ok`, and the word `instruction` in the list under the sentence.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -1660,7 +1681,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 95 controls, each pressed and checked against the host
+npm run clickthrough    # 96 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -844,7 +844,7 @@ check('toolbar', 'Save refuses an unfinished step and says why', async (ctx) => 
   await ctx.click('[data-pg="save"]')
   await ctx.sleep(200)
   const banner = await ctx.text('.pg-banner')
-  assert(banner && /was not saved/i.test(banner), `no refusal banner: ${banner}`)
+  assert(banner && /problem\(s\)\. Fix them/i.test(banner), `no refusal banner: ${banner}`)
   const recorded = await ctx.calls()
   assertEqual(recorded.indexOf('save'), -1, 'Save reached the host with an invalid graph')
   /* Two problems, not one: the step has no instruction, and it also has no
@@ -875,7 +875,7 @@ check('toolbar', 'Save hands the edited graph to the host', async (ctx) => {
   assert(node, 'the saved graph has no "brief" step')
   assertEqual(node.instruction, 'Say what the release is for.', 'the saved instruction')
   const banner = await ctx.text('.pg-banner')
-  assert(!banner || !/was not saved/i.test(banner), `Save refused a valid graph: ${banner}`)
+  assert(!banner || !/problem\(s\)\. Fix them/i.test(banner), `Save refused a valid graph: ${banner}`)
 })
 
 check('toolbar', 'Refresh asks the host for the graph again', async (ctx) => {
@@ -974,6 +974,33 @@ check('toolbar', 'Closing the dialog asks before it throws unsaved work away', a
   await ctx.click('[data-pg="overlay-close"]')
   await ctx.sleep(240)
   assertEqual(await ctx.count('.pgx-dialog'), 0, 'a clean editor asked anyway')
+})
+
+check('commit', 'Approve refuses an unfinished step instead of sending it', async (ctx) => {
+  /* Approve was the one press that skipped the check. Measured before this
+   * line existed: press Add node, and the document grows a step with no
+   * instruction. Save on it says "The plan has 2 problem(s)." and sends
+   * nothing; Approve on the *same* document called `onApprove` with all seven
+   * nodes and painted "Approved." The editor was telling a person their plan
+   * was accepted while its own Save button called it unsavable.
+   *
+   * Both presses now answer the same way about the same document, and the
+   * sentence belongs to the plan rather than to the Save button, because
+   * Approve reaches it too. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(240)
+  const recorded = await ctx.calls()
+  assert(recorded.indexOf('approve') === -1, 'Approve sent an invalid plan to the host')
+  const banner = await ctx.text('.pg-banner')
+  assert(banner && /problem\(s\)/i.test(banner), `no refusal banner: ${banner}`)
+  assert(!/Approved/.test(banner), `the refusal was painted as a success: ${banner}`)
+  assertEqual(await ctx.count('.pg-banner--ok'), 0, 'the refusal claims to be a confirmation')
+  assertEqual(await ctx.count('.pg-banner--error'), 1, 'the refusal is not painted as an error')
+  /* The list, not just the sentence: a person has to learn what to fix. */
+  const listed = await ctx.text('.pg-banner-list')
+  assert(/instruction/.test(listed || ''), `the step with no instruction was not named: ${listed}`)
 })
 
 check('commit', 'Approve sends the reviewed plan to the host', async (ctx) => {
@@ -1248,7 +1275,7 @@ check('canvas', 'A loop drawn through the first step is refused, not saved', asy
   await ctx.sleep(240)
   assertEqual((await ctx.calls()).indexOf('save'), -1, 'the loop was handed to the host')
   const banner = await ctx.text('.pg-banner')
-  assert(banner && /was not saved/i.test(banner), `no refusal banner: ${banner}`)
+  assert(banner && /problem\(s\)\. Fix them/i.test(banner), `no refusal banner: ${banner}`)
   const listed = await ctx.text('.pg-banner-list')
   assert(/one node must start the graph/.test(listed || ''), `the refusal did not name the rule: ${listed}`)
 })

@@ -1,4 +1,4 @@
-plan-graph click-through — 95 checks
+plan-graph click-through — 96 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -15,6 +15,7 @@ PASS  toolbar · Save hands the edited graph to the host
 PASS  toolbar · Refresh asks the host for the graph again
 PASS  toolbar · Refresh does not throw away unsaved work without asking
 PASS  toolbar · Closing the dialog asks before it throws unsaved work away
+PASS  commit · Approve refuses an unfinished step instead of sending it
 PASS  commit · Approve sends the reviewed plan to the host
 PASS  commit · Approve shows the sentence the host answered with
 PASS  commit · Approving in the tab takes the review bar away
@@ -68,8 +69,7 @@ PASS  inspector · the pane offers no Delete of its own, and the bar one still w
 PASS  inspector · no two controls on one screen answer to the same name
 PASS  inspector · Draft start and result reaches the host with both fields
 PASS  inspector · a refusal with a value in it is filled in, not printed with braces
-FAIL  inspector · a refusal reads as one, and it is readable in full
-        the refusal sentence is cut off on screen: expected false, got true
+PASS  inspector · a refusal reads as one, and it is readable in full
 PASS  inspector · the plan framing has one owner, and it is the canvas row
 PASS  launcher · the overlay opens on the attached plan and closes back to the host
 PASS  launcher · the heading says something the screen does not already say
@@ -97,4 +97,4 @@ PASS  contrast · every label clears WCAG AA in both palettes
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-1 failed, 94 passed
+96/96 passed

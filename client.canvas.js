@@ -3298,8 +3298,26 @@ window.__ModuleLoader__.load({
         if (typeof props.onRefresh === 'function') props.onRefresh();
       }, [busy, confirmRefresh, props.onRefresh]);
 
+      /* Approve is the one press whose answer starts a run, so it cannot be
+       * the one press that skips the check. Measured before this line existed:
+       * press Add node, and the document grows a step with no instruction. Save
+       * on that document answers "The plan has 2 problem(s). Fix them, then save
+       * or approve it." and sends nothing. Approve on the *same* document sent
+       * all 7 nodes to `onApprove` and painted "Approved." — the editor told a
+       * person their plan was accepted while its own banner still said it was
+       * not savable.
+       *
+       * `onApprove` saves before it approves (see `client.js`), so the host
+       * would refuse it and the refusal would arrive as a raw error instead of
+       * the bulleted list the same defect produces on the Save path. Checking
+       * here means both presses say the same thing about the same document. */
       const approve = useCallback(async () => {
         if (busy) return;
+        const problems = validateGraph(docRef.current);
+        if (problems.length) {
+          setNotice({ kind: 'error', code: 'PLAN_GRAPH_INVALID', count: problems.length, problems: problems });
+          return;
+        }
         setNotice(null);
         try {
           await runBusy('approve', async () => {

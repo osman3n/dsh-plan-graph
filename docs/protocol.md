@@ -832,7 +832,7 @@ surface show; it is English and not localised.
 
 | `code` | When | `message` |
 | --- | --- | --- |
-| `PLAN_GRAPH_INVALID` | Validation found problems | `The graph was not saved: {count} problem(s).` followed by one `{path} [{code}] {detail}` line per problem |
+| `PLAN_GRAPH_INVALID` | Validation found problems | `The plan has {count} problem(s). Fix them, then save or approve it.` followed by one `{path} [{code}] {detail}` line per problem |
 | `PLAN_GRAPH_NOT_FOUND` | No attached graph, or the requested id has no file | `No plan graph "{graphId}" in {dir}. Nothing was changed.` |
 | `PLAN_GRAPH_NO_START` | `approve` over a graph with no single start node (no nodes, a cycle, or several roots) | One of three sentences, chosen by `details`: `This plan has no steps, so the run has nothing to start on. Add a step, then approve again. Nothing was changed.` — `Every step in this plan has an incoming edge, so there is nowhere to start. Break the loop into the first step, then approve again. Nothing was changed.` — `The run cannot tell where to start: {roots} have no incoming edge. Leave exactly one step without one, then approve again. Nothing was changed.` |
 | `PLAN_GRAPH_NOT_RUNNING` | Advance outside a running run | `The plan graph is not running (status {status}). Ask the user to approve it, then call plan_graph_read.` |

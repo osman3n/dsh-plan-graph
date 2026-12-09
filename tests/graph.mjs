@@ -167,7 +167,7 @@ const broken = await exec('plan_graph_submit', {
   },
 })
 check('invalid graph is refused with problems', broken.ok === false && broken.code === 'PLAN_GRAPH_INVALID' && Array.isArray(broken.details.problems), `${broken.details?.problems?.length} problems: ${broken.details?.problems?.[0]?.path}`)
-check('invalid message counts the problems', /^The graph was not saved: \d+ problem\(s\)\./.test(broken.message), broken.message.split('\n')[0])
+check('invalid message counts the problems', /^The plan has \d+ problem\(s\)\. Fix them, then save or approve it\./.test(broken.message), broken.message.split('\n')[0])
 
 // ------------------------------------------------------------------- approve
 const approved = await panel.approve({ graphId: 'migrate-auth-to-new-token', baseRevision: 1 })
