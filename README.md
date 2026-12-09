@@ -113,10 +113,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `53/53 tests passed, 1 skipped`. With it, `54/54 tests passed`.
+says `54/54 tests passed, 1 skipped`. With it, `55/55 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 54 test files, every one of them ran but the Cordis test (that
+`tests/` holds 55 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
@@ -616,12 +616,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4447 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4468 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 892 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 434 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 432 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 169 each, in 168 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 168 each, in 167 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1217,6 +1217,33 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   layout, where it was two rows. Proved by putting the pair back in the toolbar:
   `FAIL ... 1 failed, 2 passed`, then restored.
 
+- **The bar said one fact twice and another that is only ever true.** Measured
+  at 1280 on `release-gate-review`, the left of the toolbar was 292px: the title,
+  a bordered `Enforce` chip 54px wide, and beside it 86px of `Revision 7 · Saved`.
+  The mode is a *setting* — it does not change while you work — and it was drawn
+  in the same box as `Running`, the one word on that row that does. Both were
+  `.pg-chip` with a border, so the constant and the live fact read as the same kind
+  of object, and the row moved whenever the run did. `Saved` was worse: the resting
+  state, printed every time the graph is *not* dirty, on the same row as a Save
+  button that only exists while it is. The mode moved into the provenance line as
+  plain text (`Enforce · Revision 7`), tinted only when it is `advisory` — and that
+  tint is a mix, not the raw token, because the fill colour used as 11px text
+  measured **2.15:1** on the light bar against AA's 4.5; mixed 60% toward the
+  primary label the way `--pg-text-dim` and the Start/Finish badges already are, it
+  is **4.95:1** light and **9.68:1** dark; `Saved` stopped being printed, while `Unsaved changes` still appears
+  whenever it is true. `editor.saved` left both locale tables with it, since
+  nothing else could show it. Measured before and after in the same window against
+  the previous chunk: lead **205.8px → 145.4px** in review and **291.8px → 231.5px**
+  while running, the provenance line **86.3px → 93.7px** — 53px back, and the title
+  no longer moves when the run does. The last unlabelled control in the bar went
+  with it: refresh was a lone `↻` glyph (25px) whose own `title` already said
+  `Refresh`, so the label says it too (61px).
+  `tests/bar-lead.mjs` holds both halves — the mode is stated once, the run status
+  keeps its badge, the lead carries no badge in review, and the word `saved` cannot
+  reach the screen — and it was proved red four ways: the mode chip put back in the
+  lead (2 failures), `Saved` put back in the provenance line (1), the glyph label
+  restored (2), and the mode dropped from the line entirely (3).
+
 - **A refusal was painted the same grey as a success, and then cut off.** The
   framing row ends in a one-line note that reports two different things: `Applied.
   Undo reverts it.` when a draft lands, and a refusal sentence when the host says
@@ -1745,7 +1772,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 54 tests; exit non-zero on the first one that fails
+npm test                # 55 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 96 controls, each pressed and checked against the host
 ```

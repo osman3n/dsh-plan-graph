@@ -887,6 +887,7 @@ entry as open.
 | 6d | the commands CI runs are the commands the README documents | PASS (no `.github/` existed while the demo section promised "fails CI"; the workflow is those commands, plus `tests/chrome-flags.mjs` for the runner differences) |
 | 6f | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
+| 6k | the bar states the mode once, and says nothing about the saved state while there is nothing to say | PASS (the mode chip and `Saved` shared a row with the run state: 53px of lead reclaimed, `Saved` no longer printed, refresh labelled; `tests/bar-lead.mjs` proved red four ways) |
 
 One medium finding (F1: no browser create path, contradicting the README — **since closed**, the
 canvas has a New plan path), two low findings (F2, the documented sixth command verb, remains as a

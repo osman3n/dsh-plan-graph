@@ -8,6 +8,19 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The toolbar's left side stated the mode twice over and the saved state when
+  there was nothing to say.** `Enforce` sat in a 54px bordered chip beside a
+  59px `Running` chip — the same box for a setting and for the only word on the
+  row that changes — and the provenance line spent 30px of its 86px printing
+  `Saved` next to a Save button that only appears while the graph is dirty. The
+  mode is plain text in the provenance line now, tinted only when it is
+  `advisory` — as a `color-mix` toward the primary label, because the raw
+  `state-warn-primary` measured 2.15:1 as 11px text on the light bar (4.95 light /
+  9.68 dark after mixing); `Saved` is gone, `Unsaved changes` stays; `editor.saved` is gone
+  from both tables. Lead 205.8px → 145.4px in review, 291.8px → 231.5px running.
+  Refresh is the word rather than a `↻` glyph, since it was the last control in
+  the bar with no visible label. `tests/bar-lead.mjs` (16 checks) holds it.
+
 - **Each framing field asks for the room its own sentence needs.** `.pg-frame-field`
   was `flex:1 1 0` above 960px, so the start line and the expected result split
   the row evenly whatever they held — an even split that is correct for two
