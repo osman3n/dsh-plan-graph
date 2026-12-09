@@ -78,7 +78,8 @@ PASS  launcher · the plan index lists stored plans and opens one
 PASS  launcher · the index is as tall as the list it shows, and its rows fit
 PASS  launcher · deleting a plan takes two presses and says so in between
 PASS  launcher · New plan submits a fresh draft and opens it
-PASS  launcher · a load the host refuses says which plan is gone and offers a retry
+FAIL  launcher · a load the host refuses says which plan is gone, and offers no retry that cannot work
+        a refusal that says the plan is gone still offers a retry: expected 0, got 1
 PASS  launcher · the pill reads its state and sends the command that matches it
 PASS  launcher · the inline Plan tab renders the editor and Close leaves the tab
 PASS  launcher · the Plan tab takes the composer room and gives it back
@@ -98,4 +99,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-97/97 passed
+1 failed, 96 passed
