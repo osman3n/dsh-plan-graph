@@ -615,7 +615,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2132 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4326 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -1000,7 +1000,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 91 checks that click the toolbar
+  boots the same page and drives it through CDP: 92 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1168,6 +1168,15 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `the framing row gives its two fields the width of the row` measures all of
   that in a real window and proved red by deleting the rule (`at 390px the
   start field is 79px wide`).
+
+- **The dialog heading repeated the plan title the canvas already prints.**
+  Measured at 1280x800 on `view=launcher&launcher=overlay&graph=release-gate-review`:
+  `.pgx-head-sub` read `Release the console gate` and `.pg-bar-title` 39px lower
+  read `Release the console gate` - the same string twice on one screen, and the
+  heading is 45% of the width to spend saying it. Same on `monkey-testing`. The
+  heading now prints `view.dir`, the directory the plans live in, which nothing
+  else on the screen says. New check `the heading says something the screen does
+  not already say`, proved red by restoring the title (FAIL) and green after.
 
 - **The plan index filled a window to show two rows, and its rows were wider
   than the list.** Both measured on `view=launcher&launcher=pick` at 1280x800.
@@ -1571,7 +1580,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 91 controls, each pressed and checked against the host
+npm run clickthrough    # 92 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

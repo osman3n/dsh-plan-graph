@@ -1,4 +1,4 @@
-plan-graph click-through — 91 checks
+plan-graph click-through — 92 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -68,6 +68,7 @@ PASS  inspector · Draft start and result reaches the host with both fields
 PASS  inspector · a refusal with a value in it is filled in, not printed with braces
 PASS  inspector · the plan framing has one owner, and it is the canvas row
 PASS  launcher · the overlay opens on the attached plan and closes back to the host
+PASS  launcher · the heading says something the screen does not already say
 PASS  launcher · Close is one call to the store, not to the host
 PASS  launcher · the plan index lists stored plans and opens one
 PASS  launcher · the index is as tall as the list it shows, and its rows fit
@@ -92,4 +93,4 @@ PASS  contrast · every label clears WCAG AA in both palettes
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-91/91 passed
+92/92 passed

@@ -1273,7 +1273,12 @@ window.__ModuleLoader__.load({
           Frame,
           {
             status: status,
-            subtitle: view.status === 'ready' && view.graph ? str(view.graph.title) : view.dir,
+            /* The heading has to say something the screen does not already
+               say. It said the plan's own title, which the canvas prints 39px
+               lower in `.pg-bar-title`, and read `Release the console gate` /
+               `Release the console gate` on the same screen. What only the
+               heading can say is where this plan lives on disk. */
+            subtitle: view.dir,
             inline: inline,
             onClose: onClose,
             dirty: dirty,

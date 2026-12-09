@@ -2591,6 +2591,31 @@ check('launcher', 'the overlay opens on the attached plan and closes back to the
   assertEqual(await ctx.count('.pgx-dialog'), 0, 'Close left the dialog on screen')
 })
 
+check('launcher', 'the heading says something the screen does not already say', async (ctx) => {
+  /* The heading carried the plan's own title, which the canvas prints again
+   * 39px lower in `.pg-bar-title`. Measured at 1280x800 on the review route:
+   * `Release the console gate` / `Release the console gate` on the same screen,
+   * which is not a heading, it is an echo. What only the heading can say is
+   * where the plan lives on disk.
+   */
+  await ctx.open('view=launcher&launcher=overlay&graph=release-gate-review')
+  const seen = await ctx.evaluate(`(function(){
+    var sub = document.querySelector('.pgx-head-sub');
+    var bar = document.querySelector('.pg-bar-title');
+    return { sub: sub ? sub.textContent : null, bar: bar ? bar.textContent : null };
+  })()`)
+  assert(seen.sub, 'the heading says nothing at all')
+  assert(seen.bar, 'the toolbar prints no plan title')
+  assert(
+    seen.sub !== seen.bar,
+    'the heading repeats the title the toolbar already prints: ' + JSON.stringify(seen)
+  )
+  assert(
+    seen.sub.indexOf('/') >= 0 || seen.sub.indexOf('\\') >= 0,
+    'the heading does not look like a location: ' + JSON.stringify(seen.sub)
+  )
+})
+
 check('launcher', 'Close is one call to the store, not to the host', async (ctx) => {
   /* The overlay is local state. A Close that phoned the host would mean the
    * editor cannot be dismissed while the panel is busy, which is the one moment

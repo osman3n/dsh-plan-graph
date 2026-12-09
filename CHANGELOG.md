@@ -568,6 +568,11 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **The dialog heading repeated the plan title the canvas already prints.** At
+  1280x800 the header subtitle and `.pg-bar-title` 39px below it both read
+  `Release the console gate`. The heading prints the directory the plans live in
+  now, which nothing else on the screen says.
+
 - **The plan index was a window-sized dialog around two rows, with rows wider
   than the list they sat in.** Measured at 1280x800: 730px of dialog for 190px
   of content, 506px blank under the buttons, because the shell's height exists
