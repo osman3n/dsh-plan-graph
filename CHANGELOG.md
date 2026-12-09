@@ -6,7 +6,26 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-Nothing yet. The sections below are what `0.2.0` shipped.
+### Changed
+
+- **Each framing field asks for the room its own sentence needs.** `.pg-frame-field`
+  was `flex:1 1 0` above 960px, so the start line and the expected result split
+  the row evenly whatever they held — an even split that is correct for two
+  headings and wrong for two sentences of different length. `Expected result`
+  carries 90 characters against the start's 52. Measured as the px of text
+  running past the field's own content box, above 960: **0px missing at 1600,
+  19.7px at 1280, 192px at 1024** — the long sentence was being cut on an
+  ordinary laptop by a rule that only ever looked at phones. One
+  `@supports (field-sizing: content)` block makes each field as wide as its
+  value, `min-width:12ch` keeps an empty one from collapsing to a caret, and
+  `max-width:100%` stops a long one taking the row past the window; the row
+  takes a second line rather than the text its ellipsis. Measured after at seven
+  widths: 0px missing on both fields at 1600, 1280, 1152, 1024, 900 and 760,
+  still one 39px row at 1152 and above, 73px at 1024, 107px at 760. The
+  drafting button no longer lands alone against the left edge when the row
+  wraps: `margin-left:auto` spends the free space before it, measured 12px of
+  right margin at all seven widths.
+
 
 ## [0.2.0] - 2026-12-09
 

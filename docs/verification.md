@@ -854,6 +854,7 @@ entry as open.
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 6i | the loudest object in each row is the one you have to press | PASS (the note box was 823px of border beside a 242px sentence; `Draft start and result` was 131px of border between two inputs; `Connect` was 65px of disabled button) |
 | 5p4 | a plan that cannot start says why, and never that the file is missing | PASS (empty, cyclic and two-root plans all claimed the graph was gone; the refusal now names the shape and, for several roots, the roots) |
+| 6j | each framing field shows the whole sentence it holds, and asks for no more room than the window has | PASS (19.7px of the expected result was cut at 1280 and 192px at 1024 by a rule that only looked at phones; measured 0px at six widths after) |
 | 5p3 | a wire label paints above the cards, and the wires stay below them | PASS (`ship without a smoke` was 100% under a card; ink cost 7.4 x 2.0px) |
 | 5p2 | a refusal longer than the banner is truncated and says how many it dropped | PASS (13 problems listed 8 + `5 more not shown`; the check fails if the count line is removed) |
 | 5p | a card is sized to the largest thing it can be asked to show | PASS (125px of content in a 104px box was drawn over the chips; the card is 132px and two assertions hold both halves) |

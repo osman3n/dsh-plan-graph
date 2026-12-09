@@ -3230,6 +3230,88 @@ check('layout', 'the framing row gives its two fields the width of the row', asy
   /* One row each is the point: if the fields stayed side by side the row would
    * still be 39px tall, and the two numbers above would be back to 107px. */
   assert(phone.frameH > 60, `at 390px the framing row is still a single ${phone.frameH}px row`)
+
+  /* The phone was never the only place this happened. Above 960px the two
+   * fields split the row 50/50 whatever they held, so the long value lost its
+   * tail on an ordinary laptop: measured before the fix, the expected-result
+   * field showed 96% of itself at 1280 and 69% at 1024, both of them a cut
+   * with no ellipsis and no way to see the end at a glance. Content-sized
+   * fields give each sentence the width it needs and let the row wrap rather
+   * than clip. Measured after: 100% at 1280, 1152 and 1024. */
+  for (const [width, height] of [[1280, 800], [1024, 768]]) {
+    await ctx.resize(width, height)
+    /* The measure is the px the text runs past its content box, not a
+     * percentage of a box read back from clientWidth: on an <input> sized by
+     * field-sizing:content, clientWidth reports the content box itself, so a
+     * percentage computed from it is short by the padding and said 97% about a
+     * field that held all 90 of its characters. Content box from the rect,
+     * minus borders and paddings, against the measured text advance. */
+    const desk = await ctx.evaluate(`(function(){
+      function room(sel){
+        var el = document.querySelector(sel);
+        if (!el) return null;
+        var cs = getComputedStyle(el);
+        var b = el.getBoundingClientRect();
+        var inner = b.width - parseFloat(cs.borderLeftWidth) - parseFloat(cs.borderRightWidth)
+                              - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+        var canvas = document.createElement('canvas').getContext('2d');
+        canvas.font = cs.fontSize + ' ' + cs.fontFamily;
+        var full = canvas.measureText(el.value).width;
+        return { inner: Math.round(inner), text: Math.round(full),
+                 over: Math.round(10 * Math.max(0, full - inner)) / 10 };
+      }
+      var frame = document.querySelector('.pg-frame').getBoundingClientRect();
+      var past = Array.prototype.filter.call(
+        document.querySelectorAll('.pg-frame *'),
+        function(el){ var b = el.getBoundingClientRect(); return b.width > 0 && b.right > window.innerWidth + 1; }
+      ).length;
+      return { start: room('[data-pg="frame-start"]'),
+               expected: room('[data-pg="frame-expected"]'),
+               past: past, frameH: Math.round(frame.height) };
+    })()`)
+    assert(desk.start && desk.expected, `a framing field is missing at ${width}px`)
+    assert(desk.expected.over <= 1,
+      `at ${width}px the expected-result field runs ${desk.expected.over}px past its box ` +
+      `(${desk.expected.text}px of text in ${desk.expected.inner}px)`)
+    assert(desk.start.over <= 1,
+      `at ${width}px the start field runs ${desk.start.over}px past its box ` +
+      `(${desk.start.text}px of text in ${desk.start.inner}px)`)
+    /* Taking the width from the neighbour must not take it from the row: a
+     * content-sized field that never shrinks pushes the drafting button off
+     * the right edge, which is what the first attempt at this did. The value
+     * has to be longer than the window for that to be visible, so the field is
+     * filled with 240 characters first — with the two fixtures' own 90-char
+     * sentences the field stops at `max-width:100%` and cannot overflow, which
+     * made this assertion pass no matter what the CSS said. Proved red by
+     * restoring `flex:0 0 auto` on `.pg-frame-field`: field 1717px wide,
+     * scrollWidth 1809 against a 1280 window, two elements past the edge. */
+    const spill = await ctx.evaluate(`(function(){
+      var el = document.querySelector('[data-pg="frame-expected"]');
+      var keep = el.value;
+      var setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+      setter.call(el, 'X'.repeat(240));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      return new Promise(function(resolve){
+        requestAnimationFrame(function(){ requestAnimationFrame(function(){
+          var past = Array.prototype.filter.call(
+            document.querySelectorAll('.pg-frame *'),
+            function(x){ var b = x.getBoundingClientRect(); return b.width > 0 && b.right > window.innerWidth + 1; }
+          ).map(function(x){ return x.className; });
+          var scrollW = document.documentElement.scrollWidth;
+          /* Put the sentence back before the next width is measured: a 240-
+           * character value is longer than any of these windows, so leaving it
+           * in would make the box-overflow assertion above fail at the next
+           * width for a reason that has nothing to do with the layout. */
+          setter.call(el, keep);
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          resolve({ past: past, scrollW: scrollW });
+        }); });
+      });
+    })()`)
+    assertEqual(spill.past.length, 0,
+      `at ${width}px a ${240}-character value pushes ${spill.past.join(', ')} past the window edge ` +
+      `(scrollWidth ${spill.scrollW} against ${width})`)
+  }
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 

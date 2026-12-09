@@ -1123,6 +1123,28 @@ window.__ModuleLoader__.load({
       'line-height:1.45;white-space:normal;overflow-wrap:anywhere}',
       '.pg-frame-note--error{color:var(--dsw-alias-state-error-primary)}',
       '.pg-frame-note--ok{color:var(--dsw-alias-state-success-primary)}',
+      /* Both fields shared the row evenly, which is right for two headings and
+       * wrong for two sentences of different length: `Expected result` carries
+       * "The smoke run is green on the staged build and the run folder is
+       * handed over with it" and got the same 552px as a 36-character start
+       * line. Measured before: the long value showed 96% of itself at 1280,
+       * 69% at 1024 and 57% at 390 — cut off at exactly the widths where a
+       * person cannot scroll the field with a glance. Content-sized fields
+       * give each sentence the width it needs; `max-width:100%` keeps a long
+       * one from pushing the drafting button off the edge, and the row is
+       * allowed to take a second line rather than the text its ellipsis.
+       * Measured after: 100% at 1280, 1200 and 1152 (row still 39px), and
+       * 100% at 1024 where the row becomes 73px instead of cutting to 69%. */
+      '@supports (field-sizing: content){',
+      '.pg-frame-field{flex:0 1 auto;min-width:0;max-width:100%}',
+      '.pg-frame-input{field-sizing:content;min-width:12ch;max-width:100%}}',
+      /* The drafting button is the row's last item, so the moment the row
+       * wraps it landed alone against the left edge under two fields it has
+       * nothing to do with. `margin-left:auto` spends the free space before it
+       * instead: same place when the row fits, right-aligned when it does not.
+       * Outside the @supports test above on purpose — a rule about margin has
+       * no business behind a test about how wide a box may be. */
+      '.pg-frame-draft{margin-left:auto}',
       /* The review bar. Amber, not red: nothing is wrong, a person simply has
          not answered yet. It sits above the framing row so a plan in review
          says so before it shows its fields. */

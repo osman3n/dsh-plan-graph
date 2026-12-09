@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4425 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4447 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 892 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 434 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1263,6 +1263,41 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `the framing row gives its two fields the width of the row` measures all of
   that in a real window and proved red by deleting the rule (`at 390px the
   start field is 79px wide`).
+
+- **Each field now asks for the room its own sentence needs, and the phone rule
+  was never the whole fix.** The bullet above gave each field the full row
+  below 960px and left them at `flex:1 1 0` above it — an even 50/50 split that
+  is correct for two headings and wrong for two sentences of different length.
+  `Expected result` carries "The smoke run is green on the staged build and the
+  run folder is handed over with its log": 90 characters. The start it was
+  sharing half the row with holds 52. Measured as the px of text running past
+  the field's own content box, above 960: **0px missing at 1600, but 19.7px at
+  1280 and 192px at 1024** — so the long sentence was still being cut on an
+  ordinary laptop, by a rule that only ever looked at phones. `@supports
+  (field-sizing: content)` makes each field as wide as its value, `min-width:
+  12ch` keeps an empty one from collapsing to a caret, and `max-width:100%`
+  stops a long one taking the row past the window. Measured after at seven
+  widths: `over: 0` on both fields at 1600, 1280, 1152, 1024, 900 and 760, and
+  the row still 39px tall at ≥1152 — it only grows to a second line when the
+  two sentences genuinely do not fit, which is 73px at 1024 and 107px at 760.
+  Two of the numbers here cost a wrong answer each, and the check now pins both
+  as separate assertions. `clientWidth` on an input sized by `field-sizing` is
+  the content box, so a percentage taken from it is short by the padding and
+  reported **97% for a field that held all 90 of its characters** — the measure
+  is the rect minus borders and paddings, against `measureText` of the value.
+  And the overflow assertion could not fail at all while the two fixtures' own
+  sentences are shorter than the window: a content-sized field stops at
+  `max-width:100%` and no CSS variant would push it past, so the check fills
+  the field with 240 characters first. Proved red twice, once per assertion:
+  replacing the `@supports` test with `(field-sizing: none)` reads `at 1280px
+  the expected-result field runs 19.7px past its box (474px of text in 455px)`,
+  and removing both `max-width` declarations with `flex:0 0 auto` reads `at
+  1280px a 240-character value pushes pg-frame-field, pg-frame-input past the
+  window edge (scrollWidth 1809 against 1280)`. The drafting button also
+  stopped landing alone against the left edge when the row wraps:
+  `margin-left:auto` spends the free space before it, so it is in the same
+  place when the row fits and right-aligned when it does not — measured a 12px
+  right margin at all seven widths.
 
 - **The dialog heading repeated the plan title the canvas already prints.**
   Measured at 1280x800 on `view=launcher&launcher=overlay&graph=release-gate-review`:
