@@ -1850,6 +1850,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   thing*, changing only the `client.locale.js` copy failed the mirror scan, and
   putting 节点 back in the Chinese table failed two.
 
+- **One label out of 167 named nothing, and one screen folded two ways.** `scripts/clickthrough.mjs`
+  and `tests/vocabulary.mjs` were already holding the words the editor uses, so the
+  next question was whether any label was a word rather than a name. A scan of every
+  value in both tables for `more`, `details`, `options`, `settings`, `advanced`,
+  `other`, `misc`, `general`, `extras`, `configure`, `edit` and `actions` returned
+  exactly one row: the step pane's disclosure said `More` and opened the step's
+  title, acceptance, allowed tools and note. It now says `Step details` / `步骤详情`,
+  in all four tables, with the two README sentences that quoted it. While reading
+  the pane it also turned out the screen carried two fold idioms: the pane said
+  `+` / `-` and the legend said a triangle, so the pane now uses the triangle at the
+  same 10px, in both of its disclosures, and the checks hold the mark to the
+  legend's. The scan is not satisfied with one pass: it also fails if it read fewer
+  than 160 strings, so a table that stops loading cannot make it green by default.
+  Both were proved red — restoring `More` fails `no label in either table is a word
+  that names nothing :: [["editor.moreFields","More"]]`, restoring `更多` fails the
+  same check, and putting `+` / `-` back fails
+  `the pane folds with the same mark the legend folds with`.
 All of that is executable rather than asserted:
 
 ```powershell

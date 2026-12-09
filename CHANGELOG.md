@@ -8,6 +8,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A scan over both locale tables that fails on a label which is a generic word
+  rather than a name for its subject, and fails too if it read fewer than 160
+  strings. It found one, in both languages.
+
 - **A test for the status chip, and a check that builds the six.** No demo
   route has ever shown `blocked`, `completed` or `failed`, so the contrast check
   had measured the status chip exactly once. `scripts/clickthrough.mjs` now
@@ -26,6 +30,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+
+- The step pane said `More` where it opens a step's title, acceptance, allowed tools
+  and note, so it now says `Step details`, and it folds with the triangle the legend
+  already uses instead of its own `+` and `-`.
 
 - **The editor called a step a node, on the same screen.** The toolbar read
   `Add node` above a pane that read `Edit this step`; the wire count said
