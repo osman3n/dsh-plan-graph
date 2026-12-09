@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4369 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4395 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 434 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1037,7 +1037,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 94 checks that click the toolbar
+  boots the same page and drives it through CDP: 95 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1185,6 +1185,33 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   box and the answer is under 300px — the number that would have caught the old
   layout, where it was two rows. Proved by putting the pair back in the toolbar:
   `FAIL ... 1 failed, 2 passed`, then restored.
+
+- **A refusal was painted the same grey as a success, and then cut off.** The
+  framing row ends in a one-line note that reports two different things: `Applied.
+  Undo reverts it.` when a draft lands, and a refusal sentence when the host says
+  no. Both were rendered as `className: 'pg-frame-note'` over a bare string, so
+  measured in a real window a stale-revision refusal and the success message
+  both came out **rgb(129,133,140)** — the same grey, one sentence saying nothing
+  worked and one saying something did. `.pg-frame-note--error{color:...}` had
+  been sitting in this stylesheet from the start and **was never applied to any
+  element in the file**; the banner forty pixels below already distinguished its
+  two states by colour, so the editor had the pattern and did not use it. The
+  note is `{kind, message}` now and the renderer picks `--ok` or `--error`.
+  Fixing that exposed a second layer in the same line: it carried
+  `max-width:22ch; white-space:nowrap` with an ellipsis, which fits the
+  25-character success sentence and showed **35% of the 80-character refusal** —
+  `Revision 4 is no longer c...` at 1280px, 1600px, 960px and 390px alike. The
+  one sentence a person has to read was the one sentence cut off. The note takes
+  a full line of its own now and the row wraps to give it one; measured after:
+  100% of the text at every width above 390, 99% at 390. **The row wrap is part
+  of the fix, not incidental**: `flex:1 1 100%` inside a `nowrap` row shrinks
+  its siblings to make room for the basis, and the first attempt collapsed both
+  inputs to `clientWidth: 0` and painted them on top of the button —
+  `frame-start` and `frame-expected` are measured at >200px in the same check.
+  New check `a refusal reads as one, and it is readable in full` proved red
+  twice, once per layer: restoring the single class reads `a refusal is not
+  painted as one: pg-frame-note`, and restoring only the width rule reads
+  `the refusal sentence is cut off on screen`.
 
 - **The two sentences the whole plan is about could not be read in either
   field that held them.** The framing row carries the start and the expected
@@ -1633,7 +1660,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 94 controls, each pressed and checked against the host
+npm run clickthrough    # 95 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

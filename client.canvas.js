@@ -1092,7 +1092,7 @@ window.__ModuleLoader__.load({
       '.pg-bar-gap{flex:1 1 auto}',
       /* The framing row: where the run starts and what it must produce.
        * It is plan-level, so it belongs to no node and lives above them. */
-      '.pg-frame{display:flex;align-items:center;gap:10px;padding:5px 12px;',
+      '.pg-frame{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:5px 12px;',
       'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-frame-field{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}',
       '.pg-frame-label{flex:none;font-size:11px;color:var(--pg-text-dim)}',
@@ -1109,9 +1109,20 @@ window.__ModuleLoader__.load({
       '.pg-frame-input:focus{outline:2px solid var(--dsw-alias-brand-primary);',
       'outline-offset:-1px;border-color:var(--dsw-alias-brand-primary);',
       'background:var(--dsw-alias-bg-base)}',
-      '.pg-frame-note{flex:none;font-size:11px;color:var(--dsw-alias-label-tertiary);',
-      'max-width:22ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      /* Two outcomes share this line, so they cannot share one colour: a
+       * refusal in the same grey as "Applied" reads as a change that
+       * happened. The `--error` modifier was declared here from the start and
+       * never once applied to an element. */
+      /* The note takes a line of its own when it has one. It used to be
+       * capped at 22ch and ellipsised, which was fine while it only ever
+       * carried "Applied. Undo reverts it." — 25 characters. A refusal is
+       * 80, so the one line a person has to read was the one line cut to
+       * 35% of itself: measured at four widths, `Revision 4 is no longer
+       * c...` was all 1280px, 1600px, 960px and 390px ever showed. */
+      '.pg-frame-note{flex:1 1 100%;font-size:11px;color:var(--dsw-alias-label-tertiary);',
+      'line-height:1.45;white-space:normal;overflow-wrap:anywhere}',
       '.pg-frame-note--error{color:var(--dsw-alias-state-error-primary)}',
+      '.pg-frame-note--ok{color:var(--dsw-alias-state-success-primary)}',
       /* The review bar. Amber, not red: nothing is wrong, a person simply has
          not answered yet. It sits above the framing row so a plan in review
          says so before it shows its fields. */
@@ -1834,7 +1845,12 @@ window.__ModuleLoader__.load({
        * one sentence is one undo step. While it is being typed it lives here;
        * once committed it lives in `doc.meta` like any other plan data. */
       const [framing, setFraming] = useState(() => framingOf(props.graph));
-      const [framingNote, setFramingNote] = useState('');
+      /* A refusal and a success both land in this line, so it carries its own
+       * kind. It used to be a bare string rendered with one class, and both
+       * outcomes painted the same grey: measured, a stale-revision refusal and
+       * "Applied. Undo reverts it." both came out rgb(129,133,140), while the
+       * banner forty pixels below distinguished its two states by colour. */
+      const [framingNote, setFramingNote] = useState(null);
       const [framingBusy, setFramingBusy] = useState(false);
       const framingAliveRef = useRef(true);
       /* How many framing fields currently hold the caret. While at least one
@@ -2018,7 +2034,7 @@ window.__ModuleLoader__.load({
          * host reload means the file on disk is now the truth, so the draft
          * follows it rather than editing the plan it can no longer see. */
         setFraming(framingOf(next));
-        setFramingNote('');
+        setFramingNote(null);
       }, [props.reloadToken]);
 
       /* -------- history -------- */
@@ -3124,11 +3140,11 @@ window.__ModuleLoader__.load({
       const draftFraming = useCallback(() => {
         if (framingBusy) return;
         if (typeof props.onFrame !== 'function') {
-          setFramingNote(t('error.PLAN_GRAPH_NO_MODEL'));
+          setFramingNote({ kind: 'error', message: t('error.PLAN_GRAPH_NO_MODEL') });
           return;
         }
         setFramingBusy(true);
-        setFramingNote('');
+        setFramingNote(null);
         Promise.resolve()
           .then(() =>
             props.onFrame({
@@ -3145,16 +3161,16 @@ window.__ModuleLoader__.load({
             if (!framingAliveRef.current) return;
             const got = result && result.framing ? result.framing : null;
             if (!got) {
-              setFramingNote(t('error.PLAN_GRAPH_NO_MODEL'));
+              setFramingNote({ kind: 'error', message: t('error.PLAN_GRAPH_NO_MODEL') });
               return;
             }
             setFraming({ start: got.start, expectedResult: got.expectedResult });
             updateMeta({ start: got.start, expectedResult: got.expectedResult });
-            setFramingNote(t('editor.phraseApplied'));
+            setFramingNote({ kind: 'ok', message: t('editor.phraseApplied') });
           })
           .catch((error) => {
             if (!framingAliveRef.current) return;
-            setFramingNote(refusalText(error, t));
+            setFramingNote({ kind: 'error', message: refusalText(error, t) });
           })
           .then(() => {
             if (framingAliveRef.current) setFramingBusy(false);
@@ -3801,7 +3817,17 @@ window.__ModuleLoader__.load({
               )
             : null,
           framingNote
-            ? h('span', { className: 'pg-frame-note', role: 'status' }, framingNote)
+            ? h(
+                'span',
+                {
+                  className: cx(
+                    'pg-frame-note',
+                    framingNote.kind === 'ok' ? 'pg-frame-note--ok' : 'pg-frame-note--error'
+                  ),
+                  role: 'status'
+                },
+                framingNote.message
+              )
             : null
         ),
         h(

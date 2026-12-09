@@ -575,6 +575,16 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **A refusal and a success wore the same grey, and the refusal was cut off.**
+  The framing row's note rendered `className: 'pg-frame-note'` whatever the
+  outcome, so a stale-revision refusal and `Applied. Undo reverts it.` measured
+  the identical `rgb(129,133,140)`; `.pg-frame-note--error` had been declared in
+  that stylesheet and never applied to anything. The note is `{kind, message}`
+  and picks `--ok` or `--error` now. It also no longer carries
+  `max-width:22ch; white-space:nowrap`: the refusal is 80 characters and that
+  cap showed 35% of it — `Revision 4 is no longer c...` — at every width from
+  390 to 1600. It takes a full line and the row wraps to give it one.
+
 - **A run that could not start said the plan did not exist.** `startRun` derived
   the start with `startNodeId`, which answers `null` both when a plan has *no*
   step without an incoming edge and when it has *several*. The refusal it

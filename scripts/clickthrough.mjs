@@ -2651,6 +2651,73 @@ check('inspector', 'a refusal with a value in it is filled in, not printed with 
   assert(!/error\.PLAN_GRAPH_/.test(note), `the key was printed instead of the sentence: ${note}`)
 })
 
+check('inspector', 'a refusal reads as one, and it is readable in full', async (ctx) => {
+  /* Two defects stacked here, and the check above saw neither because it reads
+   * `textContent`, which CSS clipping does not touch.
+   *
+   * Colour: the note was painted with one class whatever its outcome, so a
+   * refusal and "Applied. Undo reverts it." both came out rgb(129,133,140) —
+   * measured grey against grey. `.pg-frame-note--error` had been declared in
+   * this stylesheet from the start and was never applied to anything.
+   *
+   * Width: the line carried `max-width:22ch; white-space:nowrap` with an
+   * ellipsis. That fits the 25-character success sentence; the refusal is 80
+   * characters and showed 35% of itself — `Revision 4 is no longer c...` at
+   * 1280px, 1600px, 960px and 390px alike. The one line a person has to read
+   * was the one line cut off.
+   */
+  const measure = `(function(){
+    var n = document.querySelector('.pg-frame-note');
+    if (!n) return null;
+    var cs = getComputedStyle(n);
+    var r = n.getBoundingClientRect();
+    var paint = document.createElement('canvas').getContext('2d');
+    paint.font = cs.fontSize + ' ' + cs.fontFamily;
+    var needed = paint.measureText(n.textContent).width;
+    return {
+      cls: n.className,
+      color: cs.color,
+      w: Math.round(r.width),
+      needed: Math.round(needed),
+      clipped: n.scrollWidth > n.clientWidth + 1,
+      shows: needed > 0 ? Math.round(100 * Math.min(1, r.width / needed)) : 0
+    };
+  })()`
+
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw&refuse=revision')
+  await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
+  await ctx.click('[data-pg="frame-draft"]')
+  await ctx.sleep(260)
+  const refused = await ctx.evaluate(measure)
+  assert(refused, 'the refusal note was not painted at all')
+  assert(/--error/.test(refused.cls), `a refusal is not painted as one: ${refused.cls}`)
+  assertEqual(refused.clipped, false, 'the refusal sentence is cut off on screen')
+  assert(refused.shows >= 99, `the refusal shows ${refused.shows}% of itself`)
+  assert(!/129, 133, 140/.test(refused.color), 'a refusal still wears the neutral label colour')
+
+  /* The success path must not wear it either — the two outcomes have to differ
+   * from each other, not merely from the page. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
+  await ctx.click('[data-pg="frame-draft"]')
+  await ctx.sleep(340)
+  const applied = await ctx.evaluate(measure)
+  assert(applied, 'the success note was not painted at all')
+  assert(/--ok/.test(applied.cls), `a success is not painted as one: ${applied.cls}`)
+  assert(applied.cls !== refused.cls, 'both outcomes still wear the same class')
+  assert(applied.color !== refused.color, 'both outcomes still wear the same colour')
+
+  /* And the row still holds together. Giving the note a line of its own with
+   * `flex:1 1 100%` inside a nowrap row collapsed both inputs to clientWidth 0
+   * and painted them on top of the button; the row has to wrap for the note to
+   * take a second line without taking the first one with it. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const start = await ctx.box('[data-pg="frame-start"]')
+  const expected = await ctx.box('[data-pg="frame-expected"]')
+  assert(start && start.width > 200, `the start field collapsed to ${start && start.width}px`)
+  assert(expected && expected.width > 200, `the expected-result field collapsed to ${expected && expected.width}px`)
+})
+
 check('inspector', 'the plan framing has one owner, and it is the canvas row', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual((await ctx.selectedIds()).length, 0, 'something was selected at the start')

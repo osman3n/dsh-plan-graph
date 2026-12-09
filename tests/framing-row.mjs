@@ -54,7 +54,11 @@ check('typing does not commit per keystroke', canvas.includes('setFraming(Object
 check('the draft button is offered only when the host can answer', canvas.includes("props.onFrame\n            ? h(\n                'button'"))
 check('the draft button is disabled while working', canvas.includes('disabled: framingBusy'))
 check('the draft sends the half-written framing as a goal', canvas.includes("goal: [framing.start, framing.expectedResult].filter(Boolean).join('\\n')"))
-check('a failed draft names the refusal', canvas.includes("setFramingNote(t('error.PLAN_GRAPH_NO_MODEL'))"))
+check('a failed draft names the refusal',
+  /setFramingNote\(\{ kind: 'error', message: t\('error\.PLAN_GRAPH_NO_MODEL'\) \}\)/.test(canvas))
+check('and a refusal is painted as a refusal, not as the same grey as a success',
+  canvas.includes("framingNote.kind === 'ok' ? 'pg-frame-note--ok' : 'pg-frame-note--error'"))
+check('a success is painted as one', canvas.includes("kind: 'ok', message: t('editor.phraseApplied')"))
 check('a late reply cannot set state on a gone pane', canvas.includes('framingAliveRef.current = false') && canvas.includes('if (!framingAliveRef.current) return'))
 check('a host reload replaces the draft, not just the graph', canvas.includes('setFraming(framingOf(next));'))
 

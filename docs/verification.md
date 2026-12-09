@@ -849,6 +849,7 @@ entry as open.
 | 5l | every colour traces to a theme alias, and the architecture note quotes the real count | PASS (one clause of that note was false: four local properties exist) |
 | 5m | every `/graphy` subcommand is driven and its answer pinned | PASS (`off --force` said the run was both aborted and resumable) |
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
+| 5A | a refusal looks like a refusal and can be read in full | PASS (both outcomes were rgb(129,133,140); the 80-character refusal showed 35% of itself at four widths) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 5p4 | a plan that cannot start says why, and never that the file is missing | PASS (empty, cyclic and two-root plans all claimed the graph was gone; the refusal now names the shape and, for several roots, the roots) |
 | 5p3 | a wire label paints above the cards, and the wires stay below them | PASS (`ship without a smoke` was 100% under a card; ink cost 7.4 x 2.0px) |
