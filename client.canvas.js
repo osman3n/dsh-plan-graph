@@ -838,6 +838,13 @@ window.__ModuleLoader__.load({
      * `details.problems`; the headline the user reads is the localised
      * `error.PLAN_GRAPH_INVALID`.
      */
+    /* The banner has room for a few lines before it starts pushing the graph
+     * off screen, so the list is capped. It used to cap silently: the list was
+     * `slice(0, 8)` and nothing followed it, so a graph with twenty problems
+     * showed eight, the person fixed those eight, pressed Save again, and was
+     * refused with the same sentence and four problems nobody had mentioned. */
+    const BANNER_PROBLEMS = 8;
+
     /**
      * One bullet in the validation banner. The two producers disagree on shape:
      * the canvas pushes plain strings, while the host returns §17 problems as
@@ -4070,9 +4077,20 @@ window.__ModuleLoader__.load({
                   ? h(
                       'ul',
                       { className: 'pg-banner-list' },
-                      noticeProblems.slice(0, 8).map((problem, index) =>
-                        h('li', { key: 'problem-' + index }, problemLabel(problem))
-                      )
+                      noticeProblems
+                        .slice(0, BANNER_PROBLEMS)
+                        .map((problem, index) => h('li', { key: 'problem-' + index }, problemLabel(problem)))
+                        .concat(
+                          noticeProblems.length > BANNER_PROBLEMS
+                            ? [
+                                h(
+                                  'li',
+                                  { key: 'problem-more', className: 'pg-meta' },
+                                  t('editor.moreProblems', { count: noticeProblems.length - BANNER_PROBLEMS })
+                                )
+                              ]
+                            : []
+                        )
                     )
                   : null,
                 notice.message && notice.message !== noticeText

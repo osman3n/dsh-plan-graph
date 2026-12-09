@@ -616,12 +616,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4326 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4344 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 432 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 167 each, in 166 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 168 each, in 167 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -741,6 +741,24 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph reattaches the session to the new graph, and a graph whose id collides with a verb
   (`open list`) is unreachable because the verb is `words[0]` — a limitation the test
   records rather than a crash.
+- **A refusal that listed eight problems of thirteen, and never said so.** The validation
+  banner renders a `<ul>` and that list was `slice(0, 8)` with nothing after it — no count, no
+  "more", nothing. Measured by pressing **Add node** twelve times on `release-gate-review` and
+  then **Save**: thirteen problems, eight on screen, and a person who fixes those eight and
+  presses Save again gets the same sentence back with five problems nobody had mentioned.
+  One round trip per batch, and no way to learn how many there are. The cap stays, because a
+  banner has room for about eight lines before it starts pushing the plan off screen; it now
+  says what it stands for — `5 more not shown. Fix these first and press Save again.` The same
+  sentence was also wrong in a quieter way: the client wrote `{count} problems` while the host
+  writes `problem(s)` in all four of its own builders and in `docs/protocol.md:835`, so a
+  refusal quoted back from the host and one raised in the editor read differently. The demo's
+  `card=broken` stub carried the client's wording too, which is exactly why the turn-card check
+  that asserted `2 problems` stayed green while the fixture and the screen were wrong in the
+  same direction. `tests/refusal-text.mjs` holds the four byte-identical copies of the builder
+  and the click-through now presses the truncation path rather than trusting it: it makes
+  thirteen problems with real presses, checks that eight problems plus one count line are
+  listed, and checks the count line names the five it stands for. Proved red by removing the
+  `.concat(...)` that renders it — the banner then lists 8 lines instead of 9.
 - **The colour claim in the architecture notes is now measured, and one clause of it was false.**
   `docs/architecture.md` said the client spends its colours on `var(--dsw-alias-*)` theme
   properties — "17 distinct ones, zero hex colours and zero non-`--dsw` custom properties".
@@ -1000,7 +1018,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 92 checks that click the toolbar
+  boots the same page and drives it through CDP: 93 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1580,7 +1598,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 92 controls, each pressed and checked against the host
+npm run clickthrough    # 93 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

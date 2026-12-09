@@ -1,4 +1,4 @@
-plan-graph click-through — 92 checks
+plan-graph click-through — 93 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -29,6 +29,7 @@ PASS  canvas · Choosable kinds cannot make a decision with no branches
 PASS  canvas · Dragging a step moves it
 PASS  canvas · Dragging from a port draws a new edge
 PASS  canvas · A loop drawn through the first step is refused, not saved
+PASS  canvas · A refusal longer than the banner is truncated and says so
 PASS  canvas · A plain drag on the background pans the view
 PASS  canvas · A click that never moved clears the selection
 PASS  canvas · Shift and drag selects several steps
@@ -93,4 +94,4 @@ PASS  contrast · every label clears WCAG AA in both palettes
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-92/92 passed
+93/93 passed

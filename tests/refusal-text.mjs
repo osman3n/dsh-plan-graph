@@ -185,7 +185,7 @@ const refusalText = load(canvasSource);
 
 /* ---- the two failures the old code got wrong --------------------------- */
 const invalid = refusalText(
-  { code: 'PLAN_GRAPH_INVALID', message: 'The graph was not saved: 2 problems.', details: { problems: ['a', 'b'] } },
+  { code: 'PLAN_GRAPH_INVALID', message: 'The graph was not saved: 2 problem(s).', details: { problems: ['a', 'b'] } },
   t
 );
 ck('an INVALID refusal names the count, not the braces', /\b2\b/.test(invalid), invalid);

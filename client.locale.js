@@ -137,6 +137,7 @@ window.__ModuleLoader__.load({
       'editor.emptyGraph': 'This graph has no nodes yet. Use Add node to start one.',
       'editor.emptySelection': 'Select a node to edit it.',
       'editor.clipped': 'Part of this plan is off screen',
+      'editor.moreProblems': '{count} more not shown. Fix these first and press Save again.',
       'editor.keyboard':
         'n adds a node, Enter opens the inspector, Delete removes the selected node or edge, Escape closes the editor, the arrow keys move between nodes, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.',
       'editor.edgeFailed': 'Failed edge',
@@ -173,7 +174,7 @@ window.__ModuleLoader__.load({
       'empty.noGraphsBody': 'Turn the mode on and ask for a plan, or open a stored graph.',
       'loading.graph': 'Loading the plan graph…',
 
-      'error.PLAN_GRAPH_INVALID': 'The graph was not saved: {count} problems.',
+      'error.PLAN_GRAPH_INVALID': 'The graph was not saved: {count} problem(s).',
       'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
       'error.PLAN_GRAPH_NOT_RUNNING': 'No run is active on this graph.',
       'error.PLAN_GRAPH_STALE_REVISION': 'Revision {baseRevision} is no longer current; the graph is at revision {revision}. Reload to continue.',
@@ -330,6 +331,7 @@ window.__ModuleLoader__.load({
       'editor.emptyGraph': '这张图还没有节点。用「添加节点」开始。',
       'editor.emptySelection': '选择一个节点来编辑它。',
       'editor.clipped': '这张图有一部分在屏幕外',
+      'editor.moreProblems': '另有 {count} 处未显示。先修好这些，再按一次保存。',
       'editor.keyboard': 'n 添加节点，Enter 打开检查器，Delete 删除选中的节点或连线，Escape 关闭编辑器，方向键切换节点，l 自动排版，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+Shift+Z 重做，Ctrl+S 保存。',
       'editor.edgeFailed': '失败连线',
     'editor.takenPath': '已走过的路径',
@@ -365,7 +367,7 @@ window.__ModuleLoader__.load({
       'empty.noGraphsBody': '开启该模式并请求一份计划，或打开一张已保存的图。',
       'loading.graph': '正在加载计划图…',
 
-      'error.PLAN_GRAPH_INVALID': '图未保存：有 {count} 处问题。',
+      'error.PLAN_GRAPH_INVALID': '图未保存：{count} 处问题。',
       'error.PLAN_GRAPH_NOT_FOUND': '这张计划图在磁盘上已不存在。',
       'error.PLAN_GRAPH_NOT_RUNNING': '这张图上没有进行中的运行。',
       'error.PLAN_GRAPH_STALE_REVISION': '修订 {baseRevision} 已不是最新，图当前在修订 {revision}。请重新加载后继续。',

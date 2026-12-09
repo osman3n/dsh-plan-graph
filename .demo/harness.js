@@ -511,7 +511,13 @@ const THEME_DARK = `
             ok: false,
             error: {
               code: 'PLAN_GRAPH_INVALID',
-              message: 'The graph was not saved: 2 problems.',
+              /* The host writes `problem(s)` — with the brackets — in all four
+               * of its own builders (`lib/graph.js`, `lib/panel.js`,
+               * `lib/tools.js`, and the contract in `docs/protocol.md`). This
+               * stub said `problems`, which is the wording the client used to
+               * carry before it was corrected, so the fixture and the screen
+               * were wrong in the same direction and neither showed it. */
+              message: 'The graph was not saved: 2 problem(s).',
               details: {
                 problems: [
                   { path: '/nodes/0/title', code: 'missing', detail: 'needs a title' },

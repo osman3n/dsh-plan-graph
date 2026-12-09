@@ -568,6 +568,26 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **A refusal listed eight problems and silently dropped the rest.** The
+  validation banner renders a `<ul>`, and that list was `slice(0, 8)` with
+  nothing after it. Measured by pressing **Add node** twelve times on
+  `release-gate-review` and then **Save**: thirteen problems, eight listed,
+  and no sign that five existed. Fix those eight, press Save again, and the
+  same sentence returns with five problems nobody had mentioned — one round
+  trip per batch, and no way to learn the total. The list is still capped at
+  eight, because the banner has room for about that many before it starts
+  pushing the plan off screen, but the cap now says what it stands for:
+  `5 more not shown. Fix these first and press Save again.`
+
+  Two more things were wrong in the same sentence. The client said `{count}
+  problems` where the host writes `problem(s)` in all four of its own
+  builders (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in the
+  contract at `docs/protocol.md:835` — the editor was the only place that
+  disagreed, so a refusal quoted back from the host and a refusal raised here
+  read differently. And the demo's `card=broken` stub carried the same
+  `problems` wording, which is why the test that asserted on it stayed green
+  while both the fixture and the screen were wrong in the same direction.
+
 - **The dialog heading repeated the plan title the canvas already prints.** At
   1280x800 the header subtitle and `.pg-bar-title` 39px below it both read
   `Release the console gate`. The heading prints the directory the plans live in

@@ -1253,6 +1253,41 @@ check('canvas', 'A loop drawn through the first step is refused, not saved', asy
   assert(/one node must start the graph/.test(listed || ''), `the refusal did not name the rule: ${listed}`)
 })
 
+check('canvas', 'A refusal longer than the banner is truncated and says so', async (ctx) => {
+  /* The defect this closes: the list was `slice(0, 8)` with nothing after it,
+   * so a plan with thirteen problems showed eight. Fix those eight, press Save
+   * again, and the same sentence came back with five problems nobody had
+   * mentioned — each round costing a full round trip to learn one more batch.
+   *
+   * The plan is made by pressing Add node, because that is how a person makes
+   * one: the button is wired to a real world point and each press commits. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const before = await ctx.count('.pg-node')
+  for (let index = 0; index < 12; index++) {
+    await ctx.click('[data-pg="add-node"]')
+    await ctx.sleep(60)
+  }
+  const after = await ctx.count('.pg-node')
+  assert(after === before + 12, `Add node added ${after - before} steps, not 12`)
+
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(400)
+  assertEqual((await ctx.calls()).indexOf('save'), -1, 'an invalid plan was handed to the host')
+
+  const headline = await ctx.text('.pg-banner div')
+  const total = Number((/(\d+) problem/.exec(headline) || [])[1])
+  assert(total > 8, `this plan only has ${total} problems, so nothing was truncated`)
+
+  const listed = await ctx.count('.pg-banner-list li')
+  assertEqual(listed, 9, 'the banner listed ' + listed + ' lines, not eight problems and a count')
+
+  const more = await ctx.evaluate(
+    '(function(){var l=document.querySelectorAll(".pg-banner-list li");return l.length?l[l.length-1].textContent:""})()'
+  )
+  const hidden = Number((/(\d+) more/.exec(more) || [])[1])
+  assertEqual(hidden, total - 8, `the muted line offered ${hidden} of the ${total - 8} problems it stood for`)
+})
+
 check('canvas', 'A plain drag on the background pans the view', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.transform('.pg-world')
@@ -3083,7 +3118,7 @@ check('turn card', 'a card that reports a refusal names the count, not the brace
     await new Promise((resolve) => setTimeout(resolve, 50))
   }
   assert(shown, 'the card never reported the refusal it was handed')
-  assert(/2 problems/i.test(shown), `the card said "${shown}" instead of naming the count`)
+  assert(/2 problem/i.test(shown), `the card said "${shown}" instead of naming the count`)
   assert(!/\{[A-Za-z0-9_]+\}/.test(shown), `a template reached the screen: "${shown}"`)
   assert(!/error\.PLAN_GRAPH_/.test(shown), `a bare key reached the screen: "${shown}"`)
 
@@ -3095,7 +3130,7 @@ check('turn card', 'a card that reports a refusal names the count, not the brace
     `(function(){ var el = document.querySelector('.pgs-strip__error');` +
       ` return el ? el.getAttribute('title') : null; })()`
   )
-  assert(/2 problems/i.test(tip || ''), `the tooltip read "${tip}"`)
+  assert(/2 problem/i.test(tip || ''), `the tooltip read "${tip}"`)
   assert(!/\{[A-Za-z0-9_]+\}/.test(tip || ''), `a template reached the tooltip: "${tip}"`)
 })
 
