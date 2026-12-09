@@ -1882,6 +1882,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   removing the handler fails `both text areas in the pane answer Control+Enter` and
   the browser check, and removing only the announcement on the box fails
   `the instruction box carries its own key`.
+- **Picking a step moves it out from under the pane.** The side pane mounts
+  because a card was picked, and it takes its width out of the viewport in that
+  same frame — so the plan had been fitted to a wider canvas than the one left
+  behind. Measured on the step route: the selected card spanned `1155..1324` in
+  a `1263`px viewport, `61`px of it behind the pane, and on the `release-gate`
+  fixture `23`px. `scripts/clickthrough.mjs` presses a card at a 1280px window
+  and fails with `the step the reader picked ends at 1022, the canvas at 979`
+  when the pan is removed. The pan translates and never rescales —  the second
+  half of that sentence is the check: the scale on the step route must equal the
+  scale the same graph gets on the canvas route, because shrinking the plan
+  because a pane opened is the regression this file has fought twice already
+  (`0.7228 -> 0.55` on the first click). Cards that stay off screen keep the
+  honest `Part of this plan is off screen` hint.
+
 All of that is executable rather than asserted:
 
 ```powershell

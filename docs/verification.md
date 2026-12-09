@@ -891,6 +891,7 @@ entry as open.
 | 6p | Enter in an empty feedback box sends no decision | PASS (it used to answer the host with `reject ""`; it now sends nothing until a line is typed) |
 | 6r | every label names something, and the pane folds like the legend | PASS (one of 167 strings was a generic word; the pane said `+` where the legend said a triangle) |
 | 6s | the pane's keys work and the box that takes them says so | PASS (the instruction box answered nothing while the AI box beside it answered `Control+Enter` silently; both answer it and both announce it) |
+| 6t | picking a step brings it out from under the pane, without rescaling | PASS (61px of the picked card was behind the pane on the step route; the pan is a translation, and the scale still matches the canvas route) |
 | 6q | the editor calls a step a step and a wire a connection | PASS (16 GUI strings said node where 16 said step, and `Add node` sat above a pane saying `Edit this step`; 19 EN and 21 ZH values changed, and a guard fails on any that drifts back) |
 | 6o | a port keeps a grab area you can hit at any zoom | PASS (7px of screen at the default zoom and 7px zoomed out became 15px and 17px) |
 | 6n | a wire keeps the same press band at every zoom | PASS (14 world px measured 9px of screen at the default zoom and 7px two steps out; `non-scaling-stroke` makes it 15px at both) |

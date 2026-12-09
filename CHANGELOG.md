@@ -93,6 +93,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- Selecting a step could hide it. The pane mounts on the pick and takes its
+  width out of the canvas in the same frame, so the step just clicked stayed
+  behind it — measured `61`px of the selected card behind the pane on the
+  seven-step fixture and `23`px on `release-gate`. The view now pans by the
+  distance needed to bring that card fully in, and never rescales.
 
 - The step pane's instruction box now saves on `Control+Enter` or `Command+Enter`,
   which the AI phrase box beside it had always answered and announced to nobody; the
