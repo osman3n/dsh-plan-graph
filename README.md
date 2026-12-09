@@ -615,7 +615,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2146 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2153 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4474 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 892 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -715,6 +715,17 @@ installable as a profile bundle at all.
 
 Stated plainly, because the honest boundary matters more than a green checkmark:
 
+- **A note offered Try again and the retry could only repeat itself.** On
+  `?view=launcher&launcher=error` the note said "That plan graph no longer exists on
+  disk." and offered `Try again` beside `Close`; pressing it reissued the same `state` and
+  `load` and painted the same note, the same detail line and the same two buttons back,
+  byte for byte, because the refusal is that the file is gone. It is now the only refusal
+  with no retry, and the reason is the rule rather than the removal: the other two notes
+  keep theirs because there it can succeed — a chunk that failed to load can load, and a
+  list that came back empty can fill up. Both halves are checked, so the guard cannot be
+  satisfied by deleting every retry: the error note must carry zero `note-retry` and one
+  `note-close`, and the empty list must still carry its retry and must still issue the
+  `list` read when pressed.
 - **Every file parses.** The host files (`index.js`, `lib/*.js`) load as ES modules;
   the browser files parse as scripts. `package.json` resolves all four `exports`
   targets and every `files` glob — `npm pack --dry-run` lists the real artifacts.

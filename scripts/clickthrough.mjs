@@ -2946,7 +2946,7 @@ check('launcher', 'New plan submits a fresh draft and opens it', async (ctx) => 
   assertEqual(await ctx.count('.pg-root'), 1, 'the new plan did not open in the editor')
 })
 
-check('launcher', 'a load the host refuses says which plan is gone and offers a retry', async (ctx) => {
+check('launcher', 'a load the host refuses says which plan is gone, and offers no retry that cannot work', async (ctx) => {
   await ctx.open('view=launcher&launcher=error')
   /* The fixture answers the way the real host does. `load` can only return
    * `PLAN_GRAPH_NOT_FOUND` or `PLAN_GRAPH_NO_SESSION` — never `INVALID`, which
@@ -2964,10 +2964,20 @@ check('launcher', 'a load the host refuses says which plan is gone and offers a 
    * "Revision 3 is no longer current" while the file was at 9. */
   assertEqual(headline.trim(), 'That plan graph no longer exists on disk.', 'the headline is not the table sentence')
   assert(!/\{count\}|\[object Object\]/.test(body), `a raw template or object reached the screen: ${body}`)
-  assertEqual(await ctx.count('[data-pg="note-retry"]'), 1, 'a failed load offers no retry')
+  /* Measured before this assertion existed: pressing `Try again` here reissued
+   * `state` and `load` and painted the same two sentences back, because the
+   * refusal is that the file is gone. A retry that repeats the answer it just
+   * gave is a control that cannot act, which is the defect every other note in
+   * this file is checked against. The empty list keeps its retry -- there the
+   * read can genuinely answer differently -- so this pins the rule rather than
+   * a blanket removal. */
+  assertEqual(await ctx.count('[data-pg="note-retry"]'), 0, 'a refusal that says the plan is gone still offers a retry')
+  assertEqual(await ctx.count('[data-pg="note-close"]'), 1, 'the refusal leaves no way out of the overlay')
+  await ctx.open('view=launcher&launcher=empty')
+  assertEqual(await ctx.count('[data-pg="note-retry"]'), 1, 'an empty list lost the retry that can succeed')
   await ctx.clearHostCalls()
   await ctx.click('[data-pg="note-retry"]')
-  await ctx.waitForHost('load')
+  await ctx.waitForHost('list')
 })
 
 check('launcher', 'the pill reads its state and sends the command that matches it', async (ctx) => {

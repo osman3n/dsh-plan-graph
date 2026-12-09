@@ -1215,10 +1215,17 @@ window.__ModuleLoader__.load({
            * first version passed `count: 0` here, so a host refusal that named
            * two problems was printed as "0 problems" — the one number in the
            * sentence was the one number it never read. */
+          /* No retry here. Measured on `?view=launcher&launcher=error`, the
+           * note offered `Try again` and pressing it reissued the same `state`
+           * and `load` and painted the same two sentences back: the refusal is
+           * that the file is gone, so reading it again cannot answer anything
+           * else, and a button that repeats an answer is a button that lies
+           * about being useful. The other two notes keep their retry, because
+           * there it can succeed -- a chunk that failed to load can load, and a
+           * list that came back empty can fill up. */
           body = h(Note, {
             text: refusalText(error, t),
             detail: error && error.message ? String(error.message) : '',
-            onRetry: onRefresh,
             onClose: onClose
           });
         } else if (view.status === 'pick') {
