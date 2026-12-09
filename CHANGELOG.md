@@ -77,6 +77,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A wire was harder to press the further out you looked.** The hit path over each
+  edge is a transparent 14px stroke, and 14px was in world units, so the band a press
+  could land in shrank with the zoom: measured with `elementFromPoint`, 9px of screen
+  at the default zoom and 7px after two steps out. `vector-effect: non-scaling-stroke`
+  keeps the band at 14 screen px, and a new check measures the band at two zooms and
+  requires it not to move.
+
 - **The error note offered a retry that could only repeat itself.** When a plan graph is
   gone the overlay said so and offered `Try again`; pressing it reissued the same two host
   calls and painted the same refusal, detail line and buttons back, byte for byte. A

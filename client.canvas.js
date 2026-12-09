@@ -1253,7 +1253,14 @@ window.__ModuleLoader__.load({
       '.pg-edge-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}',
       '.pg-edge-line{fill:none;stroke:var(--dsw-alias-border-l2);stroke-width:1.5}',
       '.pg-edge-arrow{fill:var(--dsw-alias-border-l2);stroke:none}',
-      '.pg-edge-hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}',
+      /* The hit band is in screen pixels, not world units. Measured with
+         `elementFromPoint`: the 14px stroke was 14 *world* px, so the band a
+         press could land in was 9px at the default zoom and 7px after two
+         presses of `-` -- a wire you had to aim at within 3px, and needing
+         more aim the further out you looked. `non-scaling-stroke` keeps the
+         band at 14 screen px at every zoom, which is what the number was
+         always meant to say. */
+      '.pg-edge-hit{fill:none;stroke:transparent;stroke-width:14;vector-effect:non-scaling-stroke;pointer-events:stroke;cursor:pointer}',
       '.pg-edge--taken .pg-edge-line{stroke:var(--dsw-alias-brand-primary);stroke-width:2}',
       '.pg-edge--taken .pg-edge-arrow{fill:var(--dsw-alias-brand-primary)}',
       '.pg-edge--failed .pg-edge-line{stroke:var(--dsw-alias-state-error-primary);stroke-width:2;stroke-dasharray:5 3}',

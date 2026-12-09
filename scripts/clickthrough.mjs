@@ -1274,6 +1274,45 @@ check('canvas', 'Dragging from a port draws a new edge', async (ctx) => {
   assertEqual(selected, 1, 'the new edge was not selected')
 })
 
+check('canvas', 'a wire is as easy to press zoomed out as zoomed in', async (ctx) => {
+  /* The hit band was 14 *world* pixels, so it shrank with the view: measured
+   * with `elementFromPoint` on the same wire, 9px of screen at the default
+   * zoom and 7px after two presses of `-`. A person aiming at a hairline
+   * needs the band in screen pixels, which is what `non-scaling-stroke`
+   * keeps it. Both ends are measured, and the second assertion is that the
+   * number did not move -- a fixed band and a shrinking one agree at exactly
+   * one zoom, so equality across two zooms is the property, not the width. */
+  await ctx.open('view=canvas&graph=monkey-testing')
+  const band = `(function(){
+    var hits = Array.prototype.slice.call(document.querySelectorAll('.pg-edge-hit'));
+    var el = null;
+    for (var i = 0; i < hits.length; i += 1) {
+      var b = hits[i].getBoundingClientRect();
+      if (b.width > 120) { el = hits[i]; break; }
+    }
+    if (!el) return null;
+    var box = el.getBoundingClientRect();
+    var x = Math.round(box.left + box.width / 2);
+    var y = Math.round(box.top + box.height / 2);
+    var owns = function (dy) {
+      var top = document.elementFromPoint(x, y + dy);
+      return !!(top && top.classList && top.classList.contains('pg-edge-hit'));
+    };
+    var up = 0;
+    var down = 0;
+    while (up < 40 && owns(-(up + 1))) up += 1;
+    while (down < 40 && owns(down + 1)) down += 1;
+    return up + down + 1;
+  })()`;
+  const near = await ctx.evaluate(band)
+  assert(typeof near === 'number' && near >= 12, `the wire is ${near}px tall to press at the default zoom`)
+  await ctx.key('-')
+  await ctx.key('-')
+  const far = await ctx.evaluate(band)
+  assert(typeof far === 'number' && far >= 12, `the wire is ${far}px tall to press once zoomed out`)
+  assert(Math.abs(far - near) <= 2, `the press band went from ${near}px to ${far}px with the zoom`)
+})
+
 check('canvas', 'A loop drawn through the first step is refused, not saved', async (ctx) => {
   /* The defect this closes: draw a back-edge into the start and the editor said
    * nothing. It painted the Start badge anyway (the derivation fell back to

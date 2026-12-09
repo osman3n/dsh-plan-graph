@@ -888,6 +888,7 @@ entry as open.
 | 6f | install mechanics | PASS |
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 | 6k | the bar states the mode once, and says nothing about the saved state while there is nothing to say | PASS (the mode chip and `Saved` shared a row with the run state: 53px of lead reclaimed, `Saved` no longer printed, refresh labelled; `tests/bar-lead.mjs` proved red four ways) |
+| 6n | a wire keeps the same press band at every zoom | PASS (14 world px measured 9px of screen at the default zoom and 7px two steps out; `non-scaling-stroke` makes it 15px at both) |
 | 6m | a refusal that cannot change offers no retry, and the one that can still does | PASS (`launcher=error` reissued `state, load` and repainted the identical note; the empty list still retries and still issues `list`) |
 | 6l | a run status is stated once, and every one of the six is readable | PASS (the overlay head and the bar both printed `Running`, 83px apart; raw chips measured 2.15:1, 2.28:1, 4.5:1 and 4.24:1; the contrast guard itself could not parse `color-mix`, so 117 runs had never been measured) |
 
