@@ -2617,6 +2617,48 @@ check('launcher', 'the plan index lists stored plans and opens one', async (ctx)
   assertEqual(await ctx.count('.pg-root'), 1, 'opening a plan did not paint the editor')
 })
 
+check('launcher', 'the index is as tall as the list it shows, and its rows fit', async (ctx) => {
+  /* Two defects in one panel. Measured at 1280x800 on the picker with two
+   * plans: the dialog was 730px tall for 190px of content, so 506px of it was
+   * blank below the buttons — the canvas needs a definite height to fit a plan
+   * into, and the list was being given the same. And each row was 784px inside
+   * a 760px list, because width:100% plus 11px of padding plus a 1px border is
+   * a 784px box in content-box: 24px past the panel edge at every width below
+   * 900, and 8px of real horizontal scroll on nothing. */
+  await ctx.open('view=launcher&launcher=pick')
+  const look = await ctx.evaluate(`(function(){
+    var d = document.querySelector('.pgx-dialog');
+    var rows = document.querySelectorAll('.pgx-row');
+    var list = document.querySelector('.pgx-list');
+    var scroll = document.querySelector('.pgx-scroll');
+    var actions = document.querySelector('.pgx-scroll > .pgx-actions');
+    var box = d.getBoundingClientRect();
+    var widest = 0;
+    Array.prototype.forEach.call(rows, function (row) {
+      widest = Math.max(widest, Math.round(row.getBoundingClientRect().width));
+    });
+    var foot = (actions || rows[rows.length - 1]).getBoundingClientRect();
+    return {
+      dialog: Math.round(box.height),
+      content: Math.round(foot.bottom - box.top) + 16,
+      list: Math.round(list.getBoundingClientRect().width),
+      row: widest,
+      dead: Math.round(box.bottom - foot.bottom),
+      sideways: scroll.scrollWidth - scroll.clientWidth
+    };
+  })()`)
+  assert(look.row <= look.list, `a row is ${look.row - look.list}px wider than the list it sits in`)
+  assertEqual(look.sideways, 0, `the panel scrolls sideways by ${look.sideways}px`)
+  assert(
+    look.dead <= 40,
+    `the dialog is ${look.dialog}px tall for ${look.content}px of content, ${look.dead}px of it blank`
+  )
+  assert(
+    Math.abs(look.dialog - look.content) <= 1,
+    `the dialog still stands taller than what it holds (${look.dialog} against ${look.content})`
+  )
+})
+
 check('launcher', 'deleting a plan takes two presses and says so in between', async (ctx) => {
   await ctx.open('view=launcher&launcher=pick')
   const label = await ctx.evaluate(

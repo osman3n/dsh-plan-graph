@@ -568,6 +568,19 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **The plan index was a window-sized dialog around two rows, with rows wider
+  than the list they sat in.** Measured at 1280x800: 730px of dialog for 190px
+  of content, 506px blank under the buttons, because the shell's height exists
+  for the canvas and the index inherited it. And `.pgx-row` at `width:100%` in
+  content-box was 784px inside a 760px list, overflowing the panel at every
+  width below 900. It was sized for the canvas too, so the same 760px list sat
+  in a 1514px panel with 377px of empty panel on each side; `fit-content`
+  collapses the list to 322px. The shell takes a `compact` prop now — the list
+  is as tall as its list and only as wide as 792px, the list's 760 maximum plus
+  the scroll padding — and the row is `border-box`. Measured after: 794x241 for
+  241px of content, row and list both 760px, no sideways scroll at any width
+  from 420 to 1600.
+
 - **The two disclosures in the node pane were drawn two different ways.** They
   sit one above the other at the same rank doing the same thing, and only
   `Expand with AI` was a bordered box: 42px tall in a 1px border at 13px bold,

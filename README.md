@@ -615,7 +615,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2132 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4326 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -1000,7 +1000,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 90 checks that click the toolbar
+  boots the same page and drives it through CDP: 91 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1168,6 +1168,29 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `the framing row gives its two fields the width of the row` measures all of
   that in a real window and proved red by deleting the rule (`at 390px the
   start field is 79px wide`).
+
+- **The plan index filled a window to show two rows, and its rows were wider
+  than the list.** Both measured on `view=launcher&launcher=pick` at 1280x800.
+  The dialog shell is `height:min(920px,calc(100vh - 72px))` because the canvas
+  has to be handed a definite height before it can fit a plan into it — and the
+  index was being given that same height for two plan rows: **730px tall for
+  190px of content, with 506px blank below the buttons**. And `.pgx-row` is
+  `width:100%` inside a 760px list with 11px of padding and a 1px border, which
+  in content-box is a **784px** box: 24px wider than its own list, 24px past the
+  panel edge at every width below 900, and 8px of real horizontal scroll spent
+  on nothing. The shell is wide for the canvas too, so that 760px list sat in a
+  **1514px** panel with **377px of empty panel on each side** at 1600px (217px
+  at 1280), and a note saying there are no plans was given the same;
+  `fit-content` is not the answer either, it collapses the list to 322px. So
+  the shell takes a `compact` prop — a canvas keeps the window, a list is as
+  tall as its list and only as wide as `min(792px, ...)`, the list's own 760
+  maximum plus 16px of scroll padding per side — and a row is `border-box`.
+  Measured after: dialog 794x241 for 241px of content, row 760px in a 760px
+  list, `scrollWidth - clientWidth` exactly 0 at 1280, 900, 760, 560 and 420px.
+  New check `the index is as tall as the list it shows, and its rows fit`, and each
+  assertion proved red on its own number: `a row is 24px wider than the list it
+  sits in`, then `the dialog is 730px tall for 240px of content, 506px of it
+  blank`.
 
 - **One gesture was drawn two ways, eight pixels apart.** The pane has exactly
   two disclosures — `Expand with AI` and `More` — and they sat one above the
@@ -1548,7 +1571,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 90 controls, each pressed and checked against the host
+npm run clickthrough    # 91 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -324,6 +324,19 @@ window.__ModuleLoader__.load({
       'min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;',
       'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
       'font-size:13px;line-height:1.45}',
+      /* The dialog is as tall as the window because the canvas needs a definite
+         height to fit a plan into. The index and the empty and error notes do
+         not: measured on the picker with two plans, the dialog was 730px tall
+         for 190px of content, so 506px of it was blank below the buttons. A
+         list sizes to its list; only a canvas takes the room. */
+      '.pgx-dialog--compact{height:auto;max-height:min(920px,calc(100vh - 72px));',
+      /* And only as wide as its content: the shell is 1520px because the
+         canvas has to hold a seven-card plan, but a 760px list of plans was
+         centred inside it with 377px of empty panel on each side at 1600px,
+         and a note saying there are no plans had the same. 792px is the list's
+         own 760 maximum plus the 16px of scroll padding on each side, so the
+         panel hugs its list and still gives way on a narrow window. */
+      'width:min(792px,calc(100vw - 88px))}',
 
       '.pgx-panel{position:relative;flex:1 1 auto;min-height:0;display:flex}',
 
@@ -372,7 +385,11 @@ window.__ModuleLoader__.load({
       'max-width:640px;word-break:break-word}',
 
       '.pgx-list{display:flex;flex-direction:column;gap:8px;max-width:760px;margin:0 auto;width:100%}',
-      '.pgx-row{display:flex;align-items:center;gap:8px;width:100%;text-align:left;',
+      /* border-box, because the row is width:100% inside a 760px list and its
+         own 11px of padding plus 1px of border made it 784px: 24px wider than
+         the list, and 24px past the edge of the panel at every width below
+         900, which spent 8px of real horizontal scroll on nothing. */
+      '.pgx-row{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;text-align:left;',
       'padding:9px 11px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;',
       'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit}',
       '.pgx-row:hover{background:var(--dsw-alias-interactive-bg-hover)}',
@@ -615,7 +632,7 @@ window.__ModuleLoader__.load({
           'div',
           {
             ref: dialogRef,
-            className: 'pgx-dialog',
+            className: 'pgx-dialog' + (props.compact === true ? ' pgx-dialog--compact' : ''),
             role: 'dialog',
             'aria-modal': 'true',
             'aria-label': t('editor.canvas'),
@@ -1260,7 +1277,13 @@ window.__ModuleLoader__.load({
             inline: inline,
             onClose: onClose,
             dirty: dirty,
-            closeArmed: closeArmed
+            closeArmed: closeArmed,
+            /* Only a canvas has to be given a height. A list of plans on disk
+               and a note saying there are none are both as tall as what they
+               hold, and a dialog that fills the window to show two rows is the
+               same defect as a button that cannot act: it claims room it has
+               no use for. */
+            compact: view.status !== 'ready'
           },
           body
         );
