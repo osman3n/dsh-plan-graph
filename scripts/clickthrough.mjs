@@ -2890,6 +2890,33 @@ check('layout', 'a phone-sized window still renders a usable editor', async (ctx
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('inspector', 'the two disclosures in the pane are drawn the same way', async (ctx) => {
+  /* Expand with AI was a bordered box around a single row, and More four
+   * lines under it was a bare row: the same gesture at the same rank drawn
+   * two ways 8px apart. Measured before, the box was 42px tall in a 1px
+   * border at a 13px font, against 28px at 11px with no border. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  const look = await ctx.evaluate(`(function(){
+    function m(sel){
+      var el = document.querySelector(sel);
+      if (!el) return null;
+      var cs = getComputedStyle(el), r = el.getBoundingClientRect();
+      return { h: Math.round(r.height), border: parseFloat(cs.borderTopWidth),
+               size: parseFloat(cs.fontSize), weight: cs.fontWeight,
+               color: cs.color, pad: cs.paddingTop };
+    }
+    return { ai: m('.pg-insp-ai-toggle'), more: m('.pg-insp-more-toggle'),
+             box: m('.pg-insp-ai') };
+  })()`)
+  assert(look.ai && look.more, 'a disclosure is missing from the pane')
+  assertEqual(look.ai.h, look.more.h, 'the two disclosures are different heights')
+  assertEqual(look.ai.border, look.more.border, 'only one of them is boxed')
+  assertEqual(look.ai.size, look.more.size, 'the two disclosures are set at different sizes')
+  assertEqual(look.ai.weight, look.more.weight, 'only one of them is bold')
+  assertEqual(look.ai.color, look.more.color, 'the two disclosures are different colours')
+  assertEqual(look.box.border, 0, 'the AI block still paints a box around its own row')
+})
+
 check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
   /* The start and the expected result are the two sentences the whole plan is
    * about, and they shared the row equally with a button that kept all of its

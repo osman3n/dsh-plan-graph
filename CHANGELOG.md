@@ -568,6 +568,12 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **The two disclosures in the node pane were drawn two different ways.** They
+  sit one above the other at the same rank doing the same thing, and only
+  `Expand with AI` was a bordered box: 42px tall in a 1px border at 13px bold,
+  against `More` at 28px, no border, 11px in the secondary colour. Both are
+  bare rows now, and a clickthrough check compares them field by field.
+
 - **The start and the expected result were unreadable in their own fields.**
   The framing row split the leftover width evenly between its two text inputs
   and the `Draft start and result` button, so the longest values were cut off

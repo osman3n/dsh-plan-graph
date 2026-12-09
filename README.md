@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4326 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 882 | The node and edge inspector. |
+| `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1000,7 +1000,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 89 checks that click the toolbar
+  boots the same page and drives it through CDP: 90 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1168,6 +1168,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `the framing row gives its two fields the width of the row` measures all of
   that in a real window and proved red by deleting the rule (`at 390px the
   start field is 79px wide`).
+
+- **One gesture was drawn two ways, eight pixels apart.** The pane has exactly
+  two disclosures — `Expand with AI` and `More` — and they sat one above the
+  other in the same column, at the same rank, doing the same thing. Only one of
+  them was a box: `.pg-insp-ai` painted a 1px border, an 8px radius and 9px of
+  side padding around a single 24px row set at 13px and bold, while
+  `.pg-insp-more-toggle` four lines down was a bare 28px row at 11px in the
+  secondary label colour. Measured before the fix: the AI disclosure was 42px
+  tall against 28px, with a border where the other had none. A reader has to
+  decide what the box means, and there was no answer — it was the newer of the
+  two styles, not the more important of the two tools. The box is gone and both
+  rows now measure 28px, 0 border, 11px, weight 400, in the same colour. New
+  check `the two disclosures in the pane are drawn the same way` compares the
+  two rows field by field, and proved red by putting the border back (`the AI
+  block still paints a box around its own row: expected 0, got 1`).
 
 - **An empty pane was taking a fifth of the window, and letting go of it
   exposed a real defect.** The side pane was painted on every screen at
@@ -1533,7 +1548,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 89 controls, each pressed and checked against the host
+npm run clickthrough    # 90 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -103,13 +103,17 @@ window.__ModuleLoader__.load({
 .pg-insp-hint { font-size: 11px; color: var(--pg-text-dimmer); }
 .pg-insp-sep { height: 0.5px; background: var(--dsw-alias-border-l1); margin: 2px 0; }
 .pg-insp-empty { padding: 16px; font-size: 12px; color: var(--pg-text-dim); }
-.pg-insp-ai { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
-.pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 24px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+/* One gesture, one shape. This was a bordered box holding a single 24px
+ * row while More, four lines below, was a bare row: the same disclosure
+ * drawn two ways 8px apart. Measured before, it was 42px tall in a 1px
+ * box at a 13px font, against 28px at 11px with no box. */
+.pg-insp-ai { display: flex; flex-direction: column; gap: 6px; }
+.pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
 .pg-insp-ai-toggle:disabled { cursor: default; opacity: 0.6; }
 .pg-insp-ai-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
 .pg-insp-ai-caret { flex: none; font-size: 13px; line-height: 1; color: var(--pg-text-dim); }
 .pg-insp-ai-body { display: flex; flex-direction: column; gap: 6px; }
-.pg-insp-ai-title { font-size: 11px; font-weight: 600; color: var(--dsw-alias-label-secondary); }
+.pg-insp-ai-title { font-size: 11px; font-weight: 400; color: inherit; }
 .pg-insp-ai-actions { display: flex; align-items: center; gap: 8px; }
 .pg-insp-ai-note { font-size: 11px; color: var(--dsw-alias-label-caption); }
 .pg-insp-ai-error { font-size: 11px; color: var(--dsw-alias-state-error-primary); }
