@@ -44,6 +44,16 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A test for the status chip, and a check that builds the six.** No demo
+  route has ever shown `blocked`, `completed` or `failed`, so the contrast check
+  had measured the status chip exactly once. `scripts/clickthrough.mjs` now
+  builds one chip per status into the bar and the overlay heading, measures each
+  in both palettes where it is painted, requires all six to be measured, and
+  holds the head and the bar together to a single statement of the run status.
+  `tests/status-chip.mjs` pins the declarations and reads the driver's
+  vocabulary back against the six `runStatus.*` keys, so a status added to the
+  dictionary cannot slip past the measurement.
+
 - **A test for the shape of a plan that cannot start, and a code that names it.**
   `PLAN_GRAPH_NO_START` carries `graphId`, `nodeCount` and `roots[]`, which is
   what lets one code speak three sentences without the client branching on
@@ -606,6 +616,24 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- **A run status was printed twice on the overlay, and three of the six were
+  unreadable.** The editor heading carried the run status as a chip and the
+  canvas bar 83px below carried the same one, in a heading whose written rule is
+  to say only what the screen does not already say. And measured raw at 11px on
+  its own background, `blocked` was 2.15:1 on white, `completed` 2.28:1, and the
+  failed red exactly 4.5:1 light / 4.24:1 on the dark canvas — the three
+  statuses a reader most needs. The chip is gone from the heading, and every
+  state colour on a chip is a 60 percent mix toward the primary label now, the
+  same mix the kind dots use: 4.95, 5.18 and 8.94:1 light, 11.24, 10.71 and
+  8.66:1 dark.
+- **The contrast check could not read a third of the screen.** It parsed `rgb()`
+  only, and `color-mix` resolves to `color(srgb r g b)` with channels in 0–1, so
+  mixed colours came back `null` and the row was skipped rather than failing.
+  With the parser fixed, **117 runs of text across the eight measured screens**
+  turned out never to have been measured, including the whole dim-text scale.
+  An unreadable colour is a failure now, not a skip — which is what found the
+  three chips.
 
 - **Each row's loudest object was the one you did not have to press.** Three
   rows, one cause: a border outranks plain text, so whatever carried the border

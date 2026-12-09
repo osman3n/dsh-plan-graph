@@ -113,10 +113,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `54/54 tests passed, 1 skipped`. With it, `55/55 tests passed`.
+says `55/55 tests passed, 1 skipped`. With it, `56/56 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 55 test files, every one of them ran but the Cordis test (that
+`tests/` holds 56 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
@@ -615,8 +615,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4468 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.js` | 2146 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 4474 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 892 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 432 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1001,6 +1001,31 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the kind chips keep their hue and only lose a step of lightness, because the
   amber dot is how a fork is recognised at a glance. What this does not prove:
   screen-reader output, and that a future host build keeps these token values.
+- **A run status is stated once, and it is readable when it is stated.** Two
+  findings, one afternoon, the same chip. The overlay printed the run status
+  twice — `Running` in the heading at 159,48 and `Running` in the canvas bar at
+  229,131, 83px apart — in a heading that already had a written rule against
+  repeating the body, and which omits the plan title for exactly that reason.
+  And three of the six statuses were under the contrast floor, which no demo
+  route could show: `blocked` measured **2.15:1** on white, `completed`
+  **2.28:1**, the failed red exactly **4.5:1** light and **4.24:1** on the dark
+  canvas. They are a 60 percent mix toward the primary label now, the same mix
+  the kind dots and the Start/Finish badges already use, and they read 4.95,
+  5.18 and 8.94:1 light against 11.24, 10.71 and 8.66:1 dark. The check builds
+  one chip per status into the bar and the overlay heading, because no route
+  shows them all, measures each where it is painted in both palettes, and
+  requires all six to be measured — an assertion that the heading prints no chip
+  would also pass if the chip were still rendered and had simply stopped being
+  handed a status, so it counts the head and the bar together and holds the sum
+  to one. **The guard had the same defect it was guarding**: it parsed only
+  `rgb()`, and `color-mix` resolves to `color(srgb r g b)` with channels in
+  0–1, so every mixed colour came back unreadable and the row was skipped —
+  **117 runs of text across the eight measured screens** had never been checked,
+  including the whole dim-text scale. An unreadable colour fails the check now
+  instead of passing silently, which is how the three chips were found.
+  `tests/status-chip.mjs` holds the declarations and the vocabulary, proved red
+  by restoring the heading's chip and by putting one raw state token back.
+
 - **The legend folds, and folding it is what gives the canvas its height back.**
   The swatch dictionary is reference material and it was the heaviest thing on
   screen: in a 482px-tall viewport the panel measured **262px**, of which
@@ -1037,7 +1062,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 96 checks that click the toolbar
+  boots the same page and drives it through CDP: 97 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1772,9 +1797,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 55 tests; exit non-zero on the first one that fails
+npm test                # 56 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 96 controls, each pressed and checked against the host
+npm run clickthrough    # 97 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
