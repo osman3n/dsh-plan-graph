@@ -575,6 +575,24 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **Each row's loudest object was the one you did not have to press.** Three
+  rows, one cause: a border outranks plain text, so whatever carried the border
+  read as the point of the row. In the review band the note box was 823px of
+  bordered box while the sentence it answers was 242px of text set `flex:none`;
+  the sentence takes the row (`flex:1 1 auto`) and the box is an aside
+  (`flex:0 1 340px`) — measured 705px beside 360px, band still 47px. In the
+  framing row `Draft start and result` was 131px of solid border between two
+  transparent inputs of 524px and 473px, a helper drawn as the row's submit; it
+  is a borderless dim label that regains its border on hover. In the node pane
+  `Connect` was 65px of disabled button the instant a step was selected, because
+  a `<select>` starts on its placeholder; it appears with the pick that makes it
+  possible, which is the rule the rest of this pass follows.
+  The `Draft` fix was wrong twice: its rule sat 33 lines above `.pg-btn`, an
+  equal-specificity rule loses to source order, and a probe reading
+  `hasRule: true` reported success while the computed `borderColor` stayed
+  `rgba(0, 0, 0, 0.1)`. The block moved after `.pg-btn--primary` and the value
+  went to `rgba(0, 0, 0, 0)`.
+
 - **Approve was the one press that skipped the check.** Measured on
   `release-gate-review`: press **Add node** and the document grows a step with
   no instruction. **Save** on that document answers `The plan has 2 problem(s).`

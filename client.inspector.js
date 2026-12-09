@@ -676,21 +676,27 @@ window.__ModuleLoader__.load({
               h('option', { key: target.id, value: target.id }, target.title)
             )
           ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pg-insp-btn',
-              'data-pg': 'connect-add',
-              disabled: choice === '',
-              onClick: () => {
-                if (!choice) return;
-                props.onConnect(choice);
-                setChoice('');
-              }
-            },
-            t('action.connect')
-          )
+          /* Gated, not disabled. Measured before: the pane painted a 65px
+           * Connect button in `disabled` state from the moment a step was
+           * selected, because a select starts on its placeholder. That is a
+           * control that takes the width of a real one and says nothing with
+           * it, which is the same defect Delete and Save had. It now appears
+           * with the first target picked. */
+          choice === ''
+            ? null
+            : h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'pg-insp-btn',
+                  'data-pg': 'connect-add',
+                  onClick: () => {
+                    props.onConnect(choice);
+                    setChoice('');
+                  }
+                },
+                t('action.connect')
+              )
         )
       );
     }

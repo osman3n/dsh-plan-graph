@@ -616,8 +616,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4413 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 886 | The node and edge inspector. |
+| `client.canvas.js` | 4425 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 892 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 434 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1160,6 +1160,37 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `tests/node-pane.mjs` pins the absence, that the whole row is gated on `dirty`,
   and that `Revert` restores the draft rather than submitting it; a new
   clickthrough check presses `Revert` in a real browser, types again, and submits.
+- **The loudest thing in each row was the one thing you did not have to press.**
+  Three rows, one defect, found by census rather than by eye: a bordered box
+  outranks a transparent one, so whatever the border was on looked like the
+  point of the row. In the 47px review band the note box was 823px of border
+  and the sentence it asks you to answer was 242px of plain text on its left
+  (`flex:none`); the sentence is `flex:1 1 auto` now and the box is
+  `flex:0 1 340px`, measured 705px of sentence beside a 360px aside, band still
+  47px. In the framing row `Draft start and result` was 131px of solid border
+  standing between two transparent inputs of 524px and 473px, i.e. a helper
+  drawn as the row's submit; it is a borderless dim label that regains its
+  border on hover. And the node pane's `Connect` was 65px of disabled button the
+  moment a step was selected, because a `<select>` starts on its placeholder —
+  the same "paints a control that cannot act" defect this pass is about; it now
+  appears with the pick that makes it possible.
+  One of these three was green in the stylesheet and wrong on screen: the first
+  `Draft` rule was declared 33 lines *above* `.pg-btn`, both selectors are one
+  class, so source order kept the border and the probe reported
+  `borderColor: rgba(0, 0, 0, 0.1)`. The rule moved after `.pg-btn--primary`
+  (`client.canvas.js:1165`) and the computed value went to
+  `rgba(0, 0, 0, 0)`. A probe that reports `hasRule: true` has proved the rule
+  exists, not that it wins; only the computed value says which one did.
+  New check `the review decision sits beside the sentence that explains it`
+  gained three assertions — the sentence is the widest thing in the band, the
+  box is at most 380px, and the box does not run under the two answers.
+  Proved red by restoring the old flex values:
+  `FAIL ... the note box (823px) is not an aside beside the sentence (242px)`.
+  A census of every route at 1280x800 puts the whole chrome at 3-6 controls per
+  screen with nothing disabled (`canvas-review` 12 visible / 0 disabled,
+  `canvas-running` 9 / 0, `launcher-card` 1 / 0), so what is left on screen is
+  the plan rather than the editing tools.
+
 - **The review answer sits with the question it answers.**
   A plan in review opened with a 47px band saying `Review this plan` /
   `Waiting for your decision. The run has not started.`, then the framing row,

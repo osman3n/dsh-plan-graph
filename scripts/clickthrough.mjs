@@ -1733,6 +1733,7 @@ check('toolbar', 'the review decision sits beside the sentence that explains it'
     }
     return JSON.stringify({
       band: box('.pg-review'),
+      text: box('.pg-review-text'),
       note: box('[data-pg="review-note"]'),
       approve: box('[data-pg="approve"]'),
       keep: box('[data-pg="keep-planning"]'),
@@ -1772,6 +1773,19 @@ check('toolbar', 'the review decision sits beside the sentence that explains it'
   /* `In review` is stated once, by the band's own heading, not twice. */
   assert(g.bandText.trim().length > 0, 'the review band says nothing')
   assertEqual(g.chips.indexOf('In review'), -1, 'the toolbar chip repeats the heading it sits under')
+
+  /* The sentence that explains the decision is the widest thing in the band.
+   * Measured before: the note box was 823px of bordered box and the sentence
+   * 242px, so the box asked for an answer the question never gave. It is
+   * `flex:0 1 340px` now and the text takes the rest — 705px of text beside a
+   * 360px aside. An optional remark should not outrank the prompt for it. */
+  assert(g.text !== null, 'the review band lost its sentence')
+  assert(g.text.w > g.note.w * 1.5,
+    `the note box (${g.note.w}px) is not an aside beside the sentence (${g.text.w}px)`)
+  assert(g.note.w <= 380, `the note box takes ${g.note.w}px, more than the 340px it asks for`)
+  /* And the aside still fits inside the band with the two answers. */
+  assert(g.note.right <= g.keep.x + 1 || g.note.y > g.keep.y + g.keep.h,
+    'the note box runs under the answers it is meant to sit beside')
 })
 
 check('keyboard', 'Tab moves focus out of the canvas instead of eating the key', async (ctx) => {
@@ -2504,12 +2518,11 @@ check('inspector', 'a connection can be made without dragging a port', async (ct
   assertEqual(await ctx.count('[data-pg="connect-to"]'), 1,
     'selecting a step did not offer a way to connect it')
 
-  /* The button is not a press that may or may not work: it is dead until a
-   * target is picked, which is what "disabled" is for. */
-  const dead = await ctx.evaluate(
-    `document.querySelector('[data-pg="connect-add"]').disabled`
-  )
-  assertEqual(dead, true, 'Connect is pressable before a target is picked')
+  /* Not disabled — absent. A button that is painted dead from the moment the
+   * step is selected takes the width of a real control and promises a press it
+   * will refuse; the picker's own placeholder already says what is missing. */
+  assertEqual(await ctx.count('[data-pg="connect-add"]'), 0,
+    'Connect is painted before a target is picked')
 
   const offered = await ctx.evaluate(`(function(){
     var s = document.querySelector('[data-pg="connect-to"]');
@@ -2524,6 +2537,8 @@ check('inspector', 'a connection can be made without dragging a port', async (ct
     s.dispatchEvent(new Event('change', { bubbles: true }));
   })()`)
   await ctx.sleep(160)
+  assertEqual(await ctx.count('[data-pg="connect-add"]'), 1,
+    'picking a target did not offer the press it makes possible')
   assertEqual(await ctx.evaluate(`document.querySelector('[data-pg="connect-add"]').disabled`), false,
     'Connect stays dead after a target was picked')
 

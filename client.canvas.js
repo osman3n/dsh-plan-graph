@@ -1129,10 +1129,10 @@ window.__ModuleLoader__.load({
       '.pg-review{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:6px 12px;',
       'border-bottom:1px solid var(--dsw-alias-border-l1);',
       'background:var(--dsw-alias-bg-layer-2)}',
-      '.pg-review-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:none}',
+      '.pg-review-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}',
       '.pg-review-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}',
       '.pg-review-pending{font-size:11px;color:var(--pg-text-dim)}',
-      '.pg-review-input{flex:1 1 auto;min-width:0;height:26px;padding:0 9px;',
+      '.pg-review-input{flex:0 1 340px;min-width:0;height:26px;padding:0 9px;',
       'font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);',
       'background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);',
       'border-radius:7px;outline:none}',
@@ -1155,6 +1155,18 @@ window.__ModuleLoader__.load({
       '.pg-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-btn[disabled]{opacity:0.45;cursor:default}',
       '.pg-btn--primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
+      /* The drafting helper is the only bordered box in a row of two
+         invisible inputs, so it drew the eye first and the fields it
+         drafts from second. Measured in the row: 131x28 of solid border
+         beside 524px and 473px of transparent input. It is a helper,
+         not the row's action, so it loses the box and keeps the press.
+         This has to sit AFTER `.pg-btn`, not before it: both selectors
+         are one class, so source order decides, and the first draft put
+         it 33 lines too high — measured, the border was still
+         `rgba(0,0,0,0.1)` and the label still `rgb(15,17,21)`. */
+      '.pg-frame-draft{border-color:transparent;color:var(--pg-text-dim);background:transparent}',
+      '.pg-frame-draft:hover{border-color:var(--dsw-alias-border-l2);',
+      'color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-2)}',
       '.pg-btn--icon{padding:3px 7px}',
       '.pg-btn.is-on{background:var(--dsw-alias-interactive-bg-hover);border-color:var(--dsw-alias-border-l3)}',
       /* The second press of a destructive control: it stops looking like a
@@ -3821,7 +3833,7 @@ window.__ModuleLoader__.load({
                 'button',
                 {
                   type: 'button',
-                  className: 'pg-btn',
+                  className: 'pg-btn pg-frame-draft',
                   /* Its own hook, distinct from the inspector's `frame-run`: the
                    * two buttons look identical and do different things. This one
                    * drafts from what the row above is showing; the inspector's
