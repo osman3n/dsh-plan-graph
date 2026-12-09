@@ -1274,6 +1274,38 @@ check('canvas', 'Dragging from a port draws a new edge', async (ctx) => {
   assertEqual(selected, 1, 'the new edge was not selected')
 })
 
+check('canvas', 'a port keeps a grab area you can hit when the view is zoomed out', async (ctx) => {
+  /* The dot is 12 world px, so the thing a wire drag has to start on was 9px of
+   * screen at the default zoom and 6px after three presses of `-`. A press that
+   * misses it starts a marquee instead, which is why the measurement is the
+   * band `elementFromPoint` still calls the port, not the dot's bounding box. */
+  await ctx.open('view=canvas&graph=monkey-testing')
+  const band = `(function(){
+    var port = document.querySelector('.pg-node .pg-port--out');
+    if (!port) return null;
+    var r = port.getBoundingClientRect();
+    var x = Math.round(r.left + r.width / 2);
+    var y = Math.round(r.top + r.height / 2);
+    var owns = function (dy) {
+      var top = document.elementFromPoint(x, y + dy);
+      return !!(top && top.classList && top.classList.contains('pg-port'));
+    };
+    var up = 0;
+    var down = 0;
+    while (up < 40 && owns(-(up + 1))) up += 1;
+    while (down < 40 && owns(down + 1)) down += 1;
+    return up + down + 1;
+  })()`;
+  const near = await ctx.evaluate(band)
+  assert(typeof near === 'number' && near >= 13, `a port is ${near}px tall to grab at the default zoom`)
+  await ctx.key('-')
+  await ctx.key('-')
+  await ctx.key('-')
+  const far = await ctx.evaluate(band)
+  assert(typeof far === 'number' && far >= 13, `a port is ${far}px tall to grab when zoomed out`)
+  assert(Math.abs(far - near) <= 3, `the grab band went from ${near}px to ${far}px with the zoom`)
+})
+
 check('canvas', 'a wire is as easy to press zoomed out as zoomed in', async (ctx) => {
   /* The hit band was 14 *world* pixels, so it shrank with the view: measured
    * with `elementFromPoint` on the same wire, 9px of screen at the default

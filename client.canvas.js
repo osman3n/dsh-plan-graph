@@ -1342,6 +1342,17 @@ window.__ModuleLoader__.load({
       '.pg-node--done .pg-dot{background:var(--dsw-alias-state-success-primary)}',
       '.pg-node--failed .pg-dot{background:var(--dsw-alias-state-error-primary)}',
       '.pg-port{position:absolute;width:12px;height:12px;border-radius:50%;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-base)}',
+      /* The dot is 12 world px, so the thing a drag has to start on was 9px of
+         screen at the default zoom and 6px after three presses of `-`: measured
+         with `elementFromPoint` around the out-port's centre. The visible dot
+         stays the size the drawing wants; the GRAB area is the dot plus this
+         ring, and the ring is written in screen pixels divided by the zoom the
+         world is drawn at, so it is always 16px of screen: 14px measured at
+         the default zoom and 16px three steps out, against 9px and 6px before.
+         The price is that the outer 8px of a card's right edge now starts a
+         wire instead of a card drag, at the default zoom, on the side where the
+         handle is drawn. */
+      '.pg-port--out::after{content:"";position:absolute;left:50%;top:50%;width:calc(16px / var(--pg-scale, 1));height:calc(16px / var(--pg-scale, 1));transform:translate(-50%,-50%);border-radius:50%}',
       '.pg-port--out{right:-7px;top:50%;margin-top:-6px;cursor:crosshair}',
       '.pg-port--out:hover{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary)}',
       '.pg-port--in{left:-7px;top:50%;margin-top:-6px;pointer-events:none}',
@@ -4304,7 +4315,12 @@ window.__ModuleLoader__.load({
                    it the fix above is invisible to everybody who is not using
                    a pointer: the groups are options, and no list admits them. */
                 'aria-owns': ownedIds || undefined,
-                style: { transform: 'translate(' + view.tx + 'px, ' + view.ty + 'px) scale(' + view.k + ')' }
+                /* `--pg-scale` is what lets a grab area be written in screen
+                   pixels inside a scaled world; see `.pg-port--out::after`. */
+                style: {
+                  transform: 'translate(' + view.tx + 'px, ' + view.ty + 'px) scale(' + view.k + ')',
+                  '--pg-scale': String(view.k)
+                }
               },
               doc.nodes.map((node) =>
                 h(NodeCard, {

@@ -77,6 +77,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **A port was a smaller target the further out you looked, and a wire starts there.**
+  The out-port is a 12px dot in world units, so the area a drag could start on was 9px
+  of screen at the default zoom and 6px three steps out. A transparent ring written as
+  `16px / var(--pg-scale)` keeps the grab area at 16 screen pixels; the dot itself is
+  unchanged. Measured with `elementFromPoint`: 15px then 17px, against 7px then 7px
+  before.
+
 - **A wire was harder to press the further out you looked.** The hit path over each
   edge is a transparent 14px stroke, and 14px was in world units, so the band a press
   could land in shrank with the zoom: measured with `elementFromPoint`, 9px of screen

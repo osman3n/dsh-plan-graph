@@ -1,4 +1,4 @@
-plan-graph click-through — 98 checks
+plan-graph click-through — 99 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -29,6 +29,7 @@ PASS  canvas · Right-click on a step retypes it in place
 PASS  canvas · Choosable kinds cannot make a decision with no branches
 PASS  canvas · Dragging a step moves it
 PASS  canvas · Dragging from a port draws a new edge
+PASS  canvas · a port keeps a grab area you can hit when the view is zoomed out
 PASS  canvas · a wire is as easy to press zoomed out as zoomed in
 PASS  canvas · A loop drawn through the first step is refused, not saved
 PASS  canvas · A refusal longer than the banner is truncated and says so
@@ -99,4 +100,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-98/98 passed
+99/99 passed
