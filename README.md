@@ -392,7 +392,7 @@ prints the verdict, the note and the tool allowlist only when the step sets them
 everything it does not set into one quiet line — so the pane is a list, not a form. Under it
 is the one field most edits want: the instruction, with **Submit**. Nothing is saved until
 you press it, and **Revert** puts the old text back. The title, the acceptance line, the
-tools and the note are behind **More**, which starts collapsed.
+tools and the note are behind **Step details**, which starts collapsed.
 
 The step kind is deliberately *not* a field there. Retyping a step has rules — a `decide`
 needs two branches to exist at all, and leaving one rewrites each branch — so the way to do
@@ -1100,7 +1100,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   button pressed on purpose. The check presses Enter three ways, empty, spaces and a
   real line, and requires that the first two reach the host with nothing.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 100 checks that click the toolbar
+  boots the same page and drives it through CDP: 101 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1422,7 +1422,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   blank`.
 
 - **One gesture was drawn two ways, eight pixels apart.** The pane has exactly
-  two disclosures — `Expand with AI` and `More` — and they sat one above the
+  two disclosures — `Expand with AI` and `Step details` — and they sat one above the
   other in the same column, at the same rank, doing the same thing. Only one of
   them was a box: `.pg-insp-ai` painted a 1px border, an 8px radius and 9px of
   side padding around a single 24px row set at 13px and bold, while
@@ -1855,7 +1855,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 100 controls, each pressed and checked against the host
+npm run clickthrough    # 101 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

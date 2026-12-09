@@ -82,7 +82,7 @@
   "action.submit": "提交",
   "editor.unsaved": "未提交",
   "editor.nowTitle": "现在",
-  "editor.moreFields": "更多",
+  "editor.moreFields": "步骤详情",
   "editor.editInstruction": "修改这一步",
   "editor.instructionPlaceholder": "用一两句话说明这一步要做什么。",
   "editor.toolsHint": "每行一个工具。留空表示不限制。",

@@ -82,7 +82,7 @@
   "action.submit": "Submit",
   "editor.unsaved": "Unsaved",
   "editor.nowTitle": "Now",
-  "editor.moreFields": "More",
+  "editor.moreFields": "Step details",
   "editor.editInstruction": "Edit this step",
   "editor.instructionPlaceholder": "Say what this step has to do, in a sentence or two.",
   "editor.toolsHint": "One tool per line. Empty leaves the step unrestricted.",

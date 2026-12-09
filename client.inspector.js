@@ -111,7 +111,7 @@ window.__ModuleLoader__.load({
 .pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
 .pg-insp-ai-toggle:disabled { cursor: default; opacity: 0.6; }
 .pg-insp-ai-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
-.pg-insp-ai-caret { flex: none; font-size: 13px; line-height: 1; color: var(--pg-text-dim); }
+.pg-insp-ai-caret { flex: none; font-size: 10px; line-height: 1; color: var(--pg-text-dim); }
 .pg-insp-ai-body { display: flex; flex-direction: column; gap: 6px; }
 .pg-insp-ai-title { font-size: 11px; font-weight: 400; color: inherit; }
 .pg-insp-ai-actions { display: flex; align-items: center; gap: 8px; }
@@ -139,7 +139,7 @@ window.__ModuleLoader__.load({
 .pg-insp-more { display: flex; flex-direction: column; gap: 10px; padding-top: 2px; }
 .pg-insp-more-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; padding: 6px 0; border: 0; background: transparent; color: var(--dsw-alias-label-secondary); font: inherit; font-size: 11px; cursor: pointer; text-align: left; }
 .pg-insp-more-toggle:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; border-radius: 4px; }
-.pg-insp-caret { flex: none; font-size: 13px; line-height: 1; color: var(--pg-text-dim); }
+.pg-insp-caret { flex: none; font-size: 10px; line-height: 1; color: var(--pg-text-dim); }
 `;
 
     /**
@@ -327,7 +327,7 @@ window.__ModuleLoader__.load({
             }
           },
           h('span', { className: 'pg-insp-ai-title' }, props.t('action.expand')),
-          h('span', { className: 'pg-insp-ai-caret', 'aria-hidden': 'true' }, showing ? '\u2212' : '+')
+          h('span', { className: 'pg-insp-ai-caret', 'aria-hidden': 'true' }, showing ? '\u25be' : '\u25b8')
         ),
         showing
           ? h(
@@ -527,7 +527,7 @@ window.__ModuleLoader__.load({
             onClick: () => setShowing(!showing)
           },
           h('span', null, t('editor.moreFields')),
-          h('span', { className: 'pg-insp-caret', 'aria-hidden': 'true' }, showing ? '\u2212' : '+')
+          h('span', { className: 'pg-insp-caret', 'aria-hidden': 'true' }, showing ? '\u25be' : '\u25b8')
         ),
         showing
           ? h(

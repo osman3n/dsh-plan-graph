@@ -128,6 +128,32 @@ check(
   en['editor.keyboard'].slice(0, 120)
 )
 
+/* The one label in the whole UI that named nothing. A scan of every string in
+ * both tables found exactly one value that was a generic word rather than a
+ * name for its subject: the step pane's disclosure, which said `More` and
+ * opened the step's title, acceptance, allowed tools and note. It now says
+ * what it opens, and this check keeps the next label from forgetting. */
+const GENERIC_EN = /^(more|details|options|settings|advanced|other|others|misc|general|miscellaneous|extras|additional|configure|edit|actions?)$/i
+const GENERIC_ZH = /^(更多|详情|详细|设置|高级|其他|操作)$/
+const generic =
+  Object.entries(en).filter(([, v]) => typeof v === 'string' && GENERIC_EN.test(v.trim()))
+    .concat(Object.entries(zh).filter(([, v]) => typeof v === 'string' && GENERIC_ZH.test(v.trim())))
+check(
+  'no label in either table is a word that names nothing',
+  generic.length === 0,
+  JSON.stringify(generic)
+)
+check(
+  'the scan that proves it really read both tables',
+  Object.keys(en).length >= 160 && Object.keys(zh).length >= 160,
+  Object.keys(en).length + ' en, ' + Object.keys(zh).length + ' zh'
+)
+check(
+  'the step-details disclosure names what it opens',
+  /\bsteps?\b/i.test(en['editor.moreFields']) && /步骤/.test(zh['editor.moreFields']),
+  en['editor.moreFields'] + ' / ' + zh['editor.moreFields']
+)
+
 console.log('\n' + passed + ' passed, ' + fails.length + ' failed')
 if (fails.length) {
   for (const failure of fails) console.log('  ! ' + failure)

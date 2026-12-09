@@ -704,7 +704,7 @@ function makeContext(cdp) {
 /* 1. the toolbar                                                     */
 /* ------------------------------------------------------------------ */
 
-check('toolbar', 'Add node puts one step on the canvas and selects it', async (ctx) => {
+check('toolbar', 'Add step puts one step on the canvas and selects it', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.count('.pg-node')
   await ctx.click('[data-pg="add-node"]')
@@ -2440,6 +2440,26 @@ check('canvas', 'Double-clicking a step opens it in the pane', async (ctx) => {
 /* ------------------------------------------------------------------ */
 /* 4. the inspector                                                   */
 /* ------------------------------------------------------------------ */
+
+check('inspector', 'the pane folds with the same mark the legend folds with', async (ctx) => {
+  /* One screen carried two disclosure idioms: the pane said `+` / `-` and the
+   * legend said a triangle. The triangle is the one that reads as a fold, so
+   * the pane uses it too, and both flip on the press. */
+  await ctx.open('view=node&graph=monkey-testing&node=scope')
+  const folded = await ctx.text('.pg-insp-caret')
+  await ctx.click('[data-pg="more-toggle"]')
+  const unfolded = await ctx.text('.pg-insp-caret')
+  await ctx.click('[data-pg="more-toggle"]')
+  const refolded = await ctx.text('.pg-insp-caret')
+  const ai = await ctx.text('.pg-insp-ai-caret')
+  assertEqual(folded, '\u25b8', 'the closed mark in the pane')
+  assertEqual(unfolded, '\u25be', 'the open mark in the pane')
+  assertEqual(refolded, '\u25b8', 'the mark after folding it again')
+  assertEqual(ai, '\u25b8', 'the AI disclosure in the same pane')
+  await ctx.open('view=canvas&graph=monkey-testing')
+  const legend = await ctx.text('[data-pg="legend-toggle"]')
+  assertEqual(legend, folded, 'the legend mark, on the canvas')
+})
 
 check('inspector', 'Submit appears with the first keystroke and writes the instruction', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=triage')
