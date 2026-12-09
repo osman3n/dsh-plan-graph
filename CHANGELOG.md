@@ -568,6 +568,15 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **The start and the expected result were unreadable in their own fields.**
+  The framing row split the leftover width evenly between its two text inputs
+  and the `Draft start and result` button, so the longest values were cut off
+  by the field that held them: measured fraction visible, at 1280 93% for the
+  expected result, at 760 73% and 38%, and at 390 the start **14%** and the
+  expected result under two characters. Below 960px each field takes the whole
+  row now; at 390 they show 96% and 53%, and above 960 nothing changed because
+  the row already fits. A new clickthrough check measures it.
+
 - **A control that had been pressed went silent while the host was thinking.**
   Nothing bounded a host call, so a promise that never settled left `busy` true
   for as long as the page lived: measured 1.5s and 10.5s after pressing

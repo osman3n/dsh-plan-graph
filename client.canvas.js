@@ -1351,6 +1351,15 @@ window.__ModuleLoader__.load({
       '.pg-side{flex:0 0 auto;width:auto;max-height:44%;border-left:0;',
       'border-top:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-frame{flex-wrap:wrap}',
+      /* The two fields shared the row equally, so a narrow window divided the
+       * little width there was between them and the button kept all of its
+       * label. Measured at 390px: each field got 107px, the start input 79px
+       * (14% of the value it holds) and the expected-result input 28px — one
+       * and a half characters of the sentence that says what the run must
+       * produce, beside a 131px "Draft start and result". At 760px it was
+       * still 38%. Below 960px there is no width left to share, so each field
+       * takes the whole row and the label stops costing three quarters of it. */
+      '.pg-frame-field{flex:1 1 100%}',
       '.pg-legend{max-width:200px}',
       '}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'

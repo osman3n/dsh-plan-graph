@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4317 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4326 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 882 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1000,7 +1000,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 88 checks that click the toolbar
+  boots the same page and drives it through CDP: 89 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1148,6 +1148,26 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   box and the answer is under 300px — the number that would have caught the old
   layout, where it was two rows. Proved by putting the pair back in the toolbar:
   `FAIL ... 1 failed, 2 passed`, then restored.
+
+- **The two sentences the whole plan is about could not be read in either
+  field that held them.** The framing row carries the start and the expected
+  result — the pair the plan is judged by — and `.pg-frame-field{flex:1 1 0}`
+  made the two fields split the leftover width evenly instead of growing to fit
+  their text, with a `Draft start and result` button keeping all of its label.
+  Measured as the fraction of each value that is actually visible (the field's
+  content box against its own text width): at 1280 the expected result showed
+  93% of itself, at 1000 63%, at 760 the start 73% and the expected result 38%,
+  and at 390 **the start 14%** — 79px of field for 316px of text — and the
+  expected result **under two characters**. So this was not a phone problem
+  with a phone fix; it was a field that never asked for the room its own value
+  needed. Below 960px each field now takes the whole row
+  (`.pg-frame-field{flex:1 1 100%}` inside the media query that already wrapped
+  the row). Measured after, at 390: the start field 338px and the expected
+  result 286px, showing 96% and 53%; at 760 both show 100%; at 1000 and 1280
+  nothing moved, because above 960 there is width enough to share. New check
+  `the framing row gives its two fields the width of the row` measures all of
+  that in a real window and proved red by deleting the rule (`at 390px the
+  start field is 79px wide`).
 
 - **An empty pane was taking a fifth of the window, and letting go of it
   exposed a real defect.** The side pane was painted on every screen at
@@ -1513,7 +1533,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 88 controls, each pressed and checked against the host
+npm run clickthrough    # 89 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

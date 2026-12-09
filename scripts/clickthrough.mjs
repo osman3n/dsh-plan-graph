@@ -2890,6 +2890,47 @@ check('layout', 'a phone-sized window still renders a usable editor', async (ctx
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
+  /* The start and the expected result are the two sentences the whole plan is
+   * about, and they shared the row equally with a button that kept all of its
+   * label. Measured at 390px before the fix: each field got 107px, the start
+   * input 79px - 14% of the 61 characters it holds - and the expected-result
+   * input 28px, which is less than one character of the 90 it holds. At 760px
+   * it was still 38%, so this was not only a phone problem. Below 960px each
+   * field now takes the whole row. */
+  await ctx.open('view=canvas&graph=release-gate-review')
+  await ctx.resize(390, 844)
+  const phone = await ctx.evaluate(`(function(){
+    function room(sel){
+      var el = document.querySelector(sel);
+      if (!el) return null;
+      var cs = getComputedStyle(el);
+      var inner = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var canvas = document.createElement('canvas').getContext('2d');
+      canvas.font = cs.fontSize + ' ' + cs.fontFamily;
+      var full = canvas.measureText(el.value).width;
+      return { width: Math.round(el.getBoundingClientRect().width),
+               chars: el.value.length,
+               shows: Math.round(100 * Math.min(1, inner / full)) };
+    }
+    var frame = document.querySelector('.pg-frame').getBoundingClientRect();
+    return { start: room('[data-pg="frame-start"]'),
+             expected: room('[data-pg="frame-expected"]'),
+             frameH: Math.round(frame.height) };
+  })()`)
+  assert(phone.start && phone.expected, 'a framing field is missing at 390px')
+  assert(phone.start.width > 200, `at 390px the start field is ${phone.start.width}px wide`)
+  assert(phone.expected.width > 200, `at 390px the expected-result field is ${phone.expected.width}px wide`)
+  assert(phone.start.shows >= 80,
+    `at 390px the start field shows ${phone.start.shows}% of the ${phone.start.chars} characters it holds`)
+  assert(phone.expected.shows >= 45,
+    `at 390px the expected-result field shows ${phone.expected.shows}% of the ${phone.expected.chars} it holds`)
+  /* One row each is the point: if the fields stayed side by side the row would
+   * still be 39px tall, and the two numbers above would be back to 107px. */
+  assert(phone.frameH > 60, `at 390px the framing row is still a single ${phone.frameH}px row`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
 check('turn card', 'the card for a paused run says it paused, and Open reaches the host', async (ctx) => {
   /* The turn card is the one surface that renders inside the conversation
    * rather than in a panel, and it was the only one with no test at all. It
