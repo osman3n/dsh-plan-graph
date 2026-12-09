@@ -140,7 +140,7 @@ window.__ModuleLoader__.load({
       'mode.title': 'Graphy Planner',
       'mode.enforce': 'Enforce',
       'mode.advisory': 'Advisory',
-      'card.nodeCount': '{count} nodes',
+      'card.nodeCount': '{count} steps',
       'action.approve': 'Approve',
       'action.keepPlanning': 'Keep planning',
       'action.releaseGate': 'Continue the run',

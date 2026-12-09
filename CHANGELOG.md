@@ -27,6 +27,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The editor called a step a node, on the same screen.** The toolbar read
+  `Add node` above a pane that read `Edit this step`; the wire count said
+  `{nodes} nodes, {edges} edges` beside a heading that said
+  `Connection details`. Sixteen values said each word. Every value a person can
+  read now says **step** and **connection** — 19 English and 21 Chinese
+  replacements across the four tables, and the `client.surfaces.js` mirror — and
+  `tests/vocabulary.mjs` fails on any value that drifts back. Host sentences
+  about the document keep the word `node`.
+
 - **The toolbar's left side stated the mode twice over and the saved state when
   there was nothing to say.** `Enforce` sat in a 54px bordered chip beside a
   59px `Running` chip — the same box for a setting and for the only word on the

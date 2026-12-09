@@ -113,10 +113,10 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the count
-says `55/55 tests passed, 1 skipped`. With it, `56/56 tests passed`.
+says `56/56 tests passed, 1 skipped`. With it, `57/57 tests passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 56 test files, every one of them ran but the Cordis test (that
+`tests/` holds 57 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
@@ -221,8 +221,9 @@ in one keypress, which is the path the keyboard actually uses. Measured, not
 assumed: with nothing selected, `Enter` picks the first step and focuses its
 instruction box in the same press.
 
-The toolbar keeps five controls: **Add node**, **Delete**, **Fit to view**, a
-`⋯` menu holding undo, redo, auto-layout and zoom, and the commit group that
+The toolbar keeps four things: **Add step**, `Delete` once something is
+selected, a `⋯` menu holding undo, redo, fit, auto-layout and zoom, and the
+commit group that
 changes with the run (`Approve` / `Keep planning`, or `Continue the run` at a
 human gate). Reload sits with them and asks once when there are unsaved changes,
 because re-reading the file throws the working copy away. The overlay's `×` asks
@@ -754,7 +755,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   records rather than a crash.
 - **A refusal that listed eight problems of thirteen, and never said so.** The validation
   banner renders a `<ul>` and that list was `slice(0, 8)` with nothing after it — no count, no
-  "more", nothing. Measured by pressing **Add node** twelve times on `release-gate-review` and
+  "more", nothing. Measured by pressing **Add step** twelve times on `release-gate-review` and
   then **Save**: thirteen problems, eight on screen, and a person who fixes those eight and
   presses Save again gets the same sentence back with five problems nobody had mentioned.
   One round trip per batch, and no way to learn how many there are. The cap stays, because a
@@ -1178,7 +1179,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   The toolbar did carry real dead weight. `Delete` rendered always and disabled
   until something was selected; `Save` was a primary button greyed out for the
   whole life of a clean plan, which made it the loudest control in the bar and
-  the least useful; `Fit to view` sat beside `Add node` at equal weight for
+  the least useful; `Fit to view` sat beside `Add step` at equal weight for
   something a person does occasionally. Now `Delete` is absent until there is a
   selection, `Save` appears exactly when the plan differs from the file,
   `Fit to view` lives in the overflow menu with its `0` hint on the row, the
@@ -1438,7 +1439,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 - **An empty pane was taking a fifth of the window, and letting go of it
   exposed a real defect.** The side pane was painted on every screen at
   `flex: 0 0 336px`, and until something was selected all it held was one grey
-  line, `Select a node to edit it.` Measured at 1280x800: the canvas was
+  line, `Select a step to edit it.` Measured at 1280x800: the canvas was
   **1103px of a 1280px window**, and a six-step plan only fitted **five** of its
   cards; at 1440 it was 1352 of 1440. The pane now mounts when there is
   something to show, and the canvas measured **1280px** and fitted all six
@@ -1592,7 +1593,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 - **The step ceiling says so instead of swallowing the press.** The canvas
   refuses a graph past eighty steps, and the server refuses the same graph
   with `too_many_nodes`, but the client's refusal was a bare `return`.
-  Measured at the ceiling: the seventy-fifth press of Add node added nothing,
+  Measured at the ceiling: the seventy-fifth press of Add step added nothing,
   painted nothing, and left the button enabled, so the only reading was that
   the editor had stopped working. The press now answers with the limit, and
   the button carries `aria-disabled` and states the limit as its title before
@@ -1715,7 +1716,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   and `aria-keyshortcuts` appeared nowhere in the chunk, so a screen reader was
   told nothing about any of them — and the README justified hiding undo, redo,
   layout and zoom inside the `⋯` menu with "every one of them already has a
-  keyboard shortcut", which was true and undiscoverable. `Add node`, `Delete`,
+  keyboard shortcut", which was true and undiscoverable. `Add step`, `Delete`,
   `Fit to view`, `Save` and the five menu rows now carry the key that drives
   them, and the legend footer lists the seven a sighted keyboard user has no
   other way to learn. The sentence behind `editor.keyboard` had been stale since
@@ -1831,10 +1832,28 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   including a gate probe proving the release control appears for a `human` cursor
   and not for a `task` cursor.
 
+- **The editor calls a step a step, and a wire a connection.** Sixteen GUI
+  strings said "node" where sixteen said "step", and the two sat on one screen:
+  the toolbar read `Add node` directly above a pane reading `Edit this step`,
+  `Connect to another step`, `Pick a step…`. The wire count said
+  `{nodes} nodes, {edges} edges` while the inspector's heading said
+  `Connection details`, and `editor.edgeFailed` said `Failed edge` in the same
+  panel. Every value a person can read now says step and connection — nineteen
+  English and twenty-one Chinese replacements across the four tables, plus the
+  `client.surfaces.js` mirror — and `tests/vocabulary.mjs` reads every value in
+  all four, strips the `{placeholders}` first, and fails on any value that still
+  names a node or an edge. Key names, payload fields and the host's own
+  sentences (`Node "x" has no exit for this outcome`, `describeEntry`'s
+  `node "survey" (task)`) keep their wording: they name the document, not the
+  thing a person edits. Proved red three ways — putting `Add node` back failed
+  three checks including *the button and the pane it opens use one word for one
+  thing*, changing only the `client.locale.js` copy failed the mirror scan, and
+  putting 节点 back in the Chinese table failed two.
+
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 56 tests; exit non-zero on the first one that fails
+npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 100 controls, each pressed and checked against the host
 ```

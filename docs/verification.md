@@ -860,7 +860,7 @@ entry as open.
 | 5p | a card is sized to the largest thing it can be asked to show | PASS (125px of content in a 104px box was drawn over the chips; the card is 132px and two assertions hold both halves) |
 | 5ad | an empty side pane does not take a column, and selecting does not re-fit the plan | PASS (canvas 1103px -> 1280px of 1280; the viewport observer it exposed dropped the world 0.7228 -> 0.55 on the first click) |
 | 5aa | a connection can be made without a pointer, and the picker cannot offer one it will refuse | PASS (drag-only port replaced by a select; the row becomes a sentence when nothing is left to link) |
-| 5q | Enter activates the control that has focus, and still opens the step from the canvas | PASS (before the guard, Enter on Add node added nothing while Space added one) |
+| 5q | Enter activates the control that has focus, and still opens the step from the canvas | PASS (before the guard, Enter on Add step added nothing while Space added one) |
 | 5y | the review answer sits on the same row as the sentence it answers | PASS (measured at 1280: the answer moved from the toolbar's next row to the note box's own row; the duplicated `In review` chip is suppressed) |
 | 5ai | the heading says something the screen does not already say | PASS (it read the plan title the toolbar prints 39px lower; it reads the plan directory now) |
 | 5ah | a dialog is as tall and as wide as what it holds, and its rows fit inside it | PASS (the plan index was 730px tall for 190px of content with 506px blank, 1514px wide for a 760px list with 377px empty on each side, and its rows were 784px in that list; 794x241 for 241px of content now, and no sideways scroll at 1280, 900, 760, 560 or 420) |
@@ -889,6 +889,7 @@ entry as open.
 | 6b | activation in the running process | PASS (F3 closed: all four tools and `plan-graph.turn` live) |
 | 6k | the bar states the mode once, and says nothing about the saved state while there is nothing to say | PASS (the mode chip and `Saved` shared a row with the run state: 53px of lead reclaimed, `Saved` no longer printed, refresh labelled; `tests/bar-lead.mjs` proved red four ways) |
 | 6p | Enter in an empty feedback box sends no decision | PASS (it used to answer the host with `reject ""`; it now sends nothing until a line is typed) |
+| 6q | the editor calls a step a step and a wire a connection | PASS (16 GUI strings said node where 16 said step, and `Add node` sat above a pane saying `Edit this step`; 19 EN and 21 ZH values changed, and a guard fails on any that drifts back) |
 | 6o | a port keeps a grab area you can hit at any zoom | PASS (7px of screen at the default zoom and 7px zoomed out became 15px and 17px) |
 | 6n | a wire keeps the same press band at every zoom | PASS (14 world px measured 9px of screen at the default zoom and 7px two steps out; `non-scaling-stroke` makes it 15px at both) |
 | 6m | a refusal that cannot change offers no retry, and the one that can still does | PASS (`launcher=error` reissued `state, load` and repainted the identical note; the empty list still retries and still issues `list`) |
