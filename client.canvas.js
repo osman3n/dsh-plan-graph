@@ -1067,7 +1067,7 @@ window.__ModuleLoader__.load({
       '.pg-bar{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-bar-lead{display:flex;align-items:center;gap:6px;min-width:0}',
       '.pg-bar-meta{font-size:11px;color:var(--pg-text-dim);white-space:nowrap;',
-      'overflow:hidden;text-overflow:ellipsis;max-width:34ch}',
+      'overflow:hidden;text-overflow:ellipsis;max-width:44ch}',
       '.pg-group{display:flex;align-items:center;gap:4px}',
       '.pg-group--end{margin-left:auto}',
       '.pg-zoomctl{display:flex;align-items:center;border:1px solid var(--dsw-alias-border-l2);',
@@ -1165,7 +1165,11 @@ window.__ModuleLoader__.load({
       '.pg-review-input:focus{border-color:var(--dsw-alias-brand-primary)}',
       '.pg-review-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}',
       '.pg-chip{display:inline-flex;align-items:center;gap:4px;padding:1px 8px;border-radius:5px;font-size:11px;line-height:18px;border:1px solid var(--dsw-alias-border-l2);color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-layer-2);white-space:nowrap}',
-      '.pg-chip--brand{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
+      /* The warn token is a fill, not a text colour: measured raw on the bar it
+         came out 2.15:1 on white. Mixed 60% toward the primary label, the same
+         way --pg-text-dim and the Start/Finish badges already are, it reads
+         4.95:1 in the light palette and 9.68:1 in the dark one. */
+      '.pg-bar-mode--advisory{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary))}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pg-chip--blocked{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}',
       '.pg-chip--failed{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}',
@@ -3890,7 +3894,13 @@ window.__ModuleLoader__.load({
             'div',
             { className: 'pg-bar-lead' },
             h('span', { className: 'pg-bar-title' }, doc.title || t('editor.title')),
-            props.mode ? h('span', { className: 'pg-chip pg-chip--brand' }, t('mode.' + props.mode)) : null,
+            /* The mode used to be a bordered chip on this line, at the same
+               weight as the run status beside it. Measured at 1280 it held 54px
+               of the lead and never changed: the loudest thing in the row was
+               the fact that nothing had happened. It is a setting, not an
+               event, so it moved down into the provenance line where it still
+               reads at every width, and the run status is now the only badge
+               here. */
             /* Every state but review is stated only here, so the chip stays.
                In review it would be the second `In review` on the same screen
                forty pixels apart: the band above already opens with the words,
@@ -3904,13 +3914,24 @@ window.__ModuleLoader__.load({
           h(
             'span',
             { className: 'pg-bar-meta' },
-            /* Revision and save state only. The node and edge counts were
-             * repeated here from the legend and the overlay, and a line of
-             * three facts all saying "nothing has happened yet" is noise on
-             * an empty plan. */
+            /* The mode, the revision, and the one fact that is not the
+             * default. The node and edge counts were dropped from here
+             * because the legend and the overlay both already state them.
+             * `Saved` was dropped because it is the resting state: the line
+             * says `Unsaved changes` when there is something to save and is
+             * silent when there is not, which is the same rule the bar's
+             * buttons follow. `advisory` is tinted because it is the mode
+             * where a gate warns instead of denying. */
+            props.mode
+              ? h(
+                  'span',
+                  { className: cx(props.mode === 'advisory' && 'pg-bar-mode--advisory') },
+                  t('mode.' + props.mode)
+                )
+              : null,
+            props.mode ? ' \u00b7 ' : '',
             t('editor.revision', { revision: doc.revision }) +
-              ' \u00b7 ' +
-              (dirty ? t('editor.dirty') : t('editor.saved'))
+              (dirty ? ' \u00b7 ' + t('editor.dirty') : '')
           ),
           h('span', { className: 'pg-bar-gap' }),
           /* The bar keeps only what a person reaches for while looking at the
@@ -4119,14 +4140,14 @@ window.__ModuleLoader__.load({
               'button',
               {
                 type: 'button',
-                className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : 'pg-btn--icon'),
+                className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : ''),
                 'data-pg': confirmRefresh ? 'refresh-confirm' : 'refresh',
                 onClick: refresh,
                 disabled: busy,
                 title: confirmRefresh ? t('action.discardChanges') : t('action.refresh'),
                 'aria-label': confirmRefresh ? t('action.discardChanges') : t('action.refresh')
               },
-              confirmRefresh ? t('action.discardChanges') : '\u21bb'
+              confirmRefresh ? t('action.discardChanges') : t('action.refresh')
             )
           )
         ),

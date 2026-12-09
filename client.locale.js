@@ -154,7 +154,6 @@ window.__ModuleLoader__.load({
       'editor.edgeHint': "Drag from a node's link port to another node to connect them.",
       'editor.keysFoot': 'n add · Enter open · Del delete · L layout · + − zoom · 0 fit · Ctrl+Z undo',
       'editor.dirty': 'Unsaved changes',
-      'editor.saved': 'Saved',
 
       'review.title': 'Review this plan',
       'review.pending': 'Waiting for your decision. The run has not started.',
@@ -348,7 +347,6 @@ window.__ModuleLoader__.load({
       'editor.edgeHint': '从节点的连接端口拖到另一个节点即可连线。',
       'editor.keysFoot': 'n 添加 · Enter 打开 · Del 删除 · L 排版 · + − 缩放 · 0 适应 · Ctrl+Z 撤销',
       'editor.dirty': '有未保存的更改',
-      'editor.saved': '已保存',
 
       'review.title': '审阅这份计划',
       'review.pending': '等待你的决定。运行尚未开始。',

@@ -115,7 +115,6 @@
   "editor.edgeHint": "Drag from a node's link port to another node to connect them.",
   "editor.keysFoot": "n add · Enter open · Del delete · L layout · + − zoom · 0 fit · Ctrl+Z undo",
   "editor.dirty": "Unsaved changes",
-  "editor.saved": "Saved",
   "review.title": "Review this plan",
   "review.pending": "Waiting for your decision. The run has not started.",
   "review.feedbackLabel": "What should change?",
