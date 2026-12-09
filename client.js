@@ -198,14 +198,14 @@ window.__ModuleLoader__.load({
      * as a single thought and grow. Every field here is a value the host will
      * accept, so "New plan" cannot fail validation for being empty.
      */
-    function blankDraft(title, instruction) {
+    function blankDraft(title, stepTitle, instruction) {
       return {
         title: str(title) || 'Untitled plan',
         nodes: [
           {
             id: 'start',
             kind: 'task',
-            title: 'First step',
+            title: str(stepTitle) || 'First step',
             instruction: str(instruction) || 'Describe what happens in this step.',
             position: { x: 96, y: 96 }
           }
@@ -1111,7 +1111,12 @@ window.__ModuleLoader__.load({
          * review. Then the editor adopts it by id, so it opens on it. */
         const onCreate = useCallback(
           function () {
-            return bridge.submit(blankDraft(), sessionId).then(function (result) {
+            /* The seed is text the person will read and edit, so it comes
+             * from the dictionary rather than being English in every locale. */
+            return bridge.submit(
+              blankDraft(t('editor.untitledPlan'), t('editor.newStep'), t('editor.newStepInstruction')),
+              sessionId
+            ).then(function (result) {
               const graphId = str(result && result.graphId);
               revisionRef.current = num(result && result.revision);
               /* A tab cannot open itself through the store, so it adopts the
@@ -1125,7 +1130,7 @@ window.__ModuleLoader__.load({
               return result;
             });
           },
-          [bridge, sessionId, inline]
+          [bridge, sessionId, inline, t]
         );
 
         /* Closing means different things per home. The dialog closes; a tab

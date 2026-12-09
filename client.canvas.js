@@ -3088,7 +3088,11 @@ window.__ModuleLoader__.load({
           }
           const want = NODE_KINDS.indexOf(kind) >= 0 ? kind : 'task';
           const center = world || { x: 120, y: 120 };
-          const title = nextNodeTitle(previous, t('nodeKind.' + want));
+          /* The default name is not the kind: the kind is already a chip on
+           * the card and the id is derived from this name, so naming a step
+           * after its kind made a fresh card say "Task" three times and left
+           * every new step looking like a duplicate of the last. */
+          const title = nextNodeTitle(previous, t('editor.newStep'));
           const id = nextNodeId(previous, title, want);
           const node = {
             id: id,

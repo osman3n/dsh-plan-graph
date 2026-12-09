@@ -154,6 +154,21 @@ check(
   en['editor.moreFields'] + ' / ' + zh['editor.moreFields']
 )
 
+/* A default name must not be the kind's own label. A fresh card shows the kind
+ * as a chip and the name as the title, so a name equal to the chip prints the
+ * same word twice — which is what a new step used to be: "Task" in the chip,
+ * "Task" as the title and "task" as the id, three times on one card. */
+const KINDS = ['task', 'check', 'decide', 'human', 'delegate']
+const clashes = []
+for (const kind of KINDS) {
+  for (const [code, table] of [['en', en], ['zh', zh]]) {
+    if (table['editor.newStep'] === table['nodeKind.' + kind]) clashes.push(code + ':' + kind)
+  }
+}
+check('no default name is the same word as a kind', clashes.length === 0, clashes.join(', '))
+check('the seed of a new plan comes from the dictionary', /blankDraft\(t\('editor\.untitledPlan'\), t\('editor\.newStep'\), t\('editor\.newStepInstruction'\)\)/.test(readFileSync('./client.js', 'utf8')), 'client.js')
+check('and it really read five kinds in both tables', KINDS.length === 5 && Object.keys(en).length > 100 && Object.keys(zh).length > 100, KINDS.length + ' kinds')
+
 console.log('\n' + passed + ' passed, ' + fails.length + ' failed')
 if (fails.length) {
   for (const failure of fails) console.log('  ! ' + failure)

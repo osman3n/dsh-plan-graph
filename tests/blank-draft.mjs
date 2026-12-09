@@ -31,5 +31,12 @@ check('a blank draft has one node', draft.nodes.length === 1)
 check('a blank draft has no edges', draft.edges.length === 0)
 check('one node with no edges is legal', checked.problems.every((p) => !/at least 1 node/.test(JSON.stringify(p))))
 
+/* The seed is text a person reads and edits, so the launcher passes it in. The
+ * literals stay as fallbacks for a caller that has no dictionary, but the plan
+ * a Chinese reader creates must not be seeded in English. */
+const named = blankDraft('A plan', 'A step', 'Do a thing')
+check('the caller can name the plan and its first step', named.title === 'A plan' && named.nodes[0].title === 'A step' && named.nodes[0].instruction === 'Do a thing', JSON.stringify([named.title, named.nodes[0].title]))
+check('a caller-named seed still validates', graph.validateGraph(named, { maxNodes: 80, maxEdges: 160, workspaceRoot: process.cwd() }).problems.length === 0)
+
 console.log(failed === 0 ? 'ALL CHECKS PASSED' : 'FAILED ' + failed)
 process.exit(failed === 0 ? 0 : 1)

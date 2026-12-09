@@ -148,7 +148,12 @@ check('a free id is found even when the plain one is taken', nextNodeId(clash, '
 /* ---- 4. the constructor actually uses both ---------------------------- */
 const createBody = SOURCE.slice(SOURCE.indexOf('const createNodeAt = useCallback('))
 const createSlice = createBody.slice(0, createBody.indexOf('[commit, setSelection, t]'))
-check('a new step takes a numbered name', /const title = nextNodeTitle\(previous, t\('nodeKind\.' \+ want\)\)/.test(createSlice), createSlice.match(/const title = [^\n]*/)?.[0])
+/* The name a new step takes is a NAME, not its kind: the kind is already a chip
+ * on the card and the id is derived from this same string, so naming it after
+ * the kind made a fresh card say "Task" three times and numbered the duplicates
+ * of a word that was never a name to begin with. */
+check('a new step is named by the dictionary, not by its kind', /const title = nextNodeTitle\(previous, t\('editor\.newStep'\)\)/.test(createSlice), createSlice.match(/const title = [^\n]*/)?.[0])
+check('and the old kind-named constructor is gone', !/nextNodeTitle\(previous, t\('nodeKind\./.test(SOURCE))
 check('a new step derives its id with the kind as the fallback stem', /const id = nextNodeId\(previous, title, want\)/.test(createSlice), createSlice.match(/const id = [^\n]*/)?.[0])
 check('the constructor is the only place a step is built', (SOURCE.match(/= nextNodeId\(/g) || []).length === 1, (SOURCE.match(/= nextNodeId\(/g) || []).length + ' call sites')
 

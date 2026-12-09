@@ -704,6 +704,29 @@ function makeContext(cdp) {
 /* 1. the toolbar                                                     */
 /* ------------------------------------------------------------------ */
 
+check('toolbar', 'a new step is not named after the kind it already shows', async (ctx) => {
+  /* The card carries its kind as a chip and its id is derived from its name, so
+   * a name equal to the kind printed the same word twice on one card and made
+   * every fresh step read like a copy of the last one. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="add-node"]')
+  const named = await ctx.evaluate(`(function(){
+    var card = document.querySelector('.pg-node[aria-selected="true"]');
+    if (!card) return null;
+    var kind = card.querySelector('.pg-node-kind');
+    var title = card.querySelector('.pg-node-title');
+    return {
+      id: card.getAttribute('data-node-id'),
+      kind: kind ? kind.textContent.trim() : '',
+      title: title ? title.textContent.trim() : ''
+    };
+  })()`)
+  assert(named && named.kind, 'the new step shows no kind at all')
+  assert(named.title, 'the new step has no name at all')
+  assert(named.title !== named.kind, `the new step is named "${named.title}", which is already the chip beside it`)
+  assert(named.title !== named.id, `the new step is named after its own id ("${named.id}")`)
+})
+
 check('toolbar', 'Add step puts one step on the canvas and selects it', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.count('.pg-node')
@@ -2146,10 +2169,18 @@ check('keyboard', 'the right-click menu can be opened, walked and answered from 
     /Unsaved|unsaved/i.test(await ctx.text('.pg-bar-meta')),
     'the step was added without the plan being marked as changed'
   )
-  assertEqual(await nodeSelected(), 'task', 'the step the menu added is not the step that is now selected')
+  /* A step's id derives from its name and its name now comes from the
+   * dictionary, so pinning the literal slug "task" tested the old default name
+   * rather than the property here: that the step the menu added is the one that
+   * ended up selected, and that the canvas agrees with the menu about it. */
+  const added = await nodeSelected()
+  assert(
+    added !== 'none' && added !== behind,
+    `the step the menu added is not the step now selected: still ${added}`
+  )
   assertEqual(
     await ctx.evaluate(`document.querySelector('.pg-root').getAttribute('aria-activedescendant')`),
-    'pg-opt-task',
+    'pg-opt-' + added,
     'the canvas and the menu disagree about which step is current'
   )
 
