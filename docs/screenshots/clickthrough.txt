@@ -1,4 +1,4 @@
-plan-graph click-through — 93 checks
+plan-graph click-through — 94 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -35,6 +35,7 @@ PASS  canvas · A click that never moved clears the selection
 PASS  canvas · Shift and drag selects several steps
 PASS  canvas · The legend hides, comes back, and can be dragged
 PASS  canvas · The legend key folds away and the canvas gets its height back
+PASS  canvas · A label on a wire is not buried under the card it crosses
 PASS  keyboard · n adds a step
 PASS  keyboard · The arrow keys cycle the selection and Escape closes the editor
 PASS  keyboard · the arrows reach a connection, which the pointer could always do
@@ -94,4 +95,4 @@ PASS  contrast · every label clears WCAG AA in both palettes
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-93/93 passed
+94/94 passed

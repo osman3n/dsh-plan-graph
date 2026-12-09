@@ -342,71 +342,70 @@
       portProblems.length ? portProblems.slice(0, 6).join('; ') :
         cards.length + ' in-ports and ' + cards.length + ' out-ports clear')
 
-    /* 2d. the edge labels are painted last. Each edge is a later-painting
-     * sibling of the one before it, so a label drawn inside its own edge group
-     * is struck through by the line of the NEXT edge: measured on the release
-     * gate, "the VDI host" was crossed by edges 2 and 6, and on the palette
-     * "dumb" by edge 2.
+    /* 2d. the edge labels are painted after every visible edge path, and after
+     * the cards. The labels used to live in the wire <svg>, and that layer
+     * paints BEFORE `.pg-world`, so any plate whose midpoint landed under a
+     * card was covered by it: measured on the release gate, "ship without a
+     * smoke" - the predicate that sends the run back - sat 100% under the gate
+     * card. It was drawn and unreadable.
+     *
+     * The fix is a second <svg> (`.pg-edge-labels`) that comes after the cards.
+     * The wires stay below them on purpose: a wire lifted over a card would
+     * strike a line through the title it connects.
      *
      * This is asserted structurally rather than by sampling pixels, and the
      * difference matters. The plates are 18px tall and the lines are 1.5-2px,
      * so four corner samples almost never land on a crossing: a pixel check
      * passed even with the defect deliberately restored, which makes it worse
      * than no check at all. The property that actually holds is about DOM
-     * order - every label group comes after every edge group within the same
-     * transformed parent - and that is directly observable.
+     * order, and that is directly observable.
      *
      * `.pg-edge-hit` is deliberately NOT part of this: it is a 14px transparent
      * stroke that exists only to be clicked, and it paints nothing. */
     var labelProblems = []
     var labelled = 0
     var svg = viewport.querySelector('svg.pg-edges')
-    if (svg) {
-      /* NB: named `edgeWorld`, not `world`. `var` is function-scoped, so a
-       * second `var world` here silently reassigned the `.pg-world` element the
-       * fit assertions measure below - and because the noscale injection
-       * touches `.pg-world`'s transform, fit.scale then read a DIFFERENT
-       * element, stayed green, and the --self-test reported the injection as
-       * having no effect. One name, one meaning. */
-      var edgeWorld = svg.querySelector('g')
-      var kids = edgeWorld ? Array.prototype.slice.call(edgeWorld.children) : []
-      var lastEdge = -1
-      var firstLabel = -1
-      kids.forEach(function (child, index) {
-        var cls = (child.getAttribute && child.getAttribute('class')) || ''
-        var isLabel = child.querySelector && child.querySelector('.pg-edge-label-bg')
-        if (isLabel) {
-          labelled += 1
-          if (firstLabel < 0) firstLabel = index
-        } else if (index < (firstLabel < 0 ? Infinity : firstLabel)) {
-          lastEdge = index
-        }
-      })
-      var plates = viewport.querySelectorAll('.pg-edge-label-bg').length
-      if (plates === 0) {
-        labelProblems.push('no edge label plate was painted at all')
-      } else if (firstLabel < 0) {
-        labelProblems.push(plates + ' label plates exist but none sits in its own group')
-      } else if (firstLabel < lastEdge) {
-        labelProblems.push('a label group is painted before a later edge group')
-      }
-      /* A second, independent way to see the same thing: no visible edge path may
-       * be a later sibling of the label holder. */
-      var afterLabel = kids.slice(firstLabel < 0 ? kids.length : firstLabel + labelled)
-        .filter(function (child) {
-          var cls = (child.getAttribute && child.getAttribute('class')) || ''
-          return cls.split(/\s+/).indexOf('pg-edge') >= 0 &&
-            cls.split(/\s+/).indexOf('pg-edge-hit') < 0
-        })
-      if (afterLabel.length) {
-        labelProblems.push(afterLabel.length + ' visible edge path(s) painted after the labels')
-      }
+    var labelLayer = viewport.querySelector('svg.pg-edge-labels')
+    /* NB: named `cardLayer`, not `world`. `var` is function-scoped, so a
+     * second `var world` here silently reassigns the `.pg-world` element the
+     * fit assertions measure below - and because the noscale injection touches
+     * `.pg-world`'s transform, fit.scale then reads a DIFFERENT element, stays
+     * green, and the --self-test reports the injection as having no effect.
+     * One name, one meaning. */
+    var cardLayer = viewport.querySelector('.pg-world')
+    var plates = viewport.querySelectorAll('.pg-edge-label-bg').length
+
+    if (!svg) {
+      labelProblems.push('the wire layer is missing')
+    } else if (!labelLayer) {
+      labelProblems.push('the label layer is missing, so labels paint under the cards again')
+    } else if (!cardLayer) {
+      labelProblems.push('the card layer is missing')
+    } else if (plates === 0) {
+      labelProblems.push('no edge label plate was painted at all')
     } else {
-      labelProblems.push('the edge layer is missing')
+      /* The three facts that make the fix work, in the order they matter. */
+      if (!(svg.compareDocumentPosition(cardLayer) & 4)) {
+        labelProblems.push('the wires no longer paint before the cards')
+      }
+      if (!(cardLayer.compareDocumentPosition(labelLayer) & 4)) {
+        labelProblems.push('the labels no longer paint after the cards')
+      }
+      /* Within the label layer every plate must be a direct child group, so a
+       * later line cannot be struck through a plate inside the same layer. */
+      var labelWorld = labelLayer.querySelector('g')
+      var kids = labelWorld ? Array.prototype.slice.call(labelWorld.children) : []
+      kids.forEach(function (child) {
+        var isLabel = child.querySelector && child.querySelector('.pg-edge-label-bg')
+        if (isLabel) labelled += 1
+      })
+      if (labelled !== plates) {
+        labelProblems.push(labelled + ' label group(s) hold ' + plates + ' plate(s)')
+      }
     }
     add('clip.labels', labelProblems.length === 0,
       labelProblems.length ? labelProblems.join('; ') :
-        labelled + ' label group(s) painted after every visible edge path')
+        labelled + ' label group(s) painted above every card, wires below them')
 
     /* -- 3. defect 3: the initial view is a fit ---------------------- */
     var transform = window.getComputedStyle(world).transform

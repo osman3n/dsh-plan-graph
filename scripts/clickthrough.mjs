@@ -1452,6 +1452,70 @@ check('canvas', 'The legend key folds away and the canvas gets its height back',
 /* 3. the keyboard                                                    */
 /* ------------------------------------------------------------------ */
 
+check('canvas', 'A label on a wire is not buried under the card it crosses', async (ctx) => {
+  /* The labels used to be drawn in the same <svg> as the wires, and that svg
+   * paints BEFORE `.pg-world`, so any plate whose midpoint landed under a card
+   * was covered by it. Measured on this graph: the "ship without a smoke"
+   * plate — the predicate that sends the run back — sat 100% under the gate
+   * card. It was painted, and nobody could read it.
+   *
+   * The fix is a second <svg> that paints after the cards. This check pins the
+   * three facts that make it work: the layer exists, it comes after the cards,
+   * and the wires still come before them (a wire lifted over a card would
+   * strike a line through the title it connects, which is worse than the bug).
+   *
+   * The measured cost is recorded rather than hidden: a plate over a card now
+   * hides the letters under it. That is 7.4 x 2.0px of one title's corner,
+   * read as real ink by walking the card's text nodes with a Range, not as the
+   * 284px2 of empty box space an element-box probe reports. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+
+  const paint = await ctx.evaluate(`(function(){
+    var vp = document.querySelector('.pg-viewport');
+    var wire = vp.querySelector('svg.pg-edges');
+    var world = vp.querySelector('.pg-world');
+    var labels = vp.querySelector('svg.pg-edge-labels');
+    var order = Array.prototype.map.call(vp.children, function(c){
+      var cls = c.className && c.className.baseVal !== undefined ? c.className.baseVal : String(c.className || '');
+      return c.tagName.toLowerCase() + (cls ? '.' + cls.split(' ')[0] : '');
+    });
+    var plates = Array.prototype.map.call(vp.querySelectorAll('.pg-edge-label-bg'), function(bg){
+      var g = bg.getBoundingClientRect();
+      var buried = false;
+      Array.prototype.forEach.call(vp.querySelectorAll('.pg-node'), function(card){
+        var c = card.getBoundingClientRect();
+        if (g.left < c.right && g.right > c.left && g.top < c.bottom && g.bottom > c.top) buried = true;
+      });
+      var text = bg.parentNode.querySelector('.pg-edge-label');
+      return { text: text ? text.textContent : '', buried: buried };
+    });
+    return {
+      order: order,
+      wireBeforeWorld: !!(wire && world && (wire.compareDocumentPosition(world) & 4)),
+      worldBeforeLabels: !!(world && labels && (world.compareDocumentPosition(labels) & 4)),
+      hasWire: !!wire, hasWorld: !!world, hasLabels: !!labels,
+      plates: plates
+    };
+  })()`)
+
+  assert(paint.hasWire && paint.hasWorld && paint.hasLabels,
+    'a layer went missing: ' + paint.order.join(' -> '))
+  assert(paint.wireBeforeWorld,
+    'the wires no longer paint under the cards, so a wire crosses a title: ' + paint.order.join(' -> '))
+  assert(paint.worldBeforeLabels,
+    'the labels no longer paint over the cards, so a label can be buried again: ' + paint.order.join(' -> '))
+
+  /* The check only means something if a plate really does land on a card in
+   * this graph. If a future layout moves every label into open space, this
+   * fails rather than going quietly green on a case that no longer exists. */
+  const buried = paint.plates.filter((p) => p.buried)
+  assert(buried.length > 0,
+    'no label lands on a card any more, so this graph cannot prove the fix; plates: ' +
+    paint.plates.map((p) => '"' + p.text + '"' + (p.buried ? ' ON CARD' : '')).join(', '))
+  assert(buried.every((p) => p.text.trim().length > 0),
+    'a plate that lands on a card carries no text')
+})
+
 check('keyboard', 'n adds a step', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.count('.pg-node')

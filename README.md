@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2137 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4344 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4369 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 886 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 432 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1018,7 +1018,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 93 checks that click the toolbar
+  boots the same page and drives it through CDP: 94 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1461,6 +1461,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   right file: `locale/*.json` is the source the tests read, but the page runs
   the `client.locale.js` mirror, so reverting only the JSON left the check green.
 
+- **A wire's label was painted under the card it crossed.** The plates lived in
+  the wire `<svg>`, and that layer is a sibling that paints before `.pg-world`,
+  so every plate whose midpoint landed on a card was covered by it: measured on
+  the release gate, `ship without a smoke` — the predicate that sends the run
+  back — sat 100% under the gate card. It was drawn and unreadable. The labels
+  now live in their own `<svg>` after the cards; the wires deliberately did not
+  move, because a wire lifted over a card would strike a line through the title
+  it connects. The cost is the letters under a plate, and it is one character's
+  corner: measured as real ink through a text `Range`, 7.4 x 2.0px, not the
+  284px² an element-box intersection reports. Two checks hold it — the demo's
+  self-check asserts the layer order and that every plate sits in its own group,
+  and `clickthrough` asserts the three siblings in that order *and* that at
+  least one plate really is over a card, so it cannot go green on a layout where
+  nothing overlaps. Proved red by moving the layer back: `the labels no longer
+  paint after the cards, so a label can be buried again`.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -1598,7 +1614,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 93 controls, each pressed and checked against the host
+npm run clickthrough    # 94 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

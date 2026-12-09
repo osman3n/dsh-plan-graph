@@ -1192,6 +1192,10 @@ window.__ModuleLoader__.load({
       '.pg-viewport.is-panning{cursor:grabbing}',
       '.pg-grid{position:absolute;inset:0;pointer-events:none}',
       '.pg-edges{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}',
+      /* Above `.pg-world` in paint order: a label the reader cannot see is not
+         a label. Sits after it in the DOM (see the render tree) and takes no
+         pointer events, so grabbing a card under a plate still works. */
+      '.pg-edge-labels{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}',
       '.pg-edge-line{fill:none;stroke:var(--dsw-alias-border-l2);stroke-width:1.5}',
       '.pg-edge-arrow{fill:var(--dsw-alias-border-l2);stroke:none}',
       '.pg-edge-hit{fill:none;stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}',
@@ -4145,21 +4149,6 @@ window.__ModuleLoader__.load({
                     }
                   });
                 }),
-                /* Second pass: every label after every line. Same transform, so
-                 * the labels sit exactly where they were authored. */
-                doc.edges.map((edge) => {
-                  const geometry = edgeGeometry(
-                    nodeMap.get(edge.from),
-                    nodeMap.get(edge.to),
-                    parallelOf(edge)
-                  );
-                  if (!geometry) return null;
-                  return h(
-                    'g',
-                    { key: 'label-' + edge.id },
-                    edgeLabelNode(edge, geometry, t)
-                  );
-                }),
                 draft
                   ? (function drawDraft() {
                       const fromNode = nodeMap.get(draft.from);
@@ -4223,6 +4212,42 @@ window.__ModuleLoader__.load({
                     setFocusToken((value) => value + 1);
                   },
                   onPortPointerDown: (event) => beginEdgeDraft(event, node)
+                })
+              )
+            ),
+            /* The labels live in their own <svg> above the cards, not in the
+               wire layer, because the wire layer is a sibling that paints
+               BEFORE `.pg-world`: every plate whose midpoint landed under a
+               card was covered by it. Measured on release-gate-review, the
+               "ship without a smoke" plate sat 100% under the gate card — the
+               predicate that sends the run back was invisible.
+               Only the LABELS are lifted. The wires stay below on purpose: a
+               wire is a long thin line, and drawn over a card it would strike
+               through the title it connects. The plates share this layer's
+               transform, so no label moves: `tests/parallel-edges.mjs` pins the
+               lone-edge label to the exact midpoint and the two-edge pair to
+               20px apart, and both still hold.
+               The cost is honest and small: a plate over a card now hides the
+               letters underneath it. Measured as real ink, not box area, that
+               is 7.4 x 2.0px of one title's corner. */
+            h(
+              'svg',
+              { className: 'pg-edge-labels', 'aria-hidden': 'true' },
+              h(
+                'g',
+                { transform: 'translate(' + view.tx + ' ' + view.ty + ') scale(' + view.k + ')' },
+                doc.edges.map((edge) => {
+                  const geometry = edgeGeometry(
+                    nodeMap.get(edge.from),
+                    nodeMap.get(edge.to),
+                    parallelOf(edge)
+                  );
+                  if (!geometry) return null;
+                  return h(
+                    'g',
+                    { key: 'label-' + edge.id },
+                    edgeLabelNode(edge, geometry, t)
+                  );
                 })
               )
             ),

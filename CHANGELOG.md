@@ -568,6 +568,15 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Fixed
 
+- **A wire's label was painted under the card it crossed.** The plates were
+  drawn inside the wire `<svg>`, which paints before `.pg-world`, so any plate
+  whose midpoint landed on a card was covered by it. On the release gate the
+  `ship without a smoke` plate — the predicate that sends the run back — was
+  100% covered and unreadable. They now live in a second `<svg>` after the
+  cards. The wires stay below on purpose: a line lifted over a card would strike
+  through the title it connects. The remaining cost is one character's corner,
+  7.4 x 2.0px of real ink.
+
 - **A refusal listed eight problems and silently dropped the rest.** The
   validation banner renders a `<ul>`, and that list was `slice(0, 8)` with
   nothing after it. Measured by pressing **Add node** twelve times on

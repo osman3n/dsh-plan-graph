@@ -12,7 +12,7 @@ route  view=canvas  graph=monkey-testing  scale=0.7848  cards=7  edges=8
 [pass] clip.overflow      every card holds what it paints
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         7 in-ports and 7 out-ports clear
-[pass] clip.labels        2 label group(s) painted after every visible edge path
+[pass] clip.labels        2 label group(s) painted above every card, wires below them
 [pass] fit.scale          k=0.785, floor=0.55
 [pass] fit.origin         first card starts at 56,356.2 from the panel corner
 [pass] fit.anchor         bbox 1488x103.59 in 1600x816, gaps L56 R56 (fits, must be centred)
@@ -35,7 +35,7 @@ route  view=canvas  graph=release-gate  scale=0.9208  cards=6  edges=7
 [pass] clip.overflow      every card holds what it paints
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         6 in-ports and 6 out-ports clear
-[pass] clip.labels        2 label group(s) painted after every visible edge path
+[pass] clip.labels        2 label group(s) painted above every card, wires below them
 [pass] fit.scale          k=0.921, floor=0.55
 [pass] fit.origin         first card starts at 56,347.23 from the panel corner
 [pass] fit.anchor         bbox 1488x121.54 in 1600x816, gaps L56 R56 (fits, must be centred)
@@ -58,7 +58,7 @@ route  view=palette  graph=node-palette  scale=0.9394  cards=5  edges=3
 [pass] clip.overflow      every card holds what it paints
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         5 in-ports and 5 out-ports clear
-[pass] clip.labels        3 label group(s) painted after every visible edge path
+[pass] clip.labels        3 label group(s) painted above every card, wires below them
 [pass] fit.scale          k=0.939, floor=0.55
 [pass] fit.origin         first card starts at 56,222.34 from the panel corner
 [pass] fit.anchor         bbox 1488x124 in 1600x568.67, gaps L56 R56 (fits, must be centred)
