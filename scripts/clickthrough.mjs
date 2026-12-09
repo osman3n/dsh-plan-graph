@@ -2465,11 +2465,59 @@ check('inspector', 'a step pointed at every other step is told so instead of sho
   assert(!/\{[A-Za-z0-9_]+\}/.test(sentence), `the explanation still carries a placeholder: ${sentence}`)
 })
 
-check('inspector', 'Delete in the pane removes the step', async (ctx) => {
+check('inspector', 'the pane offers no Delete of its own, and the bar one still works', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=scope')
+  /* Measured before this: view=node mounted a Delete in the pane at
+     y=894 and a Delete in the bar at y=94, both wired to the same
+     deleteSelection. Nothing on screen said which was which, and the pane
+     one was the one that took the scroll. The bar keeps it, because the bar
+     is the only Delete that exists on every view. */
+  assertEqual(await ctx.count('[data-pg="delete-node"]'), 0, 'Delete hooks inside the pane')
+  assertEqual(await ctx.count('.pg-insp-side [data-pg="delete"], .pg-side [data-pg="delete"]'), 0, 'Delete in the pane')
   const before = await ctx.count('.pg-node')
-  await ctx.click('[data-pg="delete-node"]')
-  assertEqual(await ctx.count('.pg-node'), before - 1, 'node count after Delete in the pane')
+  await ctx.click('[data-pg="delete"]')
+  assertEqual(await ctx.count('.pg-node'), before - 1, 'node count after Delete in the bar')
+})
+
+check('inspector', 'no two controls on one screen answer to the same name', async (ctx) => {
+  /* Measured before this: view=node painted two buttons both reading Delete,
+     one in the bar at y=94 and one in the pane at y=894, wired to the same
+     handler. Every check passed, because each one asked "does Delete work"
+     and either Delete answered yes. What was missing was the question this
+     asks instead: a name is how a person tells one control from another, so
+     one screen cannot afford two controls with one name.
+     Names come from the same two places the browser reads them: aria-label
+     first, then the painted text. A control with neither is not named, and
+     is caught by the check that every control is reachable instead. */
+  const routes = [
+    'view=canvas&graph=monkey-testing&layout=raw',
+    'view=canvas&graph=release-gate-review&layout=raw',
+    'view=node&graph=monkey-testing&node=scope',
+    'view=node&graph=release-gate-review&node=brief',
+    'view=palette&graph=monkey-testing&layout=raw',
+    'view=launcher&launcher=overlay&graph=monkey-testing'
+  ]
+  const duplicates = []
+  for (const route of routes) {
+    await ctx.open(route)
+    const found = await ctx.evaluate(`(function(){
+      var seen = {};
+      document.querySelectorAll('button').forEach(function (el) {
+        var box = el.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        var name = el.getAttribute('aria-label') || el.textContent || '';
+        name = name.replace(/\\s+/g, ' ').trim();
+        if (!name) return;
+        (seen[name] = seen[name] || []).push(el.getAttribute('data-pg') || el.className);
+      });
+      return JSON.stringify(Object.keys(seen)
+        .filter(function (key) { return seen[key].length > 1 })
+        .map(function (key) { return key + ' (' + seen[key].join(', ') + ')' }));
+    })()`)
+    const list = JSON.parse(found || '[]')
+    list.forEach((entry) => duplicates.push(route.split('&')[0] + ' ' + route.split('&')[1] + ': ' + entry))
+  }
+  assertEqual(duplicates.length, 0, `controls sharing one name: ${duplicates.join(' | ')}`)
 })
 
 check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {

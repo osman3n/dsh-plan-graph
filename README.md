@@ -616,8 +616,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4310 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 901 | The node and edge inspector. |
+| `client.canvas.js` | 4317 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 882 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1000,7 +1000,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 87 checks that click the toolbar
+  boots the same page and drives it through CDP: 88 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1185,6 +1185,26 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   both reads, and `null === null` passes. It reported green against the live
   defect until the helper parsed the transform without a regex, and the check
   now asserts the read itself is a number before comparing two of them.
+
+- **One screen had two Delete buttons, and nothing on it said which was
+  which.** `view=node` mounted a contextual `Delete` in the bar at `y=94` and a
+  second contextual `Delete` in the pane at `y=894`. Both called the same
+  `deleteSelection`, so no check could complain: the `Delete in the pane removes
+  the step` check clicked the hook, the node count dropped, and it passed. What
+  no check asked was whether a person could tell the two apart — and the answer
+  was no, not from the label and not from the position. The pane one is gone,
+  and so is the edge pane's hook-less twin; the bar keeps it, because the bar is
+  the only Delete that exists on **every** view. The `title` that came with the
+  pane button was `Right-click a step to change its kind.`, a sentence about
+  retyping a step sitting on a delete button — it moved to the card the
+  right-click actually lands on, where it is the only place the affordance is
+  ever mentioned. Two new checks hold this: `the pane offers no Delete of its
+  own, and the bar one still works`, and a general one, `no two controls on one
+  screen answer to the same name`, which opens six views and fails if any two
+  visible buttons resolve to one accessible name. Both proved red by planting
+  the duplicate back (`controls sharing one name: view=node
+  graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
+  2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
 - **A menu you can only reach with the mouse is not a menu.** The right-click
   menu on the canvas carries `role="menu"`, five `role="menuitemradio"` rows and
@@ -1493,7 +1513,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 87 controls, each pressed and checked against the host
+npm run clickthrough    # 88 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

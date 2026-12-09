@@ -1534,7 +1534,14 @@ window.__ModuleLoader__.load({
           }),
           'data-node-id': node.id,
           onPointerDown: props.onPointerDown,
-          onDoubleClick: props.onDoubleClick
+          onDoubleClick: props.onDoubleClick,
+          /* Retyping a step is a right-click, and nothing on screen says so
+             once the pane stopped carrying the sentence. Measured: the card
+             announced its kind, title and state and no affordance at all, so
+             a screen reader never heard that the menu existed. The hint sits
+             on the card the menu would act on, not on the pane the reader
+             has to guess their way into. */
+          title: t('editor.rightClickHint')
         },
         h(
           'div',

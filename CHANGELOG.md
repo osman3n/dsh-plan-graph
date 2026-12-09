@@ -537,6 +537,14 @@ Nothing yet. The sections below are what `0.2.0` shipped.
 
 ### Removed
 
+- **The panes carried their own Delete, so one screen showed three.** The node
+  pane and the edge pane each painted a Delete one row under the fields, and the
+  toolbar painted one too — in `view=node` two of them were on screen at once,
+  at `y=94` and `y=894`, both calling the same handler. The panes keep none; the
+  toolbar owns the action on every view. The `Right-click a step to change its
+  kind.` title that had been sitting on the pane's Delete button now sits on the
+  card, which is the thing a right-click actually hits.
+
 - **Dead weight in the surfaces chunk, including two exports that looked like a
   contract.** `useGraphProjection` read the `plangraph` projection nothing ever
   handed it, `useResolveTitle` and `resolveTitle` warmed a title cache keyed on

@@ -102,9 +102,6 @@ window.__ModuleLoader__.load({
 .pg-insp-row > * { flex: 1 1 0; min-width: 0; }
 .pg-insp-hint { font-size: 11px; color: var(--pg-text-dimmer); }
 .pg-insp-sep { height: 0.5px; background: var(--dsw-alias-border-l1); margin: 2px 0; }
-.pg-insp-foot { display: flex; justify-content: flex-end; gap: 8px; padding-top: 4px; }
-    .pg-insp-foot .pg-btn { border-color: transparent; color: var(--pg-text-dim); }
-    .pg-insp-foot .pg-btn:hover { color: var(--dsw-alias-label-primary); background: var(--dsw-alias-interactive-bg-hover); }
 .pg-insp-empty { padding: 16px; font-size: 12px; color: var(--pg-text-dim); }
 .pg-insp-ai { display: flex; flex-direction: column; gap: 6px; padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; }
 .pg-insp-ai-toggle { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; min-height: 24px; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
@@ -599,8 +596,8 @@ window.__ModuleLoader__.load({
          *
          * The sentence used to be a paragraph of its own between the
          * disclosures and this row, where it was the tallest thing in the
-         * bottom third of the pane and said nothing about the button under it.
-         * It is the Delete row's title now, so it costs no height at all. */
+         * bottom third of the pane. It is the Delete row's title on the
+         * canvas now, which is where Delete lives. */
         h(ConnectField, {
           t: t,
           targets: props.connectTargets,
@@ -608,12 +605,6 @@ window.__ModuleLoader__.load({
           edgeLimit: props.edgeLimit,
           onConnect: (toId) => props.onConnect(node.id, toId)
         }),
-        h('div', { className: 'pg-insp-sep' }),
-        h(
-          'div',
-          { className: 'pg-insp-foot' },
-          h('button', { type: 'button', className: 'pg-btn', 'data-pg': 'delete-node', onClick: props.onDelete, title: t('editor.rightClickHint') }, t('action.delete'))
-        )
       );
     }
 
@@ -816,16 +807,6 @@ window.__ModuleLoader__.load({
                   })
             )
           : null,
-        h('div', { className: 'pg-insp-sep' }),
-        h(
-          'div',
-          { className: 'pg-insp-foot' },
-          h(
-            'button',
-            { type: 'button', className: 'pg-btn', onClick: props.onDelete },
-            t('action.delete')
-          )
-        )
       );
     }
 
