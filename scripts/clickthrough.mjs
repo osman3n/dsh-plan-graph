@@ -2417,6 +2417,59 @@ check('layout', 'nothing selected leaves the canvas the whole window', async (ct
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('canvas', 'picking a step the pane would cover moves it into view', async (ctx) => {
+  /* The pane mounts because a card was picked, and it takes its width out of the
+   * viewport in the same frame, so the plan in front of the reader was fitted to
+   * a wider canvas than the one left behind. Measured before this pans: the
+   * selected card spanned 1155..1324 in a 1263px viewport, 61px of it behind the
+   * pane, and the release-gate fixture lost 23px of the card it had just shown. */
+  await ctx.open('view=canvas&graph=release-gate')
+  const plain = await ctx.evaluate(`(function(){
+    var w = document.querySelector('.pg-world');
+    var m = w ? getComputedStyle(w).transform : '';
+    return m && m.indexOf('matrix') === 0 ? parseFloat(m.slice(7).split(',')[0]) : null;
+  })()`)
+  assert(typeof plain === 'number' && plain > 0, 'the canvas route has no scale to compare against')
+  await ctx.open('view=node&graph=release-gate&node=smoke')
+  const read = `(function(){
+    var v = document.querySelector('.pg-viewport');
+    var card = document.querySelector('.pg-node[aria-selected="true"]');
+    var w = document.querySelector('.pg-world');
+    if (!v || !card || !w) return null;
+    var box = v.getBoundingClientRect();
+    var r = card.getBoundingClientRect();
+    var m = getComputedStyle(w).transform;
+    return {
+      id: card.getAttribute('data-node-id'),
+      k: m && m.indexOf('matrix') === 0 ? parseFloat(m.slice(7).split(',')[0]) : null,
+      left: Math.round(r.left),
+      right: Math.round(r.right),
+      viewportLeft: Math.round(box.left),
+      viewportRight: Math.round(box.right)
+    };
+  })()`
+  let seen = null
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    seen = await ctx.evaluate(read)
+    if (seen && seen.right <= seen.viewportRight - 20 && seen.left >= seen.viewportLeft + 20) break
+    await ctx.sleep(80)
+  }
+  assert(seen !== null, 'the pane route mounted no picked card at all')
+  assertEqual(seen.id, 'smoke', 'the pane opened on a step nobody picked')
+  assert(
+    seen.left >= seen.viewportLeft + 20,
+    `the step the reader picked starts at ${seen.left}, the canvas at ${seen.viewportLeft}`
+  )
+  assert(
+    seen.right <= seen.viewportRight - 20,
+    `the step the reader picked ends at ${seen.right}, the canvas at ${seen.viewportRight}`
+  )
+  assert(
+    seen.k !== null && Math.abs(seen.k - plain) < 0.005,
+    `showing the picked step rescaled the plan: ${plain} -> ${seen.k}`
+  )
+})
+
 check('canvas', 'Double-clicking a step opens it in the pane', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   /* Nothing selected first, so the pane is empty and cannot already be showing

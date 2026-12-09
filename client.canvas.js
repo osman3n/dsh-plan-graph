@@ -2419,6 +2419,46 @@ window.__ModuleLoader__.load({
         return () => observer.disconnect();
       }, [view, props.reloadToken, doc.nodes.length]);
 
+      /* Panning to keep the step the reader just picked in front of them.
+       *
+       * Picking a step opens the side pane, and the pane takes 336px out of the
+       * viewport in the same frame - so the card that was clicked can end up
+       * underneath it. Measured on the step route: the selected card spanned
+       * 1155..1324 in a 1263px viewport, 61px of it behind the pane, and on the
+       * release-gate fixture 23px. The plan's last card was entirely behind it in
+       * both. A person who clicks a step means to look at that step, so the view
+       * moves - translate only, never rescale, and only by the distance needed.
+       *
+       * Deliberately not a re-fit: shrinking the plan because a pane opened moved
+       * a dragged card nowhere on screen (measured twice in this file's history:
+       * scale 0.7228 -> 0.55 on the first click). Cards that stay off screen keep
+       * the honest `Part of this plan is off screen` hint, which is the hint's
+       * whole job. */
+      useEffect(() => {
+        const viewport = viewportRef.current;
+        if (!viewport) return;
+        if (sel.kind !== 'node' || !sel.primary) return;
+        const node = docRef.current.nodes.filter((item) => item.id === sel.primary)[0];
+        if (!node) return;
+        const box = viewport.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        const size = nodeSize(node);
+        const current = viewRef.current;
+        const left = current.tx + node.position.x * current.k;
+        const top = current.ty + node.position.y * current.k;
+        const right = left + size.w * current.k;
+        const bottom = top + size.h * current.k;
+        const margin = 24;
+        let dx = 0;
+        let dy = 0;
+        if (left < margin) dx = margin - left;
+        else if (right > box.width - margin) dx = box.width - margin - right;
+        if (top < margin) dy = margin - top;
+        else if (bottom > box.height - margin) dy = box.height - margin - bottom;
+        if (!dx && !dy) return;
+        setView({ k: current.k, tx: current.tx + dx, ty: current.ty + dy });
+      }, [sel]);
+
       const zoomBy = useCallback((factor) => {
         const viewport = viewportRef.current;
         if (!viewport) return;
