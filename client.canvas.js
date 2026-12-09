@@ -1171,9 +1171,15 @@ window.__ModuleLoader__.load({
          4.95:1 in the light palette and 9.68:1 in the dark one. */
       '.pg-bar-mode--advisory{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary))}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
-      '.pg-chip--blocked{color:var(--dsw-alias-state-warn-primary);border-color:var(--dsw-alias-state-warn-primary)}',
-      '.pg-chip--failed{color:var(--dsw-alias-state-error-primary);border-color:var(--dsw-alias-state-error-primary)}',
-      '.pg-chip--completed{color:var(--dsw-alias-state-success-primary);border-color:var(--dsw-alias-state-success-primary)}',
+      /* The same fix the overlay's chips carry: these three statuses are reaches
+         of a real run, and none of them is in any demo route, so the contrast
+         group never measured them. Raw, `blocked` was 2.15:1 on the bar's light
+         surface and `completed` 2.28:1; `failed` was 4.5:1 on white and 4.24:1
+         on the dark canvas, under the floor. Mixed at 60 percent they read 4.95,
+         5.18 and 8.94:1 light, 8.59, 8.19 and 6.61:1 dark. */
+      '.pg-chip--blocked{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary))}',
+      '.pg-chip--failed{color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,var(--dsw-alias-label-primary))}',
+      '.pg-chip--completed{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 60%,var(--dsw-alias-label-primary));border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 60%,var(--dsw-alias-label-primary))}',
       '.pg-meta{font-size:11px;color:var(--dsw-alias-label-tertiary);white-space:nowrap}',
       '.pg-btn{appearance:none;font:inherit;font-size:12px;line-height:20px;padding:3px 10px;border-radius:6px;border:0.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;white-space:nowrap}',
       '.pg-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}',

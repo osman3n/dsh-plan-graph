@@ -437,12 +437,18 @@ window.__ModuleLoader__.load({
       'color:var(--dsw-alias-label-secondary);background:var(--dsw-alias-bg-base)}',
       '.pgx-chip--review{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       '.pgx-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
-      '.pgx-chip--blocked{color:var(--dsw-alias-state-warn-primary);',
-      'border-color:var(--dsw-alias-state-warn-primary)}',
-      '.pgx-chip--failed,.pgx-chip--aborted{color:var(--dsw-alias-state-error-primary);',
-      'border-color:var(--dsw-alias-state-error-primary)}',
-      '.pgx-chip--completed{color:var(--dsw-alias-state-success-primary);',
-      'border-color:var(--dsw-alias-state-success-primary)}'
+      /* A state colour is a fill, not an 11px text colour. Measured raw on this
+         chip: `blocked` came out 2.15:1 on white, `completed` 2.28:1, and the
+         `failed`/`aborted` red landed on exactly 4.5:1 -- the floor, no margin.
+         Mixed 60 percent toward the primary label the way the canvas's kind dots
+         and its Start/Finish badges already are, they read 4.95, 5.18 and 8.94:1
+         on white, and 11.24, 10.71 and 8.66:1 on the dark surface. */
+      '.pgx-chip--blocked{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary));',
+      'border-color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary))}',
+      '.pgx-chip--failed,.pgx-chip--aborted{color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,var(--dsw-alias-label-primary));',
+      'border-color:color-mix(in srgb,var(--dsw-alias-state-error-primary) 60%,var(--dsw-alias-label-primary))}',
+      '.pgx-chip--completed{color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 60%,var(--dsw-alias-label-primary));',
+      'border-color:color-mix(in srgb,var(--dsw-alias-state-success-primary) 60%,var(--dsw-alias-label-primary))}'
     ].join('');
 
     /* ------------------------------------------------------------------ */
@@ -600,7 +606,13 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pgx-head' },
           h('span', { className: 'pgx-head-title' }, t('mode.title')),
-          h(Chip, { status: props.status }),
+          /* The run status used to sit here as well as in the canvas bar 83px
+             below, so an overlay printed `Running` twice in two bands. The
+             heading's own rule -- say something the screen does not already
+             say -- already applied to the subtitle for exactly this reason; the
+             chip was the same duplication in a different shape. A plan's state
+             belongs beside the plan, and the bar prints it there for every
+             status but review, where the review band states it. */
           h('span', { className: 'pgx-head-sub' }, props.subtitle || ''),
           closable
             ? h(
@@ -1177,8 +1189,6 @@ window.__ModuleLoader__.load({
         const Canvas = chunks.canvas && typeof chunks.canvas.Canvas === 'function' ? chunks.canvas.Canvas : null;
         const Inspector =
           chunks.inspector && typeof chunks.inspector.Inspector === 'function' ? chunks.inspector.Inspector : null;
-        const status = str(view.graph && view.graph.run && view.graph.run.status);
-
         let body = null;
         if (chunks.error) {
           body = h(Note, {
@@ -1272,7 +1282,6 @@ window.__ModuleLoader__.load({
         return h(
           Frame,
           {
-            status: status,
             /* The heading has to say something the screen does not already
                say. It said the plan's own title, which the canvas prints 39px
                lower in `.pg-bar-title`, and read `Release the console gate` /

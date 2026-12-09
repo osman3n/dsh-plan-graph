@@ -339,10 +339,35 @@ function makeContext(cdp) {
    */
   const contrast = (root) =>
     evaluate(`(function(){
+      /* Every syntax the browser can hand back for a colour this editor uses.
+       * It understood only rgb()/rgba(), which is what a plain token resolves
+       * to -- but color-mix() resolves to color(srgb r g b) with channels in
+       * 0..1, and the whole dim-text scale in this stylesheet is a color-mix.
+       * Those runs came back as null and the check skipped them, so a third of
+       * the screen was unmeasured by the guard that exists to measure it. A
+       * colour that cannot be parsed is a failure now, not a skip. */
+      function parseColour(c){
+        c = (c || '').trim();
+        if (!c) return null;
+        var m = /^color\\(\\s*srgb\\s+([-\\d.]+)\\s+([-\\d.]+)\\s+([-\\d.]+)/i.exec(c);
+        if (m) return [Number(m[1]) * 255, Number(m[2]) * 255, Number(m[3]) * 255];
+        m = /^rgba?\\(\\s*([-\\d.]+)[,\\s]+([-\\d.]+)[,\\s]+([-\\d.]+)/i.exec(c);
+        if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+        m = /^#([0-9a-f]{6})$/i.exec(c);
+        if (m) return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+        return null;
+      }
+      function alphaOf(c){
+        c = c || '';
+        var m = /\\/\\s*([\\d.]+)\\s*\\)/.exec(c);
+        if (m) return Number(m[1]);
+        m = /^rgba\\([^)]*,\\s*([\\d.]+)\\s*\\)/i.exec(c);
+        if (m) return Number(m[1]);
+        return 1;
+      }
       function lum(c){
-        var p = /rgba?\\(([^)]+)\\)/.exec(c || '');
-        if (!p) return null;
-        var parts = p[1].split(',').map(Number);
+        var parts = parseColour(c);
+        if (!parts) return null;
         var f = function (v) { var s = v / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
         return 0.2126 * f(parts[0]) + 0.7152 * f(parts[1]) + 0.0722 * f(parts[2]);
       }
@@ -354,12 +379,7 @@ function makeContext(cdp) {
         var n = el;
         while (n && n !== document.documentElement) {
           var c = getComputedStyle(n).backgroundColor;
-          var p = /rgba?\\(([^)]+)\\)/.exec(c || '');
-          if (p) {
-            var parts = p[1].split(',').map(Number);
-            var a = parts.length > 3 ? parts[3] : 1;
-            if (a > 0.5) return c;
-          }
+          if (parseColour(c) && alphaOf(c) > 0.5) return c;
           n = n.parentElement;
         }
         return getComputedStyle(document.body).backgroundColor;
@@ -404,6 +424,7 @@ function makeContext(cdp) {
           size: size,
           ratio: cr === null ? null : Math.round(cr * 100) / 100,
           floor: large ? 3 : 4.5,
+          unreadable: cr === null,
           sample: el.textContent.trim().slice(0, 20)
         });
       }
@@ -3470,6 +3491,7 @@ check('contrast', 'every label clears WCAG AA in both palettes', async (ctx) => 
   let measured = 0
   let sawLight = false
   let sawDark = false
+  const unreadable = []
 
   for (const route of CONTRAST_ROUTES) {
     await ctx.open(route.query)
@@ -3482,7 +3504,12 @@ check('contrast', 'every label clears WCAG AA in both palettes', async (ctx) => 
     assert(rows.length > 0, `${route.why}: no text was found to measure`)
     measured += rows.length
     for (const row of rows) {
-      if (row.ratio !== null && row.ratio < row.floor) {
+      /* A colour the helper cannot parse used to be skipped, which is how the
+       * `color-mix` surface stayed unmeasured while the guard reported green.
+       * Not knowing a ratio is not the same as knowing it is fine. */
+      if (row.unreadable) {
+        unreadable.push(`${route.why}: ${row.sel} «${row.sample}» resolved to ${row.colour}`)
+      } else if (row.ratio < row.floor) {
         failures.push(
           `${route.why}: ${row.sel} «${row.sample}» is ${row.ratio}:1 at ${row.size}px, floor ${row.floor}`
         )
@@ -3496,6 +3523,98 @@ check('contrast', 'every label clears WCAG AA in both palettes', async (ctx) => 
   assert(sawLight && sawDark, 'the dark palette was never rendered, so half of this check measured nothing')
   assert(measured >= 100, `only ${measured} text runs were measured across ${CONTRAST_ROUTES.length} screens`)
   assertEqual(failures.length, 0, 'text below the contrast floor:\n        ' + failures.join('\n        '))
+  assertEqual(
+    unreadable.length,
+    0,
+    'colours this check could not read, so could not clear:\n        ' + unreadable.join('\n        ')
+  )
+})
+
+/* Every run status the bar can print, including the ones no screen shows.
+ *
+ * `blocked`, `completed` and `failed` are reaches of a real run, and no demo
+ * route has ever put one on screen, so the check above measured the status chip
+ * exactly once -- `running`. Measured raw on the day this was written, the chip
+ * came out 2.15:1 for `blocked` on white, 2.28:1 for `completed`, and the failed
+ * red landed on exactly 4.5:1 light and 4.24:1 on the dark canvas. Those are the
+ * three statuses a person most needs to read. The colours are a 60 percent mix
+ * toward the primary label now, and this check is what keeps that true: it puts
+ * one chip per status where the real one is painted, measures it there, and
+ * takes it away again.
+ */
+const ALL_STATUSES = ['review', 'running', 'blocked', 'completed', 'failed', 'aborted']
+
+check('contrast', 'every run status is readable, including the ones no screen shows', async (ctx) => {
+  const failures = []
+  let measured = 0
+  const surfaces = [
+    { query: 'view=canvas&graph=monkey-testing', host: '.pg-bar', cls: 'pg-chip', why: 'the bar, light' },
+    { query: 'view=canvas&graph=monkey-testing&theme=dark', host: '.pg-bar', cls: 'pg-chip', why: 'the bar, dark' },
+    { query: 'view=launcher&launcher=overlay&graph=monkey-testing', host: '.pgx-head', cls: 'pgx-chip', why: 'the overlay head, light' },
+    { query: 'view=launcher&launcher=overlay&graph=monkey-testing&theme=dark', host: '.pgx-head', cls: 'pgx-chip', why: 'the overlay head, dark' }
+  ]
+
+  for (const surface of surfaces) {
+    await ctx.open(surface.query)
+    /* The overlay head used to state the run status itself, and the bar 83px
+     * below stated the same one: two chips reading `Running` in two bands. A
+     * heading that repeats what the body says is decoration. This counts the
+     * two places that can state it, because a screen should state it once --
+     * an assertion on the head alone would also pass if the chip were still
+     * rendered and simply stopped being handed a status. */
+    if (surface.cls === 'pgx-chip') {
+      const inHead = await ctx.count('.pgx-head .pgx-chip')
+      const inBar = await ctx.count('.pg-bar .pg-chip')
+      assertEqual(inHead, 0, surface.why + ': the heading states the run status too')
+      assertEqual(
+        inHead + inBar,
+        1,
+        `${surface.why}: the run status is stated ${inHead + inBar} times across the head and the bar, and a screen should state it once`
+      )
+    }
+
+    const before = await ctx.count(surface.host + ' > *')
+    const placed = await ctx.evaluate(`(function(){
+      var host = document.querySelector(${JSON.stringify(surface.host)});
+      if (!host) return 0;
+      var list = ${JSON.stringify(ALL_STATUSES)};
+      for (var i = 0; i < list.length; i += 1) {
+        var el = document.createElement('span');
+        el.className = ${JSON.stringify(surface.cls)} + ' ' + ${JSON.stringify(surface.cls)} + '--' + list[i];
+        el.setAttribute('data-probe', 'status');
+        el.textContent = list[i];
+        host.appendChild(el);
+      }
+      return list.length;
+    })()`)
+    assertEqual(placed, ALL_STATUSES.length, surface.why + ': the probe chips could not be placed')
+
+    const rows = await ctx.contrast(surface.host)
+    const chips = rows.filter((row) => row.sel.indexOf(surface.cls + '--') >= 0)
+    assertEqual(
+      chips.length,
+      ALL_STATUSES.length,
+      `${surface.why}: ${chips.length} of ${ALL_STATUSES.length} status chips were measured, so the rest are unproven`
+    )
+    measured += chips.length
+    for (const row of chips) {
+      if (row.unreadable) {
+        failures.push(`${surface.why}: ${row.sel} resolved to ${row.colour}`)
+      } else if (row.ratio < row.floor) {
+        failures.push(`${surface.why}: ${row.sel} is ${row.ratio}:1 at ${row.size}px, floor ${row.floor}`)
+      }
+    }
+
+    await ctx.evaluate(`(function(){
+      var made = document.querySelectorAll('[data-probe="status"]');
+      for (var i = 0; i < made.length; i += 1) made[i].remove();
+      return made.length;
+    })()`)
+    assertEqual(await ctx.count(surface.host + ' > *'), before, surface.why + ': the probe chips were left behind')
+  }
+
+  assert(measured >= 24, `only ${measured} status chips were measured across ${surfaces.length} surfaces`)
+  assertEqual(failures.length, 0, 'a run status below the contrast floor:\n        ' + failures.join('\n        '))
 })
 
 /* The screens a person can press a control on. The turn card is deliberately
