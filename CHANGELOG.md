@@ -6,6 +6,25 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **A test for the status chip, and a check that builds the six.** No demo
+  route has ever shown `blocked`, `completed` or `failed`, so the contrast check
+  had measured the status chip exactly once. `scripts/clickthrough.mjs` now
+  builds one chip per status into the bar and the overlay heading, measures each
+  in both palettes where it is painted, requires all six to be measured, and
+  holds the head and the bar together to a single statement of the run status.
+  `tests/status-chip.mjs` pins the declarations and reads the driver's
+  vocabulary back against the six `runStatus.*` keys, so a status added to the
+  dictionary cannot slip past the measurement.
+
+- **A test for the shape of a plan that cannot start, and a code that names it.**
+  `PLAN_GRAPH_NO_START` carries `graphId`, `nodeCount` and `roots[]`, which is
+  what lets one code speak three sentences without the client branching on
+  anything but the refusal it was handed. `tests/start-node.mjs` grew from 18 to
+  31 checks: the five start shapes, the three sentences, and the agreement
+  between `startNodeId` and `startRoots`.
+
 ### Changed
 
 - **The toolbar's left side stated the mode twice over and the saved state when
@@ -39,27 +58,179 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   wraps: `margin-left:auto` spends the free space before it, measured 12px of
   right margin at all seven widths.
 
+- The side pane no longer takes a 336px column until there is something to put
+  in it, so the canvas is the whole window: measured at 1280x800, 1103px became
+  1280px, and a six-step plan fits without pressing **Fit to view**. Releasing
+  the column exposed a real defect — the auto-fit was a `ResizeObserver` on the
+  viewport, so the first click shrank the plan under the pointer from 0.7228 to
+  0.55. It is a window `resize` listener now.
+
+### Removed
+
+- **The panes carried their own Delete, so one screen showed three.** The node
+  pane and the edge pane each painted a Delete one row under the fields, and the
+  toolbar painted one too — in `view=node` two of them were on screen at once,
+  at `y=94` and `y=894`, both calling the same handler. The panes keep none; the
+  toolbar owns the action on every view. The `Right-click a step to change its
+  kind.` title that had been sitting on the pane's Delete button now sits on the
+  card, which is the thing a right-click actually hits.
+
+### Fixed
+
+- **The error note offered a retry that could only repeat itself.** When a plan graph is
+  gone the overlay said so and offered `Try again`; pressing it reissued the same two host
+  calls and painted the same refusal, detail line and buttons back, byte for byte. A
+  transient failure gets a retry; a file that is gone does not, because reading it again
+  cannot answer anything else. The empty list keeps its retry, and the check pins both
+  halves so the rule cannot be satisfied by deleting every retry.
+
+- **A run status was printed twice on the overlay, and three of the six were
+  unreadable.** The editor heading carried the run status as a chip and the
+  canvas bar 83px below carried the same one, in a heading whose written rule is
+  to say only what the screen does not already say. And measured raw at 11px on
+  its own background, `blocked` was 2.15:1 on white, `completed` 2.28:1, and the
+  failed red exactly 4.5:1 light / 4.24:1 on the dark canvas — the three
+  statuses a reader most needs. The chip is gone from the heading, and every
+  state colour on a chip is a 60 percent mix toward the primary label now, the
+  same mix the kind dots use: 4.95, 5.18 and 8.94:1 light, 11.24, 10.71 and
+  8.66:1 dark.
+
+- **The contrast check could not read a third of the screen.** It parsed `rgb()`
+  only, and `color-mix` resolves to `color(srgb r g b)` with channels in 0–1, so
+  mixed colours came back `null` and the row was skipped rather than failing.
+  With the parser fixed, **117 runs of text across the eight measured screens**
+  turned out never to have been measured, including the whole dim-text scale.
+  An unreadable colour is a failure now, not a skip — which is what found the
+  three chips.
+
+- **Each row's loudest object was the one you did not have to press.** Three
+  rows, one cause: a border outranks plain text, so whatever carried the border
+  read as the point of the row. In the review band the note box was 823px of
+  bordered box while the sentence it answers was 242px of text set `flex:none`;
+  the sentence takes the row (`flex:1 1 auto`) and the box is an aside
+  (`flex:0 1 340px`) — measured 705px beside 360px, band still 47px. In the
+  framing row `Draft start and result` was 131px of solid border between two
+  transparent inputs of 524px and 473px, a helper drawn as the row's submit; it
+  is a borderless dim label that regains its border on hover. In the node pane
+  `Connect` was 65px of disabled button the instant a step was selected, because
+  a `<select>` starts on its placeholder; it appears with the pick that makes it
+  possible, which is the rule the rest of this pass follows.
+  The `Draft` fix was wrong twice: its rule sat 33 lines above `.pg-btn`, an
+  equal-specificity rule loses to source order, and a probe reading
+  `hasRule: true` reported success while the computed `borderColor` stayed
+  `rgba(0, 0, 0, 0.1)`. The block moved after `.pg-btn--primary` and the value
+  went to `rgba(0, 0, 0, 0)`.
+
+- **Approve was the one press that skipped the check.** Measured on
+  `release-gate-review`: press **Add node** and the document grows a step with
+  no instruction. **Save** on that document answers `The plan has 2 problem(s).`
+  and sends nothing. **Approve** on the *same* document called `onApprove` with
+  all seven nodes and painted `Approved.` — the editor told a person their plan
+  was accepted while its own banner said it was not savable, and `onApprove`
+  saves before it approves, so the host would have refused it and returned a
+  raw error instead of the bulleted list. Both presses run `validateGraph` now.
+  `onApprove` was already `async`, so the guard is synchronous and costs no
+  round trip. The sentence also stopped naming the Save button: the plan has
+  problems whether you save it or approve it, and `{count} more not shown. Fix
+  these first and press Save again.` was wrong on the Approve path for the same
+  reason. `PLAN_GRAPH_INVALID` reads `The plan has {count} problem(s). Fix them,
+  then save or approve it.` in all four locale tables, in the three host
+  builders (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in
+  `docs/protocol.md`, which documents the sentence.
+
+- **A refusal and a success wore the same grey, and the refusal was cut off.**
+  The framing row's note rendered `className: 'pg-frame-note'` whatever the
+  outcome, so a stale-revision refusal and `Applied. Undo reverts it.` measured
+  the identical `rgb(129,133,140)`; `.pg-frame-note--error` had been declared in
+  that stylesheet and never applied to anything. The note is `{kind, message}`
+  and picks `--ok` or `--error` now. It also no longer carries
+  `max-width:22ch; white-space:nowrap`: the refusal is 80 characters and that
+  cap showed 35% of it — `Revision 4 is no longer c...` — at every width from
+  390 to 1600. It takes a full line and the row wraps to give it one.
+
+- **A run that could not start said the plan did not exist.** `startRun` derived
+  the start with `startNodeId`, which answers `null` both when a plan has *no*
+  step without an incoming edge and when it has *several*. The refusal it
+  returned in that case was `PLAN_GRAPH_NOT_FOUND`, whose sentence is `No plan
+  graph "g" in .dsh/plan-graph. Nothing was changed.` — so a reader whose plan
+  was a cycle, or had two roots, or was empty, was told the file was missing
+  while the engine had just finished reading it. Only a graph that already
+  passed `§11` reaches that branch, but a hand-edited file or a write from
+  another session can, and the sentence sent them looking for the wrong thing.
+
+  `PLAN_GRAPH_NO_START` is now its own code with three sentences chosen by its
+  `details`, because the three shapes need three different fixes: no steps at
+  all, every step caught in a loop, or several roots (which the message names).
+  `startNodeId` is expressed in terms of a new `startRoots`, so the two
+  derivations cannot disagree about what a start is. `tests/start-node.mjs`
+  covers all five shapes and asserts the refusal never mentions a missing file;
+  reverting the refusal alone fails nine of those checks.
+
+- **A wire's label was painted under the card it crossed.** The plates were
+  drawn inside the wire `<svg>`, which paints before `.pg-world`, so any plate
+  whose midpoint landed on a card was covered by it. On the release gate the
+  `ship without a smoke` plate — the predicate that sends the run back — was
+  100% covered and unreadable. They now live in a second `<svg>` after the
+  cards. The wires stay below on purpose: a line lifted over a card would strike
+  through the title it connects. The remaining cost is one character's corner,
+  7.4 x 2.0px of real ink.
+
+- **A refusal listed eight problems and silently dropped the rest.** The
+  validation banner renders a `<ul>`, and that list was `slice(0, 8)` with
+  nothing after it. Measured by pressing **Add node** twelve times on
+  `release-gate-review` and then **Save**: thirteen problems, eight listed,
+  and no sign that five existed. Fix those eight, press Save again, and the
+  same sentence returns with five problems nobody had mentioned — one round
+  trip per batch, and no way to learn the total. The list is still capped at
+  eight, because the banner has room for about that many before it starts
+  pushing the plan off screen, but the cap now says what it stands for:
+  `5 more not shown. Fix these first and press Save again.`
+
+  Two more things were wrong in the same sentence. The client said `{count}
+  problems` where the host writes `problem(s)` in all four of its own
+  builders (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in the
+  contract at `docs/protocol.md:835` — the editor was the only place that
+  disagreed, so a refusal quoted back from the host and a refusal raised here
+  read differently. And the demo's `card=broken` stub carried the same
+  `problems` wording, which is why the test that asserted on it stayed green
+  while both the fixture and the screen were wrong in the same direction.
+
+- **The dialog heading repeated the plan title the canvas already prints.** At
+  1280x800 the header subtitle and `.pg-bar-title` 39px below it both read
+  `Release the console gate`. The heading prints the directory the plans live in
+  now, which nothing else on the screen says.
+
+- **The plan index was a window-sized dialog around two rows, with rows wider
+  than the list they sat in.** Measured at 1280x800: 730px of dialog for 190px
+  of content, 506px blank under the buttons, because the shell's height exists
+  for the canvas and the index inherited it. And `.pgx-row` at `width:100%` in
+  content-box was 784px inside a 760px list, overflowing the panel at every
+  width below 900. It was sized for the canvas too, so the same 760px list sat
+  in a 1514px panel with 377px of empty panel on each side; `fit-content`
+  collapses the list to 322px. The shell takes a `compact` prop now — the list
+  is as tall as its list and only as wide as 792px, the list's 760 maximum plus
+  the scroll padding — and the row is `border-box`. Measured after: 794x241 for
+  241px of content, row and list both 760px, no sideways scroll at any width
+  from 420 to 1600.
+
+- **The two disclosures in the node pane were drawn two different ways.** They
+  sit one above the other at the same rank doing the same thing, and only
+  `Expand with AI` was a bordered box: 42px tall in a 1px border at 13px bold,
+  against `More` at 28px, no border, 11px in the secondary colour. Both are
+  bare rows now, and a clickthrough check compares them field by field.
+
+- **The start and the expected result were unreadable in their own fields.**
+  The framing row split the leftover width evenly between its two text inputs
+  and the `Draft start and result` button, so the longest values were cut off
+  by the field that held them: measured fraction visible, at 1280 93% for the
+  expected result, at 760 73% and 38%, and at 390 the start **14%** and the
+  expected result under two characters. Below 960px each field takes the whole
+  row now; at 390 they show 96% and 53%, and above 960 nothing changed because
+  the row already fits. A new clickthrough check measures it.
 
 ## [0.2.0] - 2026-12-09
 
 ### Added
-
-- **A test for the status chip, and a check that builds the six.** No demo
-  route has ever shown `blocked`, `completed` or `failed`, so the contrast check
-  had measured the status chip exactly once. `scripts/clickthrough.mjs` now
-  builds one chip per status into the bar and the overlay heading, measures each
-  in both palettes where it is painted, requires all six to be measured, and
-  holds the head and the bar together to a single statement of the run status.
-  `tests/status-chip.mjs` pins the declarations and reads the driver's
-  vocabulary back against the six `runStatus.*` keys, so a status added to the
-  dictionary cannot slip past the measurement.
-
-- **A test for the shape of a plan that cannot start, and a code that names it.**
-  `PLAN_GRAPH_NO_START` carries `graphId`, `nodeCount` and `roots[]`, which is
-  what lets one code speak three sentences without the client branching on
-  anything but the refusal it was handed. `tests/start-node.mjs` grew from 18 to
-  31 checks: the five start shapes, the three sentences, and the agreement
-  between `startNodeId` and `startRoots`.
 
 - **CI, because the README was already promising it.** The demo section said a
   broken canvas "fails CI instead of shipping a picture of nothing", and there
@@ -513,12 +684,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   window that shrinks pulls a stranded panel back inside the viewport.
 
 ### Changed
-- The side pane no longer takes a 336px column until there is something to put
-  in it, so the canvas is the whole window: measured at 1280x800, 1103px became
-  1280px, and a six-step plan fits without pressing **Fit to view**. Releasing
-  the column exposed a real defect — the auto-fit was a `ResizeObserver` on the
-  viewport, so the first click shrank the plan under the pointer from 0.7228 to
-  0.55. It is a window `resize` listener now.
 
 - A plan in review offers `Keep planning` and `Approve` beside the sentence and
   the note box that explain them, instead of at the far end of a toolbar on the
@@ -586,14 +751,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
-- **The panes carried their own Delete, so one screen showed three.** The node
-  pane and the edge pane each painted a Delete one row under the fields, and the
-  toolbar painted one too — in `view=node` two of them were on screen at once,
-  at `y=94` and `y=894`, both calling the same handler. The panes keep none; the
-  toolbar owns the action on every view. The `Right-click a step to change its
-  kind.` title that had been sitting on the pane's Delete button now sits on the
-  card, which is the thing a right-click actually hits.
-
 - **Dead weight in the surfaces chunk, including two exports that looked like a
   contract.** `useGraphProjection` read the `plangraph` projection nothing ever
   handed it, `useResolveTitle` and `resolveTitle` warmed a title cache keyed on
@@ -616,149 +773,6 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
-
-- **A run status was printed twice on the overlay, and three of the six were
-  unreadable.** The editor heading carried the run status as a chip and the
-  canvas bar 83px below carried the same one, in a heading whose written rule is
-  to say only what the screen does not already say. And measured raw at 11px on
-  its own background, `blocked` was 2.15:1 on white, `completed` 2.28:1, and the
-  failed red exactly 4.5:1 light / 4.24:1 on the dark canvas — the three
-  statuses a reader most needs. The chip is gone from the heading, and every
-  state colour on a chip is a 60 percent mix toward the primary label now, the
-  same mix the kind dots use: 4.95, 5.18 and 8.94:1 light, 11.24, 10.71 and
-  8.66:1 dark.
-- **The contrast check could not read a third of the screen.** It parsed `rgb()`
-  only, and `color-mix` resolves to `color(srgb r g b)` with channels in 0–1, so
-  mixed colours came back `null` and the row was skipped rather than failing.
-  With the parser fixed, **117 runs of text across the eight measured screens**
-  turned out never to have been measured, including the whole dim-text scale.
-  An unreadable colour is a failure now, not a skip — which is what found the
-  three chips.
-
-- **Each row's loudest object was the one you did not have to press.** Three
-  rows, one cause: a border outranks plain text, so whatever carried the border
-  read as the point of the row. In the review band the note box was 823px of
-  bordered box while the sentence it answers was 242px of text set `flex:none`;
-  the sentence takes the row (`flex:1 1 auto`) and the box is an aside
-  (`flex:0 1 340px`) — measured 705px beside 360px, band still 47px. In the
-  framing row `Draft start and result` was 131px of solid border between two
-  transparent inputs of 524px and 473px, a helper drawn as the row's submit; it
-  is a borderless dim label that regains its border on hover. In the node pane
-  `Connect` was 65px of disabled button the instant a step was selected, because
-  a `<select>` starts on its placeholder; it appears with the pick that makes it
-  possible, which is the rule the rest of this pass follows.
-  The `Draft` fix was wrong twice: its rule sat 33 lines above `.pg-btn`, an
-  equal-specificity rule loses to source order, and a probe reading
-  `hasRule: true` reported success while the computed `borderColor` stayed
-  `rgba(0, 0, 0, 0.1)`. The block moved after `.pg-btn--primary` and the value
-  went to `rgba(0, 0, 0, 0)`.
-
-- **Approve was the one press that skipped the check.** Measured on
-  `release-gate-review`: press **Add node** and the document grows a step with
-  no instruction. **Save** on that document answers `The plan has 2 problem(s).`
-  and sends nothing. **Approve** on the *same* document called `onApprove` with
-  all seven nodes and painted `Approved.` — the editor told a person their plan
-  was accepted while its own banner said it was not savable, and `onApprove`
-  saves before it approves, so the host would have refused it and returned a
-  raw error instead of the bulleted list. Both presses run `validateGraph` now.
-  `onApprove` was already `async`, so the guard is synchronous and costs no
-  round trip. The sentence also stopped naming the Save button: the plan has
-  problems whether you save it or approve it, and `{count} more not shown. Fix
-  these first and press Save again.` was wrong on the Approve path for the same
-  reason. `PLAN_GRAPH_INVALID` reads `The plan has {count} problem(s). Fix them,
-  then save or approve it.` in all four locale tables, in the three host
-  builders (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in
-  `docs/protocol.md`, which documents the sentence.
-
-- **A refusal and a success wore the same grey, and the refusal was cut off.**
-  The framing row's note rendered `className: 'pg-frame-note'` whatever the
-  outcome, so a stale-revision refusal and `Applied. Undo reverts it.` measured
-  the identical `rgb(129,133,140)`; `.pg-frame-note--error` had been declared in
-  that stylesheet and never applied to anything. The note is `{kind, message}`
-  and picks `--ok` or `--error` now. It also no longer carries
-  `max-width:22ch; white-space:nowrap`: the refusal is 80 characters and that
-  cap showed 35% of it — `Revision 4 is no longer c...` — at every width from
-  390 to 1600. It takes a full line and the row wraps to give it one.
-
-- **A run that could not start said the plan did not exist.** `startRun` derived
-  the start with `startNodeId`, which answers `null` both when a plan has *no*
-  step without an incoming edge and when it has *several*. The refusal it
-  returned in that case was `PLAN_GRAPH_NOT_FOUND`, whose sentence is `No plan
-  graph "g" in .dsh/plan-graph. Nothing was changed.` — so a reader whose plan
-  was a cycle, or had two roots, or was empty, was told the file was missing
-  while the engine had just finished reading it. Only a graph that already
-  passed `§11` reaches that branch, but a hand-edited file or a write from
-  another session can, and the sentence sent them looking for the wrong thing.
-
-  `PLAN_GRAPH_NO_START` is now its own code with three sentences chosen by its
-  `details`, because the three shapes need three different fixes: no steps at
-  all, every step caught in a loop, or several roots (which the message names).
-  `startNodeId` is expressed in terms of a new `startRoots`, so the two
-  derivations cannot disagree about what a start is. `tests/start-node.mjs`
-  covers all five shapes and asserts the refusal never mentions a missing file;
-  reverting the refusal alone fails nine of those checks.
-
-- **A wire's label was painted under the card it crossed.** The plates were
-  drawn inside the wire `<svg>`, which paints before `.pg-world`, so any plate
-  whose midpoint landed on a card was covered by it. On the release gate the
-  `ship without a smoke` plate — the predicate that sends the run back — was
-  100% covered and unreadable. They now live in a second `<svg>` after the
-  cards. The wires stay below on purpose: a line lifted over a card would strike
-  through the title it connects. The remaining cost is one character's corner,
-  7.4 x 2.0px of real ink.
-
-- **A refusal listed eight problems and silently dropped the rest.** The
-  validation banner renders a `<ul>`, and that list was `slice(0, 8)` with
-  nothing after it. Measured by pressing **Add node** twelve times on
-  `release-gate-review` and then **Save**: thirteen problems, eight listed,
-  and no sign that five existed. Fix those eight, press Save again, and the
-  same sentence returns with five problems nobody had mentioned — one round
-  trip per batch, and no way to learn the total. The list is still capped at
-  eight, because the banner has room for about that many before it starts
-  pushing the plan off screen, but the cap now says what it stands for:
-  `5 more not shown. Fix these first and press Save again.`
-
-  Two more things were wrong in the same sentence. The client said `{count}
-  problems` where the host writes `problem(s)` in all four of its own
-  builders (`lib/graph.js`, `lib/panel.js`, `lib/tools.js`) and in the
-  contract at `docs/protocol.md:835` — the editor was the only place that
-  disagreed, so a refusal quoted back from the host and a refusal raised here
-  read differently. And the demo's `card=broken` stub carried the same
-  `problems` wording, which is why the test that asserted on it stayed green
-  while both the fixture and the screen were wrong in the same direction.
-
-- **The dialog heading repeated the plan title the canvas already prints.** At
-  1280x800 the header subtitle and `.pg-bar-title` 39px below it both read
-  `Release the console gate`. The heading prints the directory the plans live in
-  now, which nothing else on the screen says.
-
-- **The plan index was a window-sized dialog around two rows, with rows wider
-  than the list they sat in.** Measured at 1280x800: 730px of dialog for 190px
-  of content, 506px blank under the buttons, because the shell's height exists
-  for the canvas and the index inherited it. And `.pgx-row` at `width:100%` in
-  content-box was 784px inside a 760px list, overflowing the panel at every
-  width below 900. It was sized for the canvas too, so the same 760px list sat
-  in a 1514px panel with 377px of empty panel on each side; `fit-content`
-  collapses the list to 322px. The shell takes a `compact` prop now — the list
-  is as tall as its list and only as wide as 792px, the list's 760 maximum plus
-  the scroll padding — and the row is `border-box`. Measured after: 794x241 for
-  241px of content, row and list both 760px, no sideways scroll at any width
-  from 420 to 1600.
-
-- **The two disclosures in the node pane were drawn two different ways.** They
-  sit one above the other at the same rank doing the same thing, and only
-  `Expand with AI` was a bordered box: 42px tall in a 1px border at 13px bold,
-  against `More` at 28px, no border, 11px in the secondary colour. Both are
-  bare rows now, and a clickthrough check compares them field by field.
-
-- **The start and the expected result were unreadable in their own fields.**
-  The framing row split the leftover width evenly between its two text inputs
-  and the `Draft start and result` button, so the longest values were cut off
-  by the field that held them: measured fraction visible, at 1280 93% for the
-  expected result, at 760 73% and 38%, and at 390 the start **14%** and the
-  expected result under two characters. Below 960px each field takes the whole
-  row now; at 390 they show 96% and 53%, and above 960 nothing changed because
-  the row already fits. A new clickthrough check measures it.
 
 - **A control that had been pressed went silent while the host was thinking.**
   Nothing bounded a host call, so a promise that never settled left `busy` true
