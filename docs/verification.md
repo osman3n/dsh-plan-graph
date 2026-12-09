@@ -851,6 +851,7 @@ entry as open.
 | 5n | the toolbar offers no control that cannot act | PASS (8 controls with 2 disabled became 5, none disabled; the folded legend returns 84px to the canvas) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 5p | a card is sized to the largest thing it can be asked to show | PASS (125px of content in a 104px box was drawn over the chips; the card is 132px and two assertions hold both halves) |
+| 5ad | an empty side pane does not take a column, and selecting does not re-fit the plan | PASS (canvas 1103px -> 1280px of 1280; the viewport observer it exposed dropped the world 0.7228 -> 0.55 on the first click) |
 | 5aa | a connection can be made without a pointer, and the picker cannot offer one it will refuse | PASS (drag-only port replaced by a select; the row becomes a sentence when nothing is left to link) |
 | 5q | Enter activates the control that has focus, and still opens the step from the canvas | PASS (before the guard, Enter on Add node added nothing while Space added one) |
 | 5y | the review answer sits on the same row as the sentence it answers | PASS (measured at 1280: the answer moved from the toolbar's next row to the note box's own row; the duplicated `In review` chip is suppressed) |

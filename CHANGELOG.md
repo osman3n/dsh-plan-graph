@@ -464,6 +464,12 @@ Nothing yet. The sections below are what `0.2.0` shipped.
   window that shrinks pulls a stranded panel back inside the viewport.
 
 ### Changed
+- The side pane no longer takes a 336px column until there is something to put
+  in it, so the canvas is the whole window: measured at 1280x800, 1103px became
+  1280px, and a six-step plan fits without pressing **Fit to view**. Releasing
+  the column exposed a real defect — the auto-fit was a `ResizeObserver` on the
+  viewport, so the first click shrank the plan under the pointer from 0.7228 to
+  0.55. It is a window `resize` listener now.
 
 - A plan in review offers `Keep planning` and `Approve` beside the sentence and
   the note box that explain them, instead of at the far end of a toolbar on the

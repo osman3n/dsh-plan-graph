@@ -2109,6 +2109,60 @@ check('keyboard', 'Ctrl+S saves without reaching for the toolbar', async (ctx) =
   assert(seen.indexOf('save') >= 0, `Ctrl+S never reached the canvas (recorded: ${seen.join(', ') || 'nothing'})`)
 })
 
+check('layout', 'nothing selected leaves the canvas the whole window', async (ctx) => {
+  /* The pane used to be a fixed 336px column painted whether or not it had
+   * anything in it: with nothing selected it held one grey line, and the
+   * canvas paid for that line with 23% of the window. Measured at 1280px
+   * before the fix, `.pg-viewport` was 1103px wide and the plan fitted five of
+   * its six cards; after it, the viewport is the full 1280px and all six fit.
+   * The assertion is the pane's absence plus the width it handed back, because
+   * "no pane" on its own would also be true of a window too narrow to mount
+   * one. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.resize(1280, 800)
+  assertEqual(await ctx.count('.pg-side'), 0, 'the empty pane is still taking a column')
+  const roomy = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport');
+    var root = document.querySelector('.pg-root');
+    if (!view || !root) return null;
+    return { vp: Math.round(view.getBoundingClientRect().width), root: Math.round(root.getBoundingClientRect().width) };
+  })()`)
+  assert(roomy && roomy.vp >= roomy.root - 2, `the canvas is ${roomy && roomy.vp}px of a ${roomy && roomy.root}px window`)
+
+  /* Picking a card is what earns the pane — and picking one must not re-scale
+   * the plan under the pointer, which is what a viewport-observer fit did: the
+   * first click on this fixture dropped the world from 0.7228 to 0.55. */
+  const scale = () => ctx.evaluate(`(function(){
+    var w = document.querySelector('.pg-world');
+    if (!w) return null;
+    var s = String(w.style.transform || '');
+    var i = s.indexOf('scale(');
+    if (i < 0) return null;
+    var rest = s.slice(i + 6);
+    var close = rest.indexOf(')');
+    return Number(close < 0 ? rest : rest.slice(0, close));
+  })()`)
+  const before = await scale()
+  /* A scale the helper failed to read compares equal to another one it failed
+   * to read, so this guard first asserts the read itself worked. That is not
+   * hypothetical: the first version of this helper parsed the transform with a
+   * regex inside a template literal, returned null twice, and reported green
+   * while the defect it was written for was live. */
+  assert(typeof before === 'number' && before > 0, `could not read the plan's scale: ${before}`)
+  const point = await ctx.nodePoint('stage')
+  await ctx.clickAt(point.x, point.y)
+  assertEqual(await ctx.count('.pg-side'), 1, 'picking a card did not open the pane')
+  assert(await ctx.count('.pg-side .pg-insp') === 1, 'the pane opened empty')
+  /* Settle before reading the scale back. A fit that runs late is exactly the
+   * bug this guards, and an immediate read would have passed while the defect
+   * was still live — proved red by re-observing the viewport, which left this
+   * assertion green until the wait was added. */
+  await ctx.sleep(400)
+  const after = await scale()
+  assertEqual(after, before, `picking a card re-fitted the whole plan under the pointer (${before} -> ${after})`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
 check('canvas', 'Double-clicking a step opens it in the pane', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   /* Nothing selected first, so the pane is empty and cannot already be showing
@@ -2863,16 +2917,18 @@ check('turn card', 'a card that reports a refusal names the count, not the brace
 })
 
 check('layout', 'a plan that does not fit says so, and the hint fits it', async (ctx) => {
-  /* Below about 1300px a seven-card plan cannot be shown at the 55% floor, and
+  /* Below about 1000px a seven-card plan cannot be shown at the 55% floor, and
    * the honest answer is to say so rather than to pretend. Measured on this
-   * fixture: at 1600px the hint is absent because nothing is clipped, at
-   * 1280px it is present, and pressing it fits the plan — which is the only
-   * thing it promises. */
+   * fixture after the empty pane stopped taking 336px of width: the hint first
+   * appears at a 1000px window, and pressing it fits the plan — which is the
+   * only thing it promises. The threshold used to be 1280px, and that number
+   * was a measurement of the pane, not of the plan: it moved down when the
+   * pane stopped being mounted on an empty selection. */
   await ctx.open('view=launcher&launcher=overlay')
   await ctx.resize(1600, 900)
   assertEqual(await ctx.count('[data-pg="clipped"]'), 0, 'the hint is showing while everything fits')
 
-  await ctx.resize(1280, 800)
+  await ctx.resize(1000, 760)
   assertEqual(await ctx.count('[data-pg="clipped"]'), 1, 'a clipped plan does not say it is clipped')
   const label = await ctx.text('[data-pg="clipped"]')
   assert(label && label.length > 3, 'the hint has no words in it')

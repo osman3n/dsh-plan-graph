@@ -1,4 +1,4 @@
-plan-graph click-through — 86 checks
+plan-graph click-through — 87 checks
 
 PASS  toolbar · Add node puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
@@ -52,6 +52,7 @@ PASS  keyboard · L lays the plan out in ranks
 PASS  keyboard · the overflow menu behaves like the menu it claims to be
 PASS  keyboard · the arrows move through the menu, not the graph behind it
 PASS  keyboard · Ctrl+S saves without reaching for the toolbar
+PASS  layout · nothing selected leaves the canvas the whole window
 PASS  canvas · Double-clicking a step opens it in the pane
 PASS  inspector · Submit appears with the first keystroke and writes the instruction
 PASS  inspector · Expand with AI sends the rough note and applies only the instruction
@@ -87,4 +88,4 @@ PASS  contrast · every label clears WCAG AA in both palettes
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-86/86 passed
+87/87 passed

@@ -2224,10 +2224,29 @@ window.__ModuleLoader__.load({
           fitToView();
         };
         autoFit();
-        if (typeof ResizeObserver !== 'function') return undefined;
-        const observer = new ResizeObserver(autoFit);
-        observer.observe(viewport);
-        return () => observer.disconnect();
+        /* Settle once more after the first paint: the panel's own width is
+         * decided in the same frame as the canvas, and one measurement taken
+         * mid-layout is how a fit lands off-centre.
+         *
+         * Then watch the WINDOW, not the viewport. Watching the viewport meant
+         * any change to its width re-fitted the whole plan — and the pane now
+         * mounts when a card is picked, so clicking a card shrank the plan
+         * under the pointer (measured: scale 0.7228 -> 0.55 on the first
+         * click, which moved a dragged card nowhere on screen). A person
+         * resizing the window is asking for a new fit; a person selecting a
+         * node is not. */
+        let frame = 0;
+        if (typeof window.requestAnimationFrame === 'function') {
+          frame = window.requestAnimationFrame(() => {
+            frame = window.requestAnimationFrame(autoFit);
+          });
+        }
+        const onResize = () => autoFit();
+        window.addEventListener('resize', onResize);
+        return () => {
+          if (frame && typeof window.cancelAnimationFrame === 'function') window.cancelAnimationFrame(frame);
+          window.removeEventListener('resize', onResize);
+        };
       }, [props.reloadToken, fitToView]);
 
       const fitFromButton = useCallback(() => {
@@ -4221,35 +4240,41 @@ window.__ModuleLoader__.load({
               onShow: showLegend
             })
           ),
-          h(
-            'aside',
-            { className: 'pg-side' },
-            /*
-             * The Inspector owns its own empty state: with nothing selected it
-             * shows the plan as a whole (where the run starts, what it should
-             * produce), which belongs to no node. Gating this on a selection
-             * made that pane unreachable — the framing fields existed and no
-             * person could ever see them.
-             */
-            Inspector
-              ? h(Inspector, {
-                  t: t,
-                  node: selectionNode,
-                  edge: selectionEdge,
-                  nodeState: selectionNode ? nodeStates.get(selectionNode.id) || 'pending' : null,
-                  focusToken: focusToken,
-                  connectTargets: connectTargets,
-                  canConnect: doc.edges.length < MAX_EDGES,
-                  edgeLimit: MAX_EDGES,
-                  onConnect: (fromId, toId) => connect(fromId, toId),
-                  onUpdateNode: updateNode,
-                  onUpdateEdge: updateEdge,
-                  onDelete: deleteSelection,
-                  onExpand: props.onExpand,
-                  onFrame: props.onFrame
-                })
-              : h('div', { className: 'pg-side-empty' }, t('editor.emptySelection'))
-          )
+          /*
+           * The pane exists when there is something in it. With nothing
+           * selected it used to paint a 336px column of `bg-layer-1` holding
+           * one grey line, "Select a node to edit it." — measured at 1280px,
+           * that is 23% of the window spent on a sentence that describes the
+           * pane rather than the plan, beside a canvas that was fitting five
+           * cards where six fit. A hint about a pane is worth half a second on
+           * an empty canvas; it is not worth a quarter of every screen. The
+           * canvas is the whole surface until something is picked, and clicking
+           * a card is how you pick it.
+           */
+          selectionNode || selectionEdge
+            ? h(
+                'aside',
+                { className: 'pg-side' },
+                Inspector
+                  ? h(Inspector, {
+                      t: t,
+                      node: selectionNode,
+                      edge: selectionEdge,
+                      nodeState: selectionNode ? nodeStates.get(selectionNode.id) || 'pending' : null,
+                      focusToken: focusToken,
+                      connectTargets: connectTargets,
+                      canConnect: doc.edges.length < MAX_EDGES,
+                      edgeLimit: MAX_EDGES,
+                      onConnect: (fromId, toId) => connect(fromId, toId),
+                      onUpdateNode: updateNode,
+                      onUpdateEdge: updateEdge,
+                      onDelete: deleteSelection,
+                      onExpand: props.onExpand,
+                      onFrame: props.onFrame
+                    })
+                  : null
+              )
+            : null
         )
       );
     }

@@ -1,10 +1,10 @@
 --- 05-selfcheck-canvas.png ---
 DEMO SELF-CHECK  PASS  17/17 assertions (1 skipped)
-route  view=canvas  graph=monkey-testing  scale=0.6071  cards=7  edges=8
+route  view=canvas  graph=monkey-testing  scale=0.7848  cards=7  edges=8
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x816
+[pass] boot.viewport      viewport 1600x816
 [pass] graph.cardCount    7 cards painted, fixture has 7 nodes
 [pass] state.nodes        {"preflight":"done","pick-tier":"done","scope":"done","acknowledge":"done","loop":"done","triage":"current","report":"skipped"}
 [pass] state.edges        {"taken":5,"failed":0,"candidate":2,"untaken":1}
@@ -13,9 +13,9 @@ route  view=canvas  graph=monkey-testing  scale=0.6071  cards=7  edges=8
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         7 in-ports and 7 out-ports clear
 [pass] clip.labels        2 label group(s) painted after every visible edge path
-[pass] fit.scale          k=0.607, floor=0.55
-[pass] fit.origin         first card starts at 56,367.93 from the panel corner
-[pass] fit.anchor         bbox 1151x80.13 in 1263x816, gaps L56 R56 (fits, must be centred)
+[pass] fit.scale          k=0.785, floor=0.55
+[pass] fit.origin         first card starts at 56,356.2 from the panel corner
+[pass] fit.anchor         bbox 1488x103.59 in 1600x816, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 7 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap
@@ -23,11 +23,11 @@ route  view=canvas  graph=monkey-testing  scale=0.6071  cards=7  edges=8
 
 --- 06-selfcheck-gate.png ---
 DEMO SELF-CHECK  PASS  18/18 assertions
-route  view=canvas  graph=release-gate  scale=0.7123  cards=6  edges=7
+route  view=canvas  graph=release-gate  scale=0.9208  cards=6  edges=7
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x816
+[pass] boot.viewport      viewport 1600x816
 [pass] graph.cardCount    6 cards painted, fixture has 6 nodes
 [pass] state.nodes        {"brief":"done","choose":"done","stage":"done","gate":"current","smoke":"failed","handoff":"pending"}
 [pass] state.edges        {"taken":3,"failed":1,"candidate":1,"untaken":2}
@@ -36,9 +36,9 @@ route  view=canvas  graph=release-gate  scale=0.7123  cards=6  edges=7
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         6 in-ports and 6 out-ports clear
 [pass] clip.labels        2 label group(s) painted after every visible edge path
-[pass] fit.scale          k=0.712, floor=0.55
-[pass] fit.origin         first card starts at 56,360.99 from the panel corner
-[pass] fit.anchor         bbox 1151x94.02 in 1263x816, gaps L56 R56 (fits, must be centred)
+[pass] fit.scale          k=0.921, floor=0.55
+[pass] fit.origin         first card starts at 56,347.23 from the panel corner
+[pass] fit.anchor         bbox 1488x121.54 in 1600x816, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 6 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap
@@ -46,11 +46,11 @@ route  view=canvas  graph=release-gate  scale=0.7123  cards=6  edges=7
 
 --- 07-selfcheck-palette.png ---
 DEMO SELF-CHECK  PASS  20/20 assertions (1 skipped)
-route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
+route  view=palette  graph=node-palette  scale=0.9394  cards=5  edges=3
 
 [pass] boot.ready         __DEMO_READY__ true
 [pass] boot.root          the plugin rendered .pg-root
-[pass] boot.viewport      viewport 1263x568.67
+[pass] boot.viewport      viewport 1600x568.67
 [pass] graph.cardCount    5 cards painted, fixture has 5 nodes
 [pass] state.nodes        {"task-example":"pending","check-example":"pending","decide-example":"pending","delegate-example":"pending","human-example":"pending"}
 [pass] state.edges        {"taken":0,"failed":0,"candidate":0,"untaken":3}
@@ -59,9 +59,9 @@ route  view=palette  graph=node-palette  scale=0.7266  cards=5  edges=3
 [pass] clip.ink           every text rectangle hit-tests onto its own card
 [pass] clip.ports         5 in-ports and 5 out-ports clear
 [pass] clip.labels        3 label group(s) painted after every visible edge path
-[pass] fit.scale          k=0.727, floor=0.55
-[pass] fit.origin         first card starts at 56,236.38 from the panel corner
-[pass] fit.anchor         bbox 1151x95.92 in 1263x568.67, gaps L56 R56 (fits, must be centred)
+[pass] fit.scale          k=0.939, floor=0.55
+[pass] fit.origin         first card starts at 56,222.34 from the panel corner
+[pass] fit.anchor         bbox 1488x124 in 1600x568.67, gaps L56 R56 (fits, must be centred)
 [pass] fit.visible        all 5 cards are on screen
 [pass] fit.legend         nothing is parked under the legend
 [pass] layout.overlap     no two cards overlap

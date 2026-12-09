@@ -121,7 +121,7 @@ clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
 Re-measured for the `0.2.0` clone, and this time the run was also checked to
-change nothing: 53/53 with one skipped before the install, 54/54 after, 86/86
+change nothing: 53/53 with one skipped before the install, 54/54 after, 87/87
 controls, 14 routes captured, and `git status` empty afterwards — the fourteen
 PNGs it regenerated are byte-for-byte the ones in the repository, so the pictures
 in this file are what the current code draws and not a snapshot someone forgot to
@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2109 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4285 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4310 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 901 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 430 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1000,7 +1000,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 86 checks that click the toolbar
+  boots the same page and drives it through CDP: 87 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1148,6 +1148,43 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   box and the answer is under 300px — the number that would have caught the old
   layout, where it was two rows. Proved by putting the pair back in the toolbar:
   `FAIL ... 1 failed, 2 passed`, then restored.
+
+- **An empty pane was taking a fifth of the window, and letting go of it
+  exposed a real defect.** The side pane was painted on every screen at
+  `flex: 0 0 336px`, and until something was selected all it held was one grey
+  line, `Select a node to edit it.` Measured at 1280x800: the canvas was
+  **1103px of a 1280px window**, and a six-step plan only fitted **five** of its
+  cards; at 1440 it was 1352 of 1440. The pane now mounts when there is
+  something to show, and the canvas measured **1280px** and fitted all six
+  without the reader pressing **Fit to view** first. That is the whole change a
+  user can see, and it is one `? :`.
+  The interesting part is what it flushed out. The auto-fit was a
+  `ResizeObserver` watching the viewport, so *any* width change re-fitted the
+  whole plan — including the one the first click now causes by opening the pane.
+  Picking a card shrank the plan under the pointer from **0.7228 to 0.55**, and
+  `Dragging a step moves it` failed with
+  `the step did not move horizontally: 460.75 to 455.3` while the step had in
+  fact moved 166 document pixels: the re-zoom cancelled it on screen. A person
+  resizing the window is asking for a new fit; a person selecting a step is not.
+  The observer is now a `resize` listener plus one `requestAnimationFrame`
+  settle, so a window resize still re-fits and a selection no longer does.
+  Two tests were quietly measuring that dead pane and are now honest: the
+  clip-hint check resized to 1280 because at that width the pane left the plan
+  half off screen, and it now uses 1000x760, where the plan does not fit for a
+  reason that has nothing to do with a pane; the `11-narrow-window` route said
+  `a 1280px window` and now says `a 1000px window, where the plan does not fit`.
+  New check `nothing selected leaves the canvas the whole window` asserts the
+  pane is absent, the canvas is the whole window, and that picking a card both
+  opens the pane and leaves the scale alone. Both halves were proved red —
+  forcing the pane on fails `the empty pane is still taking a column:
+  expected 0, got 1`, and putting the observer back fails
+  `picking a card re-fitted the whole plan under the pointer
+  (0.722772 -> 0.55)`.
+  The first attempt at the second half used a regex inside a template literal,
+  where a doubled backslash collapses to one, so the helper returned `null` on
+  both reads, and `null === null` passes. It reported green against the live
+  defect until the helper parsed the transform without a regex, and the check
+  now asserts the read itself is a number before comparing two of them.
 
 - **A menu you can only reach with the mouse is not a menu.** The right-click
   menu on the canvas carries `role="menu"`, five `role="menuitemradio"` rows and
@@ -1456,7 +1493,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 54 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 86 controls, each pressed and checked against the host
+npm run clickthrough    # 87 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

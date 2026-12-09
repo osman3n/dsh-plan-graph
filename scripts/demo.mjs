@@ -146,11 +146,17 @@ const ROUTES = [
      * plan cannot be shown at the 55% legibility floor, so the editor stops
      * pretending it can: the pane gives width back and the hint in the corner
      * says the plan continues past the edge. A screenshot is the only way to
-     * check that the hint is readable and does not collide with the legend. */
+     * check that the hint is readable and does not collide with the legend.
+     *
+     * The size is 1000px, not 1280px, and that number is a measurement of the
+     * plan rather than of an empty pane: while a 336px side column was mounted
+     * on every screen, the same plan stopped fitting at 1280px. With the pane
+     * mounted only when something is selected, the canvas owns the window and
+     * the 55% floor holds until 1000px. */
     name: '11-narrow-window.png',
-    title: 'a 1280px window, where the plan does not fit',
+    title: 'a 1000px window, where the plan does not fit',
     query: 'view=launcher&launcher=overlay',
-    viewport: { width: 1280, height: 800 },
+    viewport: { width: 1000, height: 760 },
     expect: '[data-pg="clipped"]',
     why: 'the narrow case says what it cannot show, instead of hiding it'
   },
