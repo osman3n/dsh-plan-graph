@@ -44,6 +44,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **Every control that opens something answers the pointer.** The two selects
+  in the step pane and the legend's drag handle had a pointer or grab cursor and
+  no hover state, so the only controls that behave differently from a box were the
+  only ones that looked the same.
 - **Keep planning waits for the sentence it sends.** Pressing the button with an
   empty box sent the host a rejection with no reason, while pressing Enter in the same
   box already refused; both now refuse, and the disabled button says what it wants.

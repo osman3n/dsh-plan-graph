@@ -617,8 +617,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4803 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1101 | The node and edge inspector. |
+| `client.canvas.js` | 4804 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 456 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 119 checks that click the toolbar
+  boots the same page and drives it through CDP: 120 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1633,6 +1633,13 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   600px` before the assertions were scoped and failed outright with the fixed
   margin restored.
 
+- **Every control that opens something answers the pointer.** Swept the three
+  screens a person edits on and read the rules the page actually shipped: the select
+  that picks where a connection goes, the select that picks what kind it is, and the
+  legend's drag handle matched no `:hover` rule at all, so the three controls that
+  behave differently from a plain box were the only ones that did not look different.
+  All three now answer the pointer, and the sweep fails on any pressable `data-pg`
+  hook that does not.
 - **Keep planning waits for the sentence it sends.** The keyboard already refused an
   empty note (`Enter in an empty box sent a rejection with no reason`), and the button did
   not: measured, the host received a reject whose note was the empty string, so the run came
@@ -2169,7 +2176,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 119 controls, each pressed and checked against the host
+npm run clickthrough    # 120 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
