@@ -3854,6 +3854,35 @@ check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (
   assert(measured.height <= 120, `the goal row grew to ${measured.height}px on a narrow window`)
 })
 
+check('layout', 'a stacked step pane opens on its edit box, not on its own title', async (ctx) => {
+  /* Stacked under 960px the pane is where the work happens, but it was capped
+   * at 44% of a 434px sheet: measured at 449x700 the pane was 169px, the
+   * instruction box started at 661 and ended at 740, so the one field the
+   * pane exists for was under the fold and the sheet opened on its title. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  await ctx.resize(449, 700)
+  await ctx.sleep(180)
+  const m = await ctx.evaluate(`(function(){
+    var side = document.querySelector('.pg-side');
+    var box = side.getBoundingClientRect();
+    var ta = document.querySelector('.pg-side textarea');
+    var r = ta.getBoundingClientRect();
+    return {
+      direction: getComputedStyle(document.querySelector('.pg-body')).flexDirection,
+      pane: Math.round(box.height),
+      content: side.scrollHeight,
+      boxBottom: Math.round(r.bottom),
+      paneBottom: Math.round(box.bottom),
+      inView: r.bottom <= Math.min(box.bottom, window.innerHeight) + 1 && r.height > 20,
+      viewport: Math.round(document.querySelector('.pg-viewport').getBoundingClientRect().height)
+    };
+  })()`)
+  assertEqual(m.direction, 'column', 'the pane is not stacked at this width')
+  assert(m.content > m.pane + 40, `the sheet fits its content, so there is nothing to measure: ${m.content}px in ${m.pane}px`)
+  assert(m.inView, `the edit box ends at ${m.boxBottom}px under a pane that ends at ${m.paneBottom}px`)
+  assert(m.viewport >= 120, `the canvas was squeezed to ${m.viewport}px`)
+})
+
 check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
   /* The start and the expected result are the two sentences the whole plan is
    * about, and they shared the row equally with a button that kept all of its

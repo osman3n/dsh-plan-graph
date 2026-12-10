@@ -1446,7 +1446,13 @@ window.__ModuleLoader__.load({
       '@media (max-width:1100px){.pg-side{width:264px}}',
       '@media (max-width:960px){',
       '.pg-body{flex-direction:column}',
-      '.pg-side{flex:0 0 auto;width:auto;max-height:44%;border-left:0;',
+      /* Stacked, the pane is where you work, so it gets more of the height than
+       * the picture above it. At 44% the sheet was 169px of a 434px pane on a
+       * 700px window: measured, the instruction box and every control below it
+       * sat under the fold, so the pane opened on its own title and nothing to
+       * press. 60% (capped at 420px) brings the box into view and still leaves
+       * the canvas 120px or more. */
+      '.pg-side{flex:0 0 auto;width:auto;max-height:min(60%,420px);border-left:0;',
       'border-top:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-frame{flex-wrap:wrap}',
       /* The two fields shared the row equally, so a narrow window divided the
