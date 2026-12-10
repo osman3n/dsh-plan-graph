@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5173 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5183 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2432,6 +2432,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   owns still reads `Running` — the check fails with `a run the model owns was
   labelled as waiting for a person` if that stops being true — and review keeps
   no chip, because the band above already says it.
+- **The badge that answered the phone with a collision.** The waiting chip is a
+  pointer affordance twice over: its `title` names the step and no touch screen
+  shows a tooltip, and its words repeat the primary beside it (`Waiting for you`
+  over `Continue the run`). It also did not fit. Measured on the day it shipped:
+  at 360 the chip painted 18..111 with the action group starting at 72, at 390
+  the same 18..111 against 86, so the badge sat on top of `Add step`; at 449 the
+  lead had 72px for a 93px chip, so the collision begins below 415 — a width no
+  breakpoint can read from a chip it is not drawing. Below 560 the chip leaves
+  the screen with the key line and the menu's chords, and the check fails with
+  `the waiting chip is still painted at 390 (93px wide), over a group starting
+  at 86` if it comes back.
 - **A key written twice is a key whose sentence is silently the second one.**
   Twice a hand edit has added a second line for a key that already existed, and
   `JSON.parse`, being a dictionary, keeps the last one and says nothing. The

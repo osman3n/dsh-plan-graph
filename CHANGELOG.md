@@ -58,6 +58,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The waiting badge no longer paints on a phone. Measured at 360 and 390 it
+  overflowed its own lead and sat on `Add step` (the chip 18..111, the action
+  group at 72 and 86); at 449 the lead had 72px for a 93px chip. Below 560 it
+  leaves the screen with the key line, because its tooltip needs a pointer and
+  its words repeat the primary beside it.
 - The bar's badge says what a run is waiting for. `Running` sat 93px from a
   primary that read `Continue the run`, so one line answered "is this moving?"
   twice and the two answers disagreed. A run standing on a human gate now reads
