@@ -1096,6 +1096,9 @@ window.__ModuleLoader__.load({
       'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-frame-field{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}',
       '.pg-frame-label{flex:none;font-size:11px;color:var(--pg-text-dim)}',
+      '.pg-frame-value{flex:1 1 auto;min-width:0;font-size:12px;line-height:18px;overflow:hidden;',
+      'text-overflow:ellipsis;white-space:nowrap}',
+      '.pg-frame-value--empty{color:var(--pg-text-dimmer)}',
       '.pg-frame-input{flex:1 1 auto;min-width:0;font:inherit;font-size:12px;line-height:18px;',
       'padding:2px 8px;border-radius:6px;border:1px solid transparent;background:transparent;',
       'color:var(--dsw-alias-label-primary);text-overflow:ellipsis}',
@@ -1920,6 +1923,16 @@ window.__ModuleLoader__.load({
        * banner forty pixels below distinguished its two states by colour. */
       const [framingNote, setFramingNote] = useState(null);
       const [framingBusy, setFramingBusy] = useState(false);
+      /* The goal form is not chrome. A plan that already states where it starts
+       * and what it must produce does not need to be asked again on every
+       * screen: measured at 1280 the row held two full-width fields and a
+       * button across 58px of the top of the canvas, on the review view and the
+       * running one alike. It now shows when there is no goal to read, or when
+       * someone asks for it, and it closes itself once a goal exists. */
+      const [framingOpen, setFramingOpen] = useState(() => {
+        const saved = framingOf(props.graph);
+        return !(saved.start && saved.expectedResult);
+      });
       const framingAliveRef = useRef(true);
       /* How many framing fields currently hold the caret. While at least one
        * does, the draft wins and the graph must not overwrite what is being
@@ -3279,6 +3292,11 @@ window.__ModuleLoader__.load({
             setFraming({ start: got.start, expectedResult: got.expectedResult });
             updateMeta({ start: got.start, expectedResult: got.expectedResult });
             setFramingNote({ kind: 'ok', message: t('editor.phraseApplied') });
+            /* The row was only ever here to get a goal written down; it is
+             * written down now, so it steps out of the way and says so where
+             * the row cannot take the sentence with it. */
+            setFramingOpen(false);
+            setNotice({ kind: 'ok', message: t('editor.phraseApplied') });
           })
           .catch((error) => {
             if (!framingAliveRef.current) return;
@@ -3929,6 +3947,14 @@ window.__ModuleLoader__.load({
          * Above the toolbar because it describes the whole plan, and always
          * present because a plan with no stated start is the thing this
          * editor exists to make visible. */
+        /* The goal row shows what the plan says, and holds two fields only
+         * while someone is changing it. A plan that already states where it
+         * starts and what it must produce used to be asked again on every
+         * screen: measured at 1280 that was two full-width boxes and a button
+         * across 58px of the top of the canvas, on the review view and the
+         * running one alike. The sentences still sit here -- they are the
+         * plan's frame, and reading them is the point -- but they are text
+         * until the Goal button asks for the fields. */
         h(
           'div',
           { className: 'pg-frame' },
@@ -3936,54 +3962,75 @@ window.__ModuleLoader__.load({
             'label',
             { className: 'pg-frame-field' },
             h('span', { className: 'pg-frame-label' }, t('editor.startField')),
-            h('input', {
-              className: 'pg-frame-input',
-              'data-pg': 'frame-start',
-              type: 'text',
-              value: framing.start,
-              placeholder: t('editor.startHint'),
-              maxLength: 400,
-              'aria-label': t('editor.startField'),
-              onChange: (event) => setFraming(Object.assign({}, framing, { start: event.target.value })),
-              onFocus: () => {
-                framingFocusRef.current += 1;
-              },
-              onBlur: () => {
-                framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
-                commitFraming({});
-              },
-              onKeyDown: (event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }
-            })
+            framingOpen
+              ? h('input', {
+                  className: 'pg-frame-input',
+                  'data-pg': 'frame-start',
+                  type: 'text',
+                  value: framing.start,
+                  placeholder: t('editor.startHint'),
+                  maxLength: 400,
+                  'aria-label': t('editor.startField'),
+                  onChange: (event) => setFraming(Object.assign({}, framing, { start: event.target.value })),
+                  onFocus: () => {
+                    framingFocusRef.current += 1;
+                  },
+                  onBlur: () => {
+                    framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
+                    commitFraming({});
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }
+                })
+              : h(
+                  'span',
+                  {
+                    className: cx('pg-frame-value', framing.start ? null : 'pg-frame-value--empty'),
+                    title: framing.start
+                  },
+                  framing.start || t('editor.startHint')
+                )
           ),
           h(
             'label',
             { className: 'pg-frame-field' },
             h('span', { className: 'pg-frame-label' }, t('editor.expectedResult')),
-            h('input', {
-              className: 'pg-frame-input',
-              'data-pg': 'frame-expected',
-              type: 'text',
-              value: framing.expectedResult,
-              placeholder: t('editor.expectedResultHint'),
-              maxLength: 400,
-              'aria-label': t('editor.expectedResult'),
-              onChange: (event) =>
-                setFraming(Object.assign({}, framing, { expectedResult: event.target.value })),
-              onFocus: () => {
-                framingFocusRef.current += 1;
-              },
-              onBlur: () => {
-                framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
-                commitFraming({});
-              },
-              onKeyDown: (event) => {
-                if (event.key === 'Enter') event.currentTarget.blur();
-              }
-            })
+            framingOpen
+              ? h('input', {
+                  className: 'pg-frame-input',
+                  'data-pg': 'frame-expected',
+                  type: 'text',
+                  value: framing.expectedResult,
+                  placeholder: t('editor.expectedResultHint'),
+                  maxLength: 400,
+                  'aria-label': t('editor.expectedResult'),
+                  onChange: (event) =>
+                    setFraming(Object.assign({}, framing, { expectedResult: event.target.value })),
+                  onFocus: () => {
+                    framingFocusRef.current += 1;
+                  },
+                  onBlur: () => {
+                    framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
+                    commitFraming({});
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key === 'Enter') event.currentTarget.blur();
+                  }
+                })
+              : h(
+                  'span',
+                  {
+                    className: cx(
+                      'pg-frame-value',
+                      framing.expectedResult ? null : 'pg-frame-value--empty'
+                    ),
+                    title: framing.expectedResult
+                  },
+                  framing.expectedResult || t('editor.expectedResultHint')
+                )
           ),
-          props.onFrame
+          framingOpen && props.onFrame
             ? h(
                 'button',
                 {
@@ -4001,6 +4048,18 @@ window.__ModuleLoader__.load({
                 framingBusy ? t('editor.phraseWorking') : t('action.framing')
               )
             : null,
+          h(
+            'button',
+            {
+              type: 'button',
+              className: 'pg-btn',
+              'data-pg': framingOpen ? 'frame-close' : 'frame-open',
+              'aria-label': framingOpen ? t('action.close') : t('action.goal'),
+              title: framingOpen ? t('action.close') : t('action.goal'),
+              onClick: () => setFramingOpen(!framingOpen)
+            },
+            framingOpen ? t('action.close') : t('action.goal')
+          ),
           framingNote
             ? h(
                 'span',

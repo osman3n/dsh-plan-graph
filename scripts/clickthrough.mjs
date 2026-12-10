@@ -1979,6 +1979,10 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
    * order were reachable only by walking backwards. Tab belongs to the browser
    * and to people who cannot use a mouse. */
   await ctx.open('view=launcher&launcher=overlay')
+  /* The goal row reads as a sentence until the Goal button asks for the two
+   * fields, so the form the lap below walks has to be asked for first. */
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
 
   const DESCRIBE = `(function(){
@@ -2061,6 +2065,8 @@ check('keyboard', 'Tab never leaves the dialog while it is up', async (ctx) => {
    * controls that turned out to be a text field — where Escape is defined to
    * leave the field rather than close the editor. That behaviour is worth
    * pinning too, so it is pinned first, explicitly. */
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.evaluate(`document.querySelector('[data-pg="frame-start"]').focus(); 'ok'`)
   await ctx.key('Escape')
   await ctx.sleep(250)
@@ -3221,8 +3227,46 @@ check('names', 'every name a control points at exists, and every control has one
   assertEqual(unnamed.length, 0, 'a control has no name:\n        ' + unnamed.join('\n        '))
 })
 
+check('inspector', 'a plan that states its goal reads it, and the fields come when asked', async (ctx) => {
+  /* The row used to be two boxes and a button on every screen, whether or not
+   * the plan already said what it starts from. Measured at 1280 on the
+   * monkey-testing fixture: 58px of the canvas, two full-width inputs and a
+   * draft button, on a plan whose goal was already written down. A goal is a
+   * sentence to read; typing it again is not a task the reader has. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'a stated goal is still two boxes to fill')
+  assertEqual(await ctx.count('[data-pg="frame-expected"]'), 0, 'a stated goal is still two boxes to fill')
+  const sentence = await ctx.text('.pg-frame')
+  assert(sentence.indexOf('Build 4412 is staged') >= 0, `the start is not readable: ${sentence}`)
+  assert(
+    sentence.indexOf('The smoke run is green') >= 0,
+    `the expected result is not readable: ${sentence}`
+  )
+  assertEqual(await ctx.count('[data-pg="frame-open"]'), 1, 'nothing offers to change the goal')
+
+  /* Asked for, the boxes arrive, and the way back arrives with them. */
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(160)
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 1, 'asking for the goal did not produce the field')
+  assertEqual(await ctx.count('[data-pg="frame-close"]'), 1, 'the open fields have no way back')
+  assertEqual(await ctx.count('.pg-frame-value'), 0, 'the sentence is still painted behind the boxes')
+
+  await ctx.click('[data-pg="frame-close"]')
+  await ctx.sleep(160)
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'closing the row left the boxes on screen')
+  assertEqual(await ctx.count('.pg-frame-value'), 2, 'the sentence did not come back')
+
+  /* And a plan with nothing stated still asks, because there is nothing to
+   * read. The palette fixture carries an empty goal on purpose. */
+  await ctx.open('view=canvas&graph=palette&layout=raw')
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 1, 'a plan with no goal does not ask for one')
+  assertEqual(await ctx.count('[data-pg="frame-open"]'), 0, 'a plan with no goal offers a button instead of a field')
+})
+
 check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.fillAndBlur('[data-pg="frame-expected"]', 'A signed-off release note')
   /* One button, one owner: the row drafts from what its own two fields currently
@@ -3244,6 +3288,8 @@ check('inspector', 'a refusal with a value in it is filled in, not printed with 
    * template alone — so the person read "Revision {revision} is no longer
    * current." A refusal is the one moment the text has to carry facts. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw&refuse=revision')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.click('[data-pg="frame-draft"]')
   await ctx.sleep(260)
@@ -3287,6 +3333,8 @@ check('inspector', 'a refusal reads as one, and it is readable in full', async (
   })()`
 
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw&refuse=revision')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.click('[data-pg="frame-draft"]')
   await ctx.sleep(260)
@@ -3300,6 +3348,8 @@ check('inspector', 'a refusal reads as one, and it is readable in full', async (
   /* The success path must not wear it either — the two outcomes have to differ
    * from each other, not merely from the page. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.click('[data-pg="frame-draft"]')
   await ctx.sleep(340)
@@ -3314,6 +3364,8 @@ check('inspector', 'a refusal reads as one, and it is readable in full', async (
    * and painted them on top of the button; the row has to wrap for the note to
    * take a second line without taking the first one with it. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   const start = await ctx.box('[data-pg="frame-start"]')
   const expected = await ctx.box('[data-pg="frame-expected"]')
   assert(start && start.width > 200, `the start field collapsed to ${start && start.width}px`)
@@ -3331,6 +3383,12 @@ check('inspector', 'the plan framing has one owner, and it is the canvas row', a
    * had last typed in. A duplicate is still a duplicate: it shows up here as a
    * count of 2.
    */
+  /* And before anyone asks for them, the row is a sentence: no field to fill
+   * in, which is the whole point of the read state. */
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'the goal is a box before it is asked for')
+  assertEqual(await ctx.count('[data-pg="frame-open"]'), 1, 'nothing offers to edit the goal')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   assertEqual(await ctx.count('#pg-plan-start'), 0, 'the pane still draws a start field')
   assertEqual(await ctx.count('#pg-plan-expected'), 0, 'the pane still draws an expected-result field')
   assertEqual(await ctx.count('[data-pg="frame-run"]'), 0, 'the pane still draws a drafting button')
@@ -3771,6 +3829,8 @@ check('layout', 'the framing row gives its two fields the width of the row', asy
    * it was still 38%, so this was not only a phone problem. Below 960px each
    * field now takes the whole row. */
   await ctx.open('view=canvas&graph=release-gate-review')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
   await ctx.resize(390, 844)
   const phone = await ctx.evaluate(`(function(){
     function room(sel){

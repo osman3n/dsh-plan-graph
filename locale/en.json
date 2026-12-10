@@ -51,6 +51,7 @@
   "action.addNode": "Add step",
   "action.delete": "Delete",
   "action.close": "Close",
+  "action.goal": "Goal",
   "action.retry": "Try again",
   "action.releaseGate": "Continue the run",
   "action.refresh": "Refresh",
