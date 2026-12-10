@@ -568,7 +568,15 @@ if (canvasHtml) {
   check('the legend can be moved', canvas.CSS.indexOf('.pg-legend-grip') >= 0)
   check('the legend can be hidden', canvas.CSS.indexOf('.pg-legend-hide') >= 0)
   check('a hidden legend leaves a way back', canvas.CSS.indexOf('.pg-legend-tab') >= 0)
-  check('the legend offers a hide control', canvasHtml.indexOf(t('action.hideLegend')) >= 0)
+  /* The hide control lives inside the open panel, not on the folded bar: a
+   * folded legend is one row with the fold arrow, and a second dismiss next to
+   * it is a control that cannot be aimed at. The label is still in the source,
+   * so the first paint only has to promise the fold it does show. */
+  const canvasSource = readFileSync(join(ROOT, 'client.canvas.js'), 'utf8')
+  check('the legend offers a fold control, and a hide once it is open',
+    canvasHtml.indexOf(t('action.unfoldLegend')) >= 0 &&
+      canvas.CSS.indexOf('.pg-legend-hide') >= 0 &&
+      canvasSource.indexOf("'data-pg': 'legend-hide'") >= 0)
   // A run standing on a human node can only move when a person says so. That
   // control used to live in the strip under the chat; it now has to be in the
   // canvas, because that is where the run is and the strip is gone.

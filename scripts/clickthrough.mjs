@@ -1556,6 +1556,13 @@ async function cdpShiftDrag(ctx, left, top, right, bottom) {
 check('canvas', 'The legend hides, comes back, and can be dragged', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual(await ctx.count('.pg-legend'), 1, 'the legend is not on screen to begin with')
+  /* Folded by default, and a folded legend carries one control, not two: the
+   * cross only exists while the rows do. */
+  assertEqual(await ctx.count('[data-pg="legend-hide"]'), 0, 'a folded legend still offers to hide itself')
+  assertEqual(await ctx.count('[data-pg="legend-toggle"]'), 1, 'a folded legend has no way to open')
+  await ctx.click('[data-pg="legend-toggle"]')
+  await ctx.sleep(140)
+  assertEqual(await ctx.count('[data-pg="legend-hide"]'), 1, 'an open legend has no way to be hidden')
   await ctx.click('[data-pg="legend-hide"]')
   assertEqual(await ctx.count('.pg-legend'), 0, 'the legend did not hide')
   assertEqual(await ctx.count('[data-pg="legend-show"]'), 1, 'no way back appeared after hiding')
@@ -2010,7 +2017,7 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
     'BUTTON[add-node]',
     'BUTTON[more]',
     'BUTTON[refresh]',
-    'BUTTON[legend-hide]'
+    'BUTTON[legend-toggle]'
   ]
   const missed = wanted.filter((selector) => stops.indexOf(selector) < 0)
   assertEqual(missed.length, 0, `one lap of Tab never reached ${missed.join(', ')}`)

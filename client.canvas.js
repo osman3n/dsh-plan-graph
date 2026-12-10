@@ -1561,18 +1561,26 @@ window.__ModuleLoader__.load({
             },
             open ? '\u25be' : '\u25b8'
           ),
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pg-legend-hide',
-              'data-pg': 'legend-hide',
-              onClick: () => props.onHide(),
-              title: t('action.hideLegend'),
-              'aria-label': t('action.hideLegend')
-            },
-            '\u00d7'
-          )
+          /* Hidden only while the panel is open. A folded legend is one bar
+           * with the fold arrow on it; carrying a second way to close the same
+           * thing put two dismiss buttons 20px apart in a 74px strip, and the
+           * corner people aim at was the one that removed the panel instead of
+           * folding it. Unfolding is one press, so the hide is still reachable.
+           * Measured: the folded bar went from three controls to two. */
+          open
+            ? h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'pg-legend-hide',
+                  'data-pg': 'legend-hide',
+                  onClick: () => props.onHide(),
+                  title: t('action.hideLegend'),
+                  'aria-label': t('action.hideLegend')
+                },
+                '\u00d7'
+              )
+            : null
         ),
         open
           ? h(
