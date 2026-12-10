@@ -108,7 +108,7 @@ PASS  layout · a narrow window stacks the pane instead of squeezing the canvas
 PASS  layout · a phone-sized window still renders a usable editor
 PASS  layout · a phone shows one surface at a time, and the canvas keeps its height
 PASS  layout · the way out of the sheet cannot be scrolled off it
-PASS  layout · the ⋯ menu stops naming keys a phone has none of
+PASS  layout · the ⋯ menu keeps only what a phone cannot do another way
 PASS  inspector · the two disclosures in the pane are drawn the same way
 PASS  inspector · both pane disclosures read as the controls they are
 PASS  inspector · every control that opens something answers the pointer

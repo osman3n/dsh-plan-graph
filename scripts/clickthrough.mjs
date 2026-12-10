@@ -4032,29 +4032,39 @@ check('layout', 'the way out of the sheet cannot be scrolled off it', async (ctx
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
-check('layout', 'the ⋯ menu stops naming keys a phone has none of', async (ctx) => {
+check('layout', 'the ⋯ menu keeps only what a phone cannot do another way', async (ctx) => {
   /* The menu's four rows each carried a chord — Ctrl+Z, Ctrl+Shift+Z, 0, L —
-   * in a 56px column. A phone has none of those keys, and round 38 measured
-   * the column still printing at 390. Below 560 the chords go and the labels
-   * stay; at 1280 all four are back. */
+   * in a 56px column, and a fifth row held two 15% zoom steps and a readout.
+   * A phone has none of those keys and pinches the canvas it is looking at, so
+   * below 560 the chords and the zoom row both go: measured, the menu is 131px
+   * with four actions instead of 159px with six. At 1280 all six are back. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.resize(1280, 800)
   await ctx.click('[data-pg="more"]')
   await ctx.sleep(160)
   const look = async () => (await ctx.evaluate(`(function(){
     var keys = [].slice.call(document.querySelectorAll('.pg-menu-key'));
+    var row = document.querySelector('.pg-menu-row');
+    var zoomIn = document.querySelector('[data-pg="zoom-in"]');
+    function vis(el){ return !!el && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0 }
     return {
       keys: keys.filter(function (k) { return k.getBoundingClientRect().width > 0 }).length,
-      items: document.querySelectorAll('.pg-menu-item').length
+      items: document.querySelectorAll('.pg-menu-item').length,
+      zoom: vis(row) && vis(zoomIn),
+      height: Math.round(document.querySelector('.pg-menu').getBoundingClientRect().height)
     };
   })()`))
   const wide = await look()
   assertEqual(wide.keys, 4, `the menu at 1280 named ${wide.keys} keys instead of four`)
+  assert(wide.zoom === true, 'the zoom row is missing from the menu at 1280')
   await ctx.resize(390, 844)
   await ctx.sleep(200)
   const narrow = await look()
   assertEqual(narrow.keys, 0, `the menu on a phone still named ${narrow.keys} keys`)
   assertEqual(narrow.items, 4, `the menu lost its rows as well, ${narrow.items} left`)
+  assert(narrow.zoom === false, 'the zoom row is still in the menu on a phone that can pinch')
+  assert(narrow.height < wide.height - 20,
+    `the menu is ${narrow.height}px on a phone and ${wide.height}px on a desktop, so nothing was saved`)
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 

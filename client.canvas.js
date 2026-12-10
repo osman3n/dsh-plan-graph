@@ -1518,6 +1518,14 @@ window.__ModuleLoader__.load({
        * labels stay, and `aria-keyshortcuts` still names each key to a screen
        * reader on a device that has one. */
       '@media (max-width:560px){.pg-legend-keys,.pg-menu-key{display:none}}',
+      '@media (max-width:560px){.pg-menu-row{display:none}}',
+      /* And the menu's zoom row goes the same way. It is a desktop precision
+       * tool: two 15% steps and a percentage readout. A phone zooms by pinching
+       * the canvas it is looking at, and `Fit to view` — still in the same
+       * menu — is the way back out. Keeping the row cost 28px of a 159px menu
+       * that opens over the plan, to offer two buttons whose effect the finger
+       * already has. Measured below 560: the menu is 131px and the four
+       * actions above the line are unchanged. */
       /* The band's three parts as the window narrows. Measured at 920 and 760:
        * the sentence and the note box shared one line and the two answers sat
        * alone on the next, right-aligned, 366px of empty row to their left. Under
