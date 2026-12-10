@@ -1525,6 +1525,17 @@ window.__ModuleLoader__.load({
       '.pg-review-actions{flex:1 1 100%;margin-left:0}',
       '.pg-review-actions .pg-btn{flex:1 1 0}',
       '}',
+      /* A phone gets one surface at a time. Measured at 390 on the step route
+       * with a card picked: the split view left the canvas 166px tall and the
+       * pane 252px with its own scrollbar inside it, so the plan was a peek and
+       * the step was a peephole. Below 560 the pane is a sheet over the body
+       * instead of a column under it: the canvas keeps its full 419px when the
+       * sheet opens, and the sheet gets that height to read the step in. */
+      '@media (max-width:560px){',
+      '.pg-body{position:relative}',
+      '.pg-side{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;',
+      'max-height:none;border-left:0;z-index:6}',
+      '}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');
 
@@ -2534,6 +2545,10 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const viewport = viewportRef.current;
         if (!viewport) return;
+        /* A phone puts the sheet over the canvas rather than beside it (see the
+         * 560 media query), so there is no sliver to pan a card into: moving the
+         * plan would only change what is waiting underneath. */
+        if (window.matchMedia && window.matchMedia('(max-width:560px)').matches) return;
         if (sel.kind !== 'node' || !sel.primary) return;
         const node = docRef.current.nodes.filter((item) => item.id === sel.primary)[0];
         if (!node) return;

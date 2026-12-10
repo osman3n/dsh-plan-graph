@@ -3966,6 +3966,40 @@ check('layout', 'a phone-sized window still renders a usable editor', async (ctx
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('layout', 'a phone shows one surface at a time, and the canvas keeps its height', async (ctx) => {
+  /* Below 960 the pane stacked under the canvas, and below 560 the split was
+   * useless: measured at 390 on the step route, the canvas kept 166px and the
+   * pane took 252px with a scrollbar of its own inside it — a peek of a plan
+   * above a peephole of a step. A phone now gets the sheet over the body: the
+   * canvas keeps its full height behind it, and the step gets that height. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.resize(390, 844)
+  const heightOf = async () => (await ctx.box('.pg-viewport')).height
+  const before = await heightOf()
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pg-side'), 1, 'picking a step on a phone opened no pane')
+  const sheet = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
+    var side = document.querySelector('.pg-side').getBoundingClientRect();
+    var root = document.querySelector('.pg-root');
+    return {
+      view: { top: Math.round(view.top), height: Math.round(view.height) },
+      side: { top: Math.round(side.top), height: Math.round(side.height) },
+      overflowX: root.scrollWidth - root.clientWidth
+    };
+  })()`)
+  assertEqual(await heightOf(), before, 'opening the sheet shrank the canvas instead of covering it')
+  assert(sheet.side.top <= sheet.view.top + 1, `the sheet starts at ${sheet.side.top}, the canvas at ${sheet.view.top}`)
+  assert(sheet.side.height >= sheet.view.height - 1,
+    `the sheet is ${sheet.side.height}px tall over a ${sheet.view.height}px canvas`)
+  assert(sheet.overflowX <= 2, `the sheet overflows sideways by ${sheet.overflowX}px`)
+  await ctx.click('[data-pg="pane-close"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-side'), 0, 'the sheet has no way out on a phone')
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
 check('inspector', 'the two disclosures in the pane are drawn the same way', async (ctx) => {
   /* Expand with AI was a bordered box around a single row, and More four
    * lines under it was a bare row: the same gesture at the same rank drawn
@@ -4296,33 +4330,40 @@ check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (
   assert(longRead.height <= 240, `the goal row grew to ${longRead.height}px for one long sentence`)
 })
 
-check('layout', 'a stacked step pane opens on its edit box, not on its own title', async (ctx) => {
-  /* Stacked under 960px the pane is where the work happens, but it was capped
-   * at 44% of a 434px sheet: measured at 449x700 the pane was 169px, the
-   * instruction box started at 661 and ended at 740, so the one field the
-   * pane exists for was under the fold and the sheet opened on its title. */
+check('layout', 'a stacked step pane shows the whole step, not a peephole of it', async (ctx) => {
+  /* The pane is where the work happens, and on a phone it used to show a fourth
+   * of it: measured at 449x700 the split gave the pane 169px of a 434px sheet,
+   * the instruction box started at 661 and ended at 740, so the one field the
+   * pane exists for was under the fold and the sheet opened on its own title.
+   * It is a sheet over the body below 560 now, and the whole step fits. */
   await ctx.open('view=node&graph=release-gate-review&node=brief')
   await ctx.resize(449, 700)
   await ctx.sleep(180)
   const m = await ctx.evaluate(`(function(){
     var side = document.querySelector('.pg-side');
+    var body = document.querySelector('.pg-body').getBoundingClientRect();
     var box = side.getBoundingClientRect();
+    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
     var ta = document.querySelector('.pg-side textarea');
     var r = ta.getBoundingClientRect();
     return {
       direction: getComputedStyle(document.querySelector('.pg-body')).flexDirection,
       pane: Math.round(box.height),
+      body: Math.round(body.height),
       content: side.scrollHeight,
       boxBottom: Math.round(r.bottom),
       paneBottom: Math.round(box.bottom),
       inView: r.bottom <= Math.min(box.bottom, window.innerHeight) + 1 && r.height > 20,
-      viewport: Math.round(document.querySelector('.pg-viewport').getBoundingClientRect().height)
+      covers: Math.abs(box.top - view.top) <= 1,
+      viewport: Math.round(view.height)
     };
   })()`)
   assertEqual(m.direction, 'column', 'the pane is not stacked at this width')
-  assert(m.content > m.pane + 40, `the sheet fits its content, so there is nothing to measure: ${m.content}px in ${m.pane}px`)
+  assert(m.covers, 'at 449 the pane is beside the canvas instead of over it')
+  assert(m.pane >= m.body - 2, `the sheet is ${m.pane}px inside a ${m.body}px body`)
+  assert(m.content <= m.pane + 2, `the step still needs ${m.content - m.pane}px of scrolling: ${m.content}px in ${m.pane}px`)
   assert(m.inView, `the edit box ends at ${m.boxBottom}px under a pane that ends at ${m.paneBottom}px`)
-  assert(m.viewport >= 120, `the canvas was squeezed to ${m.viewport}px`)
+  assert(m.viewport >= 300, `the canvas was squeezed to ${m.viewport}px`)
 })
 
 check('layout', 'the bar holds one row on every route and every width', async (ctx) => {
