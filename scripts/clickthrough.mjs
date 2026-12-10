@@ -2084,6 +2084,75 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
   assertEqual((await ctx.selectedIds()).length, 0, 'Tab changed the canvas selection')
 })
 
+check('keyboard', 'the sheet takes the canvas out of focus, and only while it covers it', async (ctx) => {
+  /* A sheet drawn over the canvas leaves the canvas in the page. Measured at
+   * 900x800 with a step open, sixteen Tab presses stopped three times on
+   * controls the sheet was covering — `clipped` at y=766, `legend-grip` and
+   * `legend-toggle` at y=715, each one reporting `.pg-side` as the element at
+   * its own centre — and then once on the 800px canvas root, whose centre sits
+   * under the pane. Four presses of evidence that focus had vanished, before
+   * the pane's own close button was ever reached.
+   *
+   * The canvas is now `inert` and the root drops to tabindex -1 exactly while
+   * the sheet covers it, so the lap runs toolbar -> step. In the split at
+   * 820x900 nothing is covered and every one of those stops is reachable
+   * again, which is the half of the rule that keeps the fix from being a
+   * blanket removal. */
+  const DESCRIBE = `(function(){
+    var el = document.activeElement;
+    if (!el || el === document.body) return { el: 'BODY', covered: false, inViewport: false };
+    var r = el.getBoundingClientRect();
+    var cx = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
+    var cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
+    var hit = document.elementFromPoint(cx, cy);
+    return {
+      el: (el.getAttribute('data-pg') || el.className || el.tagName) + '',
+      covered: !!(hit && hit !== el && !el.contains(hit)),
+      inViewport: !!(el.closest && el.closest('.pg-viewport'))
+    };
+  })()`
+  const lap = async (n) => {
+    const stops = []
+    for (let i = 0; i < n; i += 1) {
+      await ctx.key('Tab')
+      stops.push(await ctx.evaluate(DESCRIBE))
+    }
+    return stops
+  }
+  const dom = async () => (await ctx.evaluate(`(function(){
+    var vp = document.querySelector('.pg-viewport');
+    var root = document.querySelector('.pg-root');
+    return { inert: vp ? vp.hasAttribute('inert') : false,
+             tabindex: root ? root.getAttribute('tabindex') : null };
+  })()`))
+
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  await ctx.resize(900, 800)
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(240)
+  const sheetDom = await dom()
+  assert(sheetDom.inert, 'the covered canvas is still in the page')
+  assert(sheetDom.tabindex === '-1', `the canvas root is still tabbable (${sheetDom.tabindex})`)
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  const sheetStops = await lap(14)
+  const covered = sheetStops.filter((stop) => stop.covered)
+  assert(covered.length === 0,
+    `the lap stops on ${covered.length} covered control(s): ${covered.map((s) => s.el).join(', ')}`)
+  assert(sheetStops.some((stop) => /pane-close|TEXTAREA/.test(stop.el)),
+    'the lap never reaches the sheet it is standing under')
+
+  await ctx.resize(820, 900)
+  await ctx.sleep(220)
+  const splitDom = await dom()
+  assert(!splitDom.inert, 'the split canvas is inert with nothing over it')
+  assert(splitDom.tabindex === '0', `in the split the canvas root is not tabbable (${splitDom.tabindex})`)
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  const splitStops = await lap(12)
+  assert(splitStops.some((stop) => stop.inViewport),
+    `in the split no lap stop reaches the canvas (${splitStops.map((s) => s.el).join(', ')})`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
 check('keyboard', 'Tab never leaves the dialog while it is up', async (ctx) => {
   /* `aria-modal="true"` is a promise that the rest of the page is inert. It was
    * not: measured on the open overlay, nine presses of Tab put focus on

@@ -2049,6 +2049,30 @@ window.__ModuleLoader__.load({
        * not worth a storage key, and a folded default is the one that gives
        * the plan its room back. */
       const [legendOpen, setLegendOpen] = useState(false);
+      /* Whether the pane is a sheet that covers the canvas rather than a strip
+       * beside it. The same SHEET_QUERY the CSS uses, read in JS so the canvas
+       * can be taken out of the page while something else is drawn on top of
+       * it. Measured before this existed, at 900x800 with a step open: sixteen
+       * Tab presses stopped three times on controls the sheet was covering —
+       * `clipped` at y=766, `legend-grip` and `legend-toggle` at y=715, all
+       * three reporting `.pg-side` as the element at their own centre. A
+       * keyboard had three presses of evidence that focus had vanished before
+       * it reached the pane's own close button. */
+      const [sheetCovers, setSheetCovers] = useState(false);
+      useEffect(() => {
+        const readSheet = () => {
+          setSheetCovers(!!(window.matchMedia && window.matchMedia(SHEET_QUERY).matches));
+        };
+        readSheet();
+        if (typeof window.addEventListener === 'function') {
+          window.addEventListener('resize', readSheet);
+        }
+        return () => {
+          if (typeof window.removeEventListener === 'function') {
+            window.removeEventListener('resize', readSheet);
+          }
+        };
+      }, []);
       /* The framing is committed on blur, like every other text field here, so
        * one sentence is one undo step. While it is being typed it lives here;
        * once committed it lives in `doc.meta` like any other plan data. */
@@ -4113,7 +4137,14 @@ window.__ModuleLoader__.load({
         {
           className: 'pg-root',
           ref: rootRef,
-          tabIndex: 0,
+          /* The canvas root is one focus stop and its shortcuts live on it, but
+           * while a sheet covers the canvas there is nothing to see where the
+           * caret would land: measured at 900x800 after `.pg-viewport` went
+           * `inert`, the lap still stopped on the 800px-tall root, whose centre
+           * sits under the pane. -1 skips it for that state only; key events
+           * from inside the pane still bubble through the root, so Ctrl+Z and
+           * Escape are unaffected. */
+          tabIndex: sheetCovers && (selectionNode || selectionEdge) ? -1 : 0,
           role: 'group',
           'aria-label': t('editor.canvas'),
           'aria-activedescendant': activeId || undefined,
@@ -4648,6 +4679,14 @@ window.__ModuleLoader__.load({
             {
               className: cx('pg-viewport', panning && 'is-panning'),
               ref: viewportRef,
+              /* Covered by the sheet means out of the page: `inert` takes the
+               * whole canvas out of the tab order and out of the accessibility
+               * tree while the step is drawn over it, and puts it back the
+               * moment the sheet closes. It is set only when the sheet is
+               * really covering (the same query as the CSS) and there is a
+               * step open to cover it with, so the split at 820x900 keeps
+               * every control reachable. */
+              inert: sheetCovers && (selectionNode || selectionEdge) ? '' : undefined,
               onPointerDown: onBackgroundPointerDown,
               onContextMenu: onContextMenu
             },
