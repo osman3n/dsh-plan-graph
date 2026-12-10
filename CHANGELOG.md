@@ -44,6 +44,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The pane's connections are one section.** The picker that adds a connection and the
+  list of the ones already there were two blocks with two headings fifteen pixels apart; the
+  picker is now the last row of the connections group, and its placeholder says what the
+  press does instead of only naming a step.
 - **The mode chip explains itself.** `Enforce` and `Advisory` are one word each
   for two different promises about what a gate does: one denies a tool outside
   the step's allowlist, the other records it and lets the run go on. The

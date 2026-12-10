@@ -618,7 +618,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4795 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1080 | The node and edge inspector. |
+| `client.inspector.js` | 1099 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 454 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 116 checks that click the toolbar
+  boots the same page and drives it through CDP: 117 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1646,6 +1646,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   with that sentence, presses Submit and requires both released with the
   sentence gone; cutting the report fails it with `Approve could be pressed over
   text that was never written to the plan`.
+
+- **The pane's connections are one section, not two.** The picker that adds a
+  connection and the list of connections already there were two
+  `.pg-insp-field` blocks with two headings fifteen pixels apart, so the screen
+  read as two unrelated topics and left the reader to work out that the picker
+  belonged to the list. The picker is now the last row of the connections
+  group, which is named once; its own visible label is gone and the select
+  carries the name for a reader who lands on it. Because a bare `Pick a step…`
+  under a list reads as a filter, the placeholder now says what the press does:
+  `Pick a step to connect to…`. The check requires the picker to sit inside the
+  group labelled by the connections heading, no `label[for]` of its own, and an
+  accessible name that is not a locale key; putting the label back fails it with
+  `the picker is not inside the connections group`.
 - **The mode chip says what the mode means.** The bar printed `Enforce` or
   `Advisory` and nothing else, and the two words are promises about what a
   gate does — one denies a tool outside the step's allowlist, the other only
@@ -2145,7 +2158,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 116 controls, each pressed and checked against the host
+npm run clickthrough    # 117 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

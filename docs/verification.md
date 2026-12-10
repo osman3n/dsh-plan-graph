@@ -852,6 +852,7 @@ entry as open.
 | 5A | a refusal looks like a refusal and can be read in full | PASS (both outcomes were rgb(129,133,140); the 80-character refusal showed 35% of itself at four widths) |
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 7f | the pane's connections are one section | PASS (two headings 15px apart became one group; the picker keeps an accessible name without a visible label) |
 | 6i | the loudest object in each row is the one you have to press | PASS (the note box was 823px of border beside a 242px sentence; `Draft start and result` was 131px of border between two inputs; `Connect` was 65px of disabled button) |
 | 5p4 | a plan that cannot start says why, and never that the file is missing | PASS (empty, cyclic and two-root plans all claimed the graph was gone; the refusal now names the shape and, for several roots, the roots) |
 | 6j | each framing field shows the whole sentence it holds, and asks for no more room than the window has | PASS (19.7px of the expected result was cut at 1280 and 192px at 1024 by a rule that only looked at phones; measured 0px at six widths after) |
