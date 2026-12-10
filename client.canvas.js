@@ -1064,7 +1064,7 @@ window.__ModuleLoader__.load({
          theme. 60% clears 4.84:1 on white and 6.70:1 on the dark layer, which
          leaves headroom for the surfaces below. */
       '.pg-root{position:absolute;inset:0;display:flex;flex-direction:column;color:var(--dsw-alias-label-primary);font-size:13px;line-height:1.45;outline:none;background:var(--dsw-alias-bg-base);--pg-text-dim:color-mix(in srgb,var(--dsw-alias-label-tertiary) 60%,var(--dsw-alias-label-primary));--pg-text-dimmer:color-mix(in srgb,var(--dsw-alias-label-caption) 60%,var(--dsw-alias-label-primary))}',
-      '.pg-bar{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
+      '.pg-bar{position:relative;display:flex;align-items:center;gap:8px;flex-wrap:nowrap;padding:8px 12px;border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-bar-lead{display:flex;align-items:center;gap:6px;min-width:0}',
       '.pg-bar-meta{font-size:11px;color:var(--pg-text-dim);white-space:nowrap;',
       'overflow:hidden;text-overflow:ellipsis;max-width:44ch}',
@@ -1475,19 +1475,20 @@ window.__ModuleLoader__.load({
        * as a mistake, so on a phone the groups dissolve, the revision steps
        * out, and the title gives ground (keeping its full name in `title`)
        * before any button wraps alone. */
+      /* Measured across routes: with a step selected the row holds everything at
+       * 386px, but a running plan's status chip is wider than the review chip and
+       * wrapped the row at 400 and 420 while the review route stayed on one line.
+       * A fixed breakpoint cannot know how wide a chip it is not drawing will be,
+       * so below 560 the bar stops wrapping at all and the plan name gives ground
+       * instead: it shrinks to whatever is left and ellipsises, keeping its full
+       * name in `title`. The actions are what the bar is for. */
       '@media (max-width:560px){',
       '.pg-group,.pg-group--end{display:contents}',
       '.pg-bar-rev{display:none}',
-      '.pg-bar-lead{min-width:0;flex:0 1 auto}',
+      '.pg-bar-lead{min-width:0;flex:1 1 auto}',
       '.pg-bar-meta{flex:0 0 auto}',
-      '.pg-bar-title{max-width:112px}',
-      '.pg-bar:has([data-pg="delete"]) .pg-bar-title{max-width:64px}',
+      '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
       '}',
-      /* Measured with a step selected: the row holds a name, the mode and four
-       * actions at 386px and wraps at 384, so below 386 the plan name steps out.
-       * The actions are what the bar is for, and the name is one press away in
-       * the plan index — at 390, the common phone width, the name stays. */
-      '@media (max-width:385px){.pg-bar-title{display:none}}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');
 

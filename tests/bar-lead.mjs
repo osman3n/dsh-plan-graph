@@ -156,8 +156,14 @@ ck('the dots between the facts are painted, not typed',
   (src.match(/\.pg-bar-meta>span[^\n]*/) || ['missing'])[0])
 ck('a narrow bar drops the revision instead of holding a second row',
   /\.pg-bar-rev\{display:none\}/.test(src))
-ck('and the title yields before a button wraps alone',
-  /\.pg-bar:has\(\[data-pg="delete"\]\) \.pg-bar-title\{max-width:64px\}/.test(src))
+/* A fixed breakpoint cannot know how wide a status chip it is not drawing will
+ * be: the running chip wrapped the row at 400 and 420 while the review chip fit
+ * at 390. The bar therefore never wraps, and below 560 the title is the thing
+ * that gives ground, shrinking to whatever is left. */
+ck('the bar never wraps at all', /\.pg-bar\{[^}]*flex-wrap:nowrap/.test(src),
+  (src.match(/\.pg-bar\{[^\n]*/) || ['missing'])[0])
+ck('and the title is what gives ground on a narrow bar',
+  /\.pg-bar-title\{max-width:none;flex:0 1 auto;min-width:0\}/.test(src))
 
 /* --- the resting state is quiet, the changed one is not -------------------- */
 

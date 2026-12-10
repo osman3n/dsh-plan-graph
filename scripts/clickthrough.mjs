@@ -3883,14 +3883,15 @@ check('layout', 'a stacked step pane opens on its edit box, not on its own title
   assert(m.viewport >= 120, `the canvas was squeezed to ${m.viewport}px`)
 })
 
-check('layout', 'the toolbar keeps one row on a phone, before and after a selection', async (ctx) => {
-  /* Below 560px the bar used to wrap wherever the next item did not fit, and
-   * the item that did not fit was always the last one: measured at 449 the bar
-   * was 81px with `Refresh` alone on the second row, at 390 selecting a step
-   * added `Delete` and pushed it there again, and at 360 the same happened with
-   * nothing selected. A row with one button in it costs 36px of canvas and
-   * reads as a layout mistake. */
-  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+check('layout', 'the bar holds one row on every route and every width', async (ctx) => {
+  /* The bar used to wrap wherever the next item did not fit, and the item that
+   * did not fit was always the last one: measured at 449 the bar was 81px with
+   * `Refresh` alone on a second row. A media query at 385px fixed the routes
+   * that carry the review chip and missed the ones that carry a wider status
+   * word - a running plan wrapped at 400 and 420 while the review route was
+   * still one line at 390. A fixed breakpoint cannot know how wide a chip it is
+   * not drawing, so the bar no longer wraps at all and the plan name is what
+   * gives ground. This walks the two shapes at five widths. */
   const read = `(function(){
     var bar = document.querySelector('.pg-bar');
     var box = bar.getBoundingClientRect();
@@ -3908,31 +3909,33 @@ check('layout', 'the toolbar keeps one row on a phone, before and after a select
       titleWidth: title ? Math.round(title.getBoundingClientRect().width) : null
     };
   })()`
-  for (const size of [[360, 640], [375, 667], [385, 700], [390, 844]]) {
-    const label = size[0] + 'x' + size[1]
-    await ctx.resize(size[0], size[1])
-    /* A fresh open per width, so the second measurement starts from a bar with
-     * nothing selected instead of inheriting the first one's selection. */
-    await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-    await ctx.sleep(200)
-    const rest = await ctx.evaluate(read)
-    assert(rest.count >= 2, `the bar has no buttons to measure at ${label}`)
-    assert(rest.height <= 50, `the bar is ${rest.height}px at ${label} with nothing selected`)
-    assertEqual(rest.lonely, 0, `a button sits alone on its row at ${label}`)
-    assertEqual(rest.outside, 0, `a control is off the side of the window at ${label}`)
-    assert(rest.name === rest.nameText, `the truncated title lost its full name at ${label}: ${rest.name}`)
-    /* The name is the first thing to go when the row cannot hold it, and the
-     * last thing to come back: measured, the row keeps it at 386 and wraps at
-     * 384, so 390 must show it and 360 must not. */
-    if (label === '390x844') assert(rest.titleWidth > 0, 'the plan name is missing at 390, where the row has room for it')
-    else assertEqual(rest.titleWidth, 0, `the plan name still takes ${rest.titleWidth}px at ${label}, where the row has none`)
-    await ctx.click('.pg-node[data-node-id="brief"]')
-    await ctx.sleep(220)
-    const picked = await ctx.evaluate(read)
-    assert(picked.count > rest.count, `selecting a step added no control at ${label}, so nothing was measured`)
-    assert(picked.height <= 50, `the bar grew to ${picked.height}px at ${label} once a step was selected`)
-    assertEqual(picked.lonely, 0, `the new button wrapped onto a row of its own at ${label}`)
-    assertEqual(picked.outside, 0, `a control is off the side of the window at ${label} once a step is selected`)
+  const ROUTES = [
+    ['view=canvas&graph=release-gate-review&layout=raw', 'the review route'],
+    ['view=canvas&graph=monkey-testing', 'a running plan']
+  ]
+  const SIZES = [[360, 640], [390, 844], [449, 900], [560, 900], [1280, 800]]
+  for (const [query, route] of ROUTES) {
+    for (const size of SIZES) {
+      const label = size[0] + 'x' + size[1]
+      await ctx.resize(size[0], size[1])
+      /* A fresh open per width, so the measurement starts from a bar with
+       * nothing selected instead of inheriting the previous width's selection. */
+      await ctx.open(query)
+      await ctx.sleep(200)
+      const rest = await ctx.evaluate(read)
+      assert(rest.count >= 2, `the bar has no buttons to measure on ${route} at ${label}`)
+      assert(rest.height <= 50, `the bar is ${rest.height}px on ${route} at ${label} with nothing selected`)
+      assertEqual(rest.lonely, 0, `a button sits alone on its row on ${route} at ${label}`)
+      assertEqual(rest.outside, 0, `a control is off the side of the window on ${route} at ${label}`)
+      assert(rest.name === rest.nameText, `the truncated title lost its full name on ${route} at ${label}: ${rest.name}`)
+      await ctx.click('.pg-node')
+      await ctx.sleep(220)
+      const picked = await ctx.evaluate(read)
+      assert(picked.count > rest.count, `selecting a step added no control on ${route} at ${label}, so nothing was measured`)
+      assert(picked.height <= 50, `the bar grew to ${picked.height}px on ${route} at ${label} once a step was selected`)
+      assertEqual(picked.lonely, 0, `the new button wrapped onto a row of its own on ${route} at ${label}`)
+      assertEqual(picked.outside, 0, `a control is off the side of the window on ${route} at ${label} once a step is selected`)
+    }
   }
 })
 
