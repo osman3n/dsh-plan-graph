@@ -3939,6 +3939,50 @@ check('layout', 'the bar holds one row on every route and every width', async (c
   }
 })
 
+check('layout', 'the dialog gives a phone its width and a desktop its margin', async (ctx) => {
+  /* The overlay dialog was 88px narrower than the window at every size, and 40px
+   * of that sat inside a scrim that already had its own padding: measured at 360
+   * the dialog was 272px, so the canvas lost 72px and the plan name the bar draws
+   * shrank to nothing. The margin is now proportional (clamp) and the width grows
+   * with the window instead of stepping at a breakpoint. */
+  const read = `(function(){
+    var d = document.querySelector('.pgx-dialog');
+    if (!d) return null;
+    var r = d.getBoundingClientRect();
+    var t = document.querySelector('.pg-bar-title');
+    return {
+      left: Math.round(r.left),
+      right: Math.round(window.innerWidth - r.right),
+      width: Math.round(r.width),
+      name: t ? Math.round(t.getBoundingClientRect().width) : null
+    };
+  })()`
+  const widths = [360, 449, 600, 900, 1280]
+  const seen = []
+  for (const width of widths) {
+    await ctx.resize(width, 800)
+    await ctx.open('view=launcher&launcher=overlay&graph=monkey-testing')
+    await ctx.sleep(240)
+    const box = await ctx.evaluate(read)
+    assert(box !== null, `the overlay has no dialog at ${width}px`)
+    seen.push(box.width)
+    assert(box.name > 0, `the plan name takes no width at ${width}px`)
+    /* A phone keeps a hairline of margin; a wide window keeps enough that the
+     * dialog reads as a layer rather than a takeover. The middle widths take
+     * whatever the clamp gives them, and the point is that nothing steps. */
+    if (width <= 449) {
+      assert(box.left <= 12, `the dialog leaves ${box.left}px on the left at ${width}px`)
+      assert(box.right <= 12, `the dialog leaves ${box.right}px on the right at ${width}px`)
+    }
+    if (width >= 900) assert(box.left >= 24, `the dialog has only ${box.left}px of margin at ${width}px`)
+  }
+  /* Wider window, wider dialog: the middle widths used to be narrower than the
+   * phone below them because the margin stepped down at the 560px breakpoint. */
+  for (let i = 1; i < seen.length; i += 1) {
+    assert(seen[i] > seen[i - 1], `the dialog shrank from ${seen[i - 1]}px at ${widths[i - 1]} to ${seen[i]}px at ${widths[i]}`)
+  }
+})
+
 check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
   /* The start and the expected result are the two sentences the whole plan is
    * about, and they shared the row equally with a button that kept all of its

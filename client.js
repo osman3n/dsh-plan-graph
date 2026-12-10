@@ -312,15 +312,20 @@ window.__ModuleLoader__.load({
          is what made this panel paint under the rest of the chrome. The portal
          is the fix, not a bigger z-index. */
       '.pgx-scrim{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;',
-      'justify-content:center;padding:20px;pointer-events:auto;background:rgba(15,17,21,0.34)}',
+      'justify-content:center;padding:clamp(8px,2vw,20px);pointer-events:auto;background:rgba(15,17,21,0.34)}',
+      /* The margin is proportional, not fixed: at 1600px a 88px margin keeps
+         the dialog reading as a layer, but measured at 360 the same 88px left a
+         272px dialog inside 40px of scrim padding, so the canvas lost 72px and
+         the plan name it draws shrank to nothing. clamp() gives the wide window
+         its margin and the phone its width, with no breakpoint to get wrong. */
       /* As wide as the window allows, not a fixed 1200px. The canvas inside
          has to fit a whole plan at a legible scale, and 1200px of dialogue for
          a 1600px window spent the difference on a scrim: a seven-card plan
          needed 2248px and the fit bottomed out at its 55% floor, which put the
          last two cards behind the side pane. 40px of margin keeps the dialog
          reading as a layer rather than a takeover. */
-      '.pgx-dialog{--pg-text-dim:color-mix(in srgb,var(--dsw-alias-label-tertiary) 60%,var(--dsw-alias-label-primary));--pg-text-dimmer:color-mix(in srgb,var(--dsw-alias-label-caption) 60%,var(--dsw-alias-label-primary));display:flex;flex-direction:column;width:min(1520px,calc(100vw - 88px));',
-      'height:min(920px,calc(100vh - 72px));',
+      '.pgx-dialog{--pg-text-dim:color-mix(in srgb,var(--dsw-alias-label-tertiary) 60%,var(--dsw-alias-label-primary));--pg-text-dimmer:color-mix(in srgb,var(--dsw-alias-label-caption) 60%,var(--dsw-alias-label-primary));display:flex;flex-direction:column;width:min(1520px,calc(100vw - clamp(16px,5.5vw,88px)));',
+      'height:min(920px,calc(100vh - clamp(16px,4.5vw,72px)));',
       'min-width:0;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;overflow:hidden;',
       'background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);',
       'font-size:13px;line-height:1.45}',
@@ -329,14 +334,14 @@ window.__ModuleLoader__.load({
          not: measured on the picker with two plans, the dialog was 730px tall
          for 190px of content, so 506px of it was blank below the buttons. A
          list sizes to its list; only a canvas takes the room. */
-      '.pgx-dialog--compact{height:auto;max-height:min(920px,calc(100vh - 72px));',
+      '.pgx-dialog--compact{height:auto;max-height:min(920px,calc(100vh - clamp(16px,4.5vw,72px)));',
       /* And only as wide as its content: the shell is 1520px because the
          canvas has to hold a seven-card plan, but a 760px list of plans was
          centred inside it with 377px of empty panel on each side at 1600px,
          and a note saying there are no plans had the same. 792px is the list's
          own 760 maximum plus the 16px of scroll padding on each side, so the
          panel hugs its list and still gives way on a narrow window. */
-      'width:min(792px,calc(100vw - 88px))}',
+      'width:min(792px,calc(100vw - clamp(16px,5.5vw,88px)))}',
 
       '.pgx-panel{position:relative;flex:1 1 auto;min-height:0;display:flex}',
 
