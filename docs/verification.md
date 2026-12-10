@@ -855,6 +855,7 @@ entry as open.
 | 7m | no control in the goal row sits alone on its own line | PASS (below 960 the row wrapped to 107px with `Close` alone; 73px now, 39px unchanged at 1600) |
 | 7o | the legend drops its key line where no keyboard can press it | PASS (at 390 the folded panel was 218x82 and is 83x38; unchanged at 1280) |
 | 7n | the review band's answers sit beside the box they answer | PASS (at 760 they were alone on a second line with 366px empty to their left; 180px each at 390 now) |
+| 7r | a phone shows the step as a sheet over the canvas, and the canvas keeps its height | PASS (the split left 166px of canvas and 252px of pane at 390; the sheet is 563px over a 563px canvas, the step fits at 449, and the 561-960 split is unchanged) |
 | 7q | two fingers pinch the canvas, and one finger still pans it | PASS (there was no pinch: a second finger started a second pan session; 0.55 -> 1.65 on a 3x spread, a two-finger drag moved the view by the fingers' distance, one finger still only translates) |
 | 7p | a long goal is read in full on a phone, not cut at the second line | PASS (90px of a 264-character sentence was painted into a 36px clamped box with no ellipsis, invisible to the overflow assertion; it wraps to 185px at 390 and 360, 39px unchanged at 1280) |
 | 7l | the review band waits for a goal before it asks for a decision | PASS (on `graph=blank` it claimed to await a verdict, took a note, and offered Approve over one placeholder step) |

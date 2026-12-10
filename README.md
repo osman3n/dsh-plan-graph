@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4937 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4952 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 125 checks that click the toolbar
+  boots the same page and drives it through CDP: 126 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2127,6 +2127,15 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `DECIDE_NEEDS_BRANCHES` row, which fails on
   `raised but undocumented: PLAN_GRAPH_DECIDE_NEEDS_BRANCHES, PLAN_GRAPH_INVALID`.
 
+- **A phone shows one surface at a time.** Below 960px the pane stacked under
+  the canvas, and below 560 that split was two crippled halves: measured at 390
+  on the step route, the canvas kept 166px and the pane took 252px with a
+  scrollbar of its own inside it, so the plan was a peek and the step was a
+  peephole. Below 560 the pane is now a sheet over the body, the canvas keeps
+  its full 563px behind it, and the whole step fits without a scroll of its own
+  at 449. The 561-960 split is unchanged, and 1280 still puts the pane in its
+  own column. Proved red by turning the media query into one that never
+  matches: the canvas fell straight back to 224px with the sheet under it.
 - **Every gesture the README prints has been pressed, including the one a phone uses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
@@ -2249,7 +2258,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 125 controls, each pressed and checked against the host
+npm run clickthrough    # 126 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -47,6 +47,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **A phone shows the step as a sheet over the canvas, not as a split view.** At 390 the
+  old split left the canvas 166px tall and the pane 252px with its own scrollbar, so the
+  plan was a peek and the step was a peephole. The canvas now keeps its full height behind
+  the sheet and the step fits in it; the 561-960 split and the 1280 column are unchanged.
 - **The legend stops printing a keyboard guide on a screen with no keyboard.**
   Below 560px the folded panel was 218x82 with 200px of shortcut sentence in it,
   over a canvas 341px tall at 360; the key line leaves the screen and the panel is
