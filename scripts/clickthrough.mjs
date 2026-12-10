@@ -2164,6 +2164,53 @@ check('keyboard', 'a press that takes its control away hands the focus back', as
   assertEqual(await ctx.value('[data-pg="review-note"]'), '', 'the note stayed in the box the press emptied')
 })
 
+check('keyboard', 'a press that reveals a field puts the caret in it', async (ctx) => {
+  /* The mirror of the press that takes its control away. Pressing `Edit goal`
+   * swaps itself for `Done` in the same DOM slot, so focus stayed on the
+   * button while two empty fields appeared beside it: measured, the caret sat
+   * on `frame-close` with `frame-start` one Shift+Tab away. Hiding the legend
+   * replaces the panel with a pill, a different element, so focus fell to
+   * `<body>` -- measured -- and the only way back was to Tab from the top of
+   * the page. */
+  const focused = `(function(){
+    var a = document.activeElement;
+    if (!a || a === document.body) return 'body';
+    return a.getAttribute('data-pg') || String(a.className || '').split(' ')[0] || a.tagName;
+  })()`
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-frame input'), 2, 'the goal fields did not open')
+  const inField = await ctx.evaluate(focused)
+  assertEqual(inField, 'frame-start', `Edit goal left the caret on ${JSON.stringify(inField)}`)
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* An earlier check may have left the legend hidden -- the place is stored --
+   * so bring it up the honest way, through the pill, before hiding it again. */
+  if (await ctx.count('[data-pg="legend-show"]')) {
+    await ctx.click('[data-pg="legend-show"]')
+    await ctx.sleep(260)
+  }
+  assertEqual(await ctx.count('.pg-legend'), 1, 'the legend is not on screen to hide')
+  /* The panel only offers its `x` while it is unfolded -- a folded bar is one
+   * row with a fold arrow, so the bar comes up before it can be put away. */
+  if ((await ctx.count('.pg-legend-rows')) === 0) {
+    await ctx.click('[data-pg="legend-toggle"]')
+    await ctx.sleep(240)
+  }
+  await ctx.click('[data-pg="legend-hide"]')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-legend'), 0, 'the legend stayed on screen')
+  const afterHide = await ctx.evaluate(focused)
+  assertEqual(afterHide, 'legend-show', `hiding the legend left the caret on ${JSON.stringify(afterHide)}`)
+  /* And the pill that now holds the caret can be pressed from the keyboard,
+   * which is the whole point of handing it over. */
+  await ctx.key('Enter')
+  await ctx.sleep(300)
+  assertEqual(await ctx.count('.pg-legend'), 1, 'Enter on the pill did not bring the legend back')
+  const afterShow = await ctx.evaluate(focused)
+  assertEqual(afterShow, 'legend-toggle', `bringing the legend back left the caret on ${JSON.stringify(afterShow)}`)
+})
+
 check('keyboard', 'the sheet takes the canvas out of focus, and only while it covers it', async (ctx) => {
   /* A sheet drawn over the canvas leaves the canvas in the page. Measured at
    * 900x800 with a step open, sixteen Tab presses stopped three times on

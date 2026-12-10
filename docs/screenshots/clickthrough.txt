@@ -1,4 +1,4 @@
-plan-graph click-through — 134 checks
+plan-graph click-through — 135 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -51,6 +51,7 @@ PASS  keyboard · the canvas tells a screen reader which step the arrows are on
 PASS  toolbar · the review decision sits beside the sentence that explains it
 PASS  keyboard · Tab moves focus out of the canvas instead of eating the key
 PASS  keyboard · a press that takes its control away hands the focus back
+PASS  keyboard · a press that reveals a field puts the caret in it
 PASS  keyboard · the sheet takes the canvas out of focus, and only while it covers it
 PASS  keyboard · Tab never leaves the dialog while it is up
 PASS  keyboard · every stop on the tab ring shows where the focus is
@@ -135,4 +136,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-134/134 passed
+135/135 passed

@@ -2106,6 +2106,15 @@ window.__ModuleLoader__.load({
        * does, the draft wins and the graph must not overwrite what is being
        * typed; when the caret leaves, the graph wins again. */
       const framingFocusRef = useRef(0);
+      /* A press that reveals a control should put the caret in it, and a
+       * press that removes one should hand it back. These record what the
+       * next render owes the keyboard; measured at 1280x800, `Edit goal`
+       * left the caret on the `Done` button beside two empty fields, and
+       * hiding the legend left it on `<body>` with the pill now the only
+       * way to bring it back. */
+      const frameFocusRef = useRef(false);
+      const frameStartRef = useRef(null);
+      const legendFocusRef = useRef(null);
 
       const rootRef = useRef(null);
       const viewportRef = useRef(null);
@@ -2268,6 +2277,17 @@ window.__ModuleLoader__.load({
             : { start: framingStart, expectedResult: framingExpected }
         );
       }, [framingStart, framingExpected]);
+
+      /* Opening the two fields is a request to type in them, so the caret goes
+       * to the first one. Only on a press: a plan that opens with the fields
+       * already showing must not steal the caret at load. */
+      useEffect(() => {
+        if (!frameFocusRef.current) return;
+        frameFocusRef.current = false;
+        if (framingOpen && frameStartRef.current) {
+          frameStartRef.current.focus({ preventScroll: true });
+        }
+      }, [framingOpen]);
 
       /* -------- a reload from the host replaces the working copy ------- */
 
@@ -2988,6 +3008,7 @@ window.__ModuleLoader__.load({
       );
 
       const hideLegend = useCallback(() => {
+        legendFocusRef.current = 'show';
         setLegend((current) => {
           /* keep a real position if there is one; `null` records "never
            * placed", so showing it again returns to the default corner */
@@ -3002,12 +3023,28 @@ window.__ModuleLoader__.load({
       }, []);
 
       const showLegend = useCallback(() => {
+        legendFocusRef.current = 'panel';
         setLegend((current) => {
           const next = current ? { x: current.x, y: current.y, hidden: false } : null;
           writeLegendPlace(next);
           return next;
         });
       }, []);
+
+      /* Hiding the legend takes away the only way to bring it back, and the
+       * pill that replaces it is a different element, so the press has to hand
+       * focus over by name once the render has swapped them. */
+      useEffect(() => {
+        const want = legendFocusRef.current;
+        if (!want) return;
+        legendFocusRef.current = null;
+        const root = rootRef.current;
+        if (!root) return;
+        const target = root.querySelector(
+          want === 'show' ? '[data-pg="legend-show"]' : '[data-pg="legend-toggle"]'
+        );
+        if (target) target.focus({ preventScroll: true });
+      }, [legend]);
 
       /* A window that shrinks must not strand a placed legend past the new
        * edge, where it would be unusable until the window grew again.
@@ -4320,6 +4357,7 @@ window.__ModuleLoader__.load({
               ? h('input', {
                   className: 'pg-frame-input',
                   'data-pg': 'frame-start',
+                  ref: frameStartRef,
                   type: 'text',
                   value: framing.start,
                   placeholder: t('editor.startHint'),
@@ -4417,7 +4455,10 @@ window.__ModuleLoader__.load({
                * the edit. `Done` says what it does and nothing it does not. */
               'aria-label': framingOpen ? t('action.done') : t('action.goal'),
               title: framingOpen ? t('action.done') : t('action.goal'),
-              onClick: () => setFramingOpen(!framingOpen)
+              onClick: () => {
+                if (!framingOpen) frameFocusRef.current = true;
+                setFramingOpen(!framingOpen);
+              }
             },
             framingOpen ? t('action.done') : t('action.goal')
           ),

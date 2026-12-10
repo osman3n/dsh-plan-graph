@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5089 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5130 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 464 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 134 checks that click the toolbar
+  boots the same page and drives it through CDP: 135 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2129,6 +2129,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `a press that takes its control away hands the focus back` pins both halves
   and is red twice: `after Delete the caret sits on "body"` and `after Keep
   planning the caret sits on "body"`.
+- **A press that reveals a field puts the caret in it.** The mirror of the
+  press that takes a control away. `Edit goal` swaps itself for `Done` in the
+  same DOM slot, so focus stayed on the button while two empty fields opened
+  beside it: measured, the caret sat on `frame-close` with `frame-start` one
+  Shift+Tab away. Hiding the legend replaces the panel with a different element
+  (the pill), so the caret had nowhere to land: measured `pg-root` under a real
+  click and `<body>` under a bare `.click()`. `Edit goal` now moves the caret
+  into the first field, so the next key types into it; hiding the legend hands
+  focus to the pill that brings it back, and bringing it back hands focus to the
+  fold arrow — so `Enter` on the pill reopens the panel, which the check proves
+  end to end. Check `a press that reveals a field puts the caret in it`, red
+  twice: `Edit goal left the caret on "frame-close"` and `hiding the legend left
+  the caret on "pg-root"`.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2371,7 +2384,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 134 controls, each pressed and checked against the host
+npm run clickthrough    # 135 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
