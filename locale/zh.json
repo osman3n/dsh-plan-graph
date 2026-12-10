@@ -53,6 +53,7 @@
   "action.autoLayout": "自动排布",
   "action.addNode": "添加步骤",
   "action.delete": "删除",
+  "action.deleteStep": "删除步骤",
   "action.close": "关闭",
   "action.done": "完成",
   "action.goal": "编辑目标",

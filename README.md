@@ -620,12 +620,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5126 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5139 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 464 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 466 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 184 each, in 183 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 185 each, in 184 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 135 checks that click the toolbar
+  boots the same page and drives it through CDP: 136 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2155,6 +2155,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   still offers to hide itself`. The menu row survives at every width — it is the
   only way a phone can dismiss the panel, and the layout check now counts it
   among the five actions it keeps there.
+- **Selecting a step does not move the toolbar.** Delete used to appear in the
+  create group the moment a step was selected, and that group is anchored to
+  the right edge, so its arrival pushed every control before it left: measured
+  at 1280, `Add step` went from x=1099 to x=1039 and Delete landed in the
+  pixels `Add step` had just vacated — the same press, aimed twice, the second
+  time destructively, with no undo in front of it. The bar keeps its geometry
+  now: `Add step`, the menu button and `Refresh` stay at their coordinates
+  whatever is selected, and Delete is the last row of the overflow menu, only
+  while a step is selected, with its `Del` hint. The check measures all three
+  buttons before and after a selection and reads `1099,94,70 -> 1039,94,70`
+  when the old button is put back, and the layout check's old premise ("a
+  selection adds a control to the bar") is inverted into the property worth
+  having: a selection changes the plan the bar talks about, not the bar.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2397,7 +2410,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 135 controls, each pressed and checked against the host
+npm run clickthrough    # 136 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

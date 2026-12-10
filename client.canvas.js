@@ -4545,23 +4545,13 @@ window.__ModuleLoader__.load({
               },
               t('action.addNode')
             ),
-            /* Offered only once something is selected. A permanently
-             * disabled Delete took the width of a real control and said
-             * nothing with it; the key it advertises is printed in the legend
-             * and `Delete` on an empty selection does nothing anyway. */
-            sel.ids.length
-              ? h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'pg-btn',
-                    'data-pg': 'delete',
-                    onClick: deleteSelection,
-                    'aria-keyshortcuts': 'Delete Backspace'
-                  },
-                  t('action.delete')
-                )
-              : null,
+            /* Delete is not in this row, and the reason is a measurement:
+             * gated on a selection it changed the width of a group anchored
+             * to the right edge, so selecting a step slid Add step 60px left
+             * and left Delete standing in the pixels Add step had just
+             * occupied. The row now keeps its geometry and Delete sits at the
+             * end of the view actions in the menu, where a row of text can
+             * say what it removes. The Delete key is unchanged. */
             h(
               'button',
               {
@@ -4696,7 +4686,30 @@ window.__ModuleLoader__.load({
                       }
                     },
                     legend && legend.hidden ? t('action.showLegend') : t('action.hideLegend')
-                  )
+                  ),
+                  sel.ids.length ? h('div', { className: 'pg-menu-sep' }) : null,
+                  /* What the bar lost, the menu keeps: one verb, one row, and
+                   * only while there is a step to remove. Last on purpose --
+                   * it is the only row here that changes the plan instead of
+                   * the view of it. */
+                  sel.ids.length
+                    ? h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'pg-menu-item',
+                          'data-pg': 'delete',
+                          'aria-keyshortcuts': 'Delete Backspace',
+                          role: 'menuitem',
+                          onClick: () => {
+                            setMoreMenu(false);
+                            deleteSelection();
+                          }
+                        },
+                        t('action.deleteStep'),
+                        h('span', { className: 'pg-menu-key' }, 'Del')
+                      )
+                    : null
                 )
               : null
           ),

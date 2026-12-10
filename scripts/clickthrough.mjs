@@ -771,26 +771,54 @@ check('toolbar', 'Delete removes the selected step and its edges', async (ctx) =
   const before = await ctx.count('.pg-node')
   await ctx.click('.pg-node[data-node-id="stage"]')
   assert((await ctx.selectedIds()).indexOf('stage') >= 0, 'clicking a step did not select it')
+  await ctx.click('[data-pg="more"]')
   await ctx.click('[data-pg="delete"]')
   const after = await ctx.count('.pg-node')
   assertEqual(after, before - 1, 'node count after Delete')
   assertEqual(await ctx.count('.pg-node[data-node-id="stage"]'), 0, 'the deleted step is gone')
 })
 
-check('toolbar', 'Delete appears with a selection and not before it', async (ctx) => {
-  /* This used to be a greyed-out button. It is now absent until there is
-   * something to delete, because a permanently disabled control takes the
-   * width of a real one and says nothing with it. The property worth pinning
-   * is the same either way, and absence is the stronger form of it: there is
-   * no pressable Delete while nothing is selected. */
+check('toolbar', 'Delete lives in the menu, and only once there is a step', async (ctx) => {
+  /* It left the bar because of what its arrival did there: the button was
+   * gated on a selection, the group it joined is anchored to the right edge,
+   * and measured at 1280 selecting a step moved Add step from x=1099 to 1039
+   * while Delete landed in the pixels Add step had just held. The bar keeps
+   * its geometry now, and the verb is a row of text that says what it removes. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="more"]')
   assertEqual(await ctx.count('[data-pg="delete"]'), 0, 'Delete was offered with nothing selected')
+  await ctx.key('Escape')
   await ctx.click('.pg-node[data-node-id="stage"]')
+  await ctx.click('[data-pg="more"]')
   assertEqual(await ctx.count('[data-pg="delete"]'), 1, 'Delete did not appear after selecting a step')
-  const disabled = await ctx.evaluate(
-    'document.querySelector(\'[data-pg="delete"]\').disabled === false'
+  const label = await ctx.evaluate(
+    '(function(){var e=document.querySelector(\'[data-pg="delete"]\');return e?e.textContent.trim():(null)})()'
   )
-  assert(disabled, 'Delete arrived but stayed disabled')
+  assert(/delete/i.test(String(label)), `the row does not name what it does: ${JSON.stringify(label)}`)
+})
+
+check('toolbar', 'the row does not rearrange itself when a step is selected', async (ctx) => {
+  /* Measured before this: the create group is anchored to the right edge, so
+   * every control that appears inside it pushes the ones before it left.
+   * Selecting a step moved Add step from x=1099 to 1039 and Delete took the
+   * pixels Add step had just vacated -- the same press, aimed twice, the
+   * second time destructively. Nothing in the row may move for a selection. */
+  const at = (sel) =>
+    ctx.evaluate(
+      `(function(){var e=document.querySelector('${sel}');if(!e)return null;var b=e.getBoundingClientRect();return Math.round(b.left)+','+Math.round(b.top)+','+Math.round(b.width)})()`
+    )
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const addBefore = await at('[data-pg="add-node"]')
+  const moreBefore = await at('[data-pg="more"]')
+  const fitBefore = await at('[data-pg="refresh"]')
+  await ctx.click('.pg-node[data-node-id="stage"]')
+  await ctx.sleep(240)
+  const addAfter = await at('[data-pg="add-node"]')
+  const moreAfter = await at('[data-pg="more"]')
+  const fitAfter = await at('[data-pg="refresh"]')
+  assertEqual(addAfter, addBefore, `Add step moved when a step was selected (${addBefore} -> ${addAfter})`)
+  assertEqual(moreAfter, moreBefore, `the menu button moved (${moreBefore} -> ${moreAfter})`)
+  assertEqual(fitAfter, fitBefore, `Refresh moved (${fitBefore} -> ${fitAfter})`)
 })
 
 check('toolbar', 'Fit to view brings the graph back after zooming away', async (ctx) => {
@@ -2155,6 +2183,7 @@ check('keyboard', 'a press that takes its control away hands the focus back', as
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.click('.pg-node[data-node-id="smoke"]')
   await ctx.sleep(240)
+  await ctx.click('[data-pg="more"]')
   assertEqual(await ctx.count('[data-pg="delete"]'), 1, 'a selected step offers no Delete to press')
   await ctx.focus('[data-pg="delete"]')
   await ctx.click('[data-pg="delete"]')
@@ -3447,7 +3476,7 @@ check('inspector', 'a step pointed at every other step is told so instead of sho
   assert(!/\{[A-Za-z0-9_]+\}/.test(sentence), `the explanation still carries a placeholder: ${sentence}`)
 })
 
-check('inspector', 'the pane offers no Delete of its own, and the bar one still works', async (ctx) => {
+check('inspector', 'the pane offers no Delete of its own, and the menu one still works', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=scope')
   /* Measured before this: view=node mounted a Delete in the pane at
      y=894 and a Delete in the bar at y=94, both wired to the same
@@ -3457,8 +3486,9 @@ check('inspector', 'the pane offers no Delete of its own, and the bar one still 
   assertEqual(await ctx.count('[data-pg="delete-node"]'), 0, 'Delete hooks inside the pane')
   assertEqual(await ctx.count('.pg-insp-side [data-pg="delete"], .pg-side [data-pg="delete"]'), 0, 'Delete in the pane')
   const before = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="more"]')
   await ctx.click('[data-pg="delete"]')
-  assertEqual(await ctx.count('.pg-node'), before - 1, 'node count after Delete in the bar')
+  assertEqual(await ctx.count('.pg-node'), before - 1, 'node count after Delete in the menu')
 })
 
 check('inspector', 'no two controls on one screen answer to the same name', async (ctx) => {
@@ -4814,9 +4844,19 @@ check('layout', 'the bar holds one row on every route and every width', async (c
       await ctx.click('.pg-node')
       await ctx.sleep(220)
       const picked = await ctx.evaluate(read)
-      assert(picked.count > rest.count, `selecting a step added no control on ${route} at ${label}, so nothing was measured`)
-      assert(picked.height <= 50, `the bar grew to ${picked.height}px on ${route} at ${label} once a step was selected`)
-      assertEqual(picked.lonely, 0, `the new button wrapped onto a row of its own on ${route} at ${label}`)
+      /* This used to require that the selection ADDED a control, because the
+       * Delete button appeared in the bar. That button moved to the menu (it
+       * was moving Add step 60px left as it arrived), so the guard is now the
+       * opposite one and the stronger property: a selection changes the plan
+       * the bar talks about, not the bar. */
+      assertEqual(
+        (await ctx.selectedIds()).length,
+        1,
+        `the click selected nothing on ${route} at ${label}, so nothing was measured`
+      )
+      assertEqual(picked.count, rest.count, `selecting a step changed the bar's button count on ${route} at ${label}`)
+      assertEqual(picked.height, rest.height, `the bar changed height on ${route} at ${label} once a step was selected`)
+      assertEqual(picked.lonely, 0, `a button sits alone on its row on ${route} at ${label} once a step is selected`)
       assertEqual(picked.outside, 0, `a control is off the side of the window on ${route} at ${label} once a step is selected`)
     }
   }

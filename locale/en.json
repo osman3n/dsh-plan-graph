@@ -53,6 +53,7 @@
   "action.autoLayout": "Auto-layout",
   "action.addNode": "Add step",
   "action.delete": "Delete",
+  "action.deleteStep": "Delete step",
   "action.close": "Close",
   "action.done": "Done",
   "action.goal": "Edit goal",
