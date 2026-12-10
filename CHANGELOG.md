@@ -137,6 +137,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- **The overlay dialog no longer spends a phone's width on its own margin.** It was 88px
+  narrower than the window at every size; at 360 that left a 272px dialog inside 40px of
+  scrim padding, so the canvas lost 72px and the plan name shrank to nothing. The margin is
+  now `clamp(16px, 5.5vw, 88px)` — the same 88px on a wide window, 16 on a phone — and the
+  width only ever grows with the window.
 - The turn card's one button was smaller than every other control in the
   product. `Open` measured **47 by 22** while the target-size sweep held five
   screens to 24: the card inside the conversation was simply not one of the

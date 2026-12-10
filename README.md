@@ -616,7 +616,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4755 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 114 checks that click the toolbar
+  boots the same page and drives it through CDP: 115 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1619,6 +1619,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **The dialog's margin is proportional, so a phone gets its width back.** The
+  overlay was 88px narrower than the window at every size, and 40px of that sat
+  inside a scrim that already had its own padding: measured at 360 the dialog was
+  272px wide, so the canvas lost 72px and the plan name in the bar shrank to
+  nothing. The margin is now `clamp(16px, 5.5vw, 88px)`, which leaves the wide
+  window the same 88px and gives the phone 16, and the height follows the same
+  shape. Measured dialog widths 360 to 1600: 342, 371, 426, 531, 569, 664, 853,
+  1212, 1514 — the middle used to be *narrower* than the phone below it, because
+  the margin stepped down at 560. The check walks five widths, requires no more
+  than 12px of margin at 449 and below, at least 24px at 900 and above, and that
+  the dialog only ever widens; it reported `the dialog leaves 16px on the left at
+  600px` before the assertions were scoped and failed outright with the fixed
+  margin restored.
 - **The mode chip says what the mode means.** The bar printed `Enforce` or
   `Advisory` and nothing else, and the two words are promises about what a
   gate does — one denies a tool outside the step's allowlist, the other only
@@ -2118,7 +2131,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 114 controls, each pressed and checked against the host
+npm run clickthrough    # 115 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

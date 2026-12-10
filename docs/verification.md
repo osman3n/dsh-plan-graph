@@ -911,6 +911,7 @@ entry as open.
 | 7a | a stacked step pane opens on its edit box, not on its own title | PASS (the sheet was 169px of a 434px pane at 449x700, so the instruction box ended at 740px under a 700px window; 60% brings it to 231px and the box inside it, while the canvas keeps 152px) |
 | 7b | a narrow toolbar keeps one row, with and without a selection | PASS (81px with `Refresh` alone at 449; then a 385px breakpoint fixed the review route but a running plan still wrapped at 400 and 420, so the bar no longer wraps and the plan name gives ground instead; 45px at 360/390/449/560/600/700/900/1280 on the review route, a running plan and the overlay) |
 | 7c | the mode chip carries the sentence its one word stands for | PASS |
+| 7d | the overlay dialog gives a phone its width and a desktop its margin | PASS (272px dialog at 360 before, 342px after; widths 342/371/426/531/569/664/853/1212/1514 never step down) |
 
 One medium finding (F1: no browser create path, contradicting the README — **since closed**, the
 canvas has a New plan path), two low findings (F2, the documented sixth command verb, remains as a
