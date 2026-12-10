@@ -3998,8 +3998,16 @@ window.__ModuleLoader__.load({
                     className: 'pg-btn',
                     'data-pg': 'keep-planning',
                     onClick: reject,
-                    disabled: busy || paneDirty,
-                    title: paneDirty ? t('editor.paneDirty') : undefined
+                    disabled: busy || paneDirty || !reviewNote.trim(),
+                    /* Keep planning hands the host the sentence in the box and nothing
+                     * else, so an empty box sends an empty answer: measured, the host
+                     * accepted a reject with an empty string and the run came back with
+                     * no instruction at all. The button names the field instead. */
+                    title: paneDirty
+                      ? t('editor.paneDirty')
+                      : reviewNote.trim()
+                        ? undefined
+                        : t('review.noteRequired')
                   },
                   busyCall === 'reject' ? t('action.keeping') : t('action.keepPlanning')
                 ),

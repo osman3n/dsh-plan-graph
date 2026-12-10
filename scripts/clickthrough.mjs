@@ -1117,6 +1117,26 @@ check('commit', 'Keep planning sends the sentence that was typed', async (ctx) =
   assertEqual(await ctx.lastCall('reject'), 'The gate needs a rollback line.', 'the note sent back')
 })
 
+check('commit', 'Keep planning waits for the sentence it sends', async (ctx) => {
+  /* Measured: with an empty box the host received a reject whose note was the
+   * empty string, so the run came back with no instruction at all and the person
+   * had answered a question without saying anything. The button names the field
+   * it is waiting for instead of sending the blank. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const idle = JSON.parse(await ctx.evaluate(`JSON.stringify({ disabled: document.querySelector('[data-pg="keep-planning"]').disabled, title: document.querySelector('[data-pg="keep-planning"]').title })`))
+  assertEqual(idle.disabled, true, 'Keep planning was pressable with nothing to say')
+  assertEqual(idle.title, 'Say what should change first.', 'the button did not say what it was waiting for')
+  await ctx.fill('[data-pg="review-note"]', ' ')
+  await ctx.sleep(140)
+  const blank = JSON.parse(await ctx.evaluate(`JSON.stringify({ disabled: document.querySelector('[data-pg="keep-planning"]').disabled, title: document.querySelector('[data-pg="keep-planning"]').title })`))
+  assertEqual(blank.disabled, true, 'a single space counted as a sentence')
+  await ctx.fill('[data-pg="review-note"]', 'Add a rollback line.')
+  await ctx.sleep(140)
+  const typed = JSON.parse(await ctx.evaluate(`JSON.stringify({ disabled: document.querySelector('[data-pg="keep-planning"]').disabled, title: document.querySelector('[data-pg="keep-planning"]').title })`))
+  assertEqual(typed.disabled, false, 'typing a sentence did not release the button')
+  assertEqual(typed.title, '', 'the warning outlived the sentence it asked for')
+})
+
 check('commit', 'Enter in the feedback box keeps planning', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const point = await ctx.centre('[data-pg="review-note"]')
@@ -2099,6 +2119,11 @@ check('keyboard', 'every stop on the tab ring shows where the focus is', async (
    * already resolved to. A shortcut you cannot tell is armed is a shortcut you
    * cannot trust. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* Selecting a step opens the pane, and the pane is where a person actually
+   * types: without it this route offers nine stops, most of them toolbar
+   * buttons, and the fields a shortcut map is written for are not on screen. */
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(200)
 
   const rows = JSON.parse(await ctx.evaluate(`(function(){
     var root = document.querySelector('.pg-root');

@@ -129,6 +129,7 @@
   "review.title": "Review this plan",
   "review.pending": "Waiting for your decision. The run has not started.",
   "review.feedbackLabel": "What should change?",
+  "review.noteRequired": "Say what should change first.",
   "review.feedbackPlaceholder": "One line is enough.",
   "card.submitted": "Submitted a plan graph",
   "card.edited": "Edited the plan graph",

@@ -169,6 +169,7 @@ window.__ModuleLoader__.load({
       'review.title': 'Review this plan',
       'review.pending': 'Waiting for your decision. The run has not started.',
       'review.feedbackLabel': 'What should change?',
+      'review.noteRequired': 'Say what should change first.',
       'review.feedbackPlaceholder': 'One line is enough.',
 
       'card.submitted': 'Submitted a plan graph',
@@ -373,6 +374,7 @@ window.__ModuleLoader__.load({
       'review.title': '审阅这份计划',
       'review.pending': '等待你的决定。运行尚未开始。',
       'review.feedbackLabel': '需要改什么？',
+      'review.noteRequired': '先写一句要改什么。',
       'review.feedbackPlaceholder': '一行就够。',
 
       'card.submitted': '提交了一张计划图',
