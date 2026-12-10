@@ -47,6 +47,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The `⋯` menu stops naming keys a phone has none of.** Its four rows carried a
+  56px column of chords — `Ctrl+Z`, `Ctrl+Shift+Z`, `0`, `L` — measured still printing
+  at 390. Below 560px the chords go and the four labels stay; at 1280 they all return,
+  and `aria-keyshortcuts` still names each key to a screen reader.
+- **The way out of the sheet cannot be scrolled off it.** The sheet is 341px for 408px
+  of step at 360, so the first page of scrolling took the identity row and its close
+  button off the top (measured at y=254 in a sheet starting at 299). The row is sticky
+  below 560px; after the same scroll the button sits at 310-334.
 - **A phone shows the step as a sheet over the canvas, not as a split view.** At 390 the
   old split left the canvas 166px tall and the pane 252px with its own scrollbar, so the
   plan was a peek and the step was a peephole. The canvas now keeps its full height behind

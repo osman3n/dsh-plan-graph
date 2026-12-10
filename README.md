@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4952 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4967 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 126 checks that click the toolbar
+  boots the same page and drives it through CDP: 128 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2136,6 +2136,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   at 449. The 561-960 split is unchanged, and 1280 still puts the pane in its
   own column. Proved red by turning the media query into one that never
   matches: the canvas fell straight back to 224px with the sheet under it.
+- **A phone cannot press Ctrl+Z, and the sheet had one way out that could scroll away.**
+  Two leaks left over from the desktop, both measured at 390 and 360. The `⋯`
+  menu's four rows each carried a chord in a 56px column (`Ctrl+Z`,
+  `Ctrl+Shift+Z`, `0`, `L`) — 206px of menu explaining keys the device does not
+  have, exactly the leak the legend had stopped doing a round earlier. The menu
+  now drops the chords below 560 and keeps its four labels; at 1280 all four
+  chords are back, and `aria-keyshortcuts` still names each key to a screen
+  reader. And the sheet's identity row — state, kind, name and the close
+  button — scrolled off the top of a 341px sheet holding 408px of step:
+  measured, one page of scrolling put the close button at y=254 inside a sheet
+  that starts at 299, so the only way out was the hardware back gesture. The
+  row is sticky below 560; after the same scroll the button sits at 310-334 in
+  a sheet running 299-640. Both checks set their own viewport, because a check
+  that inherits one from the check before it is a check that passes or fails on
+  its neighbour's cleanup: the first draft of the menu check read 0 chords at
+  "1280" because the previous check had failed before restoring the window.
 - **Every gesture the README prints has been pressed, including the one a phone uses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
@@ -2258,7 +2274,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 126 controls, each pressed and checked against the host
+npm run clickthrough    # 128 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
