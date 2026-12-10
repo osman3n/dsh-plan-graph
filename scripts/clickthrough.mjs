@@ -3913,9 +3913,11 @@ check('layout', 'a narrow window stacks the pane, or covers the canvas when ther
   const geometry = async () => (await ctx.evaluate(`(function(){
     var view = document.querySelector('.pg-viewport').getBoundingClientRect();
     var side = document.querySelector('.pg-side').getBoundingClientRect();
+    var sideEl = document.querySelector('.pg-side');
     return { vpW: Math.round(view.width), vpH: Math.round(view.height),
              sideW: Math.round(side.width), sideH: Math.round(side.height),
              sideTop: Math.round(side.top), viewTop: Math.round(view.top),
+             sideScroll: sideEl.scrollHeight - sideEl.clientHeight,
              sideBelow: side.top >= view.bottom - 1,
              covers: side.top <= view.top + 1 && side.height >= view.height - 1 };
   })()`))
@@ -3924,16 +3926,48 @@ check('layout', 'a narrow window stacks the pane, or covers the canvas when ther
   assert(!wide.sideBelow, 'at 1280px the pane is already stacked')
   assert(wide.vpW > wide.sideW, 'at 1280px the canvas is not wider than the pane')
 
-  await ctx.resize(820, 900)
+  /* 900x860 is the band the fraction used to get wrong: the pane was 382px
+   * over a 408px step and the connect picker was cut in half at the fold. */
+  await ctx.resize(900, 860)
   const tall = await geometry()
-  assert(tall.sideBelow, 'at 820x900 the pane is still beside the canvas')
-  assert(tall.vpW > 500, `at 820x900 the canvas is only ${tall.vpW}px wide`)
+  assert(tall.sideBelow, 'at 900x860 the pane is still beside the canvas')
+  assert(tall.vpW > 500, `at 900x860 the canvas is only ${tall.vpW}px wide`)
+  /* The cap is no longer a fraction of the body: 60% of 635 is 381, which cut
+   * a 408px step mid-control. It is now min(body - 200, 420). */
+  assert(tall.sideH >= 419, `at 900x860 the pane got ${tall.sideH}px, short of the 420px cap`)
 
   await ctx.resize(820, 700)
   const short = await geometry()
   assert(short.covers, `at 820x700 the pane starts at ${short.sideTop} over a canvas starting at ${short.viewTop}`)
   assert(short.sideH >= short.vpH - 1,
     `at 820x700 the pane is ${short.sideH}px over a ${short.vpH}px canvas`)
+
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
+check('layout', 'a stacked pane is capped by the canvas floor, not by a fraction', async (ctx) => {
+  /* The cap was 60% of the body, which is a number chosen for one window shape
+   * and applied to every other. Measured on the review route at 900x860: body
+   * 635, cap 381, and the step's own connect picker cut in half at the fold.
+   * The pane now takes what is left after the canvas keeps 200px, up to 420:
+   * 420 here, with the canvas at 226. Below 620px of body the fraction is the
+   * tighter bound and still wins, which is why the sheet band starts at 830. */
+  await ctx.open('view=canvas&graph=release-gate-review')
+  await ctx.resize(900, 860)
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(220)
+  const look = await ctx.evaluate(`(function(){
+    var side = document.querySelector('.pg-side');
+    var body = document.querySelector('.pg-body');
+    return { bodyH: Math.round(body.getBoundingClientRect().height),
+             sideH: Math.round(side.getBoundingClientRect().height),
+             scroll: side.scrollHeight - side.clientHeight,
+             cap: getComputedStyle(side).maxHeight };
+  })()`)
+  assert(look.bodyH > 600 && look.bodyH < 700,
+    `the body is ${look.bodyH}px, which does not exercise the fraction`)
+  assert(look.sideH >= 400, `the pane got ${look.sideH}px of a ${look.bodyH}px body`)
+  assert(look.scroll === 0, `the pane's own step scrolls ${look.scroll}px under a 400px fold`)
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 

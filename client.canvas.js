@@ -1472,7 +1472,14 @@ window.__ModuleLoader__.load({
        * measures 73px at all three, down from 107. */
       '.pg-frame-field:last-of-type{flex:1 1 calc(100% - 62px)}',
       '.pg-frame>.pg-btn{margin-left:auto}',
-      '.pg-side{flex:0 0 auto;width:auto;max-height:min(60%,420px);border-left:0;',
+      /* The cap was a fraction of the body, so the pane could land a few dozen
+       * pixels short of its own content and turn into a scrolling column: at
+       * 900x860 it measured 382px for 408px of step, with the connect picker
+       * cut in half at the fold. The cap now says what it means — the canvas
+       * keeps 200px, the pane takes the rest up to 420 — so the pane either
+       * fits its step or the canvas keeps a floor worth having. Below 620px of
+       * body the old fraction is the tighter bound and still wins. */
+      '.pg-side{flex:0 0 auto;width:auto;max-height:min(calc(100% - 200px),420px);border-left:0;',
       'border-top:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-frame{flex-wrap:wrap}',
       /* The two fields shared the row equally, so a narrow window divided the

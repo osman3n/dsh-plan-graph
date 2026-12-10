@@ -47,7 +47,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
-- **The stacked pane becomes a sheet before both halves stop fitting.** Between
+- **The stacked pane is capped by the canvas it leaves, not by a fraction.**
+  `min(60%, 420px)` was chosen for one window shape: on the review route at
+  900x860 it made the pane 381px for a 408px step, cutting the connect picker
+  in half and adding 27px of scroll. It is now `min(calc(100% - 200px), 420px)`
+  — the canvas keeps a 200px floor, the pane takes the rest — measured 409px
+  with nothing hidden at the same window.
+ Between
   561 and 960px the pane stacks under the canvas, which was fine at every
   height. It is not: at 900x800 the canvas gets 229px and the pane 346px with
   63px of the step under the fold, and at 760x700 189 and 286 with 123px hidden.

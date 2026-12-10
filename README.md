@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4993 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5000 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 128 checks that click the toolbar
+  boots the same page and drives it through CDP: 129 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1784,6 +1784,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   152px or more. Pinned by a layout check at 449x700, which reported `the edit
   box ends at 740px under a pane that ends at 700px` when the old cap was put
   back.
+- **A pane is capped by the canvas it has left, not by a fraction of the body.**
+  The stacked pane's cap was `min(60%, 420px)`, a number chosen for one window
+  shape and applied to all of them. On the review route at 900x860 the body is
+  635px, so the cap was 381px for a 408px step — the connect picker was cut in
+  half at the fold and the pane turned into a scrolling column for 27px. The cap
+  is now `min(calc(100% - 200px), 420px)`: the canvas keeps a 200px floor and
+  the pane takes the rest up to its own limit, measured 409px at the same
+  window with nothing hidden, and the canvas at 226. Below 620px of body the
+  fraction is the tighter bound and still wins, which is where the sheet band
+  begins. The layout check asserts both halves of that — `the pane got 382px of
+  a 635px body` when the fraction is put back.
 - **A split is only a split when both halves fit.** Under 960px the pane stacks
   under the canvas, and that was taken as the answer at every height. Measured
   on `view=node` with a step open: at 900x800 the canvas got 229px and the pane
@@ -2294,7 +2305,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 128 controls, each pressed and checked against the host
+npm run clickthrough    # 129 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

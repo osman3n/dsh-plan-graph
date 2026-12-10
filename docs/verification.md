@@ -928,6 +928,7 @@ entry as open.
 | 7e | a plan decision waits for the text a step's box is holding | PASS (Approve and Keep planning disabled while the box is dirty, with the reason in `title`; a disabled primary drops its brand fill) |
 | 7d | the overlay dialog gives a phone its width and a desktop its margin | PASS (272px dialog at 360 before, 342px after; widths 342/371/426/531/569/664/853/1212/1514 never step down) |
 | 7t | the stacked band is a split only when both halves fit | PASS (900x800: canvas 229 -> 575, pane 346 with 63px hidden -> the sheet; 900x900 and 960x1000 keep the split; red: `at 820x700 the pane starts at 363 over a canvas starting at 140`) |
+| 7u | the stacked pane is capped by the canvas floor, not by a fraction | PASS (900x860 review route: pane 381 -> 409 for a 408px step, 27px of scroll -> 0, canvas 226; red: `the pane got 382px of a 635px body`) |
 
 One medium finding (F1: no browser create path, contradicting the README — **since closed**, the
 canvas has a New plan path), two low findings (F2, the documented sixth command verb, remains as a
