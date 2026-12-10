@@ -308,6 +308,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the canvas (`.pg-notices`, `max-height:60%`), a problem is announced as `role="alert"` rather
   than `status`, and every notice carries a 24×24 dismiss control.
 
+- A menu did not look like a menu. The pane's selects share `appearance: none` with the text
+  inputs beside them, which also removes the browser's arrow, so the connection pane's only
+  control and the step pane's connect field both read as plain boxes. They now draw the arrow
+  themselves, in the theme's dim colour, without intercepting the press.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

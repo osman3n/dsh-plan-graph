@@ -95,6 +95,19 @@ window.__ModuleLoader__.load({
   outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; border-color: var(--dsw-alias-brand-primary);
 }
 .pg-insp-select { cursor: pointer; }
+/* appearance none is what makes a select match the inputs beside it, and it
+ * is also what erases the one mark that says "this opens a list". Measured on
+ * the connection pane: the only control in the pane rendered as a plain box
+ * reading "On failure", so nothing on screen said it was a menu. The arrow is
+ * a character in the wrapper rather than a background image so it inherits the
+ * theme colour instead of a baked-in one, and pointer-events none keeps the
+ * press going to the select underneath it. */
+.pg-insp-select-wrap { position: relative; display: flex; flex: 1 1 auto; min-width: 0; align-items: center; }
+.pg-insp-select-wrap .pg-insp-select { padding-right: 24px; }
+.pg-insp-select-wrap::after {
+  content: '\u25be'; position: absolute; right: 8px; pointer-events: none;
+  font-size: 10px; line-height: 1; color: var(--pg-text-dim);
+}
 .pg-insp-connect { display: flex; gap: 6px; align-items: center; }
 .pg-insp-connect select { flex: 1 1 auto; min-width: 0; }
 .pg-insp-connect button { flex: none; }
@@ -234,15 +247,19 @@ window.__ModuleLoader__.load({
         { className: 'pg-insp-field' },
         h(Label, { id: props.id }, props.label),
         h(
-          'select',
-          {
-            id: props.id,
-            className: 'pg-insp-select',
-            value: props.value,
-            onChange: (event) => props.onChange(event.target.value)
-          },
-          props.options.map((option) =>
-            h('option', { key: option.value, value: option.value }, option.label)
+          'div',
+          { className: 'pg-insp-select-wrap' },
+          h(
+            'select',
+            {
+              id: props.id,
+              className: 'pg-insp-select',
+              value: props.value,
+              onChange: (event) => props.onChange(event.target.value)
+            },
+            props.options.map((option) =>
+              h('option', { key: option.value, value: option.value }, option.label)
+            )
           )
         )
       );
@@ -725,17 +742,21 @@ window.__ModuleLoader__.load({
           'div',
           { className: 'pg-insp-connect' },
           h(
-            'select',
-            {
-              id: 'pg-connect-to',
-              className: 'pg-insp-select',
-              'data-pg': 'connect-to',
-              value: choice,
-              onChange: (event) => setChoice(event.target.value)
-            },
-            h('option', { value: '' }, t('editor.connectPick')),
-            free.map((target) =>
-              h('option', { key: target.id, value: target.id }, target.title)
+            'div',
+            { className: 'pg-insp-select-wrap', 'data-pg': 'connect-to-wrap' },
+            h(
+              'select',
+              {
+                id: 'pg-connect-to',
+                className: 'pg-insp-select',
+                'data-pg': 'connect-to',
+                value: choice,
+                onChange: (event) => setChoice(event.target.value)
+              },
+              h('option', { value: '' }, t('editor.connectPick')),
+              free.map((target) =>
+                h('option', { key: target.id, value: target.id }, target.title)
+              )
             )
           ),
           /* Gated, not disabled. Measured before: the pane painted a 65px

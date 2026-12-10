@@ -1,6 +1,31 @@
-plan-graph click-through — 24 checks
+plan-graph click-through — 108 checks
 
+PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
+PASS  toolbar · Delete removes the selected step and its edges
+PASS  toolbar · Delete appears with a selection and not before it
+PASS  toolbar · Fit to view brings the graph back after zooming away
+PASS  toolbar · the overflow menu reports its own state, and Escape closes it
+PASS  toolbar · Undo takes back an added step
+PASS  toolbar · Redo puts the step back
+PASS  toolbar · Auto-layout tidies a step that was dragged away
+PASS  toolbar · the zoom readout follows the zoom buttons
+PASS  toolbar · Zoom out lowers the readout
+PASS  toolbar · Save refuses an unfinished step and says why
+PASS  toolbar · Save hands the edited graph to the host
+PASS  toolbar · Refresh asks the host for the graph again
+PASS  toolbar · Refresh does not throw away unsaved work without asking
+PASS  toolbar · Closing the dialog asks before it throws unsaved work away
+PASS  commit · Approve refuses an unfinished step instead of sending it
+PASS  commit · Approve sends the reviewed plan to the host
+PASS  commit · Approve shows the sentence the host answered with
+PASS  commit · Approving in the tab takes the review bar away
+PASS  commit · Keep planning clears the box it just delivered
+PASS  commit · Keep planning sends the sentence that was typed
+PASS  commit · Enter in the feedback box keeps planning
+PASS  commit · Enter in an empty feedback box answers nothing, because it says nothing
+PASS  commit · Continue the run appears only when the run waits on a person
+PASS  commit · a host that never answers says so instead of going quiet
 PASS  canvas · Right-click on empty canvas offers every kind, and creates one
 PASS  canvas · Right-click on a step retypes it in place
 PASS  canvas · Choosable kinds cannot make a decision with no branches
@@ -10,20 +35,78 @@ PASS  canvas · a port keeps a grab area you can hit when the view is zoomed out
 PASS  canvas · a wire is as easy to press zoomed out as zoomed in
 PASS  canvas · A loop drawn through the first step is refused, not saved
 PASS  canvas · A refusal longer than the banner is truncated and says so
-FAIL  canvas · a notice floats over the canvas instead of pushing it down
-        a notice pushed the canvas down: expected 131.328125, got 161.71875
+PASS  canvas · a notice floats over the canvas instead of pushing it down
 PASS  canvas · A plain drag on the background pans the view
 PASS  canvas · A click that never moved clears the selection
 PASS  canvas · Shift and drag selects several steps
 PASS  canvas · The legend hides, comes back, and can be dragged
 PASS  canvas · The legend key folds away and the canvas gets its height back
 PASS  canvas · A label on a wire is not buried under the card it crosses
+PASS  keyboard · n adds a step
+PASS  keyboard · The arrow keys cycle the selection and Escape closes the editor
+PASS  keyboard · the arrows reach a connection, which the pointer could always do
 PASS  keyboard · the canvas tells a screen reader which step the arrows are on
+PASS  toolbar · the review decision sits beside the sentence that explains it
 PASS  keyboard · Tab moves focus out of the canvas instead of eating the key
+PASS  keyboard · Tab never leaves the dialog while it is up
+PASS  keyboard · every stop on the tab ring shows where the focus is
+PASS  keyboard · the right-click menu can be opened, walked and answered from the keyboard
+PASS  keyboard · Ctrl+Z takes back an added step
+PASS  keyboard · Control+key while typing does not fire a shortcut
+PASS  keyboard · the step pane can be put down without leaving the editor
+PASS  keyboard · Delete removes the selected step
+PASS  keyboard · plus and minus zoom, 0 fits
+PASS  keyboard · Ctrl+Shift+Z puts back what Ctrl+Z took away
+PASS  keyboard · L lays the plan out in ranks
+PASS  keyboard · the overflow menu behaves like the menu it claims to be
+PASS  keyboard · the arrows move through the menu, not the graph behind it
+PASS  keyboard · Ctrl+S saves without reaching for the toolbar
 PASS  layout · nothing selected leaves the canvas the whole window
 PASS  canvas · picking a step the pane would cover moves it into view
 PASS  canvas · Double-clicking a step opens it in the pane
+PASS  inspector · the pane folds with the same mark the legend folds with
+PASS  inspector · the card stops repeating what the open fields already show
+PASS  inspector · the instruction writes on Control+Enter, and the box says so
+PASS  inspector · Submit appears with the first keystroke and writes the instruction
+PASS  inspector · Expand with AI sends the rough note and applies only the instruction
+PASS  inspector · Expand with AI refuses an empty note without calling the model
+PASS  inspector · More reveals the remaining fields and a rename sticks to the card
+PASS  keyboard · the legend can be moved without a pointer
+PASS  keyboard · Enter presses the control that has focus
+PASS  inspector · a menu in the pane reads as a menu, in both panes
+PASS  inspector · a connection can be made without dragging a port
+PASS  inspector · a step pointed at every other step is told so instead of shown a dead picker
+PASS  inspector · the pane offers no Delete of its own, and the bar one still works
+PASS  inspector · no two controls on one screen answer to the same name
+PASS  inspector · Draft start and result reaches the host with both fields
+PASS  inspector · a refusal with a value in it is filled in, not printed with braces
+PASS  inspector · a refusal reads as one, and it is readable in full
 PASS  inspector · the plan framing has one owner, and it is the canvas row
+PASS  launcher · the overlay opens on the attached plan and closes back to the host
+PASS  launcher · the heading says something the screen does not already say
+PASS  launcher · Close is one call to the store, not to the host
+PASS  launcher · the plan index lists stored plans and opens one
+PASS  launcher · the index is as tall as the list it shows, and its rows fit
+PASS  launcher · deleting a plan takes two presses and says so in between
+PASS  launcher · New plan submits a fresh draft and opens it
+PASS  launcher · a load the host refuses says which plan is gone, and offers no retry that cannot work
+PASS  launcher · the pill reads its state and sends the command that matches it
+PASS  launcher · the inline Plan tab renders the editor and Close leaves the tab
+PASS  launcher · the Plan tab takes the composer room and gives it back
+PASS  launcher · leaving the Plan tab with unsaved work asks first
+PASS  launcher · the index has its own new plan and refresh, and Refresh re-reads
+PASS  launcher · Close on the empty note closes without touching the host
+PASS  layout · a 1280px window still shows the whole plan
 PASS  layout · a narrow window stacks the pane instead of squeezing the canvas
+PASS  layout · a phone-sized window still renders a usable editor
+PASS  inspector · the two disclosures in the pane are drawn the same way
+PASS  layout · the framing row gives its two fields the width of the row
+PASS  turn card · the card for a paused run says it paused, and Open reaches the host
+PASS  turn card · a card that reports a refusal names the count, not the braces
+PASS  layout · a plan that does not fit says so, and the hint fits it
+PASS  contrast · every label clears WCAG AA in both palettes
+PASS  contrast · every run status is readable, including the ones no screen shows
+PASS  limits · the eighty-step ceiling says so instead of swallowing the press
+PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-1 failed, 23 passed
+108/108 passed

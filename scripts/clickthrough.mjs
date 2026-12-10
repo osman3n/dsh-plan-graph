@@ -2840,6 +2840,62 @@ check('keyboard', 'Enter presses the control that has focus', async (ctx) => {
   assert(title !== null, 'Enter on the canvas root no longer opens the selected step')
 })
 
+check('inspector', 'a menu in the pane reads as a menu, in both panes', async (ctx) => {
+  /* `appearance: none` is what makes a select match the text inputs beside it,
+   * and it is also what erases the only mark that says "this opens a list".
+   * Measured on the connection pane before this: the pane's one control was a
+   * plain box reading "On failure", and the step pane's connect field the same
+   * — nothing on screen said either was a menu. The arrow is a character in a
+   * wrapper rather than a background image so it inherits the theme colour
+   * instead of a baked-in one, and it must not eat the press meant for the
+   * select underneath it. */
+  const read = `(function(wrap){
+    var w = document.querySelector(wrap);
+    if (!w) return null;
+    var s = w.querySelector('select');
+    if (!s) return null;
+    var after = getComputedStyle(w, '::after');
+    var wr = w.getBoundingClientRect();
+    var sr = s.getBoundingClientRect();
+    return {
+      content: after.content,
+      pointerEvents: after.pointerEvents,
+      wrapW: Math.round(wr.width),
+      selectW: Math.round(sr.width),
+      padRight: parseFloat(getComputedStyle(s).paddingRight)
+    };
+  })`;
+  const judge = (menu, where) => {
+    assert(menu, `the ${where} is not in a wrapper that can draw its arrow`)
+    assert(
+      typeof menu.content === 'string' && menu.content.indexOf('\u25be') >= 0,
+      `the ${where} paints no arrow: ${menu.content}`
+    )
+    assertEqual(menu.pointerEvents, 'none', `the ${where}'s arrow would swallow the press`)
+    assertEqual(menu.wrapW, menu.selectW, `the ${where}'s arrow sits outside the menu it belongs to`)
+    assert(menu.padRight >= 20, `the ${where}'s label can run under its arrow: ${menu.padRight}px`)
+  }
+
+  /* the connection pane: one press past the last step puts the caret on a wire */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  const steps = await ctx.count('.pg-node')
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  for (let i = 0; i < steps + 1; i += 1) await ctx.key('ArrowRight')
+  const edgeId = await ctx.selectionId()
+  assert(edgeId && edgeId.indexOf('pg-opt-') === 0, `the caret is on ${edgeId}, not a connection`)
+  judge(
+    await ctx.evaluate(read + '(' + JSON.stringify('.pg-insp-select-wrap') + ')'),
+    'connection kind menu'
+  )
+
+  /* the step pane: the same mark on the connect menu */
+  await ctx.open('view=node&graph=monkey-testing&node=scope')
+  judge(
+    await ctx.evaluate(read + '(' + JSON.stringify('[data-pg="connect-to-wrap"]') + ')'),
+    'connect menu'
+  )
+})
+
 check('inspector', 'a connection can be made without dragging a port', async (ctx) => {
   /* The only way to draw an edge was to press a 12px dot on the right edge of
    * a card and drag it onto another card. That made the one gesture that

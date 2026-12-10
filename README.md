@@ -618,7 +618,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4606 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 957 | The node and edge inspector. |
+| `client.inspector.js` | 978 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 438 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -771,6 +771,18 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   thirteen problems with real presses, checks that eight problems plus one count line are
   listed, and checks the count line names the five it stands for. Proved red by removing the
   `.concat(...)` that renders it — the banner then lists 8 lines instead of 9.
+- **A menu that did not look like a menu.** Every select in the pane shares one rule
+  (`appearance: none`) so it matches the text inputs beside it — and that rule is also what
+  erases the arrow a browser draws to say "this opens a list". Measured on the connection pane:
+  its one control was a plain grey box reading `On failure`, and the step pane's connect field
+  the same, a box reading `Pick a step…` that a reader would reasonably try to type into. Both
+  now sit in a `.pg-insp-select-wrap` that draws the arrow as a character (`▾`) rather than a
+  background image, so it takes the theme's dim colour instead of a baked-in one, and it carries
+  `pointer-events: none` so the press still reaches the select underneath. Measured after: the
+  wrapper and the select are the same 276px wide, the select keeps both its 29px height and a
+  24px right padding for the label, and the arrow is present on **both** panes. Proved red by
+  changing the arrow's `content` to an empty string — `the connection kind menu paints no
+  arrow: ""`.
 - **A refusal that moved the plan out from under the next click.** Notices were painted between
   the toolbar and the canvas, so any action that produced one pushed the whole graph down by the
   height of the sentence and left it there. Measured on `release-gate`: `.pg-body` top
@@ -1141,7 +1153,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 107 checks that click the toolbar
+  boots the same page and drives it through CDP: 108 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1997,7 +2009,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 107 controls, each pressed and checked against the host
+npm run clickthrough    # 108 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
