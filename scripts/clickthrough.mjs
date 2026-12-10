@@ -3904,10 +3904,11 @@ check('layout', 'the toolbar keeps one row on a phone, before and after a select
       lonely: Object.keys(rows).filter(function (k) { return rows[k] === 1; }).length,
       outside: btns.filter(function (el) { var r = el.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.left < -1; }).length,
       name: title ? title.getAttribute('title') : null,
-      nameText: title ? title.textContent : null
+      nameText: title ? title.textContent : null,
+      titleWidth: title ? Math.round(title.getBoundingClientRect().width) : null
     };
   })()`
-  for (const size of [[360, 640], [390, 844]]) {
+  for (const size of [[360, 640], [375, 667], [385, 700], [390, 844]]) {
     const label = size[0] + 'x' + size[1]
     await ctx.resize(size[0], size[1])
     /* A fresh open per width, so the second measurement starts from a bar with
@@ -3920,6 +3921,11 @@ check('layout', 'the toolbar keeps one row on a phone, before and after a select
     assertEqual(rest.lonely, 0, `a button sits alone on its row at ${label}`)
     assertEqual(rest.outside, 0, `a control is off the side of the window at ${label}`)
     assert(rest.name === rest.nameText, `the truncated title lost its full name at ${label}: ${rest.name}`)
+    /* The name is the first thing to go when the row cannot hold it, and the
+     * last thing to come back: measured, the row keeps it at 386 and wraps at
+     * 384, so 390 must show it and 360 must not. */
+    if (label === '390x844') assert(rest.titleWidth > 0, 'the plan name is missing at 390, where the row has room for it')
+    else assertEqual(rest.titleWidth, 0, `the plan name still takes ${rest.titleWidth}px at ${label}, where the row has none`)
     await ctx.click('.pg-node[data-node-id="brief"]')
     await ctx.sleep(220)
     const picked = await ctx.evaluate(read)
