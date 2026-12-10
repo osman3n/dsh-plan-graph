@@ -853,6 +853,7 @@ entry as open.
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 7m | no control in the goal row sits alone on its own line | PASS (below 960 the row wrapped to 107px with `Close` alone; 73px now, 39px unchanged at 1600) |
+| 7o | the legend drops its key line where no keyboard can press it | PASS (at 390 the folded panel was 218x82 and is 83x38; unchanged at 1280) |
 | 7n | the review band's answers sit beside the box they answer | PASS (at 760 they were alone on a second line with 366px empty to their left; 180px each at 390 now) |
 | 7l | the review band waits for a goal before it asks for a decision | PASS (on `graph=blank` it claimed to await a verdict, took a note, and offered Approve over one placeholder step) |
 | 7k | the draft button appears only once a step says something | PASS (on a brand-new plan it sat over the placeholder sentence and could only fail; the demo now carries a `blank` fixture to prove it) |

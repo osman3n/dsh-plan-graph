@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4866 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4873 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1632,6 +1632,18 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the dialog only ever widens; it reported `the dialog leaves 16px on the left at
   600px` before the assertions were scoped and failed outright with the fixed
   margin restored.
+
+- **The legend printed a keyboard guide on a screen with no keyboard.** The
+  folded panel measured **218x82** at 560, 449, 390 and 360 — and 200 of those
+  pixels were the shortcut sentence, the widest thing in a panel whose job at
+  that size is to be a pill in the corner. It sat over a canvas that is **341px
+  tall at 360**. Below 560 the key line leaves the screen and the panel is an
+  **83x38** pill, which is 44px of height and 135px of width handed back; the
+  swatch rows still open from it, because a touch screen can use a colour key
+  and cannot press `Ctrl+Z`. At 1280 the panel is unchanged at 258x82. The key
+  line is hidden, not removed: `tests/client.mjs` and `tests/shortcuts.mjs`
+  both still find it in the render tree, and the check proves it is back the
+  moment the window is wide again.
 
 - **The review band answered from the far right of a line the reader had to
   find.** Measured at 760 and 920: the sentence and the note box shared one

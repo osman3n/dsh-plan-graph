@@ -44,6 +44,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The legend stops printing a keyboard guide on a screen with no keyboard.**
+  Below 560px the folded panel was 218x82 with 200px of shortcut sentence in it,
+  over a canvas 341px tall at 360; the key line leaves the screen and the panel is
+  an 83x38 pill. The swatch rows still open from it.
 - **The review band's answers no longer sit alone at the right of an empty line.**
   Below 940px the sentence takes its own line and Keep planning / Approve sit
   beside the note box they answer; below 560px the box and the answers each take
