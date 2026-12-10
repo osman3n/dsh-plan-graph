@@ -765,8 +765,17 @@ window.__ModuleLoader__.load({
                     className:
                       'pgx-row-del' + (props.removing === id ? ' pgx-row-del--armed' : ''),
                     'data-pg': 'row-del',
-                    'aria-label': props.removing === id ? t('action.confirmDelete') : t('action.delete'),
-                    title: props.removing === id ? t('action.confirmDelete') : t('action.delete'),
+                    /* Named, because the list holds one of these per plan and
+                     * a screen reader reading "Delete, button" twice in a row
+                     * cannot tell which plan it is about to remove. The verb is
+                     * still the dictionary's; the plan's name is the row's. */
+                    /* Named, because the list holds one of these per plan and
+                     * a screen reader reading "Delete, button" twice in a row
+                     * cannot tell which plan it is about to remove. The verb is
+                     * still the dictionary's; the plan's name is the row's. */
+                    'aria-label':
+                      (props.removing === id ? t('action.confirmDelete') : t('action.delete')) + ': ' + title,
+                    title: (props.removing === id ? t('action.confirmDelete') : t('action.delete')) + ': ' + title,
                     disabled: props.busy === true || (id !== '' && props.deleting === id),
                     onClick: function () {
                       if (id) props.onRemove(id);

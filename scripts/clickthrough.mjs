@@ -4009,7 +4009,9 @@ check('launcher', 'deleting a plan takes two presses and says so in between', as
   const label = await ctx.evaluate(
     '(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")'
   )
-  assertEqual(label, 'Delete', 'the delete control is not labelled')
+  assert(label.indexOf('Monkey test the CEC release') > 0,
+    'two rows would give a screen reader the same name: ' + label)
+  assert(label.indexOf('Delete: ') === 0, 'the delete control does not say what it does: ' + label)
   await ctx.clearHostCalls()
   await ctx.click('[data-pg="row-del"]')
   await ctx.sleep(150)
@@ -4017,7 +4019,8 @@ check('launcher', 'deleting a plan takes two presses and says so in between', as
   const armed = await ctx.evaluate(
     '(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")'
   )
-  assertEqual(armed, 'Delete for good', 'the second press is not distinguishable from the first')
+  assert(armed.indexOf('Delete for good: ') === 0,
+    'the second press is not distinguishable from the first: ' + armed)
   await ctx.click('[data-pg="row-del"]')
   await ctx.waitForHost('discard')
   const payload = await ctx.lastHostCall('discard')
@@ -5442,7 +5445,13 @@ const TARGET_ROUTES = [
    * opened, and that is the whole reason its Open button sat at 47x22 while
    * every other control in the product cleared 24: the floor was a rule the
    * sweep enforced, not a habit the stylesheet kept. */
-  { query: 'view=launcher&launcher=card&card=gate', root: '.pgs-card', why: 'the card inside the conversation, which until now was never measured' }
+  { query: 'view=launcher&launcher=card&card=gate', root: '.pgs-card', why: 'the card inside the conversation, which until now was never measured' },
+  /* The two surfaces the editor never opens. The index is where a plan is
+   * deleted, and its Delete is a 24px glyph inside a 37px row; the pill is the
+   * only way in from the composer. Neither was in the sweep, so both were
+   * governed by nothing but habit. */
+  { query: 'view=launcher&launcher=pick', root: '.pgx-dialog', why: 'the plan index, where Delete sits inside a row' },
+  { query: 'view=launcher&launcher=pill&graph=monkey-testing', root: '.pgl-wrap', why: 'the composer pill, the way in from the conversation' }
 ]
 
 check('limits', 'the eighty-step ceiling says so instead of swallowing the press', async (ctx) => {
