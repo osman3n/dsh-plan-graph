@@ -4208,6 +4208,38 @@ check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (
   assertEqual(measured.wide, 0, 'the stated goal runs off the side of a narrow window')
   assertEqual(measured.over, 0, 'the goal row overflows the window')
   assert(measured.height <= 120, `the goal row grew to ${measured.height}px on a narrow window`)
+
+  /* A goal longer than two lines used to lose its tail. The read line was
+   * clamped to two lines, and a clamped box reports no overflow — so the cut
+   * was invisible both to a reader (no ellipsis on a screen with no hover) and
+   * to the assertion above, which only fails on a box that admits it is
+   * scrolling. Typed in through the row and read back, because the sentence
+   * has to survive the round trip, not just the stylesheet. */
+  const long =
+    'The console gate stays shut until a human reads the release brief and approves it in writing, and the reviewer has to confirm the rollback path was exercised against the staging cluster in the same week.'
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(140)
+  await ctx.fillAndBlur('[data-pg="frame-start"]', long)
+  await ctx.click('[data-pg="frame-close"]')
+  await ctx.sleep(180)
+  const longRead = await ctx.evaluate(`(function(){
+    var vals = [].slice.call(document.querySelectorAll('.pg-frame-value'));
+    var frame = document.querySelector('.pg-frame').getBoundingClientRect();
+    return {
+      count: vals.length,
+      text: vals.map(function (el) { return (el.textContent || '').length }),
+      cut: vals.filter(function (el) { return el.scrollHeight > el.clientHeight + 1; }).length,
+      wide: vals.filter(function (el) { return el.scrollWidth > el.clientWidth + 1; }).length,
+      lines: vals.map(function (el) { return Math.round(el.getBoundingClientRect().height / 18) }),
+      height: Math.round(frame.height)
+    };
+  })()`)
+  assertEqual(longRead.count, 2, 'the long goal did not read back as two sentences')
+  assert(longRead.text[0] >= 200, `the long start did not survive the round trip: ${JSON.stringify(longRead.text)}`)
+  assertEqual(longRead.cut, 0, 'the long goal is cut off on a narrow window')
+  assertEqual(longRead.wide, 0, 'the long goal runs off the side of a narrow window')
+  assert(longRead.lines[0] >= 3, `the read line did not grow for a long goal: ${JSON.stringify(longRead.lines)}`)
+  assert(longRead.height <= 240, `the goal row grew to ${longRead.height}px for one long sentence`)
 })
 
 check('layout', 'a stacked step pane opens on its edit box, not on its own title', async (ctx) => {

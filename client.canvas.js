@@ -1100,11 +1100,14 @@ window.__ModuleLoader__.load({
       '.pg-frame-value{flex:1 1 auto;min-width:0;font-size:12px;line-height:18px;overflow:hidden;',
       'text-overflow:ellipsis;white-space:nowrap}',
       '.pg-frame-value--empty{color:var(--pg-text-dimmer)}',
-      /* On a phone the read line has ~340px and the expected result is the
-       * longer of the two sentences: measured at 390, 286px of a 474px line
-       * was painted and the rest was an ellipsis with no hover to rescue it.
-       * Two clamped lines cost 18px and say the whole thing. */
-      '@media (max-width:560px){.pg-frame-value{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}}',
+      /* On a phone the read line has ~340px and a goal is written as a
+       * sentence, so it wraps. It used to be clamped to two lines, which was
+       * honest only for goals that happened to fit in two: measured at 390
+       * with a longer one, 90px of sentence was painted into a 36px box and
+       * the remaining two thirds were simply gone, with no ellipsis and no
+       * hover to fetch them. The goal is the one sentence this row exists to
+       * show, so it takes the height it needs. */
+      '@media (max-width:560px){.pg-frame-value{white-space:normal;overflow:visible}}',
       '.pg-frame-input{flex:1 1 auto;min-width:0;font:inherit;font-size:12px;line-height:18px;',
       'padding:2px 8px;border-radius:6px;border:1px solid transparent;background:transparent;',
       'color:var(--dsw-alias-label-primary);text-overflow:ellipsis}',
