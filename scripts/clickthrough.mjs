@@ -1683,6 +1683,39 @@ check('canvas', 'The legend key folds away and the canvas gets its height back',
   assertEqual(again.expanded, 'false', 'the fold button never folded it back')
   assertEqual(again.rows, 0, 'the rows survived a second press')
   assertEqual(again.keys, 1, 'the shortcut line did not survive the round trip')
+
+  /* Below 560 there is no keyboard to press, and the panel was spending 44px of
+   * height and 135px of width on a 200px paragraph about chords: measured at
+   * 390 it was 218x82 of a 563px canvas. The keys line leaves the screen there,
+   * the panel becomes an 83x38 pill, and the swatch rows still open from it —
+   * what a touch screen can use stays, what it cannot press goes. */
+  await ctx.resize(390, 844)
+  await ctx.sleep(220)
+  const phone = await ctx.evaluate(`(function(){
+    function box(sel){ var el = document.querySelector(sel); if (!el) return null; var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }
+    return { panel: box('.pg-legend'), keys: box('.pg-legend-keys') };
+  })()`)
+  assert(phone.panel !== null, 'the legend left a narrow window entirely')
+  assert(phone.keys === null || phone.keys.h === 0,
+    `at 390 the panel still prints the shortcut line, ${phone.keys ? phone.keys.w + 'x' + phone.keys.h : 'null'}`)
+  assert(phone.panel.w <= 120 && phone.panel.h <= 48,
+    `at 390 the folded panel is still ${phone.panel.w}x${phone.panel.h}`)
+
+  await ctx.click('[data-pg="legend-toggle"]')
+  await ctx.sleep(220)
+  const phoneOpen = await ctx.evaluate(`(function(){
+    return { rows: document.querySelectorAll('.pg-legend-rows').length, keys: document.querySelectorAll('.pg-legend-keys').length };
+  })()`)
+  assert(phoneOpen.rows > 0, 'the pill would not open its swatch rows on a narrow window')
+  assertEqual(phoneOpen.keys, 1, 'the key line left the document rather than the screen')
+
+  await ctx.resize(1280, 800)
+  await ctx.sleep(240)
+  const wide = await ctx.evaluate(`(function(){
+    var el = document.querySelector('.pg-legend-keys'); if (!el) return null;
+    var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) };
+  })()`)
+  assert(wide !== null && wide.h > 20, 'the shortcut line is gone at 1280 as well')
 })
 
 /* ------------------------------------------------------------------ */

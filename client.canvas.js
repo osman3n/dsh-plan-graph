@@ -1501,6 +1501,13 @@ window.__ModuleLoader__.load({
       '.pg-bar-meta{flex:0 0 auto}',
       '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
       '}',
+      /* No keyboard, no key line. Measured at 560, 449, 390 and 360: the folded
+       * panel was 218x82 because it was carrying a 200px paragraph of chords,
+       * 44px of height and 135px of width over a canvas that is 341px tall at
+       * 360. The panel is an 83x38 pill below 560 and unchanged at 1280, and
+       * the swatch rows still open from it: what a touch screen can use is
+       * kept, and what it cannot press goes. */
+      '@media (max-width:560px){.pg-legend-keys{display:none}}',
       /* The band's three parts as the window narrows. Measured at 920 and 760:
        * the sentence and the note box shared one line and the two answers sat
        * alone on the next, right-aligned, 366px of empty row to their left. Under
