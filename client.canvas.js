@@ -4365,11 +4365,18 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'pg-btn',
               'data-pg': framingOpen ? 'frame-close' : 'frame-open',
-              'aria-label': framingOpen ? t('action.close') : t('action.goal'),
-              title: framingOpen ? t('action.close') : t('action.goal'),
+              /* Closing these two fields is not closing anything a person can
+               * see the edges of: the row stays, and the button's job is to
+               * put the read line back. Measured on a brand-new plan, that
+               * button said `Close` 12px from the end of the row, one line
+               * above a toolbar that holds the plan — the word every window
+               * uses for "put this away", attached to a press that only ends
+               * the edit. `Done` says what it does and nothing it does not. */
+              'aria-label': framingOpen ? t('action.done') : t('action.goal'),
+              title: framingOpen ? t('action.done') : t('action.goal'),
               onClick: () => setFramingOpen(!framingOpen)
             },
-            framingOpen ? t('action.close') : t('action.goal')
+            framingOpen ? t('action.done') : t('action.goal')
           ),
           framingNote
             ? h(

@@ -53,6 +53,7 @@
   "action.addNode": "Add step",
   "action.delete": "Delete",
   "action.close": "Close",
+  "action.done": "Done",
   "action.goal": "Edit goal",
   "action.retry": "Try again",
   "action.releaseGate": "Continue the run",

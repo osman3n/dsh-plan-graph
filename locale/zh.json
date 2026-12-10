@@ -53,6 +53,7 @@
   "action.addNode": "添加步骤",
   "action.delete": "删除",
   "action.close": "关闭",
+  "action.done": "完成",
   "action.goal": "编辑目标",
   "action.retry": "重试",
   "action.releaseGate": "继续运行",

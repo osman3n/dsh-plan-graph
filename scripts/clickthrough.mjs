@@ -3505,6 +3505,44 @@ check('inspector', 'a plan that states its goal reads it, and the fields come wh
   assertEqual(await ctx.count('[data-pg="frame-open"]'), 0, 'a plan with no goal offers a button instead of a field')
 })
 
+check('layout', 'the goal form is finished by Done, not by Close', async (ctx) => {
+  /* The row's one button toggles between `Goal` and something, and the
+   * something it used to say was `Close` — 12px from the end of a row that
+   * belongs to the plan, one line above the toolbar, in a dialog that has a
+   * Close of its own. Nothing it does is closeable: the row stays, the read
+   * line comes back. Measured on a brand-new plan at 1280x800, the word was
+   * the only thing in that band a person could get wrong. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const open = await ctx.evaluate(`(function(){
+    var b = document.querySelector('[data-pg="frame-open"]');
+    return b ? { text: (b.textContent || '').trim(), label: b.getAttribute('aria-label') } : null;
+  })()`)
+  assert(open !== null, 'a plan with no goal offers no way to state one')
+  assertEqual(open.text, 'Edit goal', `the button that opens the goal says ${JSON.stringify(open.text)}`)
+
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(160)
+  const done = await ctx.evaluate(`(function(){
+    var b = document.querySelector('[data-pg="frame-close"]');
+    var frame = document.querySelector('.pg-frame');
+    if (!b || !frame) return null;
+    var close = [].slice.call(frame.querySelectorAll('button')).filter(function (el) {
+      return /close/i.test((el.textContent || '') + ' ' + (el.getAttribute('aria-label') || ''));
+    }).length;
+    return { text: (b.textContent || '').trim(), label: b.getAttribute('aria-label'), close: close };
+  })()`)
+  assert(done !== null, 'the open fields have no way back')
+  assertEqual(done.text, 'Done', `the open fields are finished by ${JSON.stringify(done.text)}`)
+  assertEqual(done.close, 0, 'a control in the goal row is still announced as Close')
+  assertEqual(done.label, 'Done', `the finished-by button is announced as ${JSON.stringify(done.label)}`)
+
+  /* And pressing it puts the sentence back, so the label describes the press. */
+  await ctx.click('[data-pg="frame-close"]')
+  await ctx.sleep(160)
+  assertEqual(await ctx.count('[data-pg="frame-open"]'), 1, 'Done did not put the read line back')
+  assertEqual(await ctx.count('.pg-frame-value'), 2, 'the read line came back without its two values')
+})
+
 check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.click('[data-pg="frame-open"]')
