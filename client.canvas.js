@@ -2598,6 +2598,67 @@ window.__ModuleLoader__.load({
         return () => element.removeEventListener('wheel', onWheel);
       }, []);
 
+      /* Two fingers mean pinch, the gesture a phone user reaches for and the
+       * one this canvas never answered. Measured at 390 with the touch
+       * emulator: a two-finger gesture started the pan session a second time
+       * and the plan crawled sideways while the distance between the fingers
+       * was ignored. A pan is one pointer; two pointers are a scale, anchored
+       * on the point between them so the plan does not slide away from the
+       * fingers that are holding it. */
+      useEffect(() => {
+        const element = viewportRef.current;
+        if (!element) return undefined;
+        const pointers = new Map();
+        let pinch = null;
+        const gap = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+        const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+        const local = (event) => {
+          const box = element.getBoundingClientRect();
+          return { x: event.clientX - box.left, y: event.clientY - box.top };
+        };
+        const onDown = (event) => {
+          if (event.pointerType === 'mouse') return;
+          pointers.set(event.pointerId, local(event));
+          if (pointers.size !== 2) return;
+          const pair = Array.from(pointers.values());
+          const view = viewRef.current;
+          const mid = middle(pair[0], pair[1]);
+          pinch = {
+            d: Math.max(gap(pair[0], pair[1]), 1),
+            view: view,
+            world: { x: (mid.x - view.tx) / view.k, y: (mid.y - view.ty) / view.k }
+          };
+          userMovedRef.current = true;
+        };
+        const onMove = (event) => {
+          if (!pointers.has(event.pointerId)) return;
+          pointers.set(event.pointerId, local(event));
+          if (!pinch || pointers.size < 2) return;
+          const pair = Array.from(pointers.values());
+          const mid = middle(pair[0], pair[1]);
+          const k = clamp(pinch.view.k * (gap(pair[0], pair[1]) / pinch.d), ZOOM_MIN, ZOOM_MAX);
+          /* The pan session listens on the window; stopping the press here is
+           * what keeps it from moving the plan a second time. */
+          event.preventDefault();
+          event.stopPropagation();
+          setView({ k: k, tx: mid.x - pinch.world.x * k, ty: mid.y - pinch.world.y * k });
+        };
+        const onUp = (event) => {
+          pointers.delete(event.pointerId);
+          if (pointers.size < 2) pinch = null;
+        };
+        element.addEventListener('pointerdown', onDown, true);
+        element.addEventListener('pointermove', onMove, true);
+        element.addEventListener('pointerup', onUp, true);
+        element.addEventListener('pointercancel', onUp, true);
+        return () => {
+          element.removeEventListener('pointerdown', onDown, true);
+          element.removeEventListener('pointermove', onMove, true);
+          element.removeEventListener('pointerup', onUp, true);
+          element.removeEventListener('pointercancel', onUp, true);
+        };
+      }, []);
+
       useEffect(() => {
         const isTyping = (target) =>
           Boolean(target) &&

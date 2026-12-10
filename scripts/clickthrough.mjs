@@ -2432,6 +2432,60 @@ check('keyboard', 'L lays the plan out in ranks', async (ctx) => {
     'L left the dragged step exactly where the drag left it')
 })
 
+check('canvas', 'two fingers pinch the plan, and one finger still pans it', async (ctx) => {
+  /* A phone user's first move on a canvas is a pinch. Measured at 390 with the
+   * touch emulator: there was none. Two fingers started the pan session a second
+   * time, so the plan crawled sideways while the distance between the fingers
+   * was ignored, and the only way to zoom was the menu's two step buttons. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const scaleOf = (value) => Number(String(value).split('(')[1].split(',')[0])
+  const fitted = scaleOf(await ctx.transform('.pg-world'))
+  await ctx.evaluate(`(function(){
+    var el = document.querySelector('.pg-viewport');
+    function fire(type, id, x, y) {
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: id, pointerType: 'touch', clientX: x, clientY: y,
+        bubbles: true, cancelable: true, button: 0,
+        buttons: type === 'pointerup' ? 0 : 1, isPrimary: id === 1
+      }));
+    }
+    var cx = 195, cy = 420;
+    fire('pointerdown', 1, cx - 30, cy);
+    fire('pointerdown', 2, cx + 30, cy);
+    [45, 60, 75, 90].forEach(function (half) {
+      fire('pointermove', 1, cx - half, cy);
+      fire('pointermove', 2, cx + half, cy);
+    });
+    fire('pointerup', 1, cx - 90, cy);
+    fire('pointerup', 2, cx + 90, cy);
+    return 'sent';
+  })()`)
+  await ctx.sleep(140)
+  const zoomed = scaleOf(await ctx.transform('.pg-world'))
+  assert(zoomed > fitted * 2, `a pinch did not zoom: ${fitted} stayed ${zoomed}`)
+  /* Two fingers are a scale; one finger is still a pan, and the two must not
+   * have swapped places. */
+  const was = await ctx.transform('.pg-world')
+  await ctx.evaluate(`(function(){
+    var el = document.querySelector('.pg-viewport');
+    function fire(type, x, y) {
+      el.dispatchEvent(new PointerEvent(type, {
+        pointerId: 7, pointerType: 'touch', clientX: x, clientY: y,
+        bubbles: true, cancelable: true, button: 0,
+        buttons: type === 'pointerup' ? 0 : 1, isPrimary: true
+      }));
+    }
+    fire('pointerdown', 200, 400);
+    fire('pointermove', 240, 440);
+    fire('pointerup', 240, 440);
+    return 'sent';
+  })()`)
+  await ctx.sleep(140)
+  const now = await ctx.transform('.pg-world')
+  assertEqual(scaleOf(now), scaleOf(was), 'one finger changed the scale instead of panning')
+  assert(now !== was, 'one finger did not pan')
+})
+
 check('keyboard', 'the overflow menu behaves like the menu it claims to be', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   /* Measured first, because the role is a promise a screen reader repeats: the
