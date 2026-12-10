@@ -488,6 +488,11 @@ const THEME_DARK = `
      * review bar standing over a run that had already started — which is the
      * defect this fixture is here to expose, not to hide. */
     let runStatus = stored.run && stored.run.status ? String(stored.run.status) : 'review'
+    /* The graph `submit` just made. Without this the fixture answered a load
+     * of `submitted-plan` with `stored` — the seven-step fixture — so pressing
+     * `New plan` opened somebody else's plan while the check that covers the
+     * press only asserted a canvas had appeared. */
+    let submitted = null
 
     /* The turn card is the fourth surface that paints a refusal, and the only
      * one with no route of its own until now. Its strip is fed by a cheap state
@@ -560,7 +565,8 @@ const THEME_DARK = `
             }
           }
         }
-        const answer = JSON.parse(JSON.stringify(stored))
+        const known = payload && payload.graphId === 'submitted-plan' && submitted
+        const answer = JSON.parse(JSON.stringify(known ? submitted : stored))
         if (answer.run && typeof answer.run === 'object') answer.run.status = runStatus
         return { ok: true, dir: '/demo/plans', graph: answer }
       },
@@ -570,6 +576,12 @@ const THEME_DARK = `
       },
       submit(payload) {
         recordHost('submit', payload)
+        const graph = payload && payload.graph ? JSON.parse(JSON.stringify(payload.graph)) : null
+        if (graph) {
+          graph.id = 'submitted-plan'
+          graph.revision = 1
+          submitted = graph
+        }
         return { ok: true, graphId: 'submitted-plan', revision: 1 }
       },
       /* `lib/panel.js` answers a decision with a sentence, through its `ok()`

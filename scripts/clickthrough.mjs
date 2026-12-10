@@ -4036,8 +4036,14 @@ check('launcher', 'New plan submits a fresh draft and opens it', async (ctx) => 
   const payload = await ctx.lastHostCall('submit')
   const graph = payload && payload.graph
   assert(graph && Array.isArray(graph.nodes) && graph.nodes.length >= 1, 'the draft submitted has no steps')
-  await ctx.sleep(300)
+  await ctx.sleep(360)
   assertEqual(await ctx.count('.pg-root'), 1, 'the new plan did not open in the editor')
+  /* Opening *a* canvas is not opening *the* plan. The fixture used to answer a
+   * load of `submitted-plan` with the seven-step graph it already held, so the
+   * editor opened somebody else's plan and this check, which only counted
+   * `.pg-root`, could not tell. */
+  assertEqual(await ctx.count('.pg-node'), 1, 'the editor opened a plan the person did not just make')
+  assertEqual(await ctx.text('.pg-node-title'), 'New step', 'the opened plan is not the draft that was submitted')
 })
 
 check('launcher', 'a load the host refuses says which plan is gone, and offers no retry that cannot work', async (ctx) => {
