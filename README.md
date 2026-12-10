@@ -617,12 +617,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4813 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4845 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 456 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 180 each, in 179 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 181 each, in 180 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 121 checks that click the toolbar
+  boots the same page and drives it through CDP: 122 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1633,6 +1633,13 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   600px` before the assertions were scoped and failed outright with the fixed
   margin restored.
 
+- **A plan with no goal is not asked for a decision.** The first screen a person
+  meets said `Waiting for your decision. The run has not started.` over a plan holding
+  one placeholder step, offered a note box no action could use, and made `Approve` the
+  loudest enabled control on it. The band now says `Say what this plan is for, then
+  decide.` and carries no box and no answer; the decision returns with the goal, and
+  with the goal row closed the band carries the button that reopens it. Measured by
+  the driver on `graph=blank`, then again after both fields are written.
 - **The draft button waits until a step says something.** The first screen a
   person ever sees is a plan with one step named `New step`, holding the sentence the
   host writes as a placeholder, and a button offering to draft the goal from it. It now
@@ -2182,7 +2189,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 121 controls, each pressed and checked against the host
+npm run clickthrough    # 122 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
