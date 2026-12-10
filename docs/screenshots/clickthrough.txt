@@ -105,7 +105,7 @@ PASS  layout · a phone-sized window still renders a usable editor
 PASS  inspector · the two disclosures in the pane are drawn the same way
 PASS  layout · a stated goal is readable on a phone, not an ellipsis
 PASS  layout · a stacked step pane opens on its edit box, not on its own title
-PASS  layout · the toolbar keeps one row on a phone, before and after a selection
+PASS  layout · the bar holds one row on every route and every width
 PASS  layout · the framing row gives its two fields the width of the row
 PASS  turn card · the card for a paused run says it paused, and Open reaches the host
 PASS  turn card · a card that reports a refusal names the count, not the braces

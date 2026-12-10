@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4754 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4755 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 452 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1635,23 +1635,24 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   holding one button costs 36px of canvas and reads as a mistake. On a
   phone the groups now dissolve into the wrap, the revision steps out of
   the provenance line (the mode and the unsaved word stay), and the title
-  gives ground — 112px, or 64px once `Delete` is on the line — while
-  keeping its full name in `title`. Measured 45px at 390, 449, 760 and
-  1280, one row at every one of them, before and after selecting a step.
-  The dots between those facts are painted in CSS between sibling spans,
-  so a hidden fact takes its separator with it. Proved red by deleting the
-  `:has([data-pg="delete"])` rule, which reported `the bar grew to 81px
-  once a step was selected`.
-  A 360px phone needed one step further: a selected step wants more than the
-  row has, so below 386px the plan name leaves the line — the four actions
-  and the mode keep it, and the name is one press away in the plan index.
-  That boundary is measured, not chosen: the row holds the name at 386px and
-  wraps at 384. The check measures 360, 375, 385 and 390 from a fresh open
-  each, requires the name at 390 and requires it absent at the three
-  narrower widths, and reported `the bar grew to 81px at 360x640 once a step
-  was selected` when the 64px title was put back, and `the plan name is
-  missing at 390, where the row has room for it` when the boundary was
-  widened to 400.
+  gives ground — 112px, or 64px once `Delete` is on the line. Measured 45px
+  at 390, 449, 760 and 1280, one row at every one of them, before and after
+  selecting a step. The dots between those facts are painted in CSS between
+  sibling spans, so a hidden fact takes its separator with it. Proved red by
+  deleting the `:has([data-pg="delete"])` rule, which reported `the bar grew
+  to 81px once a step was selected`.
+  A breakpoint was the wrong answer for the phone. The 385px rule was
+  measured on the review route, and a running plan carries a wider status
+  word: measured, the running route wrapped at 400 and 420 while the review
+  route was still one line at 390. A media query cannot know how wide a chip
+  it is not drawing, and the overlay's bar sits inside a dialog, so it has
+  less room than the window. The bar now never wraps (`flex-wrap:nowrap`), and
+  below 560px the title is what gives ground: `flex:0 1 auto` with
+  `min-width:0`, shrinking to whatever is left and ellipsising. Measured one
+  row at 360, 390, 449, 560, 600, 700, 900 and 1280 on the review route, a
+  running plan and the overlay, before and after a selection. The check walks
+  two routes at five widths from a fresh open each, and reported `the bar is
+  81px on a running plan at 400x900` when `flex-wrap:wrap` was put back.
 - **A stacked step pane opens on the work, not on its title.** Under 960px the
   pane stops being a column and becomes a sheet, capped at 44% of the body. At
   449x700 that was 169px of a 434px pane, and the instruction box — the field
