@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4698 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4706 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 448 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1619,6 +1619,14 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **A folded legend does not offer to shut itself twice.** The 74px folded bar
+  carried the fold arrow and the cross that removes the panel: two dismiss
+  controls 20px apart, and the corner people aim at was the one that made the
+  legend vanish instead of unfolding. The cross now exists only while the rows
+  do, so the folded bar went from three controls to two. Unfolding is one press,
+  which keeps hiding reachable, and the check proves both states rather than the
+  old one: no cross while folded, one while open, and the hide/show round trip
+  still ends where it started. Proved red by painting the cross while folded.
 - **A goal you already wrote down is a sentence, not two boxes.** The frame row
   painted Start and Expected result as full-width inputs on every screen whether
   or not the plan answered them. Measured at 1280 on the monkey-testing fixture,

@@ -42,6 +42,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **A folded legend carries one control, not two.** The fold arrow and the cross
+  that removes the panel sat 20px apart in a 74px strip; the cross now appears
+  only with the rows it closes.
 - **The plan's goal reads as a sentence until you ask to change it.** The Start
   and Expected-result boxes were painted on every screen whether or not the plan
   already stated them; the row now shows what the plan says, and one `Goal`
