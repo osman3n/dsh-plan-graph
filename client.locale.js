@@ -167,6 +167,7 @@ window.__ModuleLoader__.load({
       'editor.legend': 'Legend',
       'editor.edgeHint': "Drag from a step's link port to another step to connect them.",
       'editor.keysFoot': 'n add · Enter open · Del delete · L layout · + − zoom · 0 fit · Ctrl+Z undo',
+      'editor.waitingOnYou': 'Waiting for you',
       'editor.dirty': 'Unsaved changes',
 
       'review.title': 'Review this plan',
@@ -377,6 +378,7 @@ window.__ModuleLoader__.load({
       'editor.legend': '图例',
       'editor.edgeHint': '从步骤的连接端口拖到另一个步骤即可连线。',
       'editor.keysFoot': 'n 添加 · Enter 打开 · Del 删除 · L 排版 · + − 缩放 · 0 适应 · Ctrl+Z 撤销',
+      'editor.waitingOnYou': '等你确认',
       'editor.dirty': '有未保存的更改',
 
       'review.title': '审阅这份计划',

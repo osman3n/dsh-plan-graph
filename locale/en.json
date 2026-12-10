@@ -128,6 +128,7 @@
   "editor.legend": "Legend",
   "editor.edgeHint": "Drag from a step's link port to another step to connect them.",
   "editor.keysFoot": "n add · Enter open · Del delete · L layout · + − zoom · 0 fit · Ctrl+Z undo",
+  "editor.waitingOnYou": "Waiting for you",
   "editor.dirty": "Unsaved changes",
   "review.title": "Review this plan",
   "review.pending": "Waiting for your decision. The run has not started.",

@@ -109,6 +109,39 @@ let groupsSeen = []
   console.log('refusal codes', codes.length, '| all have a sentence in both tables:', missing.length === 0 && missingZh.length === 0)
 }
 
+/* A key written twice is a key whose value is silently the second one. Twice
+ * now a hand edit has added a second line for a key that already existed —
+ * `editor.keysFoot` and then `editor.waiting` — and JSON.parse, being a
+ * dictionary, keeps the last one and says nothing. The second time the cost was
+ * a live sentence: the banner that reports a stalled host lost its
+ * `{seconds}` because the badge's key collided with it. */
+{
+  const texts = [
+    ['locale/en.json', readFileSync('locale/en.json', 'utf8'), /^\s*"([^"]+)"\s*:/gm],
+    ['locale/zh.json', readFileSync('locale/zh.json', 'utf8'), /^\s*"([^"]+)"\s*:/gm],
+  ]
+  const mirror = readFileSync('client.locale.js', 'utf8')
+  const split = mirror.indexOf('\n    const ZH = {')
+  const halves = split < 0 ? [] : [mirror.slice(0, split), mirror.slice(split)]
+  if (halves.length !== 2) fails.push('could not split client.locale.js into its two dictionaries')
+  else {
+    texts.push(['client.locale.js en', halves[0], /^\s*'([^']+)'\s*:/gm])
+    texts.push(['client.locale.js zh', halves[1], /^\s*'([^']+)'\s*:/gm])
+  }
+  for (const [name, text, re] of texts) {
+    const seen = new Map()
+    let m
+    re.lastIndex = 0
+    while ((m = re.exec(text)) !== null) {
+      const key = m[1]
+      seen.set(key, (seen.get(key) || 0) + 1)
+    }
+    const dupes = [...seen.entries()].filter(([, n]) => n > 1).map(([k, n]) => k + ' x' + n)
+    if (dupes.length) fails.push(name + ' writes the same key twice: ' + dupes.slice(0, 6).join(', '))
+    console.log(name, 'keys', seen.size, '| duplicates:', dupes.length)
+  }
+}
+
 console.log('vocabularies', groupsSeen.join(' '))
 console.log('en keys', nEn, '| zh keys', nZh)
 if (fails.length) { console.log('FAILED', fails.length); fails.forEach((f) => console.log('  ✗', f)); process.exitCode = 1 }

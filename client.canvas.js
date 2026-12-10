@@ -1193,6 +1193,9 @@ window.__ModuleLoader__.load({
          4.95:1 in the light palette and 9.68:1 in the dark one. */
       '.pg-bar-mode--advisory{color:color-mix(in srgb,var(--dsw-alias-state-warn-primary) 60%,var(--dsw-alias-label-primary))}',
       '.pg-chip--running{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
+      /* The same colour on purpose: a gate is not a failure state, it is the
+         run's own colour and it is asking for a person. */
+      '.pg-chip--waiting{color:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary)}',
       /* The same fix the overlay's chips carry: these three statuses are reaches
          of a real run, and none of them is in any demo route, so the contrast
          group never measured them. Raw, `blocked` was 2.15:1 on the bar's light
@@ -4502,9 +4505,22 @@ window.__ModuleLoader__.load({
                forty pixels apart: the band above already opens with the words,
                over the sentence that explains them, and a chip repeating a
                heading it sits under is decoration. */
+            /* A run standing on a human gate is `running` in the data, but it
+               cannot move until a person says so — and the bar offers a primary
+               that reads `Continue the run` two hundred pixels to the right. Two
+               answers to "is this moving?" on one line, measured at 1280 on
+               `graph=release-gate`: chip `Running`, primary `Continue the run`.
+               The chip says what the person has to do; the button says what
+               pressing it does. */
             runStatus === 'review'
               ? null
-              : h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus))
+              : waitingOnHuman
+                ? h(
+                    'span',
+                    { className: 'pg-chip pg-chip--waiting', title: t('card.gated', { node: cursorNode.title || cursorNode.id }) },
+                    t('editor.waitingOnYou')
+                  )
+                : h('span', { className: 'pg-chip pg-chip--' + runStatus }, t('runStatus.' + runStatus))
           ),
           /* provenance, deliberately quieter than the identity above */
           h(

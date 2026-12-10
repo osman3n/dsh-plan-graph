@@ -1253,6 +1253,33 @@ check('commit', 'Continue the run appears only when the run waits on a person', 
   assert((await ctx.calls()).indexOf('approve') >= 0, 'Continue the run never reached the host')
 })
 
+check('commit', 'the bar says what the run is waiting for, not just that it runs', async (ctx) => {
+  /* Measured at 1280 on `graph=release-gate`: the chip read `Running` with a
+   * primary that read `Continue the run` two hundred pixels to its right. The
+   * bar answered "is this moving?" twice on one line and the two answers
+   * disagreed. A run standing on a human gate is `running` in the data and
+   * cannot move until a person says so; the chip now says which of the two a
+   * person is looking at, and the button keeps saying what pressing it does. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  assertEqual(await ctx.text('.pg-bar-lead .pg-chip'), 'Waiting for you',
+    'the bar claimed a run was moving while it stood on a human gate')
+  assert((await ctx.attribute('.pg-bar-lead .pg-chip', 'class')).indexOf('pg-chip--waiting') >= 0,
+    'the waiting chip is not marked as its own state')
+  assert((await ctx.attribute('.pg-bar-lead .pg-chip', 'title')).indexOf('Acknowledge the console gate') >= 0,
+    'the chip does not name the step it is waiting at')
+  assertEqual(await ctx.text('[data-pg="release-gate"]'), 'Continue the run',
+    'the button beside the chip stopped saying what pressing it does')
+  /* The negative control: a run on a step the model owns still reads
+   * `Running`. Without this, a chip that always said `Waiting for you` would
+   * pass the three assertions above and tell nobody anything. */
+  await ctx.open('view=canvas&graph=monkey-testing&layout=raw')
+  assertEqual(await ctx.text('.pg-bar-lead .pg-chip'), 'Running',
+    'a run the model owns was labelled as waiting for a person')
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  assertEqual(await ctx.count('.pg-bar-lead .pg-chip'), 0,
+    'review grew a chip back beside the band that already says it')
+})
+
 check('commit', 'a host that never answers says so instead of going quiet', async (ctx) => {
   /* Measured against a host call that never settles: 1.5s after the press the
    * screen was byte-identical to the moment before it — grey buttons still
