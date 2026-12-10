@@ -617,12 +617,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4639 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4698 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 446 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 448 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 175 each, in 174 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 176 each, in 175 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 110 checks that click the toolbar
+  boots the same page and drives it through CDP: 111 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1619,6 +1619,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **A goal you already wrote down is a sentence, not two boxes.** The frame row
+  painted Start and Expected result as full-width inputs on every screen whether
+  or not the plan answered them. Measured at 1280 on the monkey-testing fixture,
+  that was 58px of canvas, two inputs and a Draft button above a goal that had
+  been stated for three revisions. Now the row reads what the plan says — both
+  fields on one line, ellipsised, the empty half dimmed — and a single
+  `Goal` button opens the boxes for a plan that has none; a half-filled goal
+  still opens, because there is still something to collect. The inputs join the
+  tab order only while they exist, and closing the row puts the sentence back.
+  Measured: the band 84 → 39px, two inputs and a one-way button replaced by one
+  line and one button; the palette fixture, whose goal is empty, still opens
+  with both fields. A driver check drives both directions and was proved red by
+  forcing the initializer open (four failures, including the frame's fields
+  arriving unasked on the node screen) and closed (the empty-goal plan stopped
+  asking).
 - **A name that points at nothing is worse than no name.** The pane's new
   connection list was labelled `<label for="pg-wires">`, and no element carried
   that id: a sighted reader saw a heading, a screen reader saw an unnamed group,
@@ -2042,7 +2057,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 110 controls, each pressed and checked against the host
+npm run clickthrough    # 111 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

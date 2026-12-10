@@ -8,6 +8,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A driver check that a stated goal is readable and that the fields appear only
+  when asked, proved red in both directions.
+
 - A check that every `for`, `aria-labelledby` and `aria-describedby` on six
   screens resolves, that no id appears twice, and that every visible control has
   a name.
@@ -38,6 +41,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+
+- **The plan's goal reads as a sentence until you ask to change it.** The Start
+  and Expected-result boxes were painted on every screen whether or not the plan
+  already stated them; the row now shows what the plan says, and one `Goal`
+  button opens the fields — which a plan with an empty goal still gets on
+  arrival. The band went from 84px to 39px.
 
 - The step pane said `More` where it opens a step's title, acceptance, allowed tools
   and note, so it now says `Step details`, and it folds with the triangle the legend
