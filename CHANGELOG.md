@@ -44,6 +44,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The goal row no longer spends a line on one button.** Under 960 it wrapped
+  to three lines with `Close` alone on the third; the row is 73px instead of 107px
+  at 760, 449 and 390.
 - **A plan with no goal is no longer asked for a decision.** The review band
   said the run was waiting for a verdict over a plan that had nothing to review,
   took a note no action could use, and offered Approve as its loudest control. It
