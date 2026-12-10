@@ -619,7 +619,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 5183 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -1132,6 +1132,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   covered too. Proved both ways: with the button at 22 the sweep fails with
   `the card inside the conversation, which until now was never measured:
   card-open 47x22`, and at 24 it passes on all six.
+
+  The seventh and eighth screens came the same way, by asking which surfaces
+  the sweep still never opened: the plan index, where a plan is deleted from a
+  24px glyph inside a 37px row, and the composer pill, which is the only way
+  into the editor from a conversation and measures 90 by 26. Both pass, and
+  both are now measured on every run — the index through `.pgx-dialog` and the
+  pill through `.pgl-wrap`, because the pill button *is* the root and a sweep
+  that starts at the button finds nothing inside it.
+- **Two Delete buttons with the same name.** The plan index holds one row per
+  plan, and every row carried a `×` whose accessible name was `Delete` — twice
+  in one list, so a screen-reader user heard the same word for two different
+  plans and could not tell which one the next press would remove. Each control
+  is now named after its row (`Delete: Monkey test the CEC release`, and
+  `Delete for good: Monkey test the CEC release` once it arms), with the verb
+  still coming from the dictionary and only the plan's name added. Proved red by
+  removing the name: the check fails with `two rows would give a screen reader
+  the same name: Delete`.
 - **A wire was harder to press the further out you looked.** `.pg-edge-hit` is a
   transparent 14px stroke over the visible line, and 14px was *world* pixels, so the
   band a press could land in scaled with the view. Measured with `elementFromPoint` on

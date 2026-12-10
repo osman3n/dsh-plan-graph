@@ -58,6 +58,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Each row in the plan index names the plan its Delete removes. Every row's
+  control was labelled `Delete`, so a screen reader heard the same word twice
+  in one list and could not tell which plan a press would remove; it now reads
+  `Delete: <plan>` (`Delete for good: <plan>` once armed).
+- The 24px sweep opens two more screens: the plan index, where Delete sits
+  inside a row, and the composer pill, which is the only way in from a
+  conversation. Both pass and both are now measured on every run.
 - The waiting badge no longer paints on a phone. Measured at 360 and 390 it
   overflowed its own lead and sat on `Add step` (the chip 18..111, the action
   group at 72 and 86); at 449 the lead had 72px for a 93px chip. Below 560 it
