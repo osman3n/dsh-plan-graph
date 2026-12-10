@@ -3827,6 +3827,33 @@ check('inspector', 'the two disclosures in the pane are drawn the same way', asy
   assertEqual(look.box.border, 0, 'the AI block still paints a box around its own row')
 })
 
+check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
+  /* Measured at 390 before the clamp: the expected result is 474px of sentence
+   * in a 286px box, so two thirds of it was an ellipsis — and a phone has no
+   * hover to fetch the rest. The goal line is the one thing the editor exists
+   * to make visible, so it wraps to two lines instead of cutting. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.resize(390, 844)
+  await ctx.sleep(180)
+  const measured = await ctx.evaluate(`(function(){
+    var vals = [].slice.call(document.querySelectorAll('.pg-frame-value'));
+    var frame = document.querySelector('.pg-frame').getBoundingClientRect();
+    return {
+      count: vals.length,
+      cut: vals.filter(function (el) { return el.scrollHeight > el.clientHeight + 1; }).length,
+      wide: vals.filter(function (el) { return el.scrollWidth > el.clientWidth + 1; }).length,
+      height: Math.round(frame.height),
+      over: [].slice.call(document.querySelectorAll('.pg-frame, .pg-frame-field, .pg-frame-value, [data-pg="frame-open"]'))
+        .filter(function (el) { return el.getBoundingClientRect().right > window.innerWidth + 1; }).length
+    };
+  })()`)
+  assertEqual(measured.count, 2, 'the goal does not read as two sentences')
+  assertEqual(measured.cut, 0, 'the stated goal is cut off on a narrow window')
+  assertEqual(measured.wide, 0, 'the stated goal runs off the side of a narrow window')
+  assertEqual(measured.over, 0, 'the goal row overflows the window')
+  assert(measured.height <= 120, `the goal row grew to ${measured.height}px on a narrow window`)
+})
+
 check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
   /* The start and the expected result are the two sentences the whole plan is
    * about, and they shared the row equally with a button that kept all of its
