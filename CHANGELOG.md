@@ -8,6 +8,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- `Connections`, in the step pane: the wires a step already has, in both
+  directions, each one pressable to open the connection itself. The pane could
+  add a connection and never list one.
+
 - A scan over both locale tables that fails on a label which is a generic word
   rather than a name for its subject, and fails too if it read fewer than 160
   strings. It found one, in both languages.

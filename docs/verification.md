@@ -891,6 +891,7 @@ entry as open.
 | 6p | Enter in an empty feedback box sends no decision | PASS (it used to answer the host with `reject ""`; it now sends nothing until a line is typed) |
 | 6r | every label names something, and the pane folds like the legend | PASS (one of 167 strings was a generic word; the pane said `+` where the legend said a triangle) |
 | 6s | the pane's keys work and the box that takes them says so | PASS (the instruction box answered nothing while the AI box beside it answered `Control+Enter` silently; both answer it and both announce it) |
+| 6aa | a step's pane lists the wires it already has, and a row opens the connection | PASS (3 rows on the node route; a step just added says "Nothing is connected to this step yet.") |
 | 6z | a menu in the pane looks like a menu, in both panes | PASS (both selects rendered as plain boxes; each now draws its own arrow at the same 276px width and 29px height) |
 | 6y | a notice floats over the canvas and can be put down | PASS (a refused save moved `.pg-body` from 84 to 153; it now stays at 84, the notice covers the top of the canvas, and Dismiss clears it) |
 | 6x | the target-size sweep measures the card inside the conversation too | PASS (that screen was missing from the sweep, which is why its only button sat at 47x22 while every other control in the product cleared 24) |
