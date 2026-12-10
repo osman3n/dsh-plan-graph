@@ -186,7 +186,12 @@ window.__ModuleLoader__.load({
       '.pgs-strip__dim{flex:none;color:var(--dsw-alias-label-tertiary);white-space:nowrap;}',
       '.pgs-strip__error{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;',
       'color:var(--dsw-alias-state-error-primary);}',
-      '.pgs-btn{appearance:none;font:inherit;font-size:12px;line-height:18px;height:22px;',
+      /* 24px is the floor: WCAG 2.2 puts the target at 24 square and every
+       * other control this product paints clears it. This one was 22, and it
+       * is the only control the turn card draws — the smallest target on the
+       * surface a reader meets first. The target sweep would have said so, but
+       * the card route was not one of the screens it opened. */
+      '.pgs-btn{appearance:none;font:inherit;font-size:12px;line-height:18px;height:24px;',
       'padding:0 8px;border-radius:6px;border:0.5px solid var(--dsw-alias-border-l2);',
       'background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer;',
       'white-space:nowrap;}',

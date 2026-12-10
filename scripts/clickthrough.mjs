@@ -453,7 +453,10 @@ function makeContext(cdp) {
       var scope = document.querySelector(${JSON.stringify(root)});
       if (!scope) return { total: 0, undersized: [], tooClose: [] };
       var all = Array.prototype.slice.call(
-        scope.querySelectorAll('button, [role="menuitem"], input[type="text"], input[type="checkbox"]')
+        /* Text boxes, textareas, selects, links and menu items are all targets
+         * a person has to hit. The list used to name only buttons and two input
+         * types, so the pane's textarea and step picker were never measured. */
+        scope.querySelectorAll('button, a[href], select, textarea, [role="menuitem"], input:not([type="hidden"])')
       );
       var boxes = [];
       for (var i = 0; i < all.length; i++) {
@@ -3910,7 +3913,12 @@ const TARGET_ROUTES = [
   { query: 'view=canvas&graph=release-gate-review&layout=raw', root: '.pg-root', why: 'a plan in review, where the band adds two answers' },
   { query: 'view=node&graph=monkey-testing&node=triage', root: '.pg-root', why: 'the inspector pane' },
   { query: 'view=palette&graph=palette&layout=raw', root: '.pg-root', why: 'one of every kind' },
-  { query: 'view=launcher&launcher=overlay&graph=monkey-testing', root: '.pgx-dialog', why: 'the overlay, whose legend sits nearest an edge' }
+  { query: 'view=launcher&launcher=overlay&graph=monkey-testing', root: '.pgx-dialog', why: 'the overlay, whose legend sits nearest an edge' },
+  /* The card inside the conversation was the one surface this sweep never
+   * opened, and that is the whole reason its Open button sat at 47x22 while
+   * every other control in the product cleared 24: the floor was a rule the
+   * sweep enforced, not a habit the stylesheet kept. */
+  { query: 'view=launcher&launcher=card&card=gate', root: '.pgs-card', why: 'the card inside the conversation, which until now was never measured' }
 ]
 
 check('limits', 'the eighty-step ceiling says so instead of swallowing the press', async (ctx) => {
