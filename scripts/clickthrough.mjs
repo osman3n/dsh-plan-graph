@@ -2576,6 +2576,26 @@ check('inspector', 'the pane folds with the same mark the legend folds with', as
   assertEqual(legend, folded, 'the legend mark, on the canvas')
 })
 
+check('inspector', 'the card stops repeating what the open fields already show', async (ctx) => {
+  /* The card printed the acceptance sentence, the note and the tools, and the
+   * fields right below it held the same four values in editable boxes. At
+   * 1280 the sentence appeared twice, fifty pixels apart, and the reader had to
+   * compare them to be sure they agreed. While the fields are open the card
+   * keeps the identity row and the way out. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  const cardOpen = await ctx.count('.pg-insp-now-fact')
+  const tall = await ctx.box('.pg-insp-now')
+  assertEqual(cardOpen, 1, 'the facts the card prints while the fields are shut')
+  await ctx.click('[data-pg="more-toggle"]')
+  assertEqual(await ctx.count('.pg-insp-now-fact'), 0, 'the card still repeats the open fields')
+  assertEqual(await ctx.count('.pg-insp-now-line'), 1, 'the card lost the name of the step as well')
+  assertEqual(await ctx.count('[data-pg="pane-close"]'), 1, 'the way out went with the facts')
+  const short = await ctx.box('.pg-insp-now')
+  assert(short.height < tall.height - 20, `the card did not give the height back: ${tall.height} -> ${short.height}`)
+  await ctx.click('[data-pg="more-toggle"]')
+  assertEqual(await ctx.count('.pg-insp-now-fact'), 1, 'the facts did not come back when the fields closed')
+})
+
 check('inspector', 'the instruction writes on Control+Enter, and the box says so', async (ctx) => {
   /* The AI phrase box answered Control+Enter from the day it was written and
    * told nobody; the instruction box answered nothing. A person editing the one

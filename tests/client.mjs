@@ -609,7 +609,12 @@ try {
       onUpdateNode: noop,
       onUpdateEdge: noop,
       onDelete: noop
-    })
+    }),
+    /* A separate mount, so it gets its own hook records. Without this the
+     * panel borrowed the records of whatever was rendered before it under the
+     * same path, and the two trees only had to disagree by one hook for the
+     * borrow to crash on the wrong kind of slot. */
+    { fresh: true }
   )
   check('the inspector renders a node', inspectorHtml !== null)
   check('the inspector paints the node title in a field', inspectorHtml.indexOf('Pick a direction') >= 0)
@@ -630,11 +635,12 @@ try {
       onUpdateNode: noop,
       onUpdateEdge: noop,
       onDelete: noop
-    })
+    }),
+    { fresh: true }
   )
   check('the inspector renders an edge', inspectorEdgeHtml !== null && inspectorEdgeHtml.indexOf(t('edgeKind.predicate')) >= 0)
   check('the inspector shows the empty-selection line when nothing is picked',
-    render(React.createElement(inspector.Inspector, { t, node: null, edge: null, nodeState: null, focusToken: 0, onUpdateNode: noop, onUpdateEdge: noop, onDelete: noop }))
+    render(React.createElement(inspector.Inspector, { t, node: null, edge: null, nodeState: null, focusToken: 0, onUpdateNode: noop, onUpdateEdge: noop, onDelete: noop }), { fresh: true })
       .indexOf(t('editor.emptySelection')) >= 0)
 } catch (error) {
   failures.push('the inspector threw on an edge: ' + error.message)

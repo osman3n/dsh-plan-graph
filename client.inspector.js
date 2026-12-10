@@ -500,6 +500,12 @@ window.__ModuleLoader__.load({
       if (!node.acceptance) missing.push(t('editor.acceptance'));
       if (!Array.isArray(node.tools) || node.tools.length === 0) missing.push(t('editor.tools'));
       if (!node.note) missing.push(t('editor.note'));
+      /* The boxes just below are these same facts, editable. Printing them
+       * here as well put the acceptance sentence twice on one screen, fifty
+       * pixels apart, and left the reader to work out whether the two agreed.
+       * While the fields are open the card keeps the identity row and the way
+       * out, and nothing else. */
+      const keepFacts = props.detailsOpen !== true;
 
       return h(
         'div',
@@ -518,12 +524,12 @@ window.__ModuleLoader__.load({
         node.instruction
           ? null
           : h('div', { className: 'pg-insp-now-body pg-insp-now-text--quiet' }, t('editor.noInstruction')),
-        node.acceptance ? h('div', { className: 'pg-insp-now-fact' }, t('editor.acceptance') + ': ' + node.acceptance) : null,
-        node.note ? h('div', { className: 'pg-insp-now-fact' }, t('editor.note') + ': ' + node.note) : null,
-        Array.isArray(node.tools) && node.tools.length > 0
+        keepFacts && node.acceptance ? h('div', { className: 'pg-insp-now-fact' }, t('editor.acceptance') + ': ' + node.acceptance) : null,
+        keepFacts && node.note ? h('div', { className: 'pg-insp-now-fact' }, t('editor.note') + ': ' + node.note) : null,
+        keepFacts && Array.isArray(node.tools) && node.tools.length > 0
           ? h('div', { className: 'pg-insp-now-fact' }, t('editor.tools') + ': ' + node.tools.join(', '))
           : null,
-        missing.length > 0
+        keepFacts && missing.length > 0
           ? h('div', { className: 'pg-insp-now-missing' }, t('editor.notSet') + ' ' + missing.join(' \u00b7 '))
           : null
       );
@@ -539,7 +545,7 @@ window.__ModuleLoader__.load({
       const node = props.node;
       const t = props.t;
       const idPrefix = 'pg-node-' + node.id;
-      const [showing, setShowing] = useState(false);
+      const showing = props.showing === true;
       const toolsText = Array.isArray(node.tools) ? node.tools.join('\n') : '';
 
       const commitTools = useCallback(
@@ -565,7 +571,7 @@ window.__ModuleLoader__.load({
             className: 'pg-insp-more-toggle',
             'data-pg': 'more-toggle',
             'aria-expanded': showing ? 'true' : 'false',
-            onClick: () => setShowing(!showing)
+            onClick: () => props.onToggle()
           },
           h('span', null, t('editor.moreFields')),
           h('span', { className: 'pg-insp-caret', 'aria-hidden': 'true' }, showing ? '\u25be' : '\u25b8')
@@ -613,11 +619,20 @@ window.__ModuleLoader__.load({
     function NodeFields(props) {
       const node = props.node;
       const t = props.t;
+      /* Owned here rather than inside `MoreFields`, because the card above has
+       * to know whether the fields are open before it decides what to print. */
+      const [showing, setShowing] = useState(false);
 
       return h(
         'div',
         { className: 'pg-insp' },
-        h(NowCard, { node: node, t: t, nodeState: props.nodeState, onDismiss: props.onDismiss }),
+        h(NowCard, {
+          node: node,
+          t: t,
+          nodeState: props.nodeState,
+          onDismiss: props.onDismiss,
+          detailsOpen: showing
+        }),
         h(SubmittedField, {
           id: 'pg-node-' + node.id + '-instruction',
           label: t('editor.editInstruction'),
@@ -633,7 +648,13 @@ window.__ModuleLoader__.load({
           onExpand: props.onExpand,
           onApply: (patch) => props.onUpdateNode(node.id, patch)
         }),
-        h(MoreFields, { node: node, t: t, onUpdateNode: props.onUpdateNode }),
+        h(MoreFields, {
+          node: node,
+          t: t,
+          onUpdateNode: props.onUpdateNode,
+          showing: showing,
+          onToggle: () => setShowing((value) => !value)
+        }),
         /* The step kind is not a field. Retyping a step has rules — leaving a
          * decision rewrites its branches — and the canvas already enforces them
          * for every entry point, so the way to do it is to right-click the step
