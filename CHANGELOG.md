@@ -53,6 +53,20 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The goal row's labels sit on the line they name. `align-items:center` on the
+  frame row centred a label across a value that wraps: measured at 390, the
+  `Expected result` label sat ten pixels below its own first line, beside the
+  second one. Baseline alignment puts it back, changes nothing at 1280, and
+  costs no height (113px before and after).
+- The goal row's second line is a line of text again, not a button by itself.
+  The reserve that was meant to keep the one button beside the last field had
+  been sized for the 51px `Close`; the read line's button is a 69px `Edit goal`,
+  so the row wrapped anyway and measured 95px at 760 and 960 with the button
+  alone on a third line. The read line's value now takes a zero basis and lets
+  flexbox subtract the button: 67px at 760 and 960, 39px from 1024 up. The edit
+  row, whose inputs are sized by `field-sizing`, keeps the reserve and its full
+  text, and below 560 the button keeps its own line because sharing it takes a
+  line off the sentence and saves nothing at 360.
 - Delete left the toolbar for the overflow menu. It appeared there only once
   a step was selected, and because the group is anchored to the right edge its
   arrival slid `Add step` 60px left into the space Delete then occupied — one

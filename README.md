@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5139 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5157 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 466 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 136 checks that click the toolbar
+  boots the same page and drives it through CDP: 137 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1442,8 +1442,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   12ch` keeps an empty one from collapsing to a caret, and `max-width:100%`
   stops a long one taking the row past the window. Measured after at seven
   widths: `over: 0` on both fields at 1600, 1280, 1152, 1024, 900 and 760, and
-  the row still 39px tall at ≥1152 — it only grows to a second line when the
-  two sentences genuinely do not fit, which is 73px at 1024 and 107px at 760.
+  the row still 39px tall at ≥1280 — it only grows to a second line when the
+  two sentences genuinely do not fit, which is 73px at 1024 and 107px at 900
+  and below.
   Two of the numbers here cost a wrong answer each, and the check now pins both
   as separate assertions. `clientWidth` on an input sized by `field-sizing` is
   the content box, so a percentage taken from it is short by the padding and
@@ -1680,8 +1681,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 - **No button in the goal row sits alone on its own line.** Below 960 the row
   wrapped to three lines and `Close` sat at y=120 by itself: 34px of row for a
   51x28 control, 107px of chrome above the canvas on every tablet and phone. The last
-  field gives up the button's width and the button takes the end of that line, so the
-  row measures 73px at 760, 449 and 390 and is unchanged at 1600.
+  field gave up the button's width and the button took the end of that line. That
+  reserve was sized for the 51px `Close`, and when the read line's button became a
+  69px `Edit goal` it stopped being enough — 698 + 8 + 69 = 775 inside a 736px row —
+  so the read line wrapped anyway and measured 95px at 760 and 960 with the button
+  alone on a third line. The value now takes a zero basis and lets flexbox subtract
+  the button instead of reserving a guess: the read line is 67px at 760 and 960 and
+  39px from 1024 up, and the edit row, whose inputs are sized by their own text, is
+  unchanged. Below 560 the button keeps a line of its own on purpose: measured,
+  sharing it takes a line off the goal and saves nothing at 360.
+- **A label sits on the line it names, even when its value wraps.** At 390 the
+  expected result is a two-line sentence, and `align-items:center` on the frame row
+  centred its 68px label across both lines: measured, the label sat at y=166 while
+  the value began at 156 — ten pixels down, beside the second line, reading as if it
+  belonged to it. Baseline alignment puts each label on its value's first line at
+  every width (390: 158 against 156; 1280 unchanged at 59 against 57) and the row
+  stays 113px, so nothing was traded for it. Proved red by putting `center` back:
+  `at 390 the "Expected result" label sits 10px off the first line of its value`.
 - **A plan with no goal is not asked for a decision.** The first screen a person
   meets said `Waiting for your decision. The run has not started.` over a plan holding
   one placeholder step, offered a note box no action could use, and made `Approve` the
@@ -2410,7 +2426,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 136 controls, each pressed and checked against the host
+npm run clickthrough    # 137 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -1,4 +1,4 @@
-plan-graph click-through — 136 checks
+plan-graph click-through — 137 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -125,6 +125,7 @@ PASS  inspector · the review band asks for the goal before it asks for a decisi
 PASS  layout · no button in the goal row sits alone on its own line
 PASS  layout · the review band answers beside the box it answers
 PASS  layout · a stated goal is readable on a phone, not an ellipsis
+PASS  layout · the label sits on the line it names, even when the value wraps
 PASS  layout · a stacked step pane shows the whole step, not a peephole of it
 PASS  layout · the bar holds one row on every route and every width
 PASS  layout · the dialog gives a phone its width and a desktop its margin
@@ -137,4 +138,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-136/136 passed
+137/137 passed
