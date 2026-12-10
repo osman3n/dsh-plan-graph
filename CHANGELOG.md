@@ -53,6 +53,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Hiding the legend moved from a cross on the panel to `Hide the legend` /
+  `Show the legend` in the overflow menu. The cross only existed while the
+  panel was unfolded, so dismissing a folded bar meant opening it first; the
+  bar now carries the fold arrow and its grip, and the dead `.pg-legend-hide`
+  styles are removed.
+
 - **Approve asks before it leaves a typed sentence unsent.** The review band's
   box asks "What should change?", and Approve is the press that says nothing
   should: measured, a sentence typed there and then approved was neither sent nor
