@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4804 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4813 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 456 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 120 checks that click the toolbar
+  boots the same page and drives it through CDP: 121 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1633,6 +1633,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   600px` before the assertions were scoped and failed outright with the fixed
   margin restored.
 
+- **The draft button waits until a step says something.** The first screen a
+  person ever sees is a plan with one step named `New step`, holding the sentence the
+  host writes as a placeholder, and a button offering to draft the goal from it. It now
+  appears with the first real instruction instead, on the same rule as Delete and Save.
+  The demo grew a `blank` fixture for that state, so the first minute of a plan is a
+  route a check can open rather than something only the code knows about.
 - **Every control that opens something answers the pointer.** Swept the three
   screens a person edits on and read the rules the page actually shipped: the select
   that picks where a connection goes, the select that picks what kind it is, and the
@@ -2176,7 +2182,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 120 controls, each pressed and checked against the host
+npm run clickthrough    # 121 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

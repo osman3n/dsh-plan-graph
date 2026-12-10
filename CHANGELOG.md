@@ -44,6 +44,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The goal-drafting button waits for a step that says something.** A brand-new
+  plan offered it over the placeholder sentence, where the only thing a press could
+  do was fail.
 - **Every control that opens something answers the pointer.** The two selects
   in the step pane and the legend's drag handle had a pointer or grab cursor and
   no hover state, so the only controls that behave differently from a box were the

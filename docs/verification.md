@@ -852,6 +852,7 @@ entry as open.
 | 5A | a refusal looks like a refusal and can be read in full | PASS (both outcomes were rgb(129,133,140); the 80-character refusal showed 35% of itself at four widths) |
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 7k | the draft button appears only once a step says something | PASS (on a brand-new plan it sat over the placeholder sentence and could only fail; the demo now carries a `blank` fixture to prove it) |
 | 7j | every pressable control answers the pointer, on every editing screen | PASS (three controls had `cursor: pointer` and no `:hover` rule; the sweep reads the shipped rules, not the source) |
 | 7i | Keep planning refuses an empty note, and Enter already did | PASS (the button sent `reject('')` while the key refused it; both refuse, and the button names the field) |
 | 7h | the goal button names the action it performs | PASS (it only renders once a goal exists, so `Edit goal` is right in every state it appears in) |
