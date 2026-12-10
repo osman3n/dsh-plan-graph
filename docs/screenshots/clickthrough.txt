@@ -25,7 +25,7 @@ PASS  commit · Approving in the tab takes the review bar away
 PASS  commit · Keep planning clears the box it just delivered
 PASS  commit · Approve asks before it leaves the sentence unsent
 PASS  commit · Keep planning sends the sentence that was typed
-PASS  commit · Keep planning waits for the sentence it sends
+PASS  commit · Keep planning stays reachable while it waits for the sentence
 PASS  commit · Enter in the feedback box keeps planning
 PASS  commit · Enter in an empty feedback box answers nothing, because it says nothing
 PASS  commit · Continue the run appears only when the run waits on a person

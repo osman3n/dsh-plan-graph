@@ -1245,23 +1245,48 @@ check('commit', 'Keep planning sends the sentence that was typed', async (ctx) =
   assertEqual(await ctx.lastCall('reject'), 'The gate needs a rollback line.', 'the note sent back')
 })
 
-check('commit', 'Keep planning waits for the sentence it sends', async (ctx) => {
-  /* Measured: with an empty box the host received a reject whose note was the
-   * empty string, so the run came back with no instruction at all and the person
-   * had answered a question without saying anything. The button names the field
-   * it is waiting for instead of sending the blank. */
+check('commit', 'Keep planning stays reachable while it waits for the sentence', async (ctx) => {
+  /* Measured: with an empty box the button was `disabled`, and a disabled button
+   * is not in the tab order -- Tab from the note box went straight to Approve,
+   * so the one sentence that says why it is unavailable was never announced. It
+   * keeps `aria-disabled` instead (focusable, announced as unavailable), and a
+   * press with nothing to send puts the caret in the box rather than doing
+   * nothing. The write is still refused: no reject leaves the page. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  const idle = JSON.parse(await ctx.evaluate(`JSON.stringify({ disabled: document.querySelector('[data-pg="keep-planning"]').disabled, title: document.querySelector('[data-pg="keep-planning"]').title })`))
-  assertEqual(idle.disabled, true, 'Keep planning was pressable with nothing to say')
+  const read = () =>
+    ctx.evaluate(
+      `(function(){var b=document.querySelector('[data-pg="keep-planning"]');
+        return JSON.stringify({disabled: b.disabled, aria: b.getAttribute('aria-disabled'), title: b.title})})()`
+    )
+  const idle = JSON.parse(await read())
+  assertEqual(idle.disabled, false, 'a disabled button is not in the tab order')
+  assertEqual(idle.aria, 'true', 'Keep planning does not announce that it is waiting')
   assertEqual(idle.title, 'Say what should change first.', 'the button did not say what it was waiting for')
+  await ctx.focus('[data-pg="review-note"]')
+  await ctx.key('Tab')
+  await ctx.sleep(120)
+  assertEqual(
+    await ctx.evaluate('(function(){var a=document.activeElement;return a?a.getAttribute("data-pg"):null})()'),
+    'keep-planning',
+    'Tab from the note box never reaches Keep planning'
+  )
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="keep-planning"]')
+  await ctx.sleep(200)
+  assertEqual((await ctx.calls()).indexOf('reject'), -1, 'an empty press still sent a reject')
+  assertEqual(
+    await ctx.evaluate('(function(){var a=document.activeElement;return a?a.getAttribute("data-pg"):null})()'),
+    'review-note',
+    'the empty press did not take the caret to the sentence it needs'
+  )
   await ctx.fill('[data-pg="review-note"]', ' ')
   await ctx.sleep(140)
-  const blank = JSON.parse(await ctx.evaluate(`JSON.stringify({ disabled: document.querySelector('[data-pg="keep-planning"]').disabled, title: document.querySelector('[data-pg="keep-planning"]').title })`))
-  assertEqual(blank.disabled, true, 'a single space counted as a sentence')
+  const blank = JSON.parse(await read())
+  assertEqual(blank.aria, 'true', 'a single space counted as a sentence')
   await ctx.fill('[data-pg="review-note"]', 'Add a rollback line.')
   await ctx.sleep(140)
-  const typed = JSON.parse(await ctx.evaluate(`JSON.stringify({ disabled: document.querySelector('[data-pg="keep-planning"]').disabled, title: document.querySelector('[data-pg="keep-planning"]').title })`))
-  assertEqual(typed.disabled, false, 'typing a sentence did not release the button')
+  const typed = JSON.parse(await read())
+  assertEqual(typed.aria, null, 'typing a sentence did not release the button')
   assertEqual(typed.title, '', 'the warning outlived the sentence it asked for')
 })
 
@@ -3179,10 +3204,18 @@ check('inspector', 'a pane holding a sentence back keeps the plan decision waiti
   await ctx.fill('#pg-node-brief-instruction', 'Only approve what the plan says.')
   await ctx.sleep(140)
   const held = JSON.parse(await ctx.evaluate(
-    'JSON.stringify({ approve: document.querySelector(\'[data-pg="approve"]\').disabled, keep: document.querySelector(\'[data-pg="keep-planning"]\').disabled, title: document.querySelector(\'[data-pg="approve"]\').title })'
+    'JSON.stringify({ approve: document.querySelector(\'[data-pg="approve"]\').disabled, keep: document.querySelector(\'[data-pg="keep-planning"]\').getAttribute(\'aria-disabled\'), title: document.querySelector(\'[data-pg="approve"]\').title })'
   ))
   assertEqual(held.approve, true, 'Approve could be pressed over text that was never written to the plan')
-  assertEqual(held.keep, true, 'Keep planning could be pressed over text that was never written to the plan')
+  assertEqual(held.keep, 'true', 'Keep planning does not announce that the pane is holding a sentence back')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="keep-planning"]')
+  await ctx.sleep(200)
+  assertEqual((await ctx.calls()).indexOf('reject'), -1, 'Keep planning sent a plan back over an unsaved box')
+  assert(
+    (await ctx.text('.pg-banner')).indexOf('Save the step you are editing first.') >= 0,
+    'the press did not say which box is holding the plan back'
+  )
   assertEqual(held.title, 'Save the step you are editing first.',
     'the button did not say why it was waiting')
   await ctx.click('[data-pg="submit"]')

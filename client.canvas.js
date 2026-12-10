@@ -1222,7 +1222,7 @@ window.__ModuleLoader__.load({
       '.pg-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.pg-btn:active{background:var(--dsw-alias-interactive-bg-active)}',
       '.pg-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-btn[disabled]{opacity:0.45;cursor:default}',
+      '.pg-btn[disabled],.pg-btn[aria-disabled="true"]{opacity:0.45;cursor:default}',
       '.pg-btn--primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
       /* A primary that cannot be pressed kept its brand fill under a 45% veil,
        * which read as "the loud one" while being the one thing on the row that
@@ -4181,6 +4181,13 @@ window.__ModuleLoader__.load({
         });
       }, []);
       const paneDirty = Object.keys(drafts).length > 0;
+      /* Keep planning hands the host the sentence in the box and nothing else,
+       * so an empty box used to send an empty answer. It was fixed by disabling
+       * the button, which fixed the write and created a worse one: a disabled
+       * button is not in the tab order, so the sentence explaining why could be
+       * read by nobody on a keyboard -- measured, Tab from the note box went
+       * straight to Approve and the `title` was never announced. */
+      const keepBlocked = busy || paneDirty || !reviewNote.trim();
       /* The node the run is standing on, and whether that node is a person's
        * decision rather than the model's next move. Derived from the graph the
        * user is looking at, not from a separate state read, so the control can
@@ -4335,12 +4342,27 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'pg-btn',
                     'data-pg': 'keep-planning',
-                    onClick: reject,
-                    disabled: busy || paneDirty || !reviewNote.trim(),
-                    /* Keep planning hands the host the sentence in the box and nothing
-                     * else, so an empty box sends an empty answer: measured, the host
-                     * accepted a reject with an empty string and the run came back with
-                     * no instruction at all. The button names the field instead. */
+                    onClick: (event) => {
+                      if (!keepBlocked) {
+                        reject();
+                        return;
+                      }
+                      /* It stays pressable so it stays reachable, and a press
+                       * is answered with the step that is missing: the pane's
+                       * unsaved box is a different place from this one, so it
+                       * says so instead of moving the caret here. */
+                      event.preventDefault();
+                      if (paneDirty) {
+                        setNotice({ kind: 'error', message: t('editor.paneDirty') });
+                        return;
+                      }
+                      if (reviewInputRef.current) reviewInputRef.current.focus({ preventScroll: true });
+                    },
+                    disabled: busy,
+                    'aria-disabled': keepBlocked ? 'true' : undefined,
+                    /* The reason travels with the control, not only in its
+                     * `title`: `aria-disabled` keeps it in the tab order, so a
+                     * keyboard reaches the button and hears the sentence. */
                     title: paneDirty
                       ? t('editor.paneDirty')
                       : reviewNote.trim()

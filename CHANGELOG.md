@@ -294,6 +294,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `Keep planning` can be reached by keyboard while it waits for a sentence. It
+  was `disabled` until the note box had text, and a disabled button is not in the
+  tab order, so the sentence explaining why was reachable only with a mouse. It
+  now carries `aria-disabled` (focusable, announced as unavailable) and answers a
+  press: focus moves to the note box when the sentence is missing, and the banner
+  names the unsaved pane when that is what holds the plan back.
 - **The demo opened a plan nobody asked for.** `New plan` submitted a draft, and
   the fixture answered the load of the id it returned with the seven-step graph it
   already held, so the editor opened a different plan than the one just made. The

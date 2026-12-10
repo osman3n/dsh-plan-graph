@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5225 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5247 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2219,6 +2219,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   when the old button is put back, and the layout check's old premise ("a
   selection adds a control to the bar") is inverted into the property worth
   having: a selection changes the plan the bar talks about, not the bar.
+- **A button that cannot act is still a button a keyboard can reach.**
+  `Keep planning` is only meaningful once the note box holds a sentence, and the
+  first fix for that disabled it — which fixed the empty write and broke
+  something quieter: a disabled button leaves the tab order, so the `title` that
+  says *why* ("Say what should change first.") could only be read by a mouse.
+  Measured on the review route, one Tab lap read
+  `review-note, approve, frame-open, add-node, more, refresh, legend-grip,
+  legend-toggle`: the reason existed and nobody on a keyboard could hear it. The
+  button is now `aria-disabled` instead of `disabled`, so it keeps its place in
+  the lap (`review-note, keep-planning, approve, …`, in visual order) and
+  announces itself as unavailable, and a press is answered instead of ignored:
+  with an empty box it puts the caret in the box it is waiting for, and with an
+  unsaved pane it prints `Save the step you are editing first.` rather than
+  moving the caret somewhere that would not help. Nothing is sent either way —
+  the same check asserts no `reject` leaves the page. With the old `disabled`
+  attribute the check prints `a disabled button is not in the tab order:
+  expected false, got true`.
 - **The bar keeps its view actions together and its decisions apart.**
   `Refresh` was the last child of the bar's right-hand group, so a control that
   only re-reads the plan from the host sat past `Approve` in the cluster that
