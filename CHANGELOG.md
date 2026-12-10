@@ -7,6 +7,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A guard against a key written twice.** `JSON.parse` keeps the last of two
+  identical keys and says nothing, and that has already cost one live sentence:
+  a badge named `editor.waiting` collided with the banner that reports a stalled
+  host, and the banner lost its `{seconds}`. `tests/locale-parity.mjs` now
+  counts every key in all four tables and names the duplicate.
 - **A check on the height a split starts at.** A breakpoint is a cliff; what
   matters is that both sides are usable. Seven routes at five sizes around the
   830px line are swept once here and the seam is pinned in the driver: a sheet
@@ -53,6 +58,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The bar's badge says what a run is waiting for. `Running` sat 93px from a
+  primary that read `Continue the run`, so one line answered "is this moving?"
+  twice and the two answers disagreed. A run standing on a human gate now reads
+  `Waiting for you` in the run's colour, with the step's name as its tooltip; a
+  run the model owns still reads `Running`, and review keeps no badge.
 - The goal row's labels sit on the line they name. `align-items:center` on the
   frame row centred a label across a value that wraps: measured at 390, the
   `Expected result` label sat ten pixels below its own first line, beside the

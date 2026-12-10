@@ -620,12 +620,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5157 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5173 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 466 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 185 each, in 184 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 186 each, in 185 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 137 checks that click the toolbar
+  boots the same page and drives it through CDP: 138 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2421,12 +2421,33 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   (`0.7228 -> 0.55` on the first click). Cards that stay off screen keep the
   honest `Part of this plan is off screen` hint.
 
+- **The bar says what the run is waiting for, not just that it runs.** A run
+  standing on a human gate is `running` in the data and cannot move until a
+  person says so, and the bar used to answer "is this moving?" twice on one
+  line: the chip read `Running` while the primary two hundred pixels to its
+  right read `Continue the run`. Measured at 1280 on `graph=release-gate`, the
+  chip now reads `Waiting for you` in the run's own colour, carries the step it
+  waits at as its tooltip (`Waiting at the human gate: Acknowledge the console
+  gate`), and leaves the button with its own job. A run on a step the model
+  owns still reads `Running` — the check fails with `a run the model owns was
+  labelled as waiting for a person` if that stops being true — and review keeps
+  no chip, because the band above already says it.
+- **A key written twice is a key whose sentence is silently the second one.**
+  Twice a hand edit has added a second line for a key that already existed, and
+  `JSON.parse`, being a dictionary, keeps the last one and says nothing. The
+  first time it cost a string nobody rendered; the second time it cost a live
+  one: a badge named `editor.waiting` collided with the banner that reports a
+  stalled host, and the banner lost its `{seconds}` — caught by the driver's
+  `a host that never answers says so instead of going quiet`, not by any test.
+  `tests/locale-parity.mjs` now counts every key in all four tables and fails
+  with `locale/en.json writes the same key twice: editor.waitingOnYou x2`.
+
 All of that is executable rather than asserted:
 
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 137 controls, each pressed and checked against the host
+npm run clickthrough    # 138 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
