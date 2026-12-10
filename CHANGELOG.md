@@ -52,6 +52,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+
+- A sheet that covers the canvas now takes the canvas out of the page while it
+  is open. Tab used to stop on three covered controls (the clipped hint and the
+  legend's two handles) and on the 800px canvas root before it ever reached the
+  step drawn over them. The canvas is `inert` and its root drops to
+  `tabindex="-1"` only while the sheet covers it; the split at 820x900 keeps
+  every control reachable.
 - **The stacked pane is capped by the canvas it leaves, not by a fraction.**
   `min(60%, 420px)` was chosen for one window shape: on the review route at
   900x860 it made the pane 381px for a 408px step, cutting the connect picker

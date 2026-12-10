@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5000 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5039 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 130 checks that click the toolbar
+  boots the same page and drives it through CDP: 131 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2074,6 +2074,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   click-through check that now covers it asserts `approveCalls === 0`, one `pg-banner--error`,
   zero `pg-banner--ok`, and the word `instruction` in the list under the sentence.
 
+- **A sheet over the canvas takes the canvas out of focus with it.** The pane is
+  a sheet below 560px, and below 960px of width when the window is under 830px
+  tall. It covers the canvas completely in that mode, but the canvas stayed in
+  the page: measured at 900x800 with a step open, sixteen Tab presses stopped
+  three times on controls the sheet was covering — `clipped` at y=766,
+  `legend-grip` and `legend-toggle` at y=715, each reporting `.pg-side` as the
+  element at its own centre — and then once on the 800px canvas root, whose
+  centre sits under the pane. Four presses of evidence that focus had vanished,
+  before the pane's own close button was reached. The canvas is now `inert`
+  (out of the tab order and out of the accessibility tree) and the root drops to
+  `tabindex="-1"`, exactly while the sheet covers it and there is a step open to
+  cover it with. In the split at 820x900 nothing is covered, the canvas is not
+  inert, and every one of those stops is reachable again — the check asserts both
+  halves, so it cannot be satisfied by removing focus from the canvas wholesale.
+  Red twice, one half at a time: without `inert` the check fails with
+  `the covered canvas is still in the page`, and with `tabindex="0"` restored it
+  fails with `the canvas root is still tabbable (0)`.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2316,7 +2333,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 130 controls, each pressed and checked against the host
+npm run clickthrough    # 131 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
