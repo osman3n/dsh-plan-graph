@@ -1509,8 +1509,15 @@ window.__ModuleLoader__.load({
        * 44px of height and 135px of width over a canvas that is 341px tall at
        * 360. The panel is an 83x38 pill below 560 and unchanged at 1280, and
        * the swatch rows still open from it: what a touch screen can use is
-       * kept, and what it cannot press goes. */
-      '@media (max-width:560px){.pg-legend-keys{display:none}}',
+       * kept, and what it cannot press goes.
+       *
+       * The overflow menu had the same leak: its four rows carried a column of
+       * chords (Ctrl+Z, Ctrl+Shift+Z, 0, L) 206px wide on a phone that has no
+       * key to press, and round 38 measured them still printed at 390. The
+       * rule is one selector list because the reason is one reason. The item
+       * labels stay, and `aria-keyshortcuts` still names each key to a screen
+       * reader on a device that has one. */
+      '@media (max-width:560px){.pg-legend-keys,.pg-menu-key{display:none}}',
       /* The band's three parts as the window narrows. Measured at 920 and 760:
        * the sentence and the note box shared one line and the two answers sat
        * alone on the next, right-aligned, 366px of empty row to their left. Under
@@ -1535,6 +1542,14 @@ window.__ModuleLoader__.load({
       '.pg-body{position:relative}',
       '.pg-side{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;',
       'max-height:none;border-left:0;z-index:6}',
+      '.pg-insp-now{position:sticky;top:0;z-index:2;',
+      'background:var(--dsw-alias-bg-layer-1)}',
+      /* The way out of the sheet has to stay where the thumb left it. At 360
+       * the sheet is 341px for 409px of step, so the first scroll took the
+       * identity row and its close button off the top: measured after one
+       * page of scrolling, the button sat at y=-46 in a sheet starting at
+       * y=299. The row pins to the top of the sheet instead, so the step can
+       * be read to the bottom with the way out still on screen. */
       '}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');

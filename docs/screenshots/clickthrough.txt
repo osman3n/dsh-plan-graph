@@ -1,4 +1,4 @@
-plan-graph click-through — 126 checks
+plan-graph click-through — 128 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -107,6 +107,8 @@ PASS  layout · a 1280px window still shows the whole plan
 PASS  layout · a narrow window stacks the pane instead of squeezing the canvas
 PASS  layout · a phone-sized window still renders a usable editor
 PASS  layout · a phone shows one surface at a time, and the canvas keeps its height
+PASS  layout · the way out of the sheet cannot be scrolled off it
+PASS  layout · the ⋯ menu stops naming keys a phone has none of
 PASS  inspector · the two disclosures in the pane are drawn the same way
 PASS  inspector · both pane disclosures read as the controls they are
 PASS  inspector · every control that opens something answers the pointer
@@ -127,4 +129,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-126/126 passed
+128/128 passed

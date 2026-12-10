@@ -4000,6 +4000,64 @@ check('layout', 'a phone shows one surface at a time, and the canvas keeps its h
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('layout', 'the way out of the sheet cannot be scrolled off it', async (ctx) => {
+  /* The sheet is 341px for a 408px step at 360, so the first page of scrolling
+   * took the identity row and its close button off the top: measured, the
+   * button was at y=310 in a sheet that starts at 299 only because it had just
+   * been pinned — before the rule it went to y=-46 and the only way out of the
+   * sheet was the hardware back gesture. The row is sticky below 560, so the
+   * way out stays put while the step is read to the bottom. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  await ctx.resize(360, 640)
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(250)
+  const look = await ctx.evaluate(`(function(){
+    var side = document.querySelector('.pg-side');
+    var close = document.querySelector('[data-pg="pane-close"]');
+    side.scrollTop = side.scrollHeight;
+    var s = side.getBoundingClientRect();
+    var c = close.getBoundingClientRect();
+    return {
+      scrolled: Math.round(side.scrollTop),
+      sheetTop: Math.round(s.top),
+      sheetBottom: Math.round(s.bottom),
+      closeTop: Math.round(c.top),
+      closeBottom: Math.round(c.bottom)
+    };
+  })()`)
+  assert(look.scrolled > 40, `the sheet had nothing to scroll, so nothing was proven (${look.scrolled}px)`)
+  assert(look.closeTop >= look.sheetTop - 0.5 && look.closeBottom <= look.sheetBottom + 0.5,
+    `after ${look.scrolled}px of scrolling the close button sits at ${look.closeTop}-${look.closeBottom}, ` +
+    `outside a sheet that runs ${look.sheetTop}-${look.sheetBottom}`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
+check('layout', 'the ⋯ menu stops naming keys a phone has none of', async (ctx) => {
+  /* The menu's four rows each carried a chord — Ctrl+Z, Ctrl+Shift+Z, 0, L —
+   * in a 56px column. A phone has none of those keys, and round 38 measured
+   * the column still printing at 390. Below 560 the chords go and the labels
+   * stay; at 1280 all four are back. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.resize(1280, 800)
+  await ctx.click('[data-pg="more"]')
+  await ctx.sleep(160)
+  const look = async () => (await ctx.evaluate(`(function(){
+    var keys = [].slice.call(document.querySelectorAll('.pg-menu-key'));
+    return {
+      keys: keys.filter(function (k) { return k.getBoundingClientRect().width > 0 }).length,
+      items: document.querySelectorAll('.pg-menu-item').length
+    };
+  })()`))
+  const wide = await look()
+  assertEqual(wide.keys, 4, `the menu at 1280 named ${wide.keys} keys instead of four`)
+  await ctx.resize(390, 844)
+  await ctx.sleep(200)
+  const narrow = await look()
+  assertEqual(narrow.keys, 0, `the menu on a phone still named ${narrow.keys} keys`)
+  assertEqual(narrow.items, 4, `the menu lost its rows as well, ${narrow.items} left`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
 check('inspector', 'the two disclosures in the pane are drawn the same way', async (ctx) => {
   /* Expand with AI was a bordered box around a single row, and More four
    * lines under it was a bare row: the same gesture at the same rank drawn
