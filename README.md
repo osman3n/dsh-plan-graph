@@ -618,7 +618,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4795 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1099 | The node and edge inspector. |
+| `client.inspector.js` | 1101 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 454 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 117 checks that click the toolbar
+  boots the same page and drives it through CDP: 118 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1647,6 +1647,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   sentence gone; cutting the report fails it with `Approve could be pressed over
   text that was never written to the plan`.
 
+- **A disclosure looks like a control, not like a heading.** Both pane toggles laid their
+  words and their caret out with `space-between` across the whole 277px pane, so the caret
+  sat 196px from the words it belonged to and the row read as two ends of a line; neither had
+  a hover state, so a full-width button looked exactly like the plain `Connections` heading
+  under it. Measured after: the caret is 5px from its word, both rows answer `pointer`, and
+  both declare a hover rule.
 - **The pane's connections are one section, not two.** The picker that adds a
   connection and the list of connections already there were two
   `.pg-insp-field` blocks with two headings fifteen pixels apart, so the screen
@@ -2158,7 +2164,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 117 controls, each pressed and checked against the host
+npm run clickthrough    # 118 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

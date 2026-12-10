@@ -44,6 +44,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The pane's two disclosures look like the controls they are.** Their words and
+  their caret were pushed to opposite ends of the pane, 196px apart, and neither row
+  reacted to a pointer; the caret now sits beside its word and both rows answer a hover.
 - **The pane's connections are one section.** The picker that adds a connection and the
   list of the ones already there were two blocks with two headings fifteen pixels apart; the
   picker is now the last row of the connections group, and its placeholder says what the
