@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4852 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4866 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 123 checks that click the toolbar
+  boots the same page and drives it through CDP: 124 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1632,6 +1632,22 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the dialog only ever widens; it reported `the dialog leaves 16px on the left at
   600px` before the assertions were scoped and failed outright with the fixed
   margin restored.
+
+- **The review band answered from the far right of a line the reader had to
+  find.** Measured at 760 and 920: the sentence and the note box shared one
+  line, and the two answers — the only things on the screen that act — sat
+  alone on the next, right-aligned, with **366px of empty row to their left**.
+  At 449 and 390 the box took a line of its own at 360px and the answers were
+  **98px and 67px capsules pushed against the right edge**, so the hole moved
+  behind a full-width field instead of leaving. Below 940px the sentence takes
+  its own line and the answers sit beside the box they answer; below 560px the
+  box and the answers each take the full width, so at 390 they measure **180px
+  each starting at x=12**, where they had been pills at 207 and 311. At 1600 and
+  960 nothing moved, because 941px is still wide enough for one line — the
+  breakpoint is 940 and not 960 for that reason alone. New check
+  `the review band answers beside the box it answers` walks 1600, 760 and 390,
+  and proved red with the two rules removed: `at 760 the answers sit on their
+  own line 41px below the box`.
 
 - **No button in the goal row sits alone on its own line.** Below 960 the row
   wrapped to three lines and `Close` sat at y=120 by itself: 34px of row for a
@@ -2194,7 +2210,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 123 controls, each pressed and checked against the host
+npm run clickthrough    # 124 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

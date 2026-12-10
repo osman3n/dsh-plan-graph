@@ -44,6 +44,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The review band's answers no longer sit alone at the right of an empty line.**
+  Below 940px the sentence takes its own line and Keep planning / Approve sit
+  beside the note box they answer; below 560px the box and the answers each take
+  the full width (180px each at 390, where they were 98 and 67px capsules at the
+  right edge of a line nobody could see the start of).
 - **The goal row no longer spends a line on one button.** Under 960 it wrapped
   to three lines with `Close` alone on the third; the row is 73px instead of 107px
   at 760, 449 and 390.
