@@ -2236,6 +2236,37 @@ check('keyboard', 'Control+key while typing does not fire a shortcut', async (ct
   assertEqual(await ctx.count('.pg-node'), before, 'typing "n" in a text box added a step')
 })
 
+check('keyboard', 'the step pane can be put down without leaving the editor', async (ctx) => {
+  /* The pane takes 300px out of a 1280px canvas, and only a pointer could give
+   * it back, by pressing the empty background. Measured before this: there was
+   * no control that dismissed it, and Escape from inside it closed the editor
+   * instead — the wrong reading of the key, on the one route where the pane is
+   * the whole page. */
+  await ctx.open('view=node&graph=monkey-testing&node=scope')
+  assertEqual(await ctx.count('.pg-side'), 1, 'the step route opened without a pane')
+  await ctx.click('[data-pg="pane-close"]')
+  await ctx.sleep(180)
+  assertEqual(await ctx.count('.pg-side'), 0, 'the pane has no control that closes it')
+
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.focus('.pg-root')
+  const wide = await ctx.evaluate(`document.querySelector('.pg-viewport').getBoundingClientRect().width`)
+  await ctx.key('ArrowDown')
+  assertEqual(await ctx.count('.pg-side'), 1, 'the arrow keys did not pick a step')
+  const narrow = await ctx.evaluate(`document.querySelector('.pg-viewport').getBoundingClientRect().width`)
+  assert(narrow < wide, `the pane took no width at all (${wide} -> ${narrow})`)
+  await ctx.focus('[data-pg="pane-close"]')
+  await ctx.key('Escape')
+  await ctx.sleep(180)
+  assertEqual(await ctx.count('.pg-side'), 0, 'Escape inside the pane left it open')
+  assertEqual((await ctx.selectedIds()).length, 0, 'Escape left the step selected')
+  const back = await ctx.evaluate(`document.querySelector('.pg-viewport').getBoundingClientRect().width`)
+  assertEqual(Math.round(back), Math.round(wide), 'the canvas did not get its width back')
+  await ctx.focus('.pg-root')
+  await ctx.key('ArrowDown')
+  assertEqual(await ctx.count('.pg-side'), 1, 'there is no way back to a step that was put down')
+})
+
 check('keyboard', 'Delete removes the selected step', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.click('.pg-node[data-node-id="smoke"]')

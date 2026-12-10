@@ -1,4 +1,4 @@
-plan-graph click-through — 104 checks
+plan-graph click-through — 105 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -52,6 +52,8 @@ PASS  keyboard · every stop on the tab ring shows where the focus is
 PASS  keyboard · the right-click menu can be opened, walked and answered from the keyboard
 PASS  keyboard · Ctrl+Z takes back an added step
 PASS  keyboard · Control+key while typing does not fire a shortcut
+FAIL  keyboard · the step pane can be put down without leaving the editor
+        Escape inside the pane left it open: expected 0, got 1
 PASS  keyboard · Delete removes the selected step
 PASS  keyboard · plus and minus zoom, 0 fits
 PASS  keyboard · Ctrl+Shift+Z puts back what Ctrl+Z took away
@@ -105,4 +107,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-104/104 passed
+1 failed, 104 passed

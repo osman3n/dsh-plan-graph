@@ -142,7 +142,7 @@ window.__ModuleLoader__.load({
       'editor.clipped': 'Part of this plan is off screen',
       'editor.moreProblems': '{count} more not shown. Fix these first, then save or approve.',
       'editor.keyboard':
-        'n adds a step, Enter opens the inspector, Delete removes the selected step or connection, Escape closes the editor, the arrow keys move between steps, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.',
+        'n adds a step, Enter opens the step pane, Delete removes the selected step or connection, Escape closes that pane while you are in it and leaves the editor otherwise, the arrow keys move between steps, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.',
       'editor.edgeFailed': 'Failed connection',
     'editor.takenPath': 'Taken path',
       'editor.untakenPath': 'Not taken',
@@ -338,7 +338,7 @@ window.__ModuleLoader__.load({
       'editor.emptySelection': '选择一个步骤来编辑它。',
       'editor.clipped': '这张图有一部分在屏幕外',
       'editor.moreProblems': '另有 {count} 处未显示。先修好这些，再保存或通过。',
-      'editor.keyboard': 'n 添加步骤，Enter 打开检查器，Delete 删除选中的步骤或连接，Escape 关闭编辑器，方向键切换步骤，l 自动排版，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+Shift+Z 重做，Ctrl+S 保存。',
+      'editor.keyboard': 'n 添加步骤，Enter 打开步骤面板，Delete 删除选中的步骤或连接，Escape 在面板里先关面板、否则关闭编辑器，方向键切换步骤，l 自动排版，+ 和 - 缩放，0 适应视图，Ctrl+Z 撤销，Ctrl+Shift+Z 重做，Ctrl+S 保存。',
       'editor.edgeFailed': '失败的连接',
     'editor.takenPath': '已走过的路径',
       'editor.untakenPath': '未走过',

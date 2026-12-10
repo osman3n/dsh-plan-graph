@@ -103,7 +103,7 @@
   "editor.emptySelection": "Select a step to edit it.",
   "editor.clipped": "Part of this plan is off screen",
   "editor.moreProblems": "{count} more not shown. Fix these first, then save or approve.",
-  "editor.keyboard": "n adds a step, Enter opens the inspector, Delete removes the selected step or connection, Escape closes the editor, the arrow keys move between steps, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.",
+  "editor.keyboard": "n adds a step, Enter opens the step pane, Delete removes the selected step or connection, Escape closes that pane while you are in it and leaves the editor otherwise, the arrow keys move between steps, l lays the graph out, + and - zoom, 0 fits the graph to the view, Ctrl+Z undoes, Ctrl+Shift+Z redoes and Ctrl+S saves.",
   "editor.edgeFailed": "Failed connection",
   "editor.takenPath": "Taken path",
   "editor.untakenPath": "Not taken",

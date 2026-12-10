@@ -127,6 +127,9 @@ window.__ModuleLoader__.load({
 .pg-insp-state { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .pg-insp-now { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border: 1px solid var(--dsw-alias-border-l2); border-radius: 8px; background: var(--dsw-alias-bg-layer-1); }
 .pg-insp-now-line { display: flex; align-items: baseline; gap: 6px; min-width: 0; flex-wrap: wrap; }
+.pg-insp-dismiss { margin-left: auto; flex: none; align-self: center; width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--pg-text-dim); font: inherit; font-size: 14px; line-height: 1; cursor: pointer; }
+.pg-insp-dismiss:hover { background: var(--dsw-alias-interactive-bg-hover); color: var(--dsw-alias-label-primary); }
+.pg-insp-dismiss:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
 .pg-insp-now-name { font-size: 12px; font-weight: 600; line-height: 1.4; color: var(--dsw-alias-label-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .pg-insp-now-body { font-size: 12px; line-height: 1.45; color: var(--dsw-alias-label-primary); white-space: pre-wrap; word-break: break-word; }
 .pg-insp-now-fact { font-size: 11px; line-height: 1.4; color: var(--dsw-alias-label-secondary); white-space: pre-wrap; word-break: break-word; }
@@ -470,6 +473,25 @@ window.__ModuleLoader__.load({
      * carries only what that box cannot: the kind, the name, and the facts the
      * step does not set, collapsed into one quiet line.
      */
+    /* A pane a person cannot put down keeps its width out of the canvas for as
+     * long as they keep reading, and the only way out used to be pressing the
+     * empty background — a pointer gesture that says nothing to anyone else.
+     * One small cross, on the first row of both kinds of pane. */
+    function DismissButton(props) {
+      return h(
+        'button',
+        {
+          type: 'button',
+          className: 'pg-insp-dismiss',
+          'data-pg': 'pane-close',
+          title: props.t('action.close'),
+          'aria-label': props.t('action.close'),
+          onClick: props.onDismiss
+        },
+        '\u00d7'
+      );
+    }
+
     function NowCard(props) {
       const node = props.node;
       const t = props.t;
@@ -487,7 +509,8 @@ window.__ModuleLoader__.load({
           { className: 'pg-insp-now-line' },
           h('span', { className: 'pg-insp-state' }, t('nodeState.' + state)),
           h('span', { className: 'pg-insp-sub' }, t('nodeKind.' + node.kind)),
-          h('span', { className: 'pg-insp-now-name', title: node.id }, node.title || node.id)
+          h('span', { className: 'pg-insp-now-name', title: node.id }, node.title || node.id),
+          props.onDismiss ? h(DismissButton, { t: t, onDismiss: props.onDismiss }) : null
         ),
         /* The box below shows the instruction, so this card only speaks when
          * there is none to show — otherwise the reader sees the same sentence
@@ -594,7 +617,7 @@ window.__ModuleLoader__.load({
       return h(
         'div',
         { className: 'pg-insp' },
-        h(NowCard, { node: node, t: t, nodeState: props.nodeState }),
+        h(NowCard, { node: node, t: t, nodeState: props.nodeState, onDismiss: props.onDismiss }),
         h(SubmittedField, {
           id: 'pg-node-' + node.id + '-instruction',
           label: t('editor.editInstruction'),
@@ -759,7 +782,8 @@ window.__ModuleLoader__.load({
              is not a node: it has no kind, no tools and no acceptance
              line, and the heading said otherwise. */
           h('span', { className: 'pg-insp-title' }, t('editor.edgeInspector')),
-          h('span', { className: 'pg-insp-sub' }, edge.id + ' · ' + edge.from + ' → ' + edge.to)
+          h('span', { className: 'pg-insp-sub' }, edge.id + ' · ' + edge.from + ' → ' + edge.to),
+          props.onDismiss ? h(DismissButton, { t: t, onDismiss: props.onDismiss }) : null
         ),
         h(SelectField, {
           id: idPrefix + '-kind',
@@ -893,14 +917,16 @@ window.__ModuleLoader__.load({
               onConnect: props.onConnect,
               onUpdateNode: props.onUpdateNode,
               onDelete: props.onDelete,
-              onExpand: props.onExpand
+              onExpand: props.onExpand,
+              onDismiss: props.onDismiss
             })
           : h(EdgeFields, {
               key: 'edge-' + edge.id,
               edge: edge,
               t: t,
               onUpdateEdge: props.onUpdateEdge,
-              onDelete: props.onDelete
+              onDelete: props.onDelete,
+              onDismiss: props.onDismiss
             })
       );
     }

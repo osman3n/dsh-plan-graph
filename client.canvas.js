@@ -3623,6 +3623,23 @@ window.__ModuleLoader__.load({
               props.onDisarmClose();
               return;
             }
+            /* Escape closes the panel the caret is in; the canvas underneath is
+             * not what is being put down. The pane takes 300px out of a 1280px
+             * canvas, and a pointer could already give that back by pressing the
+             * empty background — measured, a keyboard that opened a step with
+             * Enter had no way back except leaving the editor, which is the
+             * wrong reading of the key. Only from inside the pane, and only once
+             * a field being typed into has let go: that branch is above and
+             * blurs first, so a draft survives the first press. */
+            if (
+              selRef.current.primary &&
+              event.target &&
+              typeof event.target.closest === 'function' &&
+              event.target.closest('.pg-side')
+            ) {
+              setSelection({ kind: 'node', ids: [], primary: null });
+              return;
+            }
             props.onClose();
             return;
           }
@@ -4508,7 +4525,8 @@ window.__ModuleLoader__.load({
                       onUpdateEdge: updateEdge,
                       onDelete: deleteSelection,
                       onExpand: props.onExpand,
-                      onFrame: props.onFrame
+                      onFrame: props.onFrame,
+                      onDismiss: () => setSelection({ kind: 'node', ids: [], primary: null })
                     })
                   : null
               )
