@@ -1196,6 +1196,10 @@ window.__ModuleLoader__.load({
       '.pg-btn:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-btn[disabled]{opacity:0.45;cursor:default}',
       '.pg-btn--primary{background:var(--dsw-alias-brand-primary);border-color:var(--dsw-alias-brand-primary);color:var(--dsw-alias-bg-base)}',
+      /* A primary that cannot be pressed kept its brand fill under a 45% veil,
+       * which read as "the loud one" while being the one thing on the row that
+       * did nothing. Waiting is a ghost, not a dimmed promise. */
+      '.pg-btn--primary[disabled]{background:transparent;border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-tertiary)}',
       /* The drafting helper is the only bordered box in a row of two
          invisible inputs, so it drew the eye first and the fields it
          drafts from second. Measured in the row: 131x28 of solid border
@@ -3856,6 +3860,21 @@ window.__ModuleLoader__.load({
       }, [view]);
 
       const runStatus = doc.run && typeof doc.run.status === 'string' ? doc.run.status : 'review';
+      const inReview = runStatus === 'review';
+      /* A box in the pane can hold text the document does not have yet, and
+       * approving sends the document: the press would drop the text without a
+       * word. The pane reports each box; the decision buttons wait for them. */
+      const [drafts, setDrafts] = useState({});
+      const markDraft = useCallback((id, dirty) => {
+        setDrafts((previous) => {
+          if (previous[id] === dirty) return previous;
+          const next = Object.assign({}, previous);
+          if (dirty) next[id] = true;
+          else delete next[id];
+          return next;
+        });
+      }, []);
+      const paneDirty = Object.keys(drafts).length > 0;
       /* The node the run is standing on, and whether that node is a person's
        * decision rather than the model's next move. Derived from the graph the
        * user is looking at, not from a separate state read, so the control can
@@ -3974,12 +3993,26 @@ window.__ModuleLoader__.load({
                 { className: 'pg-review-actions' },
                 h(
                   'button',
-                  { type: 'button', className: 'pg-btn', 'data-pg': 'keep-planning', onClick: reject, disabled: busy },
+                  {
+                    type: 'button',
+                    className: 'pg-btn',
+                    'data-pg': 'keep-planning',
+                    onClick: reject,
+                    disabled: busy || paneDirty,
+                    title: paneDirty ? t('editor.paneDirty') : undefined
+                  },
                   busyCall === 'reject' ? t('action.keeping') : t('action.keepPlanning')
                 ),
                 h(
                   'button',
-                  { type: 'button', className: 'pg-btn pg-btn--primary', 'data-pg': 'approve', onClick: approve, disabled: busy },
+                  {
+                    type: 'button',
+                    className: 'pg-btn pg-btn--primary',
+                    'data-pg': 'approve',
+                    onClick: approve,
+                    disabled: busy || paneDirty,
+                    title: paneDirty ? t('editor.paneDirty') : undefined
+                  },
                   busyCall === 'approve' ? t('action.approving') : t('action.approve')
                 )
               )
@@ -4372,7 +4405,13 @@ window.__ModuleLoader__.load({
                   'button',
                   {
                     type: 'button',
-                    className: 'pg-btn pg-btn--primary',
+                    /* One primary action per screen. In review the bar already
+                     * carries `Approve`, and approving sends the document the
+                     * page holds, so saving is not on that path: measured on a
+                     * dirty review route, two filled buttons sat 45px apart and
+                     * competed for the same press. Save keeps its weight when it
+                     * is the only thing to do. */
+                    className: inReview ? 'pg-btn' : 'pg-btn pg-btn--primary',
                     'data-pg': 'save',
                     onClick: save,
                     disabled: busy,
@@ -4715,7 +4754,8 @@ window.__ModuleLoader__.load({
                       onDelete: deleteSelection,
                       onExpand: props.onExpand,
                       onFrame: props.onFrame,
-                      onDismiss: () => setSelection({ kind: 'node', ids: [], primary: null })
+                      onDismiss: () => setSelection({ kind: 'node', ids: [], primary: null }),
+                      onDirty: markDraft
                     })
                   : null
               )

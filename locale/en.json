@@ -88,6 +88,7 @@
   "action.revert": "Revert",
   "action.submit": "Submit",
   "editor.unsaved": "Unsaved",
+  "editor.paneDirty": "Save the step you are editing first.",
   "editor.nowTitle": "Now",
   "editor.moreFields": "Step details",
   "editor.editInstruction": "Edit this step",

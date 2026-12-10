@@ -88,6 +88,7 @@
   "action.revert": "还原",
   "action.submit": "提交",
   "editor.unsaved": "未提交",
+  "editor.paneDirty": "先保存正在编辑的步骤。",
   "editor.nowTitle": "现在",
   "editor.moreFields": "步骤详情",
   "editor.editInstruction": "修改这一步",

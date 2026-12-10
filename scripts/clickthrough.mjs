@@ -2714,6 +2714,35 @@ check('inspector', 'Submit appears with the first keystroke and writes the instr
   assertEqual(node && node.instruction, 'Replace this sentence entirely.', 'the saved instruction')
 })
 
+check('inspector', 'a pane holding a sentence back keeps the plan decision waiting', async (ctx) => {
+  /* Approving sends the document, not the boxes: the instruction box keeps its
+   * text locally until it is committed, so a plan decision taken with the box
+   * dirty would have dropped the sentence without a word. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  const before = await ctx.evaluate(
+    'JSON.stringify({ disabled: document.querySelector(\'[data-pg="approve"]\').disabled, title: document.querySelector(\'[data-pg="approve"]\').title })'
+  )
+  const idle = JSON.parse(before)
+  assertEqual(idle.disabled, false, 'Approve was disabled with nothing pending')
+  assertEqual(idle.title, '', 'Approve carried a warning with nothing pending')
+  await ctx.fill('#pg-node-brief-instruction', 'Only approve what the plan says.')
+  await ctx.sleep(140)
+  const held = JSON.parse(await ctx.evaluate(
+    'JSON.stringify({ approve: document.querySelector(\'[data-pg="approve"]\').disabled, keep: document.querySelector(\'[data-pg="keep-planning"]\').disabled, title: document.querySelector(\'[data-pg="approve"]\').title })'
+  ))
+  assertEqual(held.approve, true, 'Approve could be pressed over text that was never written to the plan')
+  assertEqual(held.keep, true, 'Keep planning could be pressed over text that was never written to the plan')
+  assertEqual(held.title, 'Save the step you are editing first.',
+    'the button did not say why it was waiting')
+  await ctx.click('[data-pg="submit"]')
+  await ctx.sleep(180)
+  const released = JSON.parse(await ctx.evaluate(
+    'JSON.stringify({ disabled: document.querySelector(\'[data-pg="approve"]\').disabled, title: document.querySelector(\'[data-pg="approve"]\').title })'
+  ))
+  assertEqual(released.disabled, false, 'Approve stayed blocked after the box was committed')
+  assertEqual(released.title, '', 'the warning outlived the text it was about')
+})
+
 check('inspector', 'Expand with AI sends the rough note and applies only the instruction', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=triage')
   const titleBefore = await ctx.text('.pg-insp-now-name')

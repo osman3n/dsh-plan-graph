@@ -416,6 +416,16 @@ window.__ModuleLoader__.load({
         setDraft(current);
       }, [current]);
 
+      /* Approving sends the document, not the boxes: a box holding text the
+       * document does not have yet would be dropped by that press without a
+       * word. The canvas owns the decision buttons, so it is told which boxes
+       * are holding something back. */
+      useEffect(() => {
+        if (typeof props.onDirty !== 'function') return undefined;
+        props.onDirty(props.id, dirty);
+        return () => props.onDirty(props.id, false);
+      }, [dirty, props.id, props.onDirty]);
+
       const submit = useCallback(() => {
         if (!dirty) return;
         props.onSubmit(draft);
@@ -664,6 +674,7 @@ window.__ModuleLoader__.load({
           value: node.instruction,
           placeholder: t('editor.instructionPlaceholder'),
           t: t,
+          onDirty: props.onDirty,
           onSubmit: (value) => props.onUpdateNode(node.id, { instruction: value.slice(0, 2000) })
         }),
         h(ExpandBlock, {
@@ -1050,7 +1061,8 @@ window.__ModuleLoader__.load({
               onUpdateNode: props.onUpdateNode,
               onDelete: props.onDelete,
               onExpand: props.onExpand,
-              onDismiss: props.onDismiss
+              onDismiss: props.onDismiss,
+              onDirty: props.onDirty
             })
           : h(EdgeFields, {
               key: 'edge-' + edge.id,

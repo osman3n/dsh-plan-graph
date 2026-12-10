@@ -1,4 +1,4 @@
-plan-graph click-through — 115 checks
+plan-graph click-through — 116 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -68,6 +68,7 @@ PASS  inspector · the pane folds with the same mark the legend folds with
 PASS  inspector · the card stops repeating what the open fields already show
 PASS  inspector · the instruction writes on Control+Enter, and the box says so
 PASS  inspector · Submit appears with the first keystroke and writes the instruction
+PASS  inspector · a pane holding a sentence back keeps the plan decision waiting
 PASS  inspector · Expand with AI sends the rough note and applies only the instruction
 PASS  inspector · Expand with AI refuses an empty note without calling the model
 PASS  inspector · More reveals the remaining fields and a rename sticks to the card
@@ -116,4 +117,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-115/115 passed
+116/116 passed
