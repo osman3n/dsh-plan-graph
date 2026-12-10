@@ -235,6 +235,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+
+- `Delete` and `Keep planning` took their own control away and left the caret on
+  the document. Delete emptied the selection its button exists for; Keep
+  planning cleared the box its button waits on, and a disabled button cannot
+  hold focus. Delete now returns focus to the canvas (so the arrow keys still
+  move between steps) and Keep planning puts the caret in the emptied note box.
 - **A goal longer than two lines lost its tail on a phone.** Below 560 the read line clamped
   each sentence to two lines: with a 264-character start, 90px of sentence was painted into a
   36px box and the rest was gone, with no ellipsis and no hover to fetch it — and the check
