@@ -176,6 +176,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- **A goal longer than two lines lost its tail on a phone.** Below 560 the read line clamped
+  each sentence to two lines: with a 264-character start, 90px of sentence was painted into a
+  36px box and the rest was gone, with no ellipsis and no hover to fetch it — and the check
+  that watches for cut text could not see it, because a clamped box reports no overflow. The
+  line wraps at that width now (185px at 390 and 360, unchanged 39px on a desktop), and the
+  check types a long goal through the row and reads it back.
 - **A plan decision could drop what the pane was holding.** Approve sends the document, and a
   step's instruction box keeps its text locally until it is committed: with a sentence typed
   into a step, approving sent a document that did not contain it, without a word. Approve and

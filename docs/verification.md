@@ -855,6 +855,7 @@ entry as open.
 | 7m | no control in the goal row sits alone on its own line | PASS (below 960 the row wrapped to 107px with `Close` alone; 73px now, 39px unchanged at 1600) |
 | 7o | the legend drops its key line where no keyboard can press it | PASS (at 390 the folded panel was 218x82 and is 83x38; unchanged at 1280) |
 | 7n | the review band's answers sit beside the box they answer | PASS (at 760 they were alone on a second line with 366px empty to their left; 180px each at 390 now) |
+| 7p | a long goal is read in full on a phone, not cut at the second line | PASS (90px of a 264-character sentence was painted into a 36px clamped box with no ellipsis, invisible to the overflow assertion; it wraps to 185px at 390 and 360, 39px unchanged at 1280) |
 | 7l | the review band waits for a goal before it asks for a decision | PASS (on `graph=blank` it claimed to await a verdict, took a note, and offered Approve over one placeholder step) |
 | 7k | the draft button appears only once a step says something | PASS (on a brand-new plan it sat over the placeholder sentence and could only fail; the demo now carries a `blank` fixture to prove it) |
 | 7j | every pressable control answers the pointer, on every editing screen | PASS (three controls had `cursor: pointer` and no `:hover` rule; the sweep reads the shipped rules, not the source) |

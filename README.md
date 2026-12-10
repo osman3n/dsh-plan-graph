@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4873 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4876 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1660,6 +1660,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `the review band answers beside the box it answers` walks 1600, 760 and 390,
   and proved red with the two rules removed: `at 760 the answers sit on their
   own line 41px below the box`.
+
+- **A goal longer than two lines lost its tail on a phone.** Below 560 the read
+  line clamped each sentence to two lines, which was honest only for the goals
+  that happened to fit: measured at 390 with a 264-character start, **90px of
+  sentence was painted into a 36px box** and the remaining two thirds were
+  simply gone. Nothing said so — a clamped box reports no overflow, so the
+  existing `cut` assertion saw a clean 0 — and a phone has no hover to fetch the
+  rest. The line now wraps at that width: the same sentence reads in full at
+  **185px** at 390 and 360, the desktop row is unchanged at 39px with its
+  ellipsis and hover intact, and the check types the long goal in through the
+  row and reads it back so the round trip is what is being measured. Proved red
+  by restoring the clamp: `the long goal is cut off on a narrow window: expected
+  0, got 1`.
 
 - **No button in the goal row sits alone on its own line.** Below 960 the row
   wrapped to three lines and `Close` sat at y=120 by itself: 34px of row for a
