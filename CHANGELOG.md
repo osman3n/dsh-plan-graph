@@ -42,6 +42,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **A phone toolbar keeps one row instead of dropping a single button onto a second one.**
+  Below 560px the bar wrapped between two action groups, so the last control crowded onto
+  a line of its own: measured at 449x700 the bar was 81px with `Refresh` alone, and at
+  390x844 selecting a step added `Delete` and did it again. The groups dissolve into the
+  wrap, the revision leaves the provenance line (the mode and `Unsaved changes` stay), and
+  the title yields to 112px, or 64px with `Delete` present, keeping its full name in a
+  tooltip. Measured 45px at 390, 449, 760 and 1280 in both states; the separator dots are
+  painted between spans so a hidden fact cannot leave one behind.
 - **A stacked step pane opens on its edit box instead of its own title.** Under 960px the pane
   is capped at 44% of the body, which at 449x700 left it 169px of a 434px sheet: measured,
   the instruction box began at 661px and ended at 740px, so the one field the pane exists for

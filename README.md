@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4717 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4742 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 448 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 113 checks that click the toolbar
+  boots the same page and drives it through CDP: 114 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1619,6 +1619,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **A phone toolbar is one row, with or without a selection.** Below 560px the
+  two action groups were blocks in a wrapping bar, so whatever did not fit
+  jumped to a line of its own — always the last item. Measured at 449x700
+  the bar was 81px with `Refresh` alone on the second row; at 390x844
+  selecting a step adds `Delete` and pushed it there again, and a row
+  holding one button costs 36px of canvas and reads as a mistake. On a
+  phone the groups now dissolve into the wrap, the revision steps out of
+  the provenance line (the mode and the unsaved word stay), and the title
+  gives ground — 112px, or 64px once `Delete` is on the line — while
+  keeping its full name in `title`. Measured 45px at 390, 449, 760 and
+  1280, one row at every one of them, before and after selecting a step.
+  The dots between those facts are painted in CSS between sibling spans,
+  so a hidden fact takes its separator with it. Proved red by deleting the
+  `:has([data-pg="delete"])` rule, which reported `the bar grew to 81px
+  once a step was selected`.
 - **A stacked step pane opens on the work, not on its title.** Under 960px the
   pane stops being a column and becomes a sheet, capped at 44% of the body. At
   449x700 that was 169px of a 434px pane, and the instruction box — the field
@@ -2084,7 +2099,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 113 controls, each pressed and checked against the host
+npm run clickthrough    # 114 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
