@@ -879,6 +879,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The plan's goal was cut to an ellipsis on a narrow window.** At 390 the
+  expected result is 474px of sentence in a 286px box; under 560px it now wraps
+  to two clamped lines, which costs 18px instead of hiding two thirds of the
+  plan's own objective.
+
 - The step pane's connection list announced itself with `aria-labelledby` and a
   `<label for="pg-wires">`, and no element carried that id. The heading names
   the group now, and a new sweep fails on any dangling name reference or any
