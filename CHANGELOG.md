@@ -47,7 +47,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
-- **The `⋯` menu stops naming keys a phone has none of.** Its four rows carried a
+- **The stacked pane becomes a sheet before both halves stop fitting.** Between
+  561 and 960px the pane stacks under the canvas, which was fine at every
+  height. It is not: at 900x800 the canvas gets 229px and the pane 346px with
+  63px of the step under the fold, and at 760x700 189 and 286 with 123px hidden.
+  The sheet a phone already had now also covers that band when the body is under
+  830px tall — one `SHEET_QUERY` constant shared by the CSS and the
+  pan-into-view effect — so the canvas keeps its full height and the open step
+  gets all of it; 900px-wide sheets hold their text in a 560px column.
+ Its four rows carried a
   56px column of chords — `Ctrl+Z`, `Ctrl+Shift+Z`, `0`, `L` — measured still printing
   at 390. Below 560px the chords go and the four labels stay; at 1280 they all return,
   and `aria-keyshortcuts` still names each key to a screen reader.

@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4975 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4993 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1784,6 +1784,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   152px or more. Pinned by a layout check at 449x700, which reported `the edit
   box ends at 740px under a pane that ends at 700px` when the old cap was put
   back.
+- **A split is only a split when both halves fit.** Under 960px the pane stacks
+  under the canvas, and that was taken as the answer at every height. Measured
+  on `view=node` with a step open: at 900x800 the canvas got 229px and the pane
+  346px with 63px of the step under the fold, at 760x700 it was 189 and 286 with
+  123px hidden. Two halves that are both too small is not a split. The sheet a
+  phone already had now also covers the stacked band whenever the body is under
+  830px tall, so the canvas keeps its full 575px at 900x800 and the step gets
+  all of it while open; at 900x900, where the pane fits its 408px of content in
+  406px, nothing changed. One `SHEET_QUERY` constant now feeds both the CSS and
+  the pan-into-view effect, which used to spell `(max-width:560px)` in its own
+  words. A 900px-wide sheet keeps its text in a 560px column, because 130
+  characters on one line is not a sheet. Pinned at three geometries — beside at
+  1280, stacked at 820x900, covering at 820x700 — and putting the single-query
+  CSS back made it report `at 820x700 the pane starts at 363 over a canvas
+  starting at 140`.
 - **A goal on a narrow window is a sentence you can read, not an ellipsis.** At
   390 the expected result is 474px of text in a 286px box, so two thirds of the
   plan's own objective was an ellipsis — and a phone has no hover to fetch the
