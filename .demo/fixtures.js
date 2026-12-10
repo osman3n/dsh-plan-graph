@@ -568,10 +568,34 @@
     run: { status: 'review', cursor: null, seq: 0, reviewRounds: 1, startedAt: null, finishedAt: null, editedAt: null, editCount: 0, path: [], states: {}, edges: {} }
   })
 
+  /* The first minute of a new plan. `blankDraft()` on the host seeds exactly
+   * this shape — one step named from the dictionary, no edges, no run — and it
+   * had never been on a screenshot, because every other fixture carries a
+   * history that a brand-new plan does not have yet.
+   */
+  const blank = {
+    id: 'blank',
+    title: 'Untitled plan',
+    revision: 1,
+    meta: { enforcement: 'enforce', start: '', expectedResult: '' },
+    nodes: [
+      {
+        id: 'start',
+        kind: 'task',
+        title: 'New step',
+        instruction: 'Describe what happens in this step.',
+        position: { x: 96, y: 96 }
+      }
+    ],
+    edges: [],
+    run: { status: 'review', cursor: null, seq: 0, reviewRounds: 1, startedAt: null, finishedAt: null, editedAt: null, editCount: 0, path: [], states: {}, edges: {} }
+  }
+
   window.__DEMO_FIXTURES__ = {
     'monkey-testing': monkeyTesting,
     'release-gate': releaseGate,
     'release-gate-review': inReview,
+    blank: blank,
     palette: palette
   }
 })()

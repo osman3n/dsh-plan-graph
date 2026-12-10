@@ -3861,6 +3861,15 @@ window.__ModuleLoader__.load({
       }, [view]);
 
       const runStatus = doc.run && typeof doc.run.status === 'string' ? doc.run.status : 'review';
+      /* Drafting reads the steps, so a plan whose only instruction is still the
+       * seed sentence has nothing to draft from. Measured on a brand-new plan:
+       * the button sat beside two empty fields, over the placeholder the host
+       * itself wrote, and the only thing a press could do was fail. */
+      const seeded = t('editor.newStepInstruction');
+      const draftable = doc.nodes.some((node) => {
+        const instruction = String((node && node.instruction) || '').trim();
+        return instruction && instruction !== seeded;
+      });
       const inReview = runStatus === 'review';
       /* A box in the pane can hold text the document does not have yet, and
        * approving sends the document: the press would drop the text without a
@@ -4114,7 +4123,7 @@ window.__ModuleLoader__.load({
                   framing.expectedResult || t('editor.expectedResultHint')
                 )
           ),
-          framingOpen && props.onFrame
+          framingOpen && draftable && props.onFrame
             ? h(
                 'button',
                 {

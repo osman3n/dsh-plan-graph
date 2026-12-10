@@ -4007,6 +4007,37 @@ check('inspector', 'every control that opens something answers the pointer', asy
   assertEqual(blind.length, 0, 'these controls never react to the pointer: ' + blind.join(', '))
 })
 
+check('inspector', 'the draft button waits until a step says something', async (ctx) => {
+  /* Measured on a brand-new plan: "Draft start and result" sat beside two empty
+   * fields, over the sentence the host itself writes as a placeholder, so the
+   * only thing a press could do was fail. It now appears with the first real
+   * instruction and not before, which is the same rule as Delete and Save: a
+   * control that cannot act is not painted. */
+  await ctx.open('view=canvas&graph=blank')
+  await ctx.sleep(160)
+  assertEqual(await ctx.count('[data-pg="frame-draft"]'), 0,
+    'a plan whose only step is the placeholder offered to draft a goal from it')
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 1,
+    'the goal row did not open on the plan that has no goal yet')
+
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* The row is collapsed while a goal is stated, so the button it carries is
+   * only on screen once the fields are asked for. */
+  await ctx.click('[data-pg="frame-open"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('[data-pg="frame-draft"]'), 1,
+    'a plan with written steps lost the button that drafts its goal')
+
+  await ctx.open('view=canvas&graph=blank')
+  await ctx.click('.pg-node[data-node-id="start"]')
+  await ctx.sleep(220)
+  await ctx.fill('#pg-node-start-instruction', 'Check the rig is switched on.')
+  await ctx.key('Enter', { ctrl: true })
+  await ctx.sleep(280)
+  assertEqual(await ctx.count('[data-pg="frame-draft"]'), 1,
+    'the draft button never came back once a step said something')
+})
+
 check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
   /* Measured at 390 before the clamp: the expected result is 474px of sentence
    * in a 286px box, so two thirds of it was an ellipsis — and a phone has no
