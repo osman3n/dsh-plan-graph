@@ -7,6 +7,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Pinch to zoom on a touch screen.** Two fingers scale the plan around the point
+  between them and one finger still pans; before this the second finger started a
+  second pan session and the canvas had no pinch at all.
 - **A driver check that holds the plan decision to the text a pane is holding.** It types
   into a step's box, requires both decision buttons disabled with the reason, presses Submit
   and requires both released.

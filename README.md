@@ -205,6 +205,9 @@ Mouse in the canvas: drag a card to move it, drag empty space to pan, drag from 
 card's right-hand port to another card to rewire it, Shift-drag empty space to
 select a region, and double-click a card to open the inspector.
 
+Touch in the canvas: one finger pans, two fingers pinch to zoom, and a tap opens a
+card the same way a click does.
+
 Keyboard in the canvas: `n` adds a node, `Enter` opens the inspector, `Delete`
 removes the selected node or edge, `Escape` closes the editor (or the `⋯` menu
 first, if it is open), the arrow keys move between nodes, `+` and `-` zoom, `0`
@@ -617,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4876 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4937 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1171,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 124 checks that click the toolbar
+  boots the same page and drives it through CDP: 125 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2124,12 +2127,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `DECIDE_NEEDS_BRANCHES` row, which fails on
   `raised but undocumented: PLAN_GRAPH_DECIDE_NEEDS_BRANCHES, PLAN_GRAPH_INVALID`.
 
-- **The four gestures the README prints are the four the driver presses.**
+- **Every gesture the README prints has been pressed, including the one a phone uses.**
   Double-clicking a card, `L`, `Ctrl+S` and `Ctrl+Shift+Z` were all documented
   and all unoperated: the suite reached layout through the `⋯` menu and redo
   through the toolbar, so the shorthand a reader is told to use had never run.
   Pressing them found nothing broken, which is the point — a documented key
-  nobody exercises can be dead for a year and no test will say so.
+  nobody exercises can be dead for a year and no test will say so. The same walk
+  through the canvas found the gesture that was missing rather than documented and
+  dead: there was no pinch at all. Two fingers started the pan session twice, so
+  the plan crawled sideways while the distance between the fingers was ignored, and
+  the only way to zoom was the `⋯` menu's two step buttons. Two pointers are now a
+  scale anchored on the point between them, one pointer is still a pan, and the
+  check sends both gestures to the same viewport and reads the transform back:
+  0.55 went to 1.65 on a three-times spread, a two-finger drag moved the view by
+  exactly the fingers' distance, and one finger still changes the translation
+  without touching the scale. Proved red by letting the pointer tracker ignore
+  touches, which leaves the pinch at its fitted 0.7228 and fails on
+  `a pinch did not zoom: 0.722772 stayed 0.722772`.
 - **The window size is part of the design, not an afterthought.** Nothing here was
   responsive once: the side pane was a hard 336px, so at 1280px the fit bottomed out at
   its 55% legibility floor and the tail of a long plan sat behind the pane, and at 390px
@@ -2235,7 +2249,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 124 controls, each pressed and checked against the host
+npm run clickthrough    # 125 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
