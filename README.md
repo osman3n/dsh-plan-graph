@@ -1204,6 +1204,15 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the wrong callback paints exactly like one that works. A page that dies mid-run
   fails the sweep instead of leaving the rest "passing" against a blank document.
   What it does not prove: that the real gateway answers the way the fake does.
+- **The demo opened a different plan from the one `New plan` had just made.** The
+  fixture answered `submit` with `graphId: 'submitted-plan'` and then answered the
+  `load` of that id with the seven-step graph it already held, so pressing **New
+  plan** in the demo opened somebody else's plan. The check that covers the press
+  could not tell, because it counted that *a* canvas had appeared. The fixture now
+  keeps what it was handed and answers that id with it, and the check asserts the
+  plan that opened has one step, named `New step`. Red: forcing the fallback gave
+  `the editor opened a plan the person did not just make: expected 1, got 7`.
+  Scripting the whole first run found it; reading the check would not have.
 - **A refusal reaches the turn card as a sentence, with its values filled in.**
   The card is the one surface that lives in the conversation rather than in a
   window, and it was the only one that printed templates: a failed read showed

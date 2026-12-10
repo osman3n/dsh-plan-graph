@@ -285,6 +285,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- **The demo opened a plan nobody asked for.** `New plan` submitted a draft, and
+  the fixture answered the load of the id it returned with the seven-step graph it
+  already held, so the editor opened a different plan than the one just made. The
+  fixture keeps what it was handed, and the check that covers the press now asserts
+  which plan opened, not merely that a canvas appeared.
+
 - `Edit goal` opened two empty fields and left the caret on the button, and
   hiding the legend took away the panel without giving focus to the pill that
   brings it back. The goal form now focuses its first field, and the legend
