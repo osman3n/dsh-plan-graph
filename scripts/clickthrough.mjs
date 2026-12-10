@@ -1619,15 +1619,28 @@ async function cdpShiftDrag(ctx, left, top, right, bottom) {
 check('canvas', 'The legend hides, comes back, and can be dragged', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual(await ctx.count('.pg-legend'), 1, 'the legend is not on screen to begin with')
-  /* Folded by default, and a folded legend carries one control, not two: the
-   * cross only exists while the rows do. */
-  assertEqual(await ctx.count('[data-pg="legend-hide"]'), 0, 'a folded legend still offers to hide itself')
+  /* Folded by default, and the bar carries one control plus its drag grip.
+   * Hiding is a view action and lives in the overflow menu: a cross that only
+   * existed while the rows did meant dismissing a folded bar cost a press that
+   * made it bigger first. */
+  assertEqual(await ctx.count('[data-pg="legend-hide"]'), 0, 'the bar still carries a hide control')
   assertEqual(await ctx.count('[data-pg="legend-toggle"]'), 1, 'a folded legend has no way to open')
   await ctx.click('[data-pg="legend-toggle"]')
   await ctx.sleep(140)
-  assertEqual(await ctx.count('[data-pg="legend-hide"]'), 1, 'an open legend has no way to be hidden')
-  await ctx.click('[data-pg="legend-hide"]')
+  assertEqual(await ctx.count('[data-pg="legend-hide"]'), 0, 'the open panel still carries a hide control')
+  await ctx.click('[data-pg="more"]')
+  await ctx.sleep(160)
+  assertEqual(await ctx.count('[data-pg="legend-visibility"]'), 1, 'the menu offers no way to hide the legend')
+  assert(/legend/i.test(await ctx.text('[data-pg="legend-visibility"]')), 'the menu row does not say what the press does')
+  await ctx.click('[data-pg="legend-visibility"]')
+  await ctx.sleep(200)
   assertEqual(await ctx.count('.pg-legend'), 0, 'the legend did not hide')
+  /* The same row is the way back, with the verb the other way round. */
+  await ctx.click('[data-pg="more"]')
+  await ctx.sleep(160)
+  assert(/show/i.test(await ctx.text('[data-pg="legend-visibility"]')), 'a hidden legend still offers to hide itself')
+  await ctx.key('Escape')
+  await ctx.sleep(160)
   assertEqual(await ctx.count('[data-pg="legend-show"]'), 1, 'no way back appeared after hiding')
   await ctx.click('[data-pg="legend-show"]')
   assertEqual(await ctx.count('.pg-legend'), 1, 'the legend did not come back')
@@ -2191,13 +2204,9 @@ check('keyboard', 'a press that reveals a field puts the caret in it', async (ct
     await ctx.sleep(260)
   }
   assertEqual(await ctx.count('.pg-legend'), 1, 'the legend is not on screen to hide')
-  /* The panel only offers its `x` while it is unfolded -- a folded bar is one
-   * row with a fold arrow, so the bar comes up before it can be put away. */
-  if ((await ctx.count('.pg-legend-rows')) === 0) {
-    await ctx.click('[data-pg="legend-toggle"]')
-    await ctx.sleep(240)
-  }
-  await ctx.click('[data-pg="legend-hide"]')
+  await ctx.click('[data-pg="more"]')
+  await ctx.sleep(160)
+  await ctx.click('[data-pg="legend-visibility"]')
   await ctx.sleep(260)
   assertEqual(await ctx.count('.pg-legend'), 0, 'the legend stayed on screen')
   const afterHide = await ctx.evaluate(focused)
@@ -4349,11 +4358,16 @@ check('layout', 'the way out of the sheet cannot be scrolled off it', async (ctx
 })
 
 check('layout', 'the ⋯ menu keeps only what a phone cannot do another way', async (ctx) => {
-  /* The menu's four rows each carried a chord — Ctrl+Z, Ctrl+Shift+Z, 0, L —
-   * in a 56px column, and a fifth row held two 15% zoom steps and a readout.
-   * A phone has none of those keys and pinches the canvas it is looking at, so
+  /* The menu's first four rows each carried a chord — Ctrl+Z, Ctrl+Shift+Z, 0,
+   * L — in a 56px column, and a row of two 15% zoom steps sat under them. A
+   * phone has none of those keys and pinches the canvas it is looking at, so
    * below 560 the chords and the zoom row both go: measured, the menu is 131px
-   * with four actions instead of 159px with six. At 1280 all six are back. */
+   * with four actions instead of 159px with six. At 1280 all six are back.
+   *
+   * The legend row is the fifth action and stays at every width: hiding the
+   * panel is a view action with no chord and no other way in, so a phone keeps
+   * it while the four chords away. */
+
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.resize(1280, 800)
   await ctx.click('[data-pg="more"]')
@@ -4377,7 +4391,9 @@ check('layout', 'the ⋯ menu keeps only what a phone cannot do another way', as
   await ctx.sleep(200)
   const narrow = await look()
   assertEqual(narrow.keys, 0, `the menu on a phone still named ${narrow.keys} keys`)
-  assertEqual(narrow.items, 4, `the menu lost its rows as well, ${narrow.items} left`)
+  assertEqual(narrow.items, 5, `the menu lost its rows as well, ${narrow.items} left`)
+  assertEqual(await ctx.count('[data-pg="legend-visibility"]'), 1,
+    'a phone has no way left to hide the legend')
   assert(narrow.zoom === false, 'the zoom row is still in the menu on a phone that can pinch')
   assert(narrow.height < wide.height - 20,
     `the menu is ${narrow.height}px on a phone and ${wide.height}px on a desktop, so nothing was saved`)

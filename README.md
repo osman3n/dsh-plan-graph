@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5130 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5126 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 464 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2142,6 +2142,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   end to end. Check `a press that reveals a field puts the caret in it`, red
   twice: `Edit goal left the caret on "frame-close"` and `hiding the legend left
   the caret on "pg-root"`.
+- **Hiding the legend is a verb in the menu, not a cross in the bar.** The
+  panel is folded by default, and its `×` only existed while the rows did, so
+  dismissing a folded bar cost two presses — and the first one *opened* the
+  thing being dismissed. That is a press that looks like it shrinks something
+  and grows it instead. `Hide the legend` / `Show the legend` now live in the
+  overflow menu beside fit, layout and zoom, and the same row carries both
+  verbs (measured at 1280: `Hide the legend` while up, `Show the legend` while
+  down). The bar keeps one control, the fold arrow, plus its drag grip, and the
+  dead `.pg-legend-hide` rules are gone. The check presses the row both ways and
+  is red twice: `the menu offers no way to hide the legend` and `a hidden legend
+  still offers to hide itself`. The menu row survives at every width — it is the
+  only way a phone can dismiss the panel, and the layout check now counts it
+  among the five actions it keeps there.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

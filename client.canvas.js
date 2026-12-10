@@ -1419,12 +1419,6 @@ window.__ModuleLoader__.load({
       '.pg-legend-toggle:hover{background:var(--dsw-alias-interactive-bg-hover);',
       'color:var(--dsw-alias-label-primary)}',
       '.pg-legend-toggle:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
-      '.pg-legend-hide{flex:none;width:24px;height:24px;display:inline-flex;align-items:center;',
-      'justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;',
-      'cursor:pointer;color:var(--pg-text-dim);font-size:12px;line-height:1}',
-      '.pg-legend-hide:hover{background:var(--dsw-alias-interactive-bg-hover);',
-      'color:var(--dsw-alias-label-primary)}',
-      '.pg-legend-hide:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-legend-tab{position:absolute;right:12px;bottom:10px;height:24px;padding:0 9px;',
       'border:0.5px solid var(--dsw-alias-border-l2);border-radius:6px;cursor:pointer;',
       'background:var(--dsw-alias-bg-layer-1);color:var(--dsw-alias-label-tertiary);font-size:11px}',
@@ -1690,26 +1684,14 @@ window.__ModuleLoader__.load({
             },
             open ? '\u25be' : '\u25b8'
           ),
-          /* Hidden only while the panel is open. A folded legend is one bar
-           * with the fold arrow on it; carrying a second way to close the same
-           * thing put two dismiss buttons 20px apart in a 74px strip, and the
-           * corner people aim at was the one that removed the panel instead of
-           * folding it. Unfolding is one press, so the hide is still reachable.
-           * Measured: the folded bar went from three controls to two. */
-          open
-            ? h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'pg-legend-hide',
-                  'data-pg': 'legend-hide',
-                  onClick: () => props.onHide(),
-                  title: t('action.hideLegend'),
-                  'aria-label': t('action.hideLegend')
-                },
-                '\u00d7'
-              )
-            : null
+          /* No cross here. Hiding the panel is a view action, and the panel is
+           * folded by default: the cross only existed while the rows did, so
+           * getting rid of a folded bar cost two presses and the first one made
+           * it bigger -- a press that looks like it shrinks a thing and grows
+           * it instead. Hide and show now live in the overflow menu, beside the
+           * other view actions, and the strip keeps one control plus its grip.
+           * Measured: the folded bar is two controls either way, and the way
+           * out of it is now spelled with a verb instead of an unlabelled x. */
         ),
         open
           ? h(
@@ -4700,6 +4682,20 @@ window.__ModuleLoader__.load({
                       },
                       '+'
                     )
+                  ),
+                  h(
+                    'button',
+                    {
+                      className: 'pg-menu-item',
+                      'data-pg': 'legend-visibility',
+                      role: 'menuitem',
+                      onClick: () => {
+                        setMoreMenu(false);
+                        if (legend && legend.hidden) showLegend();
+                        else hideLegend();
+                      }
+                    },
+                    legend && legend.hidden ? t('action.showLegend') : t('action.hideLegend')
                   )
                 )
               : null
