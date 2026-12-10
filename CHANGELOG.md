@@ -53,6 +53,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- Delete left the toolbar for the overflow menu. It appeared there only once
+  a step was selected, and because the group is anchored to the right edge its
+  arrival slid `Add step` 60px left into the space Delete then occupied — one
+  press could become the other. The bar no longer moves for a selection; the
+  menu row says `Delete step` and carries the `Del` hint, and the key is
+  unchanged.
+
 - Hiding the legend moved from a cross on the panel to `Hide the legend` /
   `Show the legend` in the overflow menu. The cross only existed while the
   panel was unfolded, so dismissing a folded bar meant opening it first; the
