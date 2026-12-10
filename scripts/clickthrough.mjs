@@ -4632,31 +4632,61 @@ check('inspector', 'the review band asks for the goal before it asks for a decis
 })
 
 check('layout', 'no button in the goal row sits alone on its own line', async (ctx) => {
-  /* Measured on graph=blank: below 960 the row wrapped to three lines and the
-   * close button sat at y=120 by itself, 34px of row for a 51x28 control. The
-   * last field gives up the button's width and the button takes the end of
-   * that line, which brings the row from 107px to 73px on every narrow width
-   * and changes nothing at 1600. */
-  await ctx.open('view=canvas&graph=blank&layout=raw')
-  for (const [w, h] of [[1600, 900], [760, 640], [449, 700], [390, 844]]) {
-    await ctx.resize(w, h)
-    await ctx.sleep(180)
-    const measured = await ctx.evaluate(`(function(){
-      var close = document.querySelector('[data-pg="frame-close"]');
-      var expected = document.querySelector('[data-pg="frame-expected"]');
-      var frame = document.querySelector('.pg-frame');
-      if (!close || !expected || !frame) return null;
-      var c = close.getBoundingClientRect();
-      var e = expected.getBoundingClientRect();
-      return {
-        closeY: Math.round(c.y),
-        expectedY: Math.round(e.y),
-        row: Math.round(frame.getBoundingClientRect().height)
-      };
-    })()`)
-    assert(measured, `the goal row did not render at ${w}`)
-    assert(Math.abs(measured.closeY - measured.expectedY) <= 2,
-      `at ${w} the close button sits ${measured.closeY - measured.expectedY}px below the field it belongs to, in a ${measured.row}px row`)
+  /* Two fixtures, because the row spends a line for different reasons in each.
+   *
+   * `graph=blank` opens with the two fields in edit mode and a 51px `Done`. The
+   * reserve meant to keep the button on the second line was sized for exactly
+   * that, so this fixture looked right.
+   *
+   * The read line is the one that broke: its button is a 69px `Edit goal`, and
+   * the same reserve — `calc(100% - 62px)` — left 698 + 8 + 69 = 775 inside a
+   * 736px row, so the row wrapped anyway and measured 95px at 760 and 960 with
+   * the button alone on a third line. A zero basis hands the button's width to
+   * flexbox instead of guessing it, and both rows are two lines again.
+   *
+   * Below 560 the button keeps a line of its own on purpose: measured, sharing
+   * it takes a line off the sentence (the value wraps to three) and saves
+   * nothing at 360. */
+  const rows = [
+    {
+      name: 'the edit row',
+      query: 'view=canvas&graph=blank&layout=raw',
+      button: '[data-pg="frame-close"]',
+      field: '[data-pg="frame-expected"]',
+      height: { 1600: 39, 760: 73, 449: 107, 390: 107 }
+    },
+    {
+      name: 'the read line',
+      query: 'view=canvas&graph=release-gate-review&layout=raw',
+      button: '[data-pg="frame-open"]',
+      field: '.pg-frame-field:last-of-type .pg-frame-value',
+      height: { 1600: 39, 760: 67, 449: 113, 390: 113 }
+    }
+  ]
+  for (const row of rows) {
+    await ctx.open(row.query)
+    for (const [w, h] of [[1600, 900], [760, 640], [449, 700], [390, 844]]) {
+      await ctx.resize(w, h)
+      await ctx.sleep(180)
+      const measured = await ctx.evaluate(`(function(){
+        var button = document.querySelector(${JSON.stringify(row.button)});
+        var field = document.querySelector(${JSON.stringify(row.field)});
+        var frame = document.querySelector('.pg-frame');
+        if (!button || !field || !frame) return null;
+        return {
+          buttonY: Math.round(button.getBoundingClientRect().y),
+          fieldY: Math.round(field.getBoundingClientRect().y),
+          row: Math.round(frame.getBoundingClientRect().height)
+        };
+      })()`)
+      assert(measured, `${row.name} did not render at ${w}`)
+      assert(measured.row <= row.height[w],
+        `at ${w} ${row.name} grew to ${measured.row}px, past the ${row.height[w]}px it needs`)
+      if (w >= 561) {
+        assert(Math.abs(measured.buttonY - measured.fieldY) <= 6,
+          `at ${w} the button on ${row.name} sits ${measured.buttonY - measured.fieldY}px below the field it belongs to, in a ${measured.row}px row`)
+      }
+    }
   }
 })
 
@@ -4758,6 +4788,45 @@ check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (
   assertEqual(longRead.wide, 0, 'the long goal runs off the side of a narrow window')
   assert(longRead.lines[0] >= 3, `the read line did not grow for a long goal: ${JSON.stringify(longRead.lines)}`)
   assert(longRead.height <= 240, `the goal row grew to ${longRead.height}px for one long sentence`)
+})
+
+check('layout', 'the label sits on the line it names, even when the value wraps', async (ctx) => {
+  /* Measured at 390 before the fix: `Expected result` is a 68px label beside a
+   * value that wraps to two lines, and `align-items:center` centred the label
+   * across both — y=166 against a value starting at 156. Ten pixels down is
+   * beside the second line, which reads as a label for it. Baseline alignment
+   * puts both labels on their first line at every width. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.sleep(600)
+  for (const [w, h] of [[390, 844], [1280, 800]]) {
+    await ctx.resize(w, h)
+    await ctx.sleep(200)
+    const measured = await ctx.evaluate(`(function(){
+      var out = [];
+      [].forEach.call(document.querySelectorAll('.pg-frame-field'), function (field) {
+        var label = field.querySelector('.pg-frame-label');
+        var value = field.querySelector('.pg-frame-value');
+        if (!label || !value) return;
+        var L = label.getBoundingClientRect(), V = value.getBoundingClientRect();
+        out.push({
+          label: label.textContent,
+          off: Math.round(L.top - V.top),
+          lines: Math.round(V.height / 18),
+          same: Math.abs(L.top - V.top) <= 4
+        });
+      });
+      return out;
+    })()`)
+    assertEqual(measured.length, 2, 'the goal row has no label and value to compare')
+    measured.forEach(function (field) {
+      assert(field.same,
+        `at ${w} the "${field.label}" label sits ${field.off}px off the first line of its value`)
+    })
+    if (w === 390) {
+      assert(measured[1].lines >= 2,
+        'the expected result no longer wraps at 390, so this check measures nothing')
+    }
+  }
 })
 
 check('layout', 'a stacked step pane shows the whole step, not a peephole of it', async (ctx) => {

@@ -1099,7 +1099,13 @@ window.__ModuleLoader__.load({
        * It is plan-level, so it belongs to no node and lives above them. */
       '.pg-frame{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:5px 12px;',
       'border-bottom:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1)}',
-      '.pg-frame-field{display:flex;align-items:center;gap:6px;flex:1 1 0;min-width:0}',
+      /* A label sits on the line it names, not in the middle of the sentence.
+       * Measured at 390: the expected result wraps to two lines, and
+       * `align-items:center` put its label at y=166 while the value started at
+       * 156 — ten pixels down, beside the second line, reading as if it
+       * belonged to it. Baseline alignment puts both labels on their first
+       * line at every width (1280 is unchanged: 58 against 57). */
+      '.pg-frame-field{display:flex;align-items:baseline;gap:6px;flex:1 1 0;min-width:0}',
       '.pg-frame-label{flex:none;font-size:11px;color:var(--pg-text-dim)}',
       '.pg-frame-value{flex:1 1 auto;min-width:0;font-size:12px;line-height:18px;overflow:hidden;',
       'text-overflow:ellipsis;white-space:nowrap}',
@@ -1459,12 +1465,24 @@ window.__ModuleLoader__.load({
        * sat under the fold, so the pane opened on its own title and nothing to
        * press. 60% (capped at 420px) brings the box into view and still leaves
        * the canvas 120px or more. */
-      /* One button alone on a third line: measured at 760, 449 and 390 the
-       * close button sat at y=120 with nothing beside it, so the row spent
-       * 34px on a 51x28 control. The last field gives up the button's
-       * width and the button takes the end of that line instead: the row
-       * measures 73px at all three, down from 107. */
+      /* The last field shares its line with the one button left in the row.
+       * The reserve that was meant to do that had been sized for the 51px
+       * `Close` and was still `calc(100% - 62px)` when the read line's button
+       * became a 69px `Edit goal`: 698 + 8 + 69 = 775 inside a 736px row, so
+       * the row wrapped anyway and measured 95px at 760 and 960 with the
+       * button alone on a third line. The read line's value is a `<span>` that
+       * can take a zero basis and let flexbox subtract the button; the edit
+       * row's inputs are sized by their own content (`field-sizing`) and keep
+       * the reserve that already fits a 51px button — a zero basis took that
+       * box from 100% of its sentence to 92% at 760. Measured after: 67px at
+       * 760 and 960 on the read line, 73px and full-width inputs on the edit
+       * row, 39px from 1024 up on both.
+       * Below 560 the sentence is the point: sharing takes a line off the goal
+       * (the value wraps to three for a 93px row at 390 against two for 113px)
+       * and saves nothing at 360, so the button keeps its own line there. */
       '.pg-frame-field:last-of-type{flex:1 1 calc(100% - 62px)}',
+      '.pg-frame-field:last-of-type:has(.pg-frame-value){flex:1 1 0}',
+      '@media (max-width:560px){.pg-frame-field:last-of-type:has(.pg-frame-value){flex:1 1 100%}}',
       '.pg-frame>.pg-btn{margin-left:auto}',
       /* The cap was a fraction of the body, so the pane could land a few dozen
        * pixels short of its own content and turn into a scrolling column: at
