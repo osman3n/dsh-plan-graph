@@ -93,6 +93,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- The read-only card above the pane's fields repeated them. With **Step
+  details** open it printed the acceptance sentence, the note and the tools that
+  the editable boxes right below it already held, so the same sentence appeared
+  twice in fifty pixels. While the fields are open the card now keeps the name
+  of the step and the close control and prints nothing else (99px -> 44px at
+  1280x800, and the whole pane 719px -> 680px at 449x700).
 - The step pane could not be put down without leaving the editor. At 1280x800 it
   took 301px of the window and two cards of the plan sat off the right edge, and
   the only keyboard way out was `Escape` with focus on the canvas, which closed

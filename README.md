@@ -618,7 +618,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4566 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 936 | The node and edge inspector. |
+| `client.inspector.js` | 957 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 438 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1115,7 +1115,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 105 checks that click the toolbar
+  boots the same page and drives it through CDP: 106 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1480,6 +1480,31 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `Escape inside the pane left it open: expected 0, got 1` with the branch
   disabled. The sentence in the legend's tooltip now says both behaviours, and
   calls the thing the *step pane* rather than the *inspector*.
+
+- **The card above the fields repeated what the fields said.** With **Step
+  details** open, the pane showed `Acceptance: Build, host, two journeys, one
+  stop condition.` in the read-only card and, fifty pixels below it, an
+  `Acceptance` box holding the same sentence — and the same again for the note,
+  the tools and the `Not set:` line. The card's own comment already said why
+  that is wrong for the instruction ("the reader sees the same sentence twice
+  and has to work out whether they differ"); the same rule simply had not been
+  applied to the other four. While the fields are open the card now keeps the
+  identity row and the **×**, and prints nothing else. Measured at 1280x800:
+  the card was **99px and printed one fact** with the fields shut; with them
+  open it is **44px and prints none**, and the way out stayed in place. At
+  449x700, where the pane is a 172px strip under the canvas, the content went
+  **719px to 680px**. New check `the card stops repeating what the open fields
+  already show` presses the disclosure, asserts the facts and the missing-line
+  are gone, the name row and the close control are still there, the card gave
+  up at least 20px, and that closing it brings the facts back; it went red as
+  `the card still repeats the open fields` when the flag was forced true.
+  **This also exposed a check that had been passing by accident.** Mounting the
+  pane's three states in `tests/client.mjs` reused one hook record set for all
+  of them, so `the inspector renders an edge` only worked while the node tree
+  and the edge tree happened to want the same kind of slot in the same order;
+  one `useState` moved into `NodeFields` was enough to make the edge render
+  write `.value` onto a boolean and throw. Each mount now passes
+  `{ fresh: true }`, which is what a separate mount is.
 
 - **An empty pane was taking a fifth of the window, and letting go of it
   exposed a real defect.** The side pane was painted on every screen at
@@ -1946,7 +1971,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 105 controls, each pressed and checked against the host
+npm run clickthrough    # 106 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
