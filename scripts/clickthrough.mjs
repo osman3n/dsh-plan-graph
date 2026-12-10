@@ -2127,6 +2127,43 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
   assertEqual((await ctx.selectedIds()).length, 0, 'Tab changed the canvas selection')
 })
 
+check('keyboard', 'a press that takes its control away hands the focus back', async (ctx) => {
+  /* Two presses remove the thing that was just pressed, and both dropped the
+   * caret on `<body>`: measured at 1280x800, Delete emptied the selection that
+   * the Delete button exists for, and Keep planning cleared the box its own
+   * button waits on -- a disabled button cannot hold focus, so Chrome moved it
+   * to the document. A keyboard user was left outside the editor, one Tab from
+   * the top of the page, with no way back to where they were. */
+  const focused = `(function(){
+    var a = document.activeElement;
+    if (!a || a === document.body) return 'body';
+    return a.getAttribute('data-pg') || String(a.className || '').split(' ')[0] || a.tagName;
+  })()`
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('.pg-node[data-node-id="smoke"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('[data-pg="delete"]'), 1, 'a selected step offers no Delete to press')
+  await ctx.focus('[data-pg="delete"]')
+  await ctx.click('[data-pg="delete"]')
+  await ctx.sleep(320)
+  const afterDelete = await ctx.evaluate(focused)
+  assertEqual(afterDelete, 'pg-root', `after Delete the caret sits on ${JSON.stringify(afterDelete)}`)
+  /* The canvas keeps its keys: the next arrow moves between the steps that are
+   * left instead of scrolling the page. */
+  await ctx.key('ArrowDown')
+  await ctx.sleep(200)
+  assert((await ctx.selectedIds()).length > 0, 'the arrow key stopped working after Delete')
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.fill('[data-pg="review-note"]', 'Add a rollback line.')
+  await ctx.sleep(200)
+  await ctx.focus('[data-pg="keep-planning"]')
+  await ctx.click('[data-pg="keep-planning"]')
+  await ctx.sleep(420)
+  const afterKeep = await ctx.evaluate(focused)
+  assertEqual(afterKeep, 'review-note', `after Keep planning the caret sits on ${JSON.stringify(afterKeep)}`)
+  assertEqual(await ctx.value('[data-pg="review-note"]'), '', 'the note stayed in the box the press emptied')
+})
+
 check('keyboard', 'the sheet takes the canvas out of focus, and only while it covers it', async (ctx) => {
   /* A sheet drawn over the canvas leaves the canvas in the page. Measured at
    * 900x800 with a step open, sixteen Tab presses stopped three times on

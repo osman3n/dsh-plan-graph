@@ -2109,6 +2109,12 @@ window.__ModuleLoader__.load({
 
       const rootRef = useRef(null);
       const viewportRef = useRef(null);
+      /* Keep planning empties the box and disables itself in the same
+       * render, and a disabled button cannot hold focus, so the browser
+       * dropped the caret on `<body>`: measured, a keyboard user answered a
+       * review and landed outside the editor. The box is the place the next
+       * sentence goes, so the press hands focus to it. */
+      const reviewInputRef = useRef(null);
       /* The overflow menu claims `role="menu"`, which is a promise a screen
        * reader repeats and a keyboard user relies on. Nothing kept a handle on
        * it, so there was no way to put focus inside it when it opened and no way
@@ -3445,7 +3451,13 @@ window.__ModuleLoader__.load({
           );
         }
         setSelection({ kind: 'node', ids: [], primary: null });
-      }, [commit, setSelection]);
+        /* Delete takes its own button away with the selection, and focus went
+         * with it: measured, a keyboard delete left the caret on `<body>`, so
+         * the next arrow key scrolled the page instead of moving between
+         * steps. The canvas is where the work is and it is focusable, so the
+         * press puts the caret back in it. */
+        if (rootRef.current) rootRef.current.focus({ preventScroll: true });
+      }, [commit, rootRef, setSelection]);
 
       const updateNode = useCallback(
         (id, patch) => {
@@ -3711,7 +3723,10 @@ window.__ModuleLoader__.load({
             /* The note is delivered now, so leaving it in the box means the
              * next review opens pre-filled with the previous round's feedback
              * and a single Enter sends it again. */
-            if (mountedRef.current) setReviewNote('');
+            if (mountedRef.current) {
+              setReviewNote('');
+              if (reviewInputRef.current) reviewInputRef.current.focus({ preventScroll: true });
+            }
           });
         } catch (error) {
           reportError(error);
@@ -4190,6 +4205,7 @@ window.__ModuleLoader__.load({
                 type: 'text',
                 className: 'pg-review-input',
                 'data-pg': 'review-note',
+                ref: reviewInputRef,
                 value: reviewNote,
                 maxLength: 280,
                 placeholder: t('review.feedbackPlaceholder'),

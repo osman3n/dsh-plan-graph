@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5073 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5089 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 464 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 133 checks that click the toolbar
+  boots the same page and drives it through CDP: 134 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2116,6 +2116,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   it", got "Approve"`, and removing the disarm fails with `a new sentence kept the
   old question: expected "Approve", got "Approve without it"`.
 
+- **A press that takes its control away hands the focus back.** Two presses
+  remove the thing that was just pressed, and both dropped the caret on
+  `<body>`: measured at 1280x800, `Delete` emptied the selection its own button
+  exists for, and `Keep planning` cleared the box its own button waits on — and
+  a disabled button cannot hold focus, so Chrome moved it to the document. A
+  keyboard user was left outside the editor, one Tab from the top of the page,
+  with no way back to where they were. Both now hand focus somewhere honest:
+  the empty note box after `Keep planning` (measured `review-note`, and the next
+  arrow key works), and the canvas root after `Delete` (measured `pg-root`, and
+  `ArrowDown` picks a step again instead of scrolling the page). The check
+  `a press that takes its control away hands the focus back` pins both halves
+  and is red twice: `after Delete the caret sits on "body"` and `after Keep
+  planning the caret sits on "body"`.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2358,7 +2371,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 133 controls, each pressed and checked against the host
+npm run clickthrough    # 134 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
