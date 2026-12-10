@@ -3953,6 +3953,60 @@ check('inspector', 'both pane disclosures read as the controls they are', async 
   assert(look.moreHover, 'hovering the details disclosure changes nothing')
 })
 
+check('inspector', 'every control that opens something answers the pointer', async (ctx) => {
+  /* Measured before the fix: the select that picks which step a connection goes
+   * to, the select that picks the kind of that connection, and the legend's drag
+   * handle all carried a pointer or grab cursor and matched no `:hover` rule at
+   * all, so the three controls that behave differently from a plain box were the
+   * only ones that did not look different. The sweep reads the rules the page
+   * actually shipped, so a hover rule that never matches its element still
+   * fails here. Typing targets are left out on purpose: a field shows a caret. */
+  const routes = [
+    'view=canvas&graph=release-gate-review&layout=raw',
+    'view=node&graph=release-gate-review&node=stage',
+    'view=launcher&launcher=overlay&graph=monkey-testing',
+  ];
+  const blind = [];
+  let seen = 0;
+  for (const route of routes) {
+    await ctx.open(route)
+    const found = JSON.parse(await ctx.evaluate(`(function(){
+      var hover = [];
+      [].slice.call(document.styleSheets).forEach(function (sheet) {
+        var rules;
+        try { rules = sheet.cssRules; } catch (err) { return; }
+        [].slice.call(rules || []).forEach(function (rule) {
+          var text = (rule && rule.selectorText) || '';
+          if (text.indexOf(':hover') < 0) return;
+          text.split(',').forEach(function (one) {
+            one = one.trim();
+            if (one.indexOf(':hover') >= 0) hover.push(one.replace(/:hover/g, ''));
+          });
+        });
+      });
+      var out = [];
+      [].slice.call(document.querySelectorAll('[data-pg]')).forEach(function (el) {
+        var role = el.getAttribute('role') || '';
+        var pressable = el.tagName === 'BUTTON' || el.tagName === 'SELECT' ||
+          role === 'button' || role === 'menuitem' || role === 'tab';
+        if (!pressable || el.disabled) return;
+        var box = el.getBoundingClientRect();
+        if (box.width < 1 || box.height < 1) return;
+        var lit = false;
+        hover.forEach(function (sel) {
+          try { if (el.matches(sel)) lit = true; } catch (err) {}
+        });
+        if (!lit) out.push(el.getAttribute('data-pg'));
+      });
+      return JSON.stringify(out);
+    })()`))
+    for (const hook of found) blind.push(route.split('&')[0].replace('view=', '') + ':' + hook)
+    seen += 1
+  }
+  assert(seen === routes.length, 'the sweep did not reach every route it names')
+  assertEqual(blind.length, 0, 'these controls never react to the pointer: ' + blind.join(', '))
+})
+
 check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
   /* Measured at 390 before the clamp: the expected result is 474px of sentence
    * in a 286px box, so two thirds of it was an ellipsis — and a phone has no

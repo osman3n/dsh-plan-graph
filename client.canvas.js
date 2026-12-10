@@ -1398,6 +1398,7 @@ window.__ModuleLoader__.load({
       '.pg-legend-grip{cursor:grab;user-select:none;touch-action:none;padding:0 2px 0 0;',
       'border:0;background:transparent;font:inherit;font-weight:600;color:inherit;text-align:left;',
       'min-height:24px}',
+      '.pg-legend-grip:hover{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-interactive-bg-hover);border-radius:4px}',
       '.pg-legend-grip:active{cursor:grabbing}',
       '.pg-legend-grip:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px}',
       /* The fold and the close sit at the far right of the head, not beside the

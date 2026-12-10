@@ -103,6 +103,10 @@ window.__ModuleLoader__.load({
   outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: -1px; border-color: var(--dsw-alias-brand-primary);
 }
 .pg-insp-select { cursor: pointer; }
+/* Measured: the two selects in this pane carried a pointer cursor and no
+ * hover rule, so the only controls that open a list looked exactly like the
+ * boxes beside them until they were pressed. */
+.pg-insp-select:hover { border-color: var(--dsw-alias-border-l3); background: var(--dsw-alias-interactive-bg-hover); }
 /* appearance none is what makes a select match the inputs beside it, and it
  * is also what erases the one mark that says "this opens a list". Measured on
  * the connection pane: the only control in the pane rendered as a plain box
