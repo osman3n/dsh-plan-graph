@@ -1107,6 +1107,49 @@ check('commit', 'Keep planning clears the box it just delivered', async (ctx) =>
   assert(/Kept in review/.test(await ctx.text('.pg-banner')), 'the host answer was not shown')
 })
 
+check('commit', 'Approve asks before it leaves the sentence unsent', async (ctx) => {
+  /* The box beside Approve asks "What should change?" and Approve is the press
+   * that says nothing should. A sentence typed there and then approved was
+   * neither sent nor mentioned: the band closed over it and the plan ran. One
+   * press now asks, in the words of the thing it does; a second one spends the
+   * approval, and `Keep planning` is still the button that sends the sentence. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.fill('[data-pg="review-note"]', 'Add a rollback line.')
+  await ctx.clearHostCalls()
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(220)
+  const asked = await ctx.evaluate(`(function(){
+    var b = document.querySelector('[data-pg="approve"]');
+    return b ? { text: (b.textContent || '').trim(), title: b.getAttribute('title') || '' } : null;
+  })()`)
+  assert(asked !== null, 'the first press spent the approval instead of asking')
+  assertEqual(asked.text, 'Approve without it', `the asking press says ${JSON.stringify(asked.text)}`)
+  assert(/Keep planning/.test(asked.title),
+    `the asking press does not say where the sentence goes: ${JSON.stringify(asked.title)}`)
+  assertEqual((await ctx.calls()).indexOf('approve'), -1, 'the asking press already approved the plan')
+
+  /* A new sentence is a new question, so typing takes the question back. */
+  await ctx.fill('[data-pg="review-note"]', 'Add a rollback line, and a note.')
+  assertEqual(await ctx.text('[data-pg="approve"]'), 'Approve', 'a new sentence kept the old question')
+
+  /* A new sentence starts the question again: the press after it asks, and
+   * only the press after that spends the approval. */
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(160)
+  assertEqual(await ctx.text('[data-pg="approve"]'), 'Approve without it', 'a new sentence was approved without asking')
+
+  /* The second press spends it, and the sentence was not smuggled in as a
+   * rejection on the way. */
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(600)
+  assert((await ctx.calls()).indexOf('approve') >= 0, 'the second press never reached the host')
+  const doc = await ctx.lastCall('approve')
+  assert(doc && Array.isArray(doc.nodes) && doc.nodes.length === 6,
+    'the approved document did not carry the six steps')
+  assertEqual((await ctx.calls()).indexOf('reject'), -1, 'approving sent the sentence as a rejection')
+  assertEqual(await ctx.text('[data-pg="approve"]'), 'Approve', 'the asking label survived the approval')
+})
+
 check('commit', 'Keep planning sends the sentence that was typed', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.fill('[data-pg="review-note"]', 'The gate needs a rollback line.')

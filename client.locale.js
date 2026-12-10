@@ -75,6 +75,7 @@ window.__ModuleLoader__.load({
       'condition.fileAbsent': 'File does not exist',
 
       'action.approve': 'Approve',
+      'action.approveAnyway': 'Approve without it',
       'action.keepPlanning': 'Keep planning',
       'action.open': 'Open',
       'action.save': 'Save',
@@ -173,6 +174,7 @@ window.__ModuleLoader__.load({
       'review.feedbackLabel': 'What should change?',
       'review.noteRequired': 'Say what should change first.',
       'review.feedbackPlaceholder': 'One line is enough.',
+      'review.noteUnsent': 'Approving leaves this sentence unsent. Keep planning is what sends it.',
 
       'card.submitted': 'Submitted a plan graph',
       'card.edited': 'Edited the plan graph',
@@ -283,6 +285,7 @@ window.__ModuleLoader__.load({
       'condition.fileAbsent': '文件不存在',
 
       'action.approve': '批准',
+      'action.approveAnyway': '不带它批准',
       'action.keepPlanning': '继续规划',
       'action.open': '打开',
       'action.save': '保存',
@@ -380,6 +383,7 @@ window.__ModuleLoader__.load({
       'review.feedbackLabel': '需要改什么？',
       'review.noteRequired': '先写一句要改什么。',
       'review.feedbackPlaceholder': '一行就够。',
+      'review.noteUnsent': '批准不会带上这句话。要把它送出去，用「继续规划」。',
 
       'card.submitted': '提交了一张计划图',
       'card.edited': '编辑了计划图',

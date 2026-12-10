@@ -2017,6 +2017,13 @@ window.__ModuleLoader__.load({
        * `plan-graph: ... and said: <note>` and injects it for the model, so a
        * rejection without a note is a rejection the model cannot act on. */
       const [reviewNote, setReviewNote] = useState('');
+      /* Approve ignored the box beside it. The box asks "What should
+       * change?" and `reject` is the call that carries an answer, so a
+       * sentence typed here and then approved was neither sent nor mentioned:
+       * measured, the band closed over the sentence and the plan ran. One
+       * press now asks, because the person did type something and the cheaper
+       * reading of that is "I meant to send this". */
+      const [approveAsked, setApproveAsked] = useState(false);
       /* WHICH host call is outstanding, not merely whether one is.
        * `busy` used to be a boolean, so every control that waited on the host
        * greyed out together and none of them said why. Measured with the
@@ -3669,6 +3676,15 @@ window.__ModuleLoader__.load({
        * here means both presses say the same thing about the same document. */
       const approve = useCallback(async () => {
         if (busy) return;
+        /* A sentence in the box means "something should change", and Approve
+         * is the press that says nothing should. Asking once costs a press in
+         * the rare case and names the contradiction; approving straight through
+         * cost the sentence and said nothing. */
+        if (reviewNote.trim() && !approveAsked) {
+          setApproveAsked(true);
+          return;
+        }
+        setApproveAsked(false);
         const problems = validateGraph(docRef.current);
         if (problems.length) {
           setNotice({ kind: 'error', code: 'PLAN_GRAPH_INVALID', count: problems.length, problems: problems });
@@ -3683,7 +3699,7 @@ window.__ModuleLoader__.load({
         } catch (error) {
           reportError(error);
         }
-      }, [announce, busy, props.onApprove, reportError, runBusy]);
+      }, [announce, approveAsked, busy, props.onApprove, reportError, reviewNote, runBusy]);
 
       const reject = useCallback(async () => {
         if (busy) return;
@@ -4178,7 +4194,10 @@ window.__ModuleLoader__.load({
                 maxLength: 280,
                 placeholder: t('review.feedbackPlaceholder'),
                 'aria-label': t('review.feedbackLabel'),
-                onChange: (event) => setReviewNote(event.target.value),
+                onChange: (event) => {
+                  setReviewNote(event.target.value);
+                  setApproveAsked(false);
+                },
                 onKeyDown: (event) => {
                   if (event.key !== 'Enter' || busy) return;
                   /* Enter in an empty box used to send `reject ""`: measured,
@@ -4247,9 +4266,17 @@ window.__ModuleLoader__.load({
                     'data-pg': 'approve',
                     onClick: approve,
                     disabled: busy || paneDirty,
-                    title: paneDirty ? t('editor.paneDirty') : undefined
+                    title: paneDirty
+                      ? t('editor.paneDirty')
+                      : approveAsked
+                        ? t('review.noteUnsent')
+                        : undefined
                   },
-                  busyCall === 'approve' ? t('action.approving') : t('action.approve')
+                  busyCall === 'approve'
+                    ? t('action.approving')
+                    : approveAsked
+                      ? t('action.approveAnyway')
+                      : t('action.approve')
                 )
               )
             )
