@@ -4637,6 +4637,19 @@ window.__ModuleLoader__.load({
               },
               '\u22ef'
             ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : ''),
+                'data-pg': confirmRefresh ? 'refresh-confirm' : 'refresh',
+                onClick: refresh,
+                disabled: busy,
+                title: confirmRefresh ? t('action.discardChanges') : t('action.refresh'),
+                'aria-label': confirmRefresh ? t('action.discardChanges') : t('action.refresh')
+              },
+              confirmRefresh ? t('action.discardChanges') : t('action.refresh')
+            ),
             moreMenu
               ? h(
                   'div',
@@ -4826,19 +4839,6 @@ window.__ModuleLoader__.load({
                   busyCall === 'save' ? t('action.saving') : t('action.save')
                 )
               : null,
-            h(
-              'button',
-              {
-                type: 'button',
-                className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : ''),
-                'data-pg': confirmRefresh ? 'refresh-confirm' : 'refresh',
-                onClick: refresh,
-                disabled: busy,
-                title: confirmRefresh ? t('action.discardChanges') : t('action.refresh'),
-                'aria-label': confirmRefresh ? t('action.discardChanges') : t('action.refresh')
-              },
-              confirmRefresh ? t('action.discardChanges') : t('action.refresh')
-            )
           )
         ),
         h(

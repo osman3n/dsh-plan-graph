@@ -1191,7 +1191,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 138 checks that click the toolbar
+  boots the same page and drives it through CDP: 139 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2219,6 +2219,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   when the old button is put back, and the layout check's old premise ("a
   selection adds a control to the bar") is inverted into the property worth
   having: a selection changes the plan the bar talks about, not the bar.
+- **The bar keeps its view actions together and its decisions apart.**
+  `Refresh` was the last child of the bar's right-hand group, so a control that
+  only re-reads the plan from the host sat past `Approve` in the cluster that
+  decides the plan's fate: at 1280 it was the rightmost thing on the row, at
+  x=1243, 71px beyond the primary, and the group read as one sentence —
+  "Approve, Refresh" — about what happens to the plan. It now sits with
+  `Add step` and the menu button, and the end group holds only what changes the
+  stored graph, which in review is `Save` while there is something to save and
+  nothing at all when there is not. The check reads both groups by their
+  `data-pg` children, presses `Add step`, and requires `Save` to arrive in the
+  end group and nowhere else; with the old order it prints
+  `the view cluster is add-node,more: expected "add-node,more,refresh", got
+  "add-node,more"`. The row's geometry is unaffected: the same check that
+  measured `Refresh` at rest still reads the same coordinates before and after a
+  selection.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2493,7 +2508,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 138 controls, each pressed and checked against the host
+npm run clickthrough    # 139 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -821,6 +821,41 @@ check('toolbar', 'the row does not rearrange itself when a step is selected', as
   assertEqual(fitAfter, fitBefore, `Refresh moved (${fitBefore} -> ${fitAfter})`)
 })
 
+check('toolbar', 'the view actions are one cluster and the decisions are another', async (ctx) => {
+  /* Refresh used to be the last child of the end group, so a control that only
+   * re-reads the plan sat past Approve in the cluster that decides the plan's
+   * fate: measured at 1280 it was the rightmost thing on the row, at x=1243,
+   * 71px beyond the primary. Grouping is not decoration -- a person reads a
+   * cluster as a sentence, and "Approve, Refresh" is a sentence about what
+   * happens to the plan. */
+  const groups = () =>
+    ctx.evaluate(
+      `(function(){
+        var read = function (node) {
+          if (!node) return [];
+          return Array.prototype.map
+            .call(node.children, function (child) { return child.getAttribute('data-pg') || ''; })
+            .filter(Boolean);
+        };
+        return JSON.stringify({
+          view: read(document.querySelector('.pg-group:not(.pg-group--end)')),
+          end: read(document.querySelector('.pg-group--end'))
+        });
+      })()`
+    )
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const clean = JSON.parse(await groups())
+  assertEqual(clean.view.join(','), 'add-node,more,refresh', `the view cluster is ${clean.view.join(',')}`)
+  assert(clean.end.indexOf('refresh') < 0, 'Refresh is back in the decision cluster')
+  assertEqual(clean.end.length, 0, `the decision cluster holds ${clean.end.join(',')} with nothing to decide`)
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.sleep(240)
+  const dirty = JSON.parse(await groups())
+  assert(dirty.end.indexOf('save') >= 0, `Save is not in the decision cluster: ${dirty.end.join(',')}`)
+  assert(dirty.view.indexOf('save') < 0, 'Save moved into the view cluster')
+  assert(dirty.end.indexOf('add-node') < 0, 'the view actions leaked into the decision cluster')
+})
+
 check('toolbar', 'Fit to view brings the graph back after zooming away', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const fitted = await ctx.transform('.pg-world')
