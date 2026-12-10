@@ -1458,6 +1458,13 @@ window.__ModuleLoader__.load({
        * sat under the fold, so the pane opened on its own title and nothing to
        * press. 60% (capped at 420px) brings the box into view and still leaves
        * the canvas 120px or more. */
+      /* One button alone on a third line: measured at 760, 449 and 390 the
+       * close button sat at y=120 with nothing beside it, so the row spent
+       * 34px on a 51x28 control. The last field gives up the button's
+       * width and the button takes the end of that line instead: the row
+       * measures 73px at all three, down from 107. */
+      '.pg-frame-field:last-of-type{flex:1 1 calc(100% - 62px)}',
+      '.pg-frame>.pg-btn{margin-left:auto}',
       '.pg-side{flex:0 0 auto;width:auto;max-height:min(60%,420px);border-left:0;',
       'border-top:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-frame{flex-wrap:wrap}',

@@ -4080,6 +4080,35 @@ check('inspector', 'the review band asks for the goal before it asks for a decis
     'the band kept saying the goal was missing once it was written')
 })
 
+check('layout', 'no button in the goal row sits alone on its own line', async (ctx) => {
+  /* Measured on graph=blank: below 960 the row wrapped to three lines and the
+   * close button sat at y=120 by itself, 34px of row for a 51x28 control. The
+   * last field gives up the button's width and the button takes the end of
+   * that line, which brings the row from 107px to 73px on every narrow width
+   * and changes nothing at 1600. */
+  await ctx.open('view=canvas&graph=blank&layout=raw')
+  for (const [w, h] of [[1600, 900], [760, 640], [449, 700], [390, 844]]) {
+    await ctx.resize(w, h)
+    await ctx.sleep(180)
+    const measured = await ctx.evaluate(`(function(){
+      var close = document.querySelector('[data-pg="frame-close"]');
+      var expected = document.querySelector('[data-pg="frame-expected"]');
+      var frame = document.querySelector('.pg-frame');
+      if (!close || !expected || !frame) return null;
+      var c = close.getBoundingClientRect();
+      var e = expected.getBoundingClientRect();
+      return {
+        closeY: Math.round(c.y),
+        expectedY: Math.round(e.y),
+        row: Math.round(frame.getBoundingClientRect().height)
+      };
+    })()`)
+    assert(measured, `the goal row did not render at ${w}`)
+    assert(Math.abs(measured.closeY - measured.expectedY) <= 2,
+      `at ${w} the close button sits ${measured.closeY - measured.expectedY}px below the field it belongs to, in a ${measured.row}px row`)
+  }
+})
+
 check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
   /* Measured at 390 before the clamp: the expected result is 474px of sentence
    * in a 286px box, so two thirds of it was an ellipsis — and a phone has no
