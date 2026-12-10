@@ -42,6 +42,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **A stacked step pane opens on its edit box instead of its own title.** Under 960px the pane
+  is capped at 44% of the body, which at 449x700 left it 169px of a 434px sheet: measured,
+  the instruction box began at 661px and ended at 740px, so the one field the pane exists for
+  sat under the fold and every control below it with it. The cap is now `min(60%, 420px)`,
+  which puts the box inside the sheet at every width measured (231, 250, 309 and 322px) and
+  still leaves the canvas 152px or more. A layout check pins it and failed on the old cap.
 - **A folded legend carries one control, not two.** The fold arrow and the cross
   that removes the panel sat 20px apart in a 74px strip; the cross now appears
   only with the rows it closes.

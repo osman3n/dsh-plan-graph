@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4711 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4717 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 448 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 112 checks that click the toolbar
+  boots the same page and drives it through CDP: 113 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1619,6 +1619,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **A stacked step pane opens on the work, not on its title.** Under 960px the
+  pane stops being a column and becomes a sheet, capped at 44% of the body. At
+  449x700 that was 169px of a 434px pane, and the instruction box — the field
+  the pane exists for — began 130px into it and ended at 740px under a 700px
+  window, with every control below it: the sheet opened on the step's name and
+  nothing to press. The cap is now `min(60%, 420px)`, measured 231px at
+  449x700, 250px at 760x640, 322px at 390x844 and 309px at 960x700, which puts
+  the box inside the sheet at every one of them and still leaves the canvas
+  152px or more. Pinned by a layout check at 449x700, which reported `the edit
+  box ends at 740px under a pane that ends at 700px` when the old cap was put
+  back.
 - **A goal on a narrow window is a sentence you can read, not an ellipsis.** At
   390 the expected result is 474px of text in a 286px box, so two thirds of the
   plan's own objective was an ellipsis — and a phone has no hover to fetch the
@@ -2073,7 +2084,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 112 controls, each pressed and checked against the host
+npm run clickthrough    # 113 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
