@@ -83,6 +83,14 @@ window.__ModuleLoader__.load({
 .pg-insp-title { font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-primary); }
 .pg-insp-sub { font-size: 11px; color: var(--pg-text-dim); }
 .pg-insp-field { display: flex; flex-direction: column; gap: 4px; }
+.pg-insp-wires { display: flex; flex-direction: column; gap: 2px; }
+.pg-insp-wires-head { font-size: 10px; color: var(--pg-text-dim); }
+.pg-insp-wire { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 24px; padding: 2px 6px; border: 0.5px solid transparent; border-radius: 5px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.pg-insp-wire:hover { background: var(--dsw-alias-interactive-bg-hover); border-color: var(--dsw-alias-border-l2); }
+.pg-insp-wire:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 1px; }
+.pg-insp-wire-mark { flex: none; color: var(--pg-text-dim); font-size: 11px; }
+.pg-insp-wire-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pg-insp-wire-kind { flex: none; color: var(--pg-text-dim); font-size: 11px; }
 .pg-insp-label { font-size: 11px; color: var(--dsw-alias-label-secondary); }
 .pg-insp-input, .pg-insp-textarea, .pg-insp-select {
   appearance: none; font: inherit; font-size: 12px; line-height: 1.4;
@@ -688,6 +696,81 @@ window.__ModuleLoader__.load({
           edgeLimit: props.edgeLimit,
           onConnect: (toId) => props.onConnect(node.id, toId)
         }),
+        h(ConnectionsField, {
+          t: t,
+          wires: props.wires,
+          onSelectEdge: props.onSelectEdge
+        }),
+      );
+    }
+
+    /**
+     * What this step is already wired to.
+     *
+     * The pane could add a connection and never list one, so an existing wire
+     * was only visible on the canvas where it is a 1.5px line -- and the pane's
+     * own Connect field filed that same neighbour under "already linked", which
+     * named a connection it would not show. Each row is the wire itself, so
+     * pressing one selects it and the pane answers with the connection's own
+     * fields, including the kind and the delete.
+     */
+    function ConnectionsField(props) {
+      const t = props.t;
+      const wires = props.wires || { from: [], to: [] };
+      const from = Array.isArray(wires.from) ? wires.from : [];
+      const to = Array.isArray(wires.to) ? wires.to : [];
+      if (!from.length && !to.length) {
+        return h(
+          'div',
+          { className: 'pg-insp-field' },
+          h(Label, { id: 'pg-wires' }, t('editor.connections')),
+          h('span', { className: 'pg-insp-hint' }, t('editor.noConnections'))
+        );
+      }
+      const row = (wire, mark) =>
+        h(
+          'button',
+          {
+            key: mark + wire.id,
+            type: 'button',
+            className: 'pg-insp-wire',
+            'data-pg': 'wire-' + wire.id,
+            onClick: () => props.onSelectEdge(wire.id)
+          },
+          h('span', { className: 'pg-insp-wire-mark' }, mark),
+          h('span', { className: 'pg-insp-wire-title' }, wire.title),
+          /* The branch name is part of what the wire IS, and it is the only
+           * thing that tells two option wires out of the same step apart --
+           * without it two rows can carry the same name and the screen then
+           * offers two controls a screen reader cannot distinguish. */
+          h(
+            'span',
+            { className: 'pg-insp-wire-kind' },
+            wire.label
+              ? t('edgeKind.' + wire.kind) + ' \u00b7 ' + wire.label
+              : t('edgeKind.' + wire.kind)
+          )
+        );
+      return h(
+        'div',
+        { className: 'pg-insp-field' },
+        h(Label, { id: 'pg-wires' }, t('editor.connections')),
+        from.length
+          ? h(
+              'div',
+              { className: 'pg-insp-wires' },
+              h('span', { className: 'pg-insp-wires-head' }, t('editor.comesFrom')),
+              from.map((wire) => row(wire, '\u2190'))
+            )
+          : null,
+        to.length
+          ? h(
+              'div',
+              { className: 'pg-insp-wires' },
+              h('span', { className: 'pg-insp-wires-head' }, t('editor.goesTo')),
+              to.map((wire) => row(wire, '\u2192'))
+            )
+          : null
       );
     }
 
@@ -956,6 +1039,8 @@ window.__ModuleLoader__.load({
               connectTargets: props.connectTargets,
               canConnect: props.canConnect,
               edgeLimit: props.edgeLimit,
+              wires: props.wires,
+              onSelectEdge: props.onSelectEdge,
               onConnect: props.onConnect,
               onUpdateNode: props.onUpdateNode,
               onDelete: props.onDelete,

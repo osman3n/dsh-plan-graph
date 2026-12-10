@@ -3744,6 +3744,37 @@ window.__ModuleLoader__.load({
           }));
       }, [doc, selectionNode]);
 
+      /* The wires that already touch this step, both directions. The pane could
+       * add a connection and never list one: seeing or changing an existing one
+       * meant finding a 1.5px line on the canvas. Each row here is that line as
+       * a press, so the pane and the canvas agree about what is attached. */
+      const wiresFor = useMemo(() => {
+        if (!selectionNode) return { from: [], to: [] };
+        const edges = Array.isArray(doc.edges) ? doc.edges : [];
+        const titleOf = (id) => {
+          const found = nodeMap.get(id);
+          return found ? found.title || found.id : id;
+        };
+        return {
+          from: edges
+            .filter((edge) => edge.to === selectionNode.id)
+            .map((edge) => ({
+              id: edge.id,
+              kind: edge.kind,
+              label: edge.label || null,
+              title: titleOf(edge.from)
+            })),
+          to: edges
+            .filter((edge) => edge.from === selectionNode.id)
+            .map((edge) => ({
+              id: edge.id,
+              kind: edge.kind,
+              label: edge.label || null,
+              title: titleOf(edge.to)
+            }))
+        };
+      }, [doc, selectionNode, nodeMap]);
+
       const branchesFor = useCallback(
         (node) =>
           doc.edges
@@ -4560,6 +4591,8 @@ window.__ModuleLoader__.load({
                       connectTargets: connectTargets,
                       canConnect: doc.edges.length < MAX_EDGES,
                       edgeLimit: MAX_EDGES,
+                      wires: selectionNode ? wiresFor : null,
+                      onSelectEdge: (id) => setSelection({ kind: 'edge', ids: [id], primary: id }),
                       onConnect: (fromId, toId) => connect(fromId, toId),
                       onUpdateNode: updateNode,
                       onUpdateEdge: updateEdge,

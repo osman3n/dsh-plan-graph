@@ -2957,6 +2957,65 @@ check('inspector', 'a connection can be made without dragging a port', async (ct
     'the second visit to the picker wrote a connection by itself')
 })
 
+check('inspector', 'a step lists the connections it already has, and pressing one opens it', async (ctx) => {
+  /* The pane could add a connection and never list one. Seeing or changing an
+   * existing wire meant finding a 1.5px line on the canvas -- and the same
+   * pane's Connect field filed that neighbour under "already linked", so it
+   * named a connection it would not show. Measured on the node route at
+   * 1280x800: `triage` arrives from one step and leaves for two, and the pane
+   * mentioned none of the three. */
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+
+  const rows = await ctx.evaluate(`(function(){
+    return Array.prototype.map.call(document.querySelectorAll('.pg-insp-wire'), function (row) {
+      var box = row.getBoundingClientRect();
+      return {
+        hook: row.getAttribute('data-pg'),
+        text: row.textContent,
+        h: Math.round(box.height),
+        w: Math.round(box.width)
+      };
+    });
+  })()`)
+  assertEqual(rows.length, 3, `the pane listed ${rows.length} of the step's 3 connections`)
+  rows.forEach((row) => {
+    assert(/^wire-/.test(row.hook), `a connection row has no hook: ${JSON.stringify(row)}`)
+    assert(row.h >= 24, `a connection row is ${row.h}px tall, under the 24px floor`)
+    assert(/On (success|failure)/.test(row.text), `a row does not say how the connection is taken: ${row.text}`)
+  })
+
+  /* Both directions, and named as such: an inbound wire is not an outbound one,
+   * and a list that merged them would not answer either question. */
+  const heads = await ctx.evaluate(`(function(){
+    return Array.prototype.map.call(document.querySelectorAll('.pg-insp-wires-head'), function (head) {
+      return head.textContent;
+    });
+  })()`)
+  assertEqual(heads.join('|'), 'Comes from|Goes to', `the lists are not named by direction: ${heads.join('|')}`)
+
+  /* The row is the wire, so pressing it has to land on the connection's own
+   * pane -- the same one a click on the line opens. */
+  await ctx.click('.pg-insp-wire')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-insp-wire'), 0, 'the step pane is still painting after a connection was picked')
+  const title = await ctx.text('.pg-insp-title')
+  assert(/connection/i.test(title || ''), `pressing a connection row landed somewhere else: ${title}`)
+  const sub = await ctx.text('.pg-insp-sub')
+  assert(/\u2192/.test(sub || ''), `the connection pane does not say which way it runs: ${sub}`)
+
+  /* A step with no wires says so instead of showing an empty box. A step just
+   * added is the one everybody meets first, and it has no connections at all. */
+  await ctx.open('view=canvas&graph=monkey-testing&layout=raw')
+  const was = await ctx.count('.pg-node')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.sleep(420)
+  assertEqual(await ctx.count('.pg-node'), was + 1, 'the new step was not added')
+  assertEqual(await ctx.count('.pg-insp-wire'), 0, 'a step with no connections lists one anyway')
+  const pane = await ctx.text('.pg-insp')
+  assert(/Nothing is connected to this step yet/.test(pane),
+    'a step with no wires does not say so: ' + pane)
+})
+
 check('inspector', 'a step pointed at every other step is told so instead of shown a dead picker', async (ctx) => {
   /* With every other step already linked, the select holds nothing but its
    * placeholder and Connect can never enable: two dead controls. The row
