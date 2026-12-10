@@ -53,6 +53,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **Approve asks before it leaves a typed sentence unsent.** The review band's
+  box asks "What should change?", and Approve is the press that says nothing
+  should: measured, a sentence typed there and then approved was neither sent nor
+  mentioned, and the band closed over it. One press now turns the primary into
+  `Approve without it`, naming the contradiction in the button and the tooltip;
+  a second press spends the approval, and typing again withdraws the question.
+  `Keep planning` is still the button that sends the sentence.
 - **The goal row is finished by `Done`, not by `Close`.** Its one button
   toggles between `Edit goal` and the way back to the read line, and the way back
   said `Close` — 12px from the end of a row that belongs to the plan, one line
