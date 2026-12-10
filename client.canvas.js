@@ -80,6 +80,10 @@ window.__ModuleLoader__.load({
     const ZOOM_MAX = 2.5;
     const MAX_NODES = 80;
     const MAX_EDGES = 160;
+    /* One query, two places: the sheet's CSS and the pan-into-view effect that
+     * must not run under it. They were separate strings once, and the effect
+     * kept panning a card into a sliver that a phone does not have. */
+    const SHEET_QUERY = '(max-width:560px),(max-width:960px) and (max-height:830px)';
     const NODE_KINDS = ['task', 'check', 'decide', 'delegate', 'human'];
     const EDGE_KINDS = ['always', 'success', 'failure', 'predicate', 'option'];
     const MIN = -20000;
@@ -1546,10 +1550,24 @@ window.__ModuleLoader__.load({
        * the step was a peephole. Below 560 the pane is a sheet over the body
        * instead of a column under it: the canvas keeps its full 419px when the
        * sheet opens, and the sheet gets that height to read the step in. */
-      '@media (max-width:560px){',
+      /* The sheet is not only for phones. A window can be 900px wide and 800px
+       * tall, which is a laptop with the browser at half height: measured there,
+       * the stacked split gave the canvas 229px and the pane 346px with 63px of
+       * its own content under the fold, and at 760x700 it was 189 and 286 with
+       * 123px hidden. Two halves that are both too small is not a split — the
+       * sheet gives the canvas its full 575px back the moment the step closes
+       * and the step the whole 575px while it is open. The query is the union
+       * of "a phone" and "the band that stacks, on a window too short to stack
+       * in": at 900x900 the split still fits the pane without scrolling and
+       * stays exactly as it was. */
+      '@media (max-width:560px),(max-width:960px) and (max-height:830px){',
       '.pg-body{position:relative}',
       '.pg-side{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;',
       'max-height:none;border-left:0;z-index:6}',
+      /* A 900px-wide sheet would set a paragraph 900px wide, which is 130
+       * characters on one line: the text keeps a column and the sheet keeps
+       * the rest. */
+      '.pg-insp{max-width:560px;margin:0 auto}',
       '.pg-insp-now{position:sticky;top:0;z-index:2;',
       'background:var(--dsw-alias-bg-layer-1)}',
       /* The way out of the sheet has to stay where the thumb left it. At 360
@@ -2571,7 +2589,7 @@ window.__ModuleLoader__.load({
         /* A phone puts the sheet over the canvas rather than beside it (see the
          * 560 media query), so there is no sliver to pan a card into: moving the
          * plan would only change what is waiting underneath. */
-        if (window.matchMedia && window.matchMedia('(max-width:560px)').matches) return;
+        if (window.matchMedia && window.matchMedia(SHEET_QUERY).matches) return;
         if (sel.kind !== 'node' || !sel.primary) return;
         const node = docRef.current.nodes.filter((item) => item.id === sel.primary)[0];
         if (!node) return;

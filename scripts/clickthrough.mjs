@@ -3900,31 +3900,40 @@ check('layout', 'a 1280px window still shows the whole plan', async (ctx) => {
   assert(at1280 <= 1, `${at1280} of 7 cards are off screen in a 1280px window`)
 })
 
-check('layout', 'a narrow window stacks the pane instead of squeezing the canvas', async (ctx) => {
+check('layout', 'a narrow window stacks the pane, or covers the canvas when there is no height', async (ctx) => {
   /* Below 960px there is no width left to give the canvas, so the pane moves
-   * under it. The assertion is the pane's own geometry: side by side, its
-   * height is the dialog's; stacked, it is a fraction of it and the canvas is
-   * the full width. */
+   * under it — and below 830px of height even that stops working: measured at
+   * 900x800 the split gave the canvas 229px and the pane 346px with 63px of
+   * the step under the fold, at 760x700 189 and 286 with 123px hidden. So the
+   * stacked band has two answers, by height: stacked while both halves fit,
+   * a sheet over the canvas when they do not. All three geometries are
+   * asserted, because a rule that only ever stacks is a rule that never had a
+   * height to read. */
   await ctx.open('view=node&graph=monkey-testing&node=triage')
-  await ctx.resize(1280, 800)
-  const wide = await ctx.evaluate(`(function(){
+  const geometry = async () => (await ctx.evaluate(`(function(){
     var view = document.querySelector('.pg-viewport').getBoundingClientRect();
     var side = document.querySelector('.pg-side').getBoundingClientRect();
     return { vpW: Math.round(view.width), vpH: Math.round(view.height),
-             sideW: Math.round(side.width), sideBelow: side.top >= view.bottom - 1 };
-  })()`)
+             sideW: Math.round(side.width), sideH: Math.round(side.height),
+             sideTop: Math.round(side.top), viewTop: Math.round(view.top),
+             sideBelow: side.top >= view.bottom - 1,
+             covers: side.top <= view.top + 1 && side.height >= view.height - 1 };
+  })()`))
+  await ctx.resize(1280, 800)
+  const wide = await geometry()
   assert(!wide.sideBelow, 'at 1280px the pane is already stacked')
   assert(wide.vpW > wide.sideW, 'at 1280px the canvas is not wider than the pane')
 
+  await ctx.resize(820, 900)
+  const tall = await geometry()
+  assert(tall.sideBelow, 'at 820x900 the pane is still beside the canvas')
+  assert(tall.vpW > 500, `at 820x900 the canvas is only ${tall.vpW}px wide`)
+
   await ctx.resize(820, 700)
-  const narrow = await ctx.evaluate(`(function(){
-    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
-    var side = document.querySelector('.pg-side').getBoundingClientRect();
-    return { vpW: Math.round(view.width), vpH: Math.round(view.height),
-             sideW: Math.round(side.width), sideBelow: side.top >= view.bottom - 1 };
-  })()`)
-  assert(narrow.sideBelow, 'at 820px the pane is still beside the canvas')
-  assert(narrow.vpW > 500, `at 820px the canvas is only ${narrow.vpW}px wide`)
+  const short = await geometry()
+  assert(short.covers, `at 820x700 the pane starts at ${short.sideTop} over a canvas starting at ${short.viewTop}`)
+  assert(short.sideH >= short.vpH - 1,
+    `at 820x700 the pane is ${short.sideH}px over a ${short.vpH}px canvas`)
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
