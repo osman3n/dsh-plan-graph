@@ -7,6 +7,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A check on the height a split starts at.** A breakpoint is a cliff; what
+  matters is that both sides are usable. Seven routes at five sizes around the
+  830px line are swept once here and the seam is pinned in the driver: a sheet
+  at 900x830, a 199px canvas and a 407px pane at 900x831, no sideways scroll
+  either side.
 - **Pinch to zoom on a touch screen.** Two fingers scale the plan around the point
   between them and one finger still pans; before this the second finger started a
   second pan session and the canvas had no pinch at all.

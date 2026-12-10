@@ -3971,6 +3971,45 @@ check('layout', 'a stacked pane is capped by the canvas floor, not by a fraction
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
+check('layout', 'the height the split starts at still leaves a canvas worth having', async (ctx) => {
+  /* A breakpoint is a cliff by construction, so the only question worth a
+   * check is whether both sides of the cliff are usable. Swept at 820x900,
+   * 900x830, 900x831, 960x900 and 961x900 across seven routes, the only row
+   * that changed shape was this seam: at 830 the sheet covers the canvas and
+   * the viewport keeps its full 605px behind it, at 831 the stacked split
+   * leaves the canvas 199px and the pane 407. Both are honest — a 199px strip
+   * still shows the plan and the step is complete — so the numbers are pinned
+   * instead of the code being rebalanced. Lowering the band to 800 turns the
+   * 830 row into a split and this check reports it. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  const seam = async () => (await ctx.evaluate(`(function(){
+    var side = document.querySelector('.pg-side');
+    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
+    var box = side.getBoundingClientRect();
+    return {
+      view: Math.round(view.height),
+      side: Math.round(box.height),
+      pos: getComputedStyle(side).position,
+      covers: box.top <= view.top + 1 && box.height >= view.height - 1,
+      stacked: box.top >= view.bottom - 1,
+      hscroll: document.documentElement.scrollWidth - window.innerWidth
+    };
+  })()`))
+  await ctx.resize(900, 830)
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(220)
+  const sheet = await seam()
+  assert(sheet.pos === 'absolute' && sheet.covers, `at 900x830 the pane is ${sheet.pos}, not a sheet over the canvas`)
+  assert(sheet.hscroll === 0, `at 900x830 the page scrolls ${sheet.hscroll}px sideways`)
+
+  await ctx.resize(900, 831)
+  const split = await seam()
+  assert(split.stacked, 'at 900x831 the pane is not under the canvas')
+  assert(split.view >= 190, `at 900x831 the canvas is only ${split.view}px tall`)
+  assert(split.hscroll === 0, `at 900x831 the page scrolls ${split.hscroll}px sideways`)
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
+})
+
 check('layout', 'a phone-sized window still renders a usable editor', async (ctx) => {
   /* The measured worst case before the fix: at 390px the fixed pane filled the
    * dialog and `.pg-viewport` measured 0px wide, so every card was outside a

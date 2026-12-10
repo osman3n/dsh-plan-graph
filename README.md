@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 129 checks that click the toolbar
+  boots the same page and drives it through CDP: 130 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1784,6 +1784,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   152px or more. Pinned by a layout check at 449x700, which reported `the edit
   box ends at 740px under a pane that ends at 700px` when the old cap was put
   back.
+- **Both sides of the height breakpoint are usable, and that is now measured.**
+  A breakpoint is a cliff by construction: below 830px of window height the
+  pane is a sheet over the canvas, above it the canvas stacks above the pane.
+  The sweep — seven routes at 820x900, 900x830, 900x831, 960x900 and 961x900 —
+  found no horizontal scroll and no element outside the window anywhere, and
+  one row that changes shape: at 900x830 the sheet covers the canvas, which
+  keeps its full 605px behind it; at 900x831 the split leaves the canvas 199px
+  and the pane 407. 199px still shows the plan and the step is complete, so the
+  numbers are pinned rather than the layout rebalanced — lowering the band to
+  800 makes the check report `at 900x830 the pane is static, not a sheet over
+  the canvas`.
 - **A pane is capped by the canvas it has left, not by a fraction of the body.**
   The stacked pane's cap was `min(60%, 420px)`, a number chosen for one window
   shape and applied to all of them. On the review route at 900x860 the body is
@@ -2305,7 +2316,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 129 controls, each pressed and checked against the host
+npm run clickthrough    # 130 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
