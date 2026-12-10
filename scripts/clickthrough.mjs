@@ -1278,6 +1278,27 @@ check('commit', 'the bar says what the run is waiting for, not just that it runs
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   assertEqual(await ctx.count('.pg-bar-lead .pg-chip'), 0,
     'review grew a chip back beside the band that already says it')
+  /* And on a phone it is not painted at all: its `title` names the step, which
+   * no touch screen shows, and its words repeat the primary beside it. Measured
+   * the day it shipped, it also did not fit — at 390 the chip painted 18..111
+   * while the action group began at 86, so the badge sat on `Add step`. */
+  await ctx.resize(390, 844)
+  await ctx.sleep(240)
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  const phone = await ctx.evaluate(`(function(){
+    var chip = document.querySelector('.pg-bar-lead .pg-chip');
+    var lead = document.querySelector('.pg-bar-lead');
+    var add = document.querySelector('[data-pg="add-node"]');
+    function box(el){ if (!el) return null; var r = el.getBoundingClientRect(); return { x: Math.round(r.x), right: Math.round(r.right), w: Math.round(r.width) }; }
+    return { chip: chip ? box(chip) : null, lead: box(lead), add: box(add) };
+  })()`)
+  assert(phone.chip === null || phone.chip.w === 0,
+    `the waiting chip is still painted at 390 (${phone.chip ? phone.chip.w + 'px wide' : 'null'}), over a group starting at ${phone.add ? phone.add.x : '?'}`)
+  await ctx.resize(1280, 800)
+  await ctx.sleep(260)
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  assertEqual(await ctx.text('.pg-bar-lead .pg-chip'), 'Waiting for you',
+    'the chip did not come back when the window widened')
 })
 
 check('commit', 'a host that never answers says so instead of going quiet', async (ctx) => {

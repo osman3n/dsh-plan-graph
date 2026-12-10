@@ -1529,6 +1529,16 @@ window.__ModuleLoader__.load({
       '.pg-bar-lead{min-width:0;flex:1 1 auto}',
       '.pg-bar-meta{flex:0 0 auto}',
       '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
+      /* The waiting chip is a pointer affordance twice over: its `title` names
+       * the step, which no touch screen shows, and its words repeat what the
+       * primary beside it already says (`Continue the run`). Measured after it
+       * shipped, it also did not fit: at 360 the chip painted 18..111 and the
+       * action group started at 72, at 390 the same 18..111 against 86 — the
+       * badge sat on top of `Add step`. At 449 the lead had 72px for a 93px
+       * chip, so the collision begins below 415, which a breakpoint cannot
+       * express. Below 560 the chip leaves the screen with the other things a
+       * phone cannot press. */
+      '.pg-bar-lead .pg-chip{display:none}',
       '}',
       /* No keyboard, no key line. Measured at 560, 449, 390 and 360: the folded
        * panel was 218x82 because it was carrying a 200px paragraph of chords,
