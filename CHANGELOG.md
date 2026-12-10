@@ -8,6 +8,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A check that every `for`, `aria-labelledby` and `aria-describedby` on six
+  screens resolves, that no id appears twice, and that every visible control has
+  a name.
+
 - `Connections`, in the step pane: the wires a step already has, in both
   directions, each one pressable to open the connection itself. The pane could
   add a connection and never list one.
@@ -862,6 +866,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   and `conversation.chat.turnTail` (the turn card).
 
 ### Fixed
+
+- The step pane's connection list announced itself with `aria-labelledby` and a
+  `<label for="pg-wires">`, and no element carried that id. The heading names
+  the group now, and a new sweep fails on any dangling name reference or any
+  unnamed control.
 
 - **A control that had been pressed went silent while the host was thinking.**
   Nothing bounded a host call, so a promise that never settled left `busy` true
