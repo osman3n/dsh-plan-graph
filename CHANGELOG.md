@@ -53,6 +53,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- **The goal row is finished by `Done`, not by `Close`.** Its one button
+  toggles between `Edit goal` and the way back to the read line, and the way back
+  said `Close` — 12px from the end of a row that belongs to the plan, one line
+  above the toolbar and beside a dialog's own Close. Nothing it does closes
+  anything: the row stays, the sentence comes back. Measured on a brand-new plan
+  at 1280x800; the driver now holds the pair of labels and requires that no
+  control in that row is announced as Close.
 - A sheet that covers the canvas now takes the canvas out of the page while it
   is open. Tab used to stop on three covered controls (the clipped hint and the
   legend's two handles) and on the 800px canvas root before it ever reached the

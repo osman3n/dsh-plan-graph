@@ -620,12 +620,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5039 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5046 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 460 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 181 each, in 180 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 182 each, in 181 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1174,7 +1174,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 131 checks that click the toolbar
+  boots the same page and drives it through CDP: 132 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2091,6 +2091,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   Red twice, one half at a time: without `inert` the check fails with
   `the covered canvas is still in the page`, and with `tabindex="0"` restored it
   fails with `the canvas root is still tabbable (0)`.
+- **The goal row is finished by `Done`, not by `Close`.** The row that states
+  where a run starts and what it must produce has a read line and an edit form,
+  and one button between them. Collapsed it says `Edit goal`; open it said
+  `Close`, 12px from the end of a row that belongs to the plan, one line above a
+  toolbar that holds it, and next to a dialog that has a Close of its own. The
+  press does not close anything — the row stays and the sentence comes back — so
+  the label says what it does. A driver check holds the pair (`Edit goal` /
+  `Done`), requires that no control in the row is announced as Close, and proves
+  the press restores both values; it fails with `the open fields are finished by
+  "Close"` when the old string is put back, and with `a control in the goal row
+  is still announced as Close: expected 0, got 1` when only the announcement
+  reverts.
+
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2333,7 +2346,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 131 controls, each pressed and checked against the host
+npm run clickthrough    # 132 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
