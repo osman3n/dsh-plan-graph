@@ -93,7 +93,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
-- A new step was named after its own kind: the card showed **Task** in the kind
+- The step pane could not be put down without leaving the editor. At 1280x800 it
+  took 301px of the window and two cards of the plan sat off the right edge, and
+  the only keyboard way out was `Escape` with focus on the canvas, which closed
+  the whole editor rather than the pane. The pane now carries a **×** at the end
+  of its name row, and `Escape` pressed inside the pane puts the pane down; from
+  the canvas it still closes the editor, which is the documented contract two
+  existing checks enforce. The tooltip sentence now says both behaviours.
   chip, **Task** as its title and `task` as its id, and the second one of a kind
   became "Task 2". The name now comes from the dictionary (`editor.newStep`), so it
   says what it is and the id is derived from a name a person chose.

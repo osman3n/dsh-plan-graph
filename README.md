@@ -617,8 +617,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4548 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 910 | The node and edge inspector. |
+| `client.canvas.js` | 4566 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 936 | The node and edge inspector. |
 | `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 438 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1115,7 +1115,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 104 checks that click the toolbar
+  boots the same page and drives it through CDP: 105 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1450,6 +1450,36 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   check `the two disclosures in the pane are drawn the same way` compares the
   two rows field by field, and proved red by putting the border back (`the AI
   block still paints a box around its own row: expected 0, got 1`).
+
+- **The pane could not be put down from inside it.** With a step open at
+  1280x800 the canvas measured **979px** and two cards were off its right edge
+  (`smoke` 43px, `handoff` 245px, with the honest *Part of this plan is off
+  screen* hint). The only ways out were to press **Escape** with focus on the
+  canvas — which, measured, left the pane open and the step selected — or to
+  click empty canvas, which is a press a keyboard user cannot make. The first
+  fix I wrote was the obvious one: `Escape` on the canvas clears the selection
+  before it closes the editor. Two existing checks said no, and both were right.
+  `Closing the dialog asks before it throws unsaved work away` failed because
+  adding a step leaves it selected, so the second `Escape` cleared the selection
+  instead of re-arming the discard — `Escape did not warn a second time:
+  expected 1, got 0` — and `The arrow keys cycle the selection and Escape closes
+  the editor` failed because the canvas's documented contract is that `Escape`
+  tells the host to close. So the rule is scoped instead of global: inside the
+  pane, the first `Escape` puts the pane down; anywhere else it still closes the
+  editor. The pane also carries a **×** at the end of its own name row, gated on
+  an `onDismiss` prop that only the canvas supplies, so the pane in a test
+  harness does not grow a control that would do nothing. It took two hops to
+  reach — the button renders in `NodeFields` and the canvas passes `onDismiss`
+  to the `Inspector`, so the pane measured *zero* close buttons until the prop
+  was forwarded. **The 24px target rule caught the first size I gave it**: at
+  18x18 the driver failed with `controls under 24 by 24: the inspector pane:
+  pane-close 18x18`, so the hit area grew to 24 and the glyph stayed 14. New
+  check `the step pane can be put down without leaving the editor` proves the ×
+  closes it on the node route and that `Escape` inside the pane closes it while
+  the canvas's own `Escape` still closes the app; it went red as
+  `Escape inside the pane left it open: expected 0, got 1` with the branch
+  disabled. The sentence in the legend's tooltip now says both behaviours, and
+  calls the thing the *step pane* rather than the *inspector*.
 
 - **An empty pane was taking a fifth of the window, and letting go of it
   exposed a real defect.** The side pane was painted on every screen at
@@ -1916,7 +1946,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 104 controls, each pressed and checked against the host
+npm run clickthrough    # 105 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
