@@ -301,6 +301,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   row now; at 390 they show 96% and 53%, and above 960 nothing changed because
   the row already fits. A new clickthrough check measures it.
 
+- A notice could not be dismissed and moved the plan out from under the next click. `Save`,
+  `Approve` and the controls beside them painted their answer between the toolbar and the
+  canvas, so the graph moved down by the height of the sentence — measured 69px on a refused
+  save — and stayed there until another action moved it again. Notices now float over the top of
+  the canvas (`.pg-notices`, `max-height:60%`), a problem is announced as `role="alert"` rather
+  than `status`, and every notice carries a 24×24 dismiss control.
+
 ## [0.2.0] - 2026-12-09
 
 ### Added

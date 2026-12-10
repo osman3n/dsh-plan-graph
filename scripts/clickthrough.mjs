@@ -1455,6 +1455,49 @@ check('canvas', 'A refusal longer than the banner is truncated and says so', asy
   assertEqual(hidden, total - 8, `the muted line offered ${hidden} of the ${total - 8} problems it stood for`)
 })
 
+check('canvas', 'a notice floats over the canvas instead of pushing it down', async (ctx) => {
+  /* The defect this closes: notices sat in the flow between the toolbar and the
+   * canvas, so producing one moved every card down by its height and left it
+   * there. Measured on a refused save, `.pg-body` went from y 84 to 153 — the
+   * next click then landed 69px above the step the user aimed at, and the
+   * action that cleared the notice moved everything again. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.click('[data-pg="add-node"]')
+  await ctx.sleep(200)
+  const before = await ctx.box('.pg-body')
+  assert(before, 'the canvas has no body to measure')
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(400)
+  const after = await ctx.box('.pg-body')
+  assertEqual(after.y, before.y, 'a notice pushed the canvas down')
+  assertEqual(after.height, before.height, 'a notice made the canvas shorter')
+  const banner = await ctx.box('.pg-banner')
+  assert(banner, 'the refusal is not on screen at all')
+  assert(
+    banner.y >= before.y - 1 && banner.y + banner.height <= before.y + before.height + 1,
+    'the notice is not over the canvas: ' + JSON.stringify({ banner: banner, body: before })
+  )
+  const role = await ctx.evaluate(
+    '(function(){var b=document.querySelector(".pg-banner");return b?b.getAttribute("role"):null})()'
+  )
+  assertEqual(role, 'alert', 'a refused save is not announced as something that interrupts')
+
+  /* A refusal used to be permanent until the next action, and the action the
+   * sentence asks for is a fix — so reading it and then working on the plan
+   * was impossible without first doing something else. */
+  const close = await ctx.box('[data-pg="notice-dismiss"]')
+  assert(close, 'the notice cannot be put down')
+  assert(
+    close.width >= 24 && close.height >= 24,
+    'the dismiss control is under 24 by 24: ' + JSON.stringify(close)
+  )
+  await ctx.click('[data-pg="notice-dismiss"]')
+  await ctx.sleep(150)
+  assertEqual(await ctx.count('.pg-banner'), 0, 'the notice stayed up after Dismiss')
+  const still = await ctx.box('.pg-body')
+  assertEqual(still.y, before.y, 'dismissing the notice moved the canvas')
+})
+
 check('canvas', 'A plain drag on the background pans the view', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   const before = await ctx.transform('.pg-world')

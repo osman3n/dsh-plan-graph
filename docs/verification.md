@@ -891,6 +891,7 @@ entry as open.
 | 6p | Enter in an empty feedback box sends no decision | PASS (it used to answer the host with `reject ""`; it now sends nothing until a line is typed) |
 | 6r | every label names something, and the pane folds like the legend | PASS (one of 167 strings was a generic word; the pane said `+` where the legend said a triangle) |
 | 6s | the pane's keys work and the box that takes them says so | PASS (the instruction box answered nothing while the AI box beside it answered `Control+Enter` silently; both answer it and both announce it) |
+| 6y | a notice floats over the canvas and can be put down | PASS (a refused save moved `.pg-body` from 84 to 153; it now stays at 84, the notice covers the top of the canvas, and Dismiss clears it) |
 | 6x | the target-size sweep measures the card inside the conversation too | PASS (that screen was missing from the sweep, which is why its only button sat at 47x22 while every other control in the product cleared 24) |
 | 6w | the card above the fields stops printing what the open fields already show | PASS (with the fields open the card held the acceptance sentence 50px above a box holding the same one; now 99px -> 44px, and the pane 719px -> 680px at 449x700) |
 | 6v | the step pane can be put down from inside it, and `Escape` from the canvas still closes the editor | PASS (with a step open at 1280x800 the canvas was 979px and two cards sat off its right edge; the pane now carries a 24px × and a pane-scoped Escape, and the canvas contract two existing checks enforce is unchanged) |

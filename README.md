@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4566 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4606 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 957 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 438 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -759,8 +759,8 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   then **Save**: thirteen problems, eight on screen, and a person who fixes those eight and
   presses Save again gets the same sentence back with five problems nobody had mentioned.
   One round trip per batch, and no way to learn how many there are. The cap stays, because a
-  banner has room for about eight lines before it starts pushing the plan off screen; it now
-  says what it stands for — `5 more not shown. Fix these first, then save or approve.` The same
+  notice floats over the plan while it is up and eight lines is already most of a short canvas;
+  it now says what it stands for — `5 more not shown. Fix these first, then save or approve.` The same
   sentence was also wrong in a quieter way: the client wrote `{count} problems` while the host
   writes `problem(s)` in all four of its own builders and in `docs/protocol.md:835`, so a
   refusal quoted back from the host and one raised in the editor read differently. The demo's
@@ -771,6 +771,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   thirteen problems with real presses, checks that eight problems plus one count line are
   listed, and checks the count line names the five it stands for. Proved red by removing the
   `.concat(...)` that renders it — the banner then lists 8 lines instead of 9.
+- **A refusal that moved the plan out from under the next click.** Notices were painted between
+  the toolbar and the canvas, so any action that produced one pushed the whole graph down by the
+  height of the sentence and left it there. Measured on `release-gate`: `.pg-body` top
+  **84 → 153** on a refused save, 69px of shift and a second shift the next time anything
+  cleared it. A click aimed at a card then lands 69px above it, so the failure mode is a
+  mis-click rather than a stray pixel. The notice now floats inside the canvas viewport
+  (`.pg-notices`, `position:absolute`, `max-height:60%`) and the graph does not move: measured
+  84 → 84 before, during and after. Two things came with the move. The banner carried
+  `role="status"` for both kinds, so a refused save was never announced as something that
+  interrupts — a problem is now `role="alert"` and a result stays `status`. And a refusal could
+  not be put down at all: the only thing that cleared it was another action, while the action
+  the sentence asks for is a fix, so the notice now carries a 24×24 `notice-dismiss` control.
+  Proved red by rendering a notice as a sibling of `.pg-body` again — `a notice pushed the
+  canvas down: expected 131.328125, got 161.71875`.
 - **A plan that could not start was told it did not exist.** `startRun` asked
   `startNodeId` where to begin, and that helper answers `null` for *two* different shapes: a
   plan with no step free of an incoming edge, and a plan with more than one. Both went to
@@ -1127,7 +1141,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 106 checks that click the toolbar
+  boots the same page and drives it through CDP: 107 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1983,7 +1997,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 106 controls, each pressed and checked against the host
+npm run clickthrough    # 107 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -1228,6 +1228,12 @@ window.__ModuleLoader__.load({
        * accepted. */
       '.pg-banner--ok{color:var(--dsw-alias-label-primary);background:var(--dsw-alias-bg-layer-1)}',
       '.pg-banner--wait{border-color:var(--dsw-alias-state-warn-primary);background:var(--dsw-alias-bg-layer-2)}',
+      /* One row of the ladder above the canvas and below the context menu
+       * (z-index 30), so a right-click still opens over a notice. */
+      '.pg-notices{position:absolute;top:0;left:0;right:0;z-index:10;display:grid;max-height:60%;overflow:auto}',
+      '.pg-banner-close{flex:none;margin-left:auto;width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:4px;background:transparent;cursor:pointer;color:var(--pg-text-dim);font-size:14px;line-height:1}',
+      '.pg-banner-close:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+      '.pg-banner-close:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
       '.pg-body{flex:1 1 auto;display:flex;min-height:0}',
       '.pg-viewport{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;background:var(--dsw-alias-bg-base);touch-action:none;cursor:default}',
@@ -4243,57 +4249,6 @@ window.__ModuleLoader__.load({
             )
           )
         ),
-        /* A call that has stopped looking like a round trip says so. The
-         * threshold is four seconds — a host that answers normally never
-         * reaches it, and one that has died does not need three minutes of
-         * silence to make the point. `role="status"` is itself an implicit
-         * `aria-live="polite"` region, so the wait is spoken as it counts and
-         * not only painted: begin-transition semantics, which is what a
-         * sentence that appears and then changes needs. */
-        waitSeconds >= 4
-          ? h(
-              'div',
-              { className: 'pg-banner pg-banner--wait', role: 'status' },
-              h('div', null, t('editor.waiting', { seconds: waitSeconds }))
-            )
-          : null,
-        notice
-          ? h(
-              'div',
-              {
-                className: cx('pg-banner', notice.kind === 'ok' ? 'pg-banner--ok' : 'pg-banner--error'),
-                role: 'status'
-              },
-              h(
-                'div',
-                null,
-                h('div', null, noticeText),
-                noticeProblems !== null && noticeProblems.length
-                  ? h(
-                      'ul',
-                      { className: 'pg-banner-list' },
-                      noticeProblems
-                        .slice(0, BANNER_PROBLEMS)
-                        .map((problem, index) => h('li', { key: 'problem-' + index }, problemLabel(problem)))
-                        .concat(
-                          noticeProblems.length > BANNER_PROBLEMS
-                            ? [
-                                h(
-                                  'li',
-                                  { key: 'problem-more', className: 'pg-meta' },
-                                  t('editor.moreProblems', { count: noticeProblems.length - BANNER_PROBLEMS })
-                                )
-                              ]
-                            : []
-                        )
-                    )
-                  : null,
-                notice.message && notice.message !== noticeText
-                  ? h('div', { className: 'pg-meta' }, notice.message)
-                  : null
-              )
-            )
-          : null,
         h(
           'div',
           { className: 'pg-body' },
@@ -4305,6 +4260,91 @@ window.__ModuleLoader__.load({
               onPointerDown: onBackgroundPointerDown,
               onContextMenu: onContextMenu
             },
+            /* Notices used to sit in the flow between the toolbar and the
+             * canvas, so the moment an action produced one every card moved
+             * down by its height. Measured on a refused save: `.pg-body` went
+             * from top 84 to 153 and stayed there, which puts the next click
+             * 69px above the step the user aimed at. A notice is a report
+             * about an action, not part of the layout, so it now floats over
+             * the top of the canvas and the graph stays where it was left.
+             *
+             * The role follows what the sentence is for: `alert` interrupts
+             * for a problem (a refused save is the one case the user must
+             * act on), `status` waits its turn for a result. Until this the
+             * error banner had no live role at all, so a refused save was
+             * silent to anything reading the page aloud. */
+            waitSeconds >= 4 || notice
+              ? h(
+                  'div',
+                  { className: 'pg-notices' },
+                  waitSeconds >= 4
+                    ? h(
+                        'div',
+                        { className: 'pg-banner pg-banner--wait', role: 'status' },
+                        h('div', null, t('editor.waiting', { seconds: waitSeconds }))
+                      )
+                    : null,
+                  notice
+                    ? h(
+                        'div',
+                        {
+                          className: cx(
+                            'pg-banner',
+                            notice.kind === 'ok' ? 'pg-banner--ok' : 'pg-banner--error'
+                          ),
+                          role: notice.kind === 'ok' ? 'status' : 'alert'
+                        },
+                        h(
+                          'div',
+                          null,
+                          h('div', null, noticeText),
+                          noticeProblems !== null && noticeProblems.length
+                            ? h(
+                                'ul',
+                                { className: 'pg-banner-list' },
+                                noticeProblems
+                                  .slice(0, BANNER_PROBLEMS)
+                                  .map((problem, index) =>
+                                    h('li', { key: 'problem-' + index }, problemLabel(problem))
+                                  )
+                                  .concat(
+                                    noticeProblems.length > BANNER_PROBLEMS
+                                      ? [
+                                          h(
+                                            'li',
+                                            { key: 'problem-more', className: 'pg-meta' },
+                                            t('editor.moreProblems', {
+                                              count: noticeProblems.length - BANNER_PROBLEMS
+                                            })
+                                          )
+                                        ]
+                                      : []
+                                  )
+                              )
+                            : null,
+                          notice.message && notice.message !== noticeText
+                            ? h('div', { className: 'pg-meta' }, notice.message)
+                            : null
+                        ),
+                        /* A refusal used to be persistent with no way to put
+                         * it down: the only thing that cleared it was another
+                         * action, and the action the sentence asks for is a
+                         * fix, not another action. */
+                        h(
+                          'button',
+                          {
+                            type: 'button',
+                            className: 'pg-banner-close',
+                            'data-pg': 'notice-dismiss',
+                            'aria-label': t('action.close'),
+                            onClick: () => setNotice(null)
+                          },
+                          '\u00d7'
+                        )
+                      )
+                    : null
+                )
+              : null,
             h('div', { className: 'pg-grid', style: gridStyle }),
             h(
               'svg',
