@@ -61,6 +61,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `Refresh` no longer shares a cluster with `Approve`. It was the rightmost
+  control on the row, 71px past the primary, so the bar read as one sentence
+  about what happens to the plan: "Approve, Refresh". The end group now holds
+  only what changes the stored graph — `Save` while the plan differs from the
+  host's copy, nothing when it does not — and Refresh sits with `Add step` and
+  the menu button, where a view action belongs.
 - Each row in the plan index names the plan its Delete removes. Every row's
   control was labelled `Delete`, so a screen reader heard the same word twice
   in one list and could not tell which plan a press would remove; it now reads
