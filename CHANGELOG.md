@@ -93,6 +93,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- The turn card's one button was smaller than every other control in the
+  product. `Open` measured **47 by 22** while the target-size sweep held five
+  screens to 24: the card inside the conversation was simply not one of the
+  screens the sweep opened, so the rule never reached it. It draws a 24px button
+  now, the sweep walks that route too, and the sweep's selector covers links,
+  selects, textareas and every input that is not hidden instead of buttons and
+  two input types.
 - The read-only card above the pane's fields repeated them. With **Step
   details** open it printed the acceptance sentence, the note and the tools that
   the editable boxes right below it already held, so the same sentence appeared

@@ -619,7 +619,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4566 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 957 | The node and edge inspector. |
-| `client.surfaces.js` | 1242 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
+| `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 438 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
 | `locale/en.json`, `locale/zh.json` | 171 each, in 170 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
@@ -1057,8 +1057,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 - **Every control is big enough to hit, and that is measured too.** Contrast was
   checked before size was, which is the usual order and the wrong one here: two
   controls could not be clicked comfortably and no colour test could see it. The
-  `targets` check walks five screens and holds every button, menu item and text
-  field to WCAG 2.2 SC 2.5.8 — 24 by 24 CSS pixels, or the screen-space exemption
+  `targets` check walks six screens and holds every button, link, select,
+  textarea, text field and menu item to WCAG 2.2 SC 2.5.8 — 24 by 24 CSS
+  pixels, or the screen-space exemption
   where a smaller control's 24px circle reaches no other control's. Measured: the
   legend's fold and close buttons were **16 by 16, six pixels apart**, so they
   failed the size rule *and* the exemption it falls through to, and the two
@@ -1073,6 +1074,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   matters less than it used to, because the toolbar and the node pane no longer
   render controls in a state where nothing can be done — those two fixes are
   below, and this check is what caught the last of them.
+
+  The sixth screen was missing until the sentence above was counted, and that
+  gap is exactly why the turn card's `Open` button measured **47 by 22** while
+  every other control in the product cleared 24: the floor was a rule the sweep
+  enforced on the five screens it opened, not a habit the stylesheets kept. The
+  card now draws a 24px button, the sweep opens that route, and it also measures
+  the controls its old selector skipped — links, selects, textareas and every
+  input that is not hidden — so the pane's own text box and step picker are
+  covered too. Proved both ways: with the button at 22 the sweep fails with
+  `the card inside the conversation, which until now was never measured:
+  card-open 47x22`, and at 24 it passes on all six.
 - **A wire was harder to press the further out you looked.** `.pg-edge-hit` is a
   transparent 14px stroke over the visible line, and 14px was *world* pixels, so the
   band a press could land in scaled with the view. Measured with `elementFromPoint` on
