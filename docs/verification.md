@@ -852,6 +852,7 @@ entry as open.
 | 5A | a refusal looks like a refusal and can be read in full | PASS (both outcomes were rgb(129,133,140); the 80-character refusal showed 35% of itself at four widths) |
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 7i | Keep planning refuses an empty note, and Enter already did | PASS (the button sent `reject('')` while the key refused it; both refuse, and the button names the field) |
 | 7h | the goal button names the action it performs | PASS (it only renders once a goal exists, so `Edit goal` is right in every state it appears in) |
 | 7g | both pane disclosures read as the controls they are | PASS (the caret sat 196px from its word with no hover state; it is 5px away and both rows answer the pointer) |
 | 7f | the pane's connections are one section | PASS (two headings 15px apart became one group; the picker keeps an accessible name without a visible label) |

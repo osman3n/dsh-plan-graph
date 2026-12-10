@@ -44,6 +44,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **Keep planning waits for the sentence it sends.** Pressing the button with an
+  empty box sent the host a rejection with no reason, while pressing Enter in the same
+  box already refused; both now refuse, and the disabled button says what it wants.
 - **The goal button says what pressing it does.** It is only ever on screen when the
   plan already states a goal, and it opens the two fields that change it, so it reads
   `Edit goal` rather than naming the thing it edits.
