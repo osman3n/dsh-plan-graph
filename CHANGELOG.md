@@ -236,6 +236,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- `Edit goal` opened two empty fields and left the caret on the button, and
+  hiding the legend took away the panel without giving focus to the pill that
+  brings it back. The goal form now focuses its first field, and the legend
+  hands focus over in both directions.
+
 - `Delete` and `Keep planning` took their own control away and left the caret on
   the document. Delete emptied the selection its button exists for; Keep
   planning cleared the box its button waits on, and a disabled button cannot
