@@ -54,7 +54,12 @@ const check = (label, ok, note) => {
 const NODE = (id) => ({ id, kind: 'task', title: id, instruction: 'x', position: { x: 0, y: 0 } })
 const EDGE = (from, to) => ({ id: from + '-' + to, from, to, kind: 'always' })
 const graph = (nodes, edges) => ({ id: 'g', revision: 1, title: 'Graph', nodes, edges })
-const has = (problems, fragment) => problems.some((problem) => problem.indexOf(fragment) >= 0)
+/* The chunk's validator hands back `{message, nodeId}` so the banner can offer
+ * the step a problem is about. Reading the sentence means reading the field. */
+const has = (problems, fragment) =>
+  problems.some((problem) =>
+    String(problem && typeof problem === 'object' ? problem.message : problem).indexOf(fragment) >= 0
+  )
 
 /* ---- the ordinary shapes are untouched ---- */
 const chain = graph([NODE('a'), NODE('b'), NODE('c')], [EDGE('a', 'b'), EDGE('b', 'c')])
@@ -95,7 +100,7 @@ check('a missing graph is not a crash', canvas.startNodeId(null) === null && can
 const broken = graph([NODE('a'), NODE('a')], [])
 const brokenProblems = canvas.validateGraph(broken)
 check('a duplicate id is reported exactly once',
-  brokenProblems.filter((problem) => problem.indexOf('duplicate node id') === 0).length === 1,
+  brokenProblems.filter((problem) => String(problem.message).indexOf('duplicate node id') === 0).length === 1,
   JSON.stringify(brokenProblems))
 check('a duplicate id does not also report a start problem',
   !has(brokenProblems, 'incoming edge'), JSON.stringify(brokenProblems))

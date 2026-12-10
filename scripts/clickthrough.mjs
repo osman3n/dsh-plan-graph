@@ -911,7 +911,7 @@ check('toolbar', 'Zoom out lowers the readout', async (ctx) => {
   assert(parseInt(after, 10) < parseInt(before, 10), `zoom readout did not go down: ${before} then ${after}`)
 })
 
-check('toolbar', 'Save refuses an unfinished step and says why', async (ctx) => {
+check('toolbar', 'Save refuses an unfinished step, says why, and points at it', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.click('[data-pg="add-node"]')
   /* A step starts with no instruction, which the protocol forbids. Save must
@@ -929,6 +929,28 @@ check('toolbar', 'Save refuses an unfinished step and says why', async (ctx) => 
   assertEqual(await ctx.count('.pg-banner-list li'), 2, 'the banner did not list both problems')
   const listed = await ctx.text('.pg-banner-list')
   assert(/incoming edge/.test(listed || ''), `the wiring was not among the problems: ${listed}`)
+
+  /* The sentence named the step it was about and stopped there, which left a
+   * person reading an id and hunting for the card in the picture. The line is
+   * now the way to that step: pressing it selects the step and puts the caret
+   * in the box that clears the problem. */
+  assertEqual(await ctx.count('[data-pg="problem-jump"]'), 1, 'the step problem is not a way to that step')
+  const target = await ctx.attribute('[data-pg="problem-jump"]', 'data-node-id')
+  assert(target, 'the problem line does not name the step it is about')
+  /* Adding a step selects it, so the jump only proves itself from somewhere
+   * else: look at a different step, then take the banner's word for it. */
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(160)
+  assertEqual((await ctx.selectedIds()).join(','), 'brief', 'the other step did not take the selection')
+  await ctx.click('[data-pg="problem-jump"]')
+  await ctx.sleep(240)
+  assertEqual((await ctx.selectedIds()).join(','), target, 'pressing the problem did not select that step')
+  assertEqual(await ctx.count('.pg-side textarea'), 1, 'the step opened without its instruction box')
+  assertEqual(
+    await ctx.evaluate('document.activeElement && document.activeElement.tagName'),
+    'TEXTAREA',
+    'the caret did not land in the instruction box'
+  )
 })
 
 check('toolbar', 'Save hands the edited graph to the host', async (ctx) => {

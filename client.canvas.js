@@ -858,6 +858,7 @@ window.__ModuleLoader__.load({
     function problemLabel(problem) {
       if (typeof problem === 'string') return problem;
       if (!problem || typeof problem !== 'object') return String(problem);
+      if (typeof problem.message === 'string') return problem.message;
       const detail = typeof problem.detail === 'string' ? problem.detail : '';
       const path = typeof problem.path === 'string' ? problem.path : '';
       if (!detail) return path;
@@ -866,38 +867,49 @@ window.__ModuleLoader__.load({
 
     function validateGraph(doc) {
       const problems = [];
+      /* A problem carries the step it is about.
+       *
+       * The banner used to print plain sentences, so a refusal that named
+       * three steps by id gave a person three names to hunt for in a picture
+       * they could not search. Now the sentence travels with the id it is
+       * about, and the banner offers the step itself: pressing the line
+       * selects it and puts the caret in its box. Problems the host sends
+       * already carry `path`; these carry `message` and an optional `nodeId`. */
+      const fail = (message, nodeId) => {
+        problems.push({ message: message, nodeId: nodeId || null });
+      };
       const nodes = doc && Array.isArray(doc.nodes) ? doc.nodes : [];
       const edges = doc && Array.isArray(doc.edges) ? doc.edges : [];
-      if (!nodes.length) problems.push('the graph has no nodes');
+      if (!nodes.length) fail('the graph has no nodes');
       const seenNodes = new Set();
       const seenEdges = new Set();
       nodes.forEach((node) => {
-        if (seenNodes.has(node.id)) problems.push('duplicate node id "' + node.id + '"');
+        if (seenNodes.has(node.id)) fail('duplicate node id "' + node.id + '"', node.id);
         seenNodes.add(node.id);
-        if (!node.title) problems.push('node "' + node.id + '" needs a title');
-        if (!node.instruction) problems.push('node "' + node.id + '" needs an instruction');
+        if (!node.title) fail('node "' + node.id + '" needs a title', node.id);
+        if (!node.instruction) fail('node "' + node.id + '" needs an instruction', node.id);
         if (node.tools && node.tools.length > 24) {
-          problems.push('node "' + node.id + '" allows more than 24 tools');
+          fail('node "' + node.id + '" allows more than 24 tools', node.id);
         }
       });
       const byFrom = new Map();
       edges.forEach((edge) => {
-        if (seenEdges.has(edge.id)) problems.push('duplicate edge id "' + edge.id + '"');
+        if (seenEdges.has(edge.id)) fail('duplicate edge id "' + edge.id + '"');
         seenEdges.add(edge.id);
-        if (!seenNodes.has(edge.from)) problems.push('edge "' + edge.id + '" starts at an unknown node');
-        if (!seenNodes.has(edge.to)) problems.push('edge "' + edge.id + '" ends at an unknown node');
+        if (!seenNodes.has(edge.from)) fail('edge "' + edge.id + '" starts at an unknown node');
+        if (!seenNodes.has(edge.to)) fail('edge "' + edge.id + '" ends at an unknown node');
         if (edge.from === edge.to && edge.kind !== 'always') {
-          problems.push('edge "' + edge.id + '" loops and is not "always"');
+          fail('edge "' + edge.id + '" loops and is not "always"');
         }
         if (edge.kind === 'predicate') {
-          if (!edge.condition) problems.push('edge "' + edge.id + '" needs a condition');
+          if (!edge.condition) fail('edge "' + edge.id + '" needs a condition');
           else if (edge.condition.tier === 'host' && !edge.condition.path) {
-            problems.push('edge "' + edge.id + '" needs a path');
+            fail('edge "' + edge.id + '" needs a path');
           } else if (edge.condition.tier === 'judged' && !edge.condition.text) {
-            problems.push('edge "' + edge.id + '" needs condition text');
+            fail('edge "' + edge.id + '" needs condition text');
           }
         }
-        if (edge.kind === 'option' && !edge.label) problems.push('edge "' + edge.id + '" needs a label');
+        if (edge.kind === 'option' && !edge.label) fail('edge "' + edge.id + '" needs a label');
         if (!byFrom.has(edge.from)) byFrom.set(edge.from, []);
         byFrom.get(edge.from).push(edge);
       });
@@ -907,17 +919,17 @@ window.__ModuleLoader__.load({
         outgoing.forEach((edge) => {
           counts[edge.kind] = (counts[edge.kind] || 0) + 1;
         });
-        if (counts.always > 1) problems.push('node "' + node.id + '" has more than one "always" edge');
-        if (counts.success > 1) problems.push('node "' + node.id + '" has more than one "success" edge');
-        if (counts.failure > 1) problems.push('node "' + node.id + '" has more than one "failure" edge');
-        if (counts.predicate > 8) problems.push('node "' + node.id + '" has more than 8 conditions');
+        if (counts.always > 1) fail('node "' + node.id + '" has more than one "always" edge', node.id);
+        if (counts.success > 1) fail('node "' + node.id + '" has more than one "success" edge', node.id);
+        if (counts.failure > 1) fail('node "' + node.id + '" has more than one "failure" edge', node.id);
+        if (counts.predicate > 8) fail('node "' + node.id + '" has more than 8 conditions', node.id);
         if (node.kind === 'decide') {
-          if (counts.option < 2) problems.push('decision "' + node.id + '" needs at least 2 options');
+          if (counts.option < 2) fail('decision "' + node.id + '" needs at least 2 options', node.id);
           if (outgoing.length !== counts.option) {
-            problems.push('decision "' + node.id + '" may only have option edges');
+            fail('decision "' + node.id + '" may only have option edges', node.id);
           }
         } else if (counts.option > 0) {
-          problems.push('node "' + node.id + '" has option edges but is not a decision');
+          fail('node "' + node.id + '" has option edges but is not a decision', node.id);
         }
       });
       /* Where the run starts, and whether every step can be reached from it.
@@ -934,7 +946,7 @@ window.__ModuleLoader__.load({
        * The rules are skipped when node ids are already broken: "which node is
        * the start" is meaningless while two nodes claim the same id, and piling
        * a second, wrong diagnosis on top of the first is worse than one. */
-      const idsSound = !problems.some((problem) => problem.indexOf('duplicate node id') === 0);
+      const idsSound = !problems.some((problem) => problem.message.indexOf('duplicate node id') === 0);
       if (idsSound && nodes.length) {
         const incoming = new Map();
         nodes.forEach((node) => {
@@ -950,9 +962,9 @@ window.__ModuleLoader__.load({
           if (count === 0) roots.push(id);
         });
         if (roots.length === 0) {
-          problems.push('every node has an incoming edge; one node must start the graph');
+          fail('every node has an incoming edge; one node must start the graph');
         } else if (roots.length > 1) {
-          problems.push(
+          fail(
             roots.slice(0, -1).join(', ') + ' and ' + roots[roots.length - 1] + ' both have no incoming edge'
           );
         } else {
@@ -967,7 +979,7 @@ window.__ModuleLoader__.load({
             }
           }
           incoming.forEach((count, id) => {
-            if (!seen.has(id)) problems.push('node "' + id + '" is unreachable from "' + roots[0] + '"');
+            if (!seen.has(id)) fail('node "' + id + '" is unreachable from "' + roots[0] + '"', id);
           });
         }
       }
@@ -1264,6 +1276,9 @@ window.__ModuleLoader__.load({
       '.pg-banner-close:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
       '.pg-banner-close:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-banner-list{margin:4px 0 0;padding-left:16px;color:var(--dsw-alias-label-secondary)}',
+      '.pg-banner-jump{appearance:none;font:inherit;font-size:12px;line-height:1.45;padding:0;border:0;background:transparent;color:var(--dsw-alias-brand-primary);cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:2px}',
+      '.pg-banner-jump:hover{text-decoration-thickness:2px}',
+      '.pg-banner-jump:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:2px;border-radius:2px}',
       '.pg-body{flex:1 1 auto;display:flex;min-height:0}',
       '.pg-viewport{position:relative;flex:1 1 auto;min-width:0;overflow:hidden;background:var(--dsw-alias-bg-base);touch-action:none;cursor:default}',
       /* The right-click menu: built where the pointer is, so a person points
@@ -2404,6 +2419,17 @@ window.__ModuleLoader__.load({
       const setSelection = useCallback((next) => {
         selRef.current = next;
         setSel(next);
+      }, []);
+
+      /* A problem in the banner names the step it is about, so pressing that
+         line should land there. Selecting the step opens the pane, and the
+         token puts the caret in the pane's first field — on a step with no
+         instruction, that is the instruction box. */
+      const focusNode = useCallback((id) => {
+        if (!id) return;
+        setSel({ kind: 'node', ids: [id], primary: id });
+        selRef.current = { kind: 'node', ids: [id], primary: id };
+        setFocusToken((value) => value + 1);
       }, []);
 
       /* The arrows walk the steps, then the connections between them. Before
@@ -4879,7 +4905,23 @@ window.__ModuleLoader__.load({
                                 noticeProblems
                                   .slice(0, BANNER_PROBLEMS)
                                   .map((problem, index) =>
-                                    h('li', { key: 'problem-' + index }, problemLabel(problem))
+                                    h(
+                                      'li',
+                                      { key: 'problem-' + index },
+                                      problem && problem.nodeId
+                                        ? h(
+                                            'button',
+                                            {
+                                              type: 'button',
+                                              className: 'pg-banner-jump',
+                                              'data-pg': 'problem-jump',
+                                              'data-node-id': problem.nodeId,
+                                              onClick: () => focusNode(problem.nodeId)
+                                            },
+                                            problemLabel(problem)
+                                          )
+                                        : problemLabel(problem)
+                                    )
                                   )
                                   .concat(
                                     noticeProblems.length > BANNER_PROBLEMS

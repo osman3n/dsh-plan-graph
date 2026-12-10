@@ -12,7 +12,7 @@ PASS  toolbar · Redo puts the step back
 PASS  toolbar · Auto-layout tidies a step that was dragged away
 PASS  toolbar · the zoom readout follows the zoom buttons
 PASS  toolbar · Zoom out lowers the readout
-PASS  toolbar · Save refuses an unfinished step and says why
+PASS  toolbar · Save refuses an unfinished step, says why, and points at it
 PASS  toolbar · Save hands the edited graph to the host
 PASS  toolbar · Refresh asks the host for the graph again
 PASS  toolbar · Refresh does not throw away unsaved work without asking
