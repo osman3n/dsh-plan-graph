@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4967 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4975 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 458 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2143,7 +2143,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   have, exactly the leak the legend had stopped doing a round earlier. The menu
   now drops the chords below 560 and keeps its four labels; at 1280 all four
   chords are back, and `aria-keyshortcuts` still names each key to a screen
-  reader. And the sheet's identity row — state, kind, name and the close
+  reader.
+  Its fifth row went the same way: two 15% zoom steps and a percentage readout,
+  28px of a 159px menu that opens over the plan, offering a finger what the
+  finger already does. Below 560 the menu is 131px with four actions; `Fit to
+  view` — still in that menu — is the way back out, and at 1280 all six rows
+  return. And the sheet's identity row — state, kind, name and the close
   button — scrolled off the top of a 341px sheet holding 408px of step:
   measured, one page of scrolling put the close button at y=254 inside a sheet
   that starts at 299, so the only way out was the hardware back gesture. The

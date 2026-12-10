@@ -51,6 +51,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   56px column of chords — `Ctrl+Z`, `Ctrl+Shift+Z`, `0`, `L` — measured still printing
   at 390. Below 560px the chords go and the four labels stay; at 1280 they all return,
   and `aria-keyshortcuts` still names each key to a screen reader.
+- **The `⋯` menu drops the zoom it can pinch.** Below 560px the menu also loses its
+  fifth row — two 15% steps and a percentage readout — because a phone zooms the canvas
+  it is looking at and `Fit to view` is still in the same menu. The menu measures 131px
+  instead of 159px, four actions instead of six.
 - **The way out of the sheet cannot be scrolled off it.** The sheet is 341px for 408px
   of step at 360, so the first page of scrolling took the identity row and its close
   button off the top (measured at y=254 in a sheet starting at 299). The row is sticky

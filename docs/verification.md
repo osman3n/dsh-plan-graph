@@ -910,7 +910,7 @@ entry as open.
 | 6ad | a folded legend offers the fold, and the hide only once it is open | PASS (folded bar three controls -> two; proved red by painting the cross while folded) |
 | 6ae | a stated goal is readable at 390px, not an ellipsis | PASS (474px of sentence in a 286px box; two clamped lines cost 18px; deleting the rule puts it back over the window) |
 | 6z | a menu in the pane looks like a menu, in both panes | PASS (both selects rendered as plain boxes; each now draws its own arrow at the same 276px width and 29px height) |
-| 7s | a phone is told neither keys it cannot press nor a way out that scrolls away | PASS (menu chords 4 -> 0 below 560, 4 at 1280; the sheet's close button stays in a 341px sheet) |
+| 7s | a phone is told neither keys it cannot press nor a way out that scrolls away | PASS (menu chords 4 -> 0 below 560, 4 at 1280; the zoom row leaves a 159px menu at 131px; the sheet's close button stays in a 341px sheet) |
 | 6y | a notice floats over the canvas and can be put down | PASS (a refused save moved `.pg-body` from 84 to 153; it now stays at 84, the notice covers the top of the canvas, and Dismiss clears it) |
 | 6x | the target-size sweep measures the card inside the conversation too | PASS (that screen was missing from the sweep, which is why its only button sat at 47x22 while every other control in the product cleared 24) |
 | 6w | the card above the fields stops printing what the open fields already show | PASS (with the fields open the card held the acceptance sentence 50px above a box holding the same one; now 99px -> 44px, and the pane 719px -> 680px at 449x700) |
