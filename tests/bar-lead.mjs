@@ -140,9 +140,19 @@ ck('the advisory tint is a mix, not the raw fill token',
  * widest it gets, and 34ch cut it. */
 ck('the provenance line is allowed the width of its longest sentence', /max-width:44ch/.test(src))
 
+/* Each fact is its own span and the dots between them are painted in CSS, so a
+ * narrow bar can drop the revision without leaving an orphaned separator. */
+ck('the dots between the facts are painted, not typed',
+  /\.pg-bar-meta>span\+span::before\{content:" \u00b7 "\}/.test(src),
+  (src.match(/\.pg-bar-meta>span[^\n]*/) || ['missing'])[0])
+ck('a narrow bar drops the revision instead of holding a second row',
+  /\.pg-bar-rev\{display:none\}/.test(src))
+ck('and the title yields before a button wraps alone',
+  /\.pg-bar:has\(\[data-pg="delete"\]\) \.pg-bar-title\{max-width:64px\}/.test(src))
+
 /* --- the resting state is quiet, the changed one is not -------------------- */
 
-ck('an edited plan says so', /dirty \? ' \\u00b7 ' \+ t\('editor\.dirty'\)/.test(src), (src.match(/editor\.dirty[^\n]*/) || [''])[0])
+ck('an edited plan says so', /dirty \? h\('span', \{ className: 'pg-bar-dirty' \}, t\('editor\.dirty'\)\)/.test(src), (src.match(/editor\.dirty[^\n]*/) || [''])[0])
 ck('the saved string is gone from every table, not only from the render',
   !readFileSync(new URL('../locale/en.json', import.meta.url), 'utf8').includes('editor.saved')
   && !readFileSync(new URL('../locale/zh.json', import.meta.url), 'utf8').includes('editor.saved')
@@ -159,7 +169,7 @@ ck('and the rendered button carries that word', running.indexOf('action.refresh'
  * entirely would still pass every "is it absent" assertion above.
  */
 const withoutMode = src.replace(
-  "            props.mode\n              ? h(\n                  'span',\n                  { className: cx(props.mode === 'advisory' && 'pg-bar-mode--advisory') },\n                  t('mode.' + props.mode)\n                )\n              : null,",
+  "            props.mode\n              ? h(\n                  'span',\n                  { className: cx('pg-bar-mode', props.mode === 'advisory' && 'pg-bar-mode--advisory') },\n                  t('mode.' + props.mode)\n                )\n              : null,",
   '            null,'
 )
 ck('the control mutation found the mode in the provenance line', withoutMode !== src)

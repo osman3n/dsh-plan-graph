@@ -3883,6 +3883,46 @@ check('layout', 'a stacked step pane opens on its edit box, not on its own title
   assert(m.viewport >= 120, `the canvas was squeezed to ${m.viewport}px`)
 })
 
+check('layout', 'the toolbar keeps one row on a phone, before and after a selection', async (ctx) => {
+  /* Below 560px the bar used to wrap wherever the next item did not fit, and
+   * the item that did not fit was always the last one: measured at 449 the bar
+   * was 81px with `Refresh` alone on the second row, and at 390 selecting a
+   * step added `Delete` and pushed it there again. A row with one button in it
+   * costs 36px of canvas and reads as a layout mistake. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.resize(390, 844)
+  await ctx.sleep(200)
+  const read = `(function(){
+    var bar = document.querySelector('.pg-bar');
+    var box = bar.getBoundingClientRect();
+    var btns = [].slice.call(bar.querySelectorAll('.pg-btn')).filter(function (el) { return el.getBoundingClientRect().width > 0; });
+    var rows = {};
+    btns.forEach(function (el) { var t = Math.round((el.getBoundingClientRect().top + el.getBoundingClientRect().bottom) / 2); rows[t] = (rows[t] || 0) + 1; });
+    var title = document.querySelector('.pg-bar-title');
+    return {
+      height: Math.round(box.height),
+      count: btns.length,
+      lonely: Object.keys(rows).filter(function (k) { return rows[k] === 1; }).length,
+      outside: btns.filter(function (el) { var r = el.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.left < -1; }).length,
+      name: title ? title.getAttribute('title') : null,
+      nameText: title ? title.textContent : null
+    };
+  })()`
+  const rest = await ctx.evaluate(read)
+  assertEqual(rest.count >= 2, true, 'the bar has no buttons to measure')
+  assert(rest.height <= 50, `the bar is ${rest.height}px on a phone with nothing selected`)
+  assertEqual(rest.lonely, 0, 'a button sits alone on its row')
+  assertEqual(rest.outside, 0, 'a control is off the side of the window')
+  assert(rest.name === rest.nameText, `the truncated title lost its full name: ${rest.name}`)
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(220)
+  const picked = await ctx.evaluate(read)
+  assert(picked.count > rest.count, 'selecting a step added no control, so nothing was measured')
+  assert(picked.height <= 50, `the bar grew to ${picked.height}px once a step was selected`)
+  assertEqual(picked.lonely, 0, 'the new button wrapped onto a row of its own')
+  assertEqual(picked.outside, 0, 'a control is off the side of the window once a step is selected')
+})
+
 check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
   /* The start and the expected result are the two sentences the whole plan is
    * about, and they shared the row equally with a button that kept all of its

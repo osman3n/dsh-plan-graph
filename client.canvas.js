@@ -1090,6 +1090,7 @@ window.__ModuleLoader__.load({
       'outline-offset:-2px}',
       '.pg-bar-title{font-weight:600;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.pg-bar-gap{flex:1 1 auto}',
+      '.pg-bar-meta>span+span::before{content:" · "}',
       /* The framing row: where the run starts and what it must produce.
        * It is plan-level, so it belongs to no node and lives above them. */
       '.pg-frame{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:5px 12px;',
@@ -1465,6 +1466,22 @@ window.__ModuleLoader__.load({
        * takes the whole row and the label stops costing three quarters of it. */
       '.pg-frame-field{flex:1 1 100%}',
       '.pg-legend{max-width:200px}',
+      '}',
+      /* Below 560px there is no room for a full title and a provenance line,
+       * and the bar used to wrap wherever the next item did not fit — always
+       * the last one. Measured at 449 it was 81px with `Refresh` alone on the
+       * second row, and at 390 selecting a step added `Delete` and pushed it
+       * there again. A row holding one button costs 36px of canvas and reads
+       * as a mistake, so on a phone the groups dissolve, the revision steps
+       * out, and the title gives ground (keeping its full name in `title`)
+       * before any button wraps alone. */
+      '@media (max-width:560px){',
+      '.pg-group,.pg-group--end{display:contents}',
+      '.pg-bar-rev{display:none}',
+      '.pg-bar-lead{min-width:0;flex:0 1 auto}',
+      '.pg-bar-meta{flex:0 0 auto}',
+      '.pg-bar-title{max-width:112px}',
+      '.pg-bar:has([data-pg="delete"]) .pg-bar-title{max-width:64px}',
       '}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');
@@ -4100,7 +4117,13 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pg-bar-lead' },
-            h('span', { className: 'pg-bar-title' }, doc.title || t('editor.title')),
+            /* Narrow bars truncate this to keep the actions on one line, so the
+             * full name stays a hover (or long-press) away. */
+            h(
+              'span',
+              { className: 'pg-bar-title', title: doc.title || t('editor.title') },
+              doc.title || t('editor.title')
+            ),
             /* The mode used to be a bordered chip on this line, at the same
                weight as the run status beside it. Measured at 1280 it held 54px
                of the lead and never changed: the loudest thing in the row was
@@ -4129,16 +4152,18 @@ window.__ModuleLoader__.load({
              * silent when there is not, which is the same rule the bar's
              * buttons follow. `advisory` is tinted because it is the mode
              * where a gate warns instead of denying. */
+            /* Each fact is its own span so a narrow bar can drop one without
+             * leaving a separator behind: the dots are painted between
+             * siblings in CSS, not typed into the text. */
             props.mode
               ? h(
                   'span',
-                  { className: cx(props.mode === 'advisory' && 'pg-bar-mode--advisory') },
+                  { className: cx('pg-bar-mode', props.mode === 'advisory' && 'pg-bar-mode--advisory') },
                   t('mode.' + props.mode)
                 )
               : null,
-            props.mode ? ' \u00b7 ' : '',
-            t('editor.revision', { revision: doc.revision }) +
-              (dirty ? ' \u00b7 ' + t('editor.dirty') : '')
+            h('span', { className: 'pg-bar-rev' }, t('editor.revision', { revision: doc.revision })),
+            dirty ? h('span', { className: 'pg-bar-dirty' }, t('editor.dirty')) : null
           ),
           h('span', { className: 'pg-bar-gap' }),
           /* The bar keeps only what a person reaches for while looking at the
