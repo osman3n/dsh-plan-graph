@@ -618,7 +618,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 4639 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1063 | The node and edge inspector. |
+| `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 446 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 109 checks that click the toolbar
+  boots the same page and drives it through CDP: 110 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1619,6 +1619,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **A name that points at nothing is worse than no name.** The pane's new
+  connection list was labelled `<label for="pg-wires">`, and no element carried
+  that id: a sighted reader saw a heading, a screen reader saw an unnamed group,
+  and every visual and functional check passed anyway. A sweep of six screens
+  looking for the three things a browser itself relies on — one id per element,
+  every `for` / `aria-labelledby` / `aria-describedby` resolving to an element
+  that exists, every visible control nameable by its own tag's mechanism — found
+  this one reference and nothing else on any screen. The heading is now a
+  `span` that names the group it sits in (`role="group"` plus
+  `aria-labelledby`), and the new check `every name a control points at exists,
+  and every control has one` opens six screens and fails on all three rules
+  (109 to 110 checks; it refuses to pass on fewer than forty controls). Proved red by putting
+  the `<label>` back: `the step pane: DIV.pg-insp-field -> pg-wires` and
+  `the step pane: LABEL.pg-insp-label -> pg-wires: expected 0, got 2`.
+
 - **A menu you can only reach with the mouse is not a menu.** The right-click
   menu on the canvas carries `role="menu"`, five `role="menuitemradio"` rows and
   `aria-checked`, and it could not be opened by any key: `Shift+F10` and the
@@ -2027,7 +2042,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 109 controls, each pressed and checked against the host
+npm run clickthrough    # 110 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

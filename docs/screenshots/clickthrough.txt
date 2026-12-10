@@ -1,4 +1,4 @@
-plan-graph click-through — 109 checks
+plan-graph click-through — 110 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -79,6 +79,7 @@ PASS  inspector · a step lists the connections it already has, and pressing one
 PASS  inspector · a step pointed at every other step is told so instead of shown a dead picker
 PASS  inspector · the pane offers no Delete of its own, and the bar one still works
 PASS  inspector · no two controls on one screen answer to the same name
+PASS  names · every name a control points at exists, and every control has one
 PASS  inspector · Draft start and result reaches the host with both fields
 PASS  inspector · a refusal with a value in it is filled in, not printed with braces
 PASS  inspector · a refusal reads as one, and it is readable in full
@@ -110,4 +111,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-109/109 passed
+110/110 passed

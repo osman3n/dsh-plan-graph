@@ -3118,6 +3118,109 @@ check('inspector', 'no two controls on one screen answer to the same name', asyn
   assertEqual(duplicates.length, 0, `controls sharing one name: ${duplicates.join(' | ')}`)
 })
 
+check('names', 'every name a control points at exists, and every control has one', async (ctx) => {
+  /* The first version of the pane's connection list labelled it with a
+   * `<label for="pg-wires">` and there was no control carrying that id: a
+   * reference that resolves to nothing. Nobody sees a dangling reference --
+   * a sighted reader sees a heading, and a screen reader sees an unnamed
+   * group -- which is exactly the kind of defect that survives every visual
+   * check. Measured across six screens before the fix: `LABEL -> pg-wires`
+   * on the step pane, and nothing anywhere else.
+   *
+   * The three rules below are the ones the browser itself relies on: an id
+   * appears once, every `for`/`aria-labelledby`/`aria-describedby` points at
+   * an element that exists, and every visible control can be named by the
+   * mechanism its own tag uses. */
+  const routes = [
+    { query: 'view=canvas&graph=monkey-testing&layout=raw', root: '.pg-root', why: 'the running plan' },
+    { query: 'view=canvas&graph=release-gate-review&layout=raw', root: '.pg-root', why: 'a plan in review' },
+    { query: 'view=node&graph=monkey-testing&node=triage', root: '.pg-root', why: 'the step pane' },
+    { query: 'view=palette&graph=monkey-testing&layout=raw', root: '.pg-root', why: 'one of every kind' },
+    { query: 'view=launcher&launcher=overlay&graph=monkey-testing', root: '.pgx-dialog', why: 'the overlay' },
+    { query: 'view=launcher&launcher=pick', root: '.pgx-dialog', why: 'the plan index' }
+  ]
+  const dangling = []
+  const unnamed = []
+  const shared = []
+  let measured = 0
+
+  for (const route of routes) {
+    await ctx.open(route.query)
+    const rows = await ctx.evaluate(`(function(){
+      var root = document.querySelector(${JSON.stringify(route.root)});
+      if (!root) return null;
+      function name(el) {
+        var label = el.getAttribute('aria-label');
+        if (label && label.trim()) return label.trim();
+        var by = el.getAttribute('aria-labelledby');
+        if (by) {
+          var named = by.split(/\\s+/).map(function (id) {
+            var node = document.getElementById(id);
+            return node ? node.textContent : '';
+          }).join(' ').trim();
+          if (named) return named;
+        }
+        if (el.tagName === 'INPUT' || el.tagName === 'SELECT' || el.tagName === 'TEXTAREA') {
+          if (el.id) {
+            var own = document.querySelector('label[for="' + el.id + '"]');
+            if (own) return own.textContent.trim();
+          }
+          var up = el.closest('label');
+          if (up) return up.textContent.trim();
+        }
+        return (el.textContent || '').trim();
+      }
+
+      var bad = [];
+      var missing = [];
+      [].forEach.call(root.querySelectorAll('[for], [aria-labelledby], [aria-describedby]'), function (el) {
+        var attr = el.getAttribute('for') ||
+          el.getAttribute('aria-labelledby') ||
+          el.getAttribute('aria-describedby');
+        attr.split(/\\s+/).forEach(function (id) {
+          if (id && !document.getElementById(id)) {
+            bad.push(el.tagName + (el.className ? '.' + String(el.className).split(' ')[0] : '') + ' -> ' + id);
+          }
+        });
+      });
+
+      var controls = [].slice.call(root.querySelectorAll('button, select, input, textarea, a[href], [role="button"]'));
+      controls.forEach(function (el) {
+        if (el.type === 'hidden') return;
+        var box = el.getBoundingClientRect();
+        if (!box.width || !box.height) return;
+        if (!name(el)) {
+          missing.push(el.tagName + (el.getAttribute('data-pg') ? '[' + el.getAttribute('data-pg') + ']' : ''));
+        }
+      });
+
+      var ids = {};
+      var twice = [];
+      [].forEach.call(document.querySelectorAll('[id]'), function (el) {
+        if (ids[el.id]) twice.push(el.id);
+        ids[el.id] = true;
+      });
+
+      return {
+        dangling: bad,
+        unnamed: missing,
+        shared: twice,
+        controls: controls.length
+      };
+    })()`)
+    assert(rows, `${route.why}: the screen painted nothing to audit`)
+    measured += rows.controls
+    rows.dangling.forEach((hit) => dangling.push(`${route.why}: ${hit}`))
+    rows.unnamed.forEach((hit) => unnamed.push(`${route.why}: ${hit}`))
+    rows.shared.forEach((hit) => shared.push(`${route.why}: ${hit}`))
+  }
+
+  assert(measured >= 40, `only ${measured} controls were audited across ${routes.length} screens`)
+  assertEqual(shared.length, 0, 'an id appears twice, so a reference to it reaches one of them:\n        ' + shared.join('\n        '))
+  assertEqual(dangling.length, 0, 'a name points at an element that is not there:\n        ' + dangling.join('\n        '))
+  assertEqual(unnamed.length, 0, 'a control has no name:\n        ' + unnamed.join('\n        '))
+})
+
 check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')

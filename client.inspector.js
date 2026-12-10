@@ -719,11 +719,16 @@ window.__ModuleLoader__.load({
       const wires = props.wires || { from: [], to: [] };
       const from = Array.isArray(wires.from) ? wires.from : [];
       const to = Array.isArray(wires.to) ? wires.to : [];
+      /* A `<label for>` needs a form control to point at, and these rows are
+       * buttons: the heading is the group's name instead, and the group says
+       * so. Measured with the label: `LABEL -> pg-wires` dangled, which a
+       * reader sees as an unnamed list and nobody else sees at all. */
+      const heading = h('span', { className: 'pg-insp-label', id: 'pg-wires' }, t('editor.connections'));
       if (!from.length && !to.length) {
         return h(
           'div',
           { className: 'pg-insp-field' },
-          h(Label, { id: 'pg-wires' }, t('editor.connections')),
+          heading,
           h('span', { className: 'pg-insp-hint' }, t('editor.noConnections'))
         );
       }
@@ -753,8 +758,8 @@ window.__ModuleLoader__.load({
         );
       return h(
         'div',
-        { className: 'pg-insp-field' },
-        h(Label, { id: 'pg-wires' }, t('editor.connections')),
+        { className: 'pg-insp-field', role: 'group', 'aria-labelledby': 'pg-wires' },
+        heading,
         from.length
           ? h(
               'div',
