@@ -910,6 +910,7 @@ entry as open.
 | 6l | a run status is stated once, and every one of the six is readable | PASS (the overlay head and the bar both printed `Running`, 83px apart; raw chips measured 2.15:1, 2.28:1, 4.5:1 and 4.24:1; the contrast guard itself could not parse `color-mix`, so 117 runs had never been measured) |
 | 7a | a stacked step pane opens on its edit box, not on its own title | PASS (the sheet was 169px of a 434px pane at 449x700, so the instruction box ended at 740px under a 700px window; 60% brings it to 231px and the box inside it, while the canvas keeps 152px) |
 | 7b | a narrow toolbar keeps one row, with and without a selection | PASS (81px with `Refresh` alone at 449, and again at 390 once `Delete` appeared; 45px at 360/375/385/386/390/449/760/1280 in both states, with the plan name stepping out below the measured 386 boundary) |
+| 7c | the mode chip carries the sentence its one word stands for | PASS |
 
 One medium finding (F1: no browser create path, contradicting the README — **since closed**, the
 canvas has a New plan path), two low findings (F2, the documented sixth command verb, remains as a

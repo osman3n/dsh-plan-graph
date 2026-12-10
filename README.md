@@ -617,12 +617,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4747 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4754 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 448 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 452 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 176 each, in 175 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 178 each, in 177 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1619,6 +1619,14 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   graph=monkey-testing: Delete (delete, delete-node) | ...: expected 0, got
   2`). The check count went 87 to 88; the pane footer CSS went with the foot.
 
+- **The mode chip says what the mode means.** The bar printed `Enforce` or
+  `Advisory` and nothing else, and the two words are promises about what a
+  gate does — one denies a tool outside the step's allowlist, the other only
+  records it — which no single word carries. Each mode now carries its
+  sentence as the chip's tooltip, so the bar stays one word wide and a hover
+  answers the question. `tests/bar-lead.mjs` pins both branches and the
+  sentence on each, and its negative control no longer matches the chip's
+  markup by a literal string (that string had already drifted once).
 - **A phone toolbar is one row, with or without a selection.** Below 560px the
   two action groups were blocks in a wrapping bar, so whatever did not fit
   jumped to a line of its own — always the last item. Measured at 449x700

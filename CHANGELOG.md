@@ -41,6 +41,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The mode chip explains itself.** `Enforce` and `Advisory` are one word each
+  for two different promises about what a gate does: one denies a tool outside
+  the step's allowlist, the other records it and lets the run go on. The
+  sentence now rides on the chip as its tooltip.
 
 - **A phone toolbar keeps one row instead of dropping a single button onto a second one.**
   Below 560px the bar wrapped between two action groups, so the last control crowded onto
