@@ -4109,6 +4109,47 @@ check('layout', 'no button in the goal row sits alone on its own line', async (c
   }
 })
 
+check('layout', 'the review band answers beside the box it answers', async (ctx) => {
+  /* Measured before: at 760 and 920 the sentence and the note box shared one
+   * line and the two answers sat alone on the next, right-aligned, 366px of
+   * empty row to their left. At 449 and 390 they were 98 and 67px pills pushed
+   * against the right edge, so the hole moved behind a full-width box instead
+   * of leaving. Below 940 the sentence takes its own line and the answers sit
+   * beside the box they answer; below 560 the box and the answers each take
+   * the full width. 960 and wider is unchanged. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  for (const [w, h] of [[1600, 900], [760, 640], [390, 844]]) {
+    await ctx.resize(w, h)
+    await ctx.sleep(180)
+    const measured = await ctx.evaluate(`(function(){
+      function box(sel){ var el = document.querySelector(sel); if (!el) return null; var b = el.getBoundingClientRect(); return { x: Math.round(b.x), y: Math.round(b.y), w: Math.round(b.width) } }
+      var note = box('[data-pg="review-note"]');
+      var keep = box('[data-pg="keep-planning"]');
+      var approve = box('[data-pg="approve"]');
+      var band = box('.pg-review');
+      if (!note || !keep || !approve || !band) return null;
+      return { note: note, keep: keep, approve: approve, band: band };
+    })()`)
+    assert(measured, `the review band did not render at ${w}`)
+    if (w === 1600) {
+      assert(Math.abs(measured.keep.y - measured.note.y) <= 2,
+        `at ${w} the answers left the one line the band fits on`)
+    } else if (w === 760) {
+      assert(Math.abs(measured.keep.y - measured.note.y) <= 2,
+        `at ${w} the answers sit on their own line ${measured.keep.y - measured.note.y}px below the box`)
+      assert(measured.keep.x >= measured.note.x + measured.note.w,
+        `at ${w} the answers are not beside the box: ${measured.keep.x} vs ${measured.note.x + measured.note.w}`)
+    } else {
+      assert(measured.keep.x <= 14,
+        `at ${w} the answers start at x=${measured.keep.x}, leaving ${measured.keep.x}px of empty row to their left`)
+      assert(Math.abs(measured.keep.w - measured.approve.w) <= 1,
+        `at ${w} the two answers are ${measured.keep.w}px and ${measured.approve.w}px wide`)
+      assert(measured.keep.w >= 150,
+        `at ${w} the answers shrank to ${measured.keep.w}px`)
+    }
+  }
+})
+
 check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
   /* Measured at 390 before the clamp: the expected result is 474px of sentence
    * in a 286px box, so two thirds of it was an ellipsis — and a phone has no

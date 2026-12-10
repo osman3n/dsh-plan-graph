@@ -1501,6 +1501,20 @@ window.__ModuleLoader__.load({
       '.pg-bar-meta{flex:0 0 auto}',
       '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
       '}',
+      /* The band's three parts as the window narrows. Measured at 920 and 760:
+       * the sentence and the note box shared one line and the two answers sat
+       * alone on the next, right-aligned, 366px of empty row to their left. Under
+       * 560 the answers were 98 and 67px pills pushed right, hiding the hole
+       * behind a stretched input. Below 940 the sentence takes its own line so
+       * the answers sit beside the box they answer; below 560 the box and the
+       * answers each take the full width, 180px each at 390 instead of a pair
+       * of pills at the right edge. 960 and up is unchanged: 47px, one line. */
+      '@media (max-width:940px){.pg-review-text{flex:1 1 100%}}',
+      '@media (max-width:560px){',
+      '.pg-review-input{flex:1 1 100%}',
+      '.pg-review-actions{flex:1 1 100%;margin-left:0}',
+      '.pg-review-actions .pg-btn{flex:1 1 0}',
+      '}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');
 
