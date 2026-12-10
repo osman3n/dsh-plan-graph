@@ -9,6 +9,8 @@
   "mode.armed": "本会话已激活",
   "mode.unarmed": "本会话未激活",
   "mode.advisory": "建议",
+  "mode.enforceHint": "这一步允许清单之外的工具会被拒绝。",
+  "mode.advisoryHint": "不拒绝任何工具：清单之外的工具会被记下来。",
   "mode.on": "本会话已开启 Graphy Planner。",
   "mode.off": "本会话已关闭 Graphy Planner。",
   "mode.offForced": "Graphy Planner 已关闭。未完成的运行已记录为中止。",

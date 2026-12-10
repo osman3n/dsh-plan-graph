@@ -9,6 +9,8 @@
   "mode.armed": "Active for this session",
   "mode.unarmed": "Not active for this session",
   "mode.advisory": "Advisory",
+  "mode.enforceHint": "A tool outside the allowlist is denied.",
+  "mode.advisoryHint": "Nothing is denied: a tool outside the allowlist is recorded instead.",
   "mode.on": "Graphy Planner is on for this session.",
   "mode.off": "Graphy Planner is off for this session.",
   "mode.offForced": "Graphy Planner is off. The unfinished run was recorded as aborted.",

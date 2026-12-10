@@ -125,6 +125,15 @@ ck('advisory is stated and tinted, because a gate that only warns must not be sk
   strip(meta))
 ck('enforcing carries no tint', meta.indexOf('pg-bar-mode--advisory') < 0, strip(meta))
 
+/* One word cannot promise two different things about what a gate does, and the
+ * bar has no room to say it twice. The sentence rides on the chip as its
+ * tooltip, per mode, so the word stays one word. */
+ck('the mode chip carries the sentence that says what it promises',
+  /title: t\(props\.mode === 'advisory' \? 'mode\.advisoryHint' : 'mode\.enforceHint'\)/.test(src) &&
+    render('advisory', 'running').indexOf('mode.advisoryHint') > 0 &&
+    render('enforce', 'running').indexOf('mode.enforceHint') > 0,
+  (src.match(/title: t\(props\.mode[^\n]*/) || ['missing'])[0])
+
 /* A state colour used as text is the trap this file exists to avoid: measured
  * on the bar, the warn token raw is 2.15:1 on white, which is not readable. It
  * is mixed toward the primary label the way --pg-text-dim and the Start/Finish
@@ -169,8 +178,8 @@ ck('and the rendered button carries that word', running.indexOf('action.refresh'
  * entirely would still pass every "is it absent" assertion above.
  */
 const withoutMode = src.replace(
-  "            props.mode\n              ? h(\n                  'span',\n                  { className: cx('pg-bar-mode', props.mode === 'advisory' && 'pg-bar-mode--advisory') },\n                  t('mode.' + props.mode)\n                )\n              : null,",
-  '            null,'
+  /\n *props\.mode\n *\? h\([\s\S]*?\)\n *: null,/,
+  '\n            null,'
 )
 ck('the control mutation found the mode in the provenance line', withoutMode !== src)
 if (withoutMode !== src) {

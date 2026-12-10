@@ -4163,7 +4163,14 @@ window.__ModuleLoader__.load({
             props.mode
               ? h(
                   'span',
-                  { className: cx('pg-bar-mode', props.mode === 'advisory' && 'pg-bar-mode--advisory') },
+                  {
+                    className: cx('pg-bar-mode', props.mode === 'advisory' && 'pg-bar-mode--advisory'),
+                    /* `Enforce` and `Advisory` are one word each for two
+                     * different promises about what a gate does, and a word is
+                     * not enough to tell them apart. The sentence is the
+                     * tooltip so the bar does not grow a second line to say it. */
+                    title: t(props.mode === 'advisory' ? 'mode.advisoryHint' : 'mode.enforceHint')
+                  },
                   t('mode.' + props.mode)
                 )
               : null,
