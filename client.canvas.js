@@ -1483,6 +1483,16 @@ window.__ModuleLoader__.load({
       '.pg-bar-title{max-width:112px}',
       '.pg-bar:has([data-pg="delete"]) .pg-bar-title{max-width:64px}',
       '}',
+      /* At 360 the same row needs 61px more than it has, and `Refresh` dropped
+       * below at exactly the point the mode and the toolbar still fit. A 360px
+       * phone keeps its title at 64px instead, tooltip intact. */
+      /* At 360 a selected step needs 413px of a 360px bar: the name, the mode
+       * and four actions do not fit on one line there, and the one that gives
+       * way is the plan name (one press away in the plan index). The actions
+       * are what the bar is for, so the smallest phones keep them. */
+            /* With the name gone the row needs 305px of 360 and the 8px gaps fit,
+       * so the tighter gap was measured unnecessary and removed. */
+      '@media (max-width:400px){.pg-bar-title{display:none}}',
       '.pg-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}'
     ].join('\n');
 

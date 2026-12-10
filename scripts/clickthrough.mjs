@@ -3886,12 +3886,11 @@ check('layout', 'a stacked step pane opens on its edit box, not on its own title
 check('layout', 'the toolbar keeps one row on a phone, before and after a selection', async (ctx) => {
   /* Below 560px the bar used to wrap wherever the next item did not fit, and
    * the item that did not fit was always the last one: measured at 449 the bar
-   * was 81px with `Refresh` alone on the second row, and at 390 selecting a
-   * step added `Delete` and pushed it there again. A row with one button in it
-   * costs 36px of canvas and reads as a layout mistake. */
+   * was 81px with `Refresh` alone on the second row, at 390 selecting a step
+   * added `Delete` and pushed it there again, and at 360 the same happened with
+   * nothing selected. A row with one button in it costs 36px of canvas and
+   * reads as a layout mistake. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.resize(390, 844)
-  await ctx.sleep(200)
   const read = `(function(){
     var bar = document.querySelector('.pg-bar');
     var box = bar.getBoundingClientRect();
@@ -3908,19 +3907,27 @@ check('layout', 'the toolbar keeps one row on a phone, before and after a select
       nameText: title ? title.textContent : null
     };
   })()`
-  const rest = await ctx.evaluate(read)
-  assertEqual(rest.count >= 2, true, 'the bar has no buttons to measure')
-  assert(rest.height <= 50, `the bar is ${rest.height}px on a phone with nothing selected`)
-  assertEqual(rest.lonely, 0, 'a button sits alone on its row')
-  assertEqual(rest.outside, 0, 'a control is off the side of the window')
-  assert(rest.name === rest.nameText, `the truncated title lost its full name: ${rest.name}`)
-  await ctx.click('.pg-node[data-node-id="brief"]')
-  await ctx.sleep(220)
-  const picked = await ctx.evaluate(read)
-  assert(picked.count > rest.count, 'selecting a step added no control, so nothing was measured')
-  assert(picked.height <= 50, `the bar grew to ${picked.height}px once a step was selected`)
-  assertEqual(picked.lonely, 0, 'the new button wrapped onto a row of its own')
-  assertEqual(picked.outside, 0, 'a control is off the side of the window once a step is selected')
+  for (const size of [[360, 640], [390, 844]]) {
+    const label = size[0] + 'x' + size[1]
+    await ctx.resize(size[0], size[1])
+    /* A fresh open per width, so the second measurement starts from a bar with
+     * nothing selected instead of inheriting the first one's selection. */
+    await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+    await ctx.sleep(200)
+    const rest = await ctx.evaluate(read)
+    assert(rest.count >= 2, `the bar has no buttons to measure at ${label}`)
+    assert(rest.height <= 50, `the bar is ${rest.height}px at ${label} with nothing selected`)
+    assertEqual(rest.lonely, 0, `a button sits alone on its row at ${label}`)
+    assertEqual(rest.outside, 0, `a control is off the side of the window at ${label}`)
+    assert(rest.name === rest.nameText, `the truncated title lost its full name at ${label}: ${rest.name}`)
+    await ctx.click('.pg-node[data-node-id="brief"]')
+    await ctx.sleep(220)
+    const picked = await ctx.evaluate(read)
+    assert(picked.count > rest.count, `selecting a step added no control at ${label}, so nothing was measured`)
+    assert(picked.height <= 50, `the bar grew to ${picked.height}px at ${label} once a step was selected`)
+    assertEqual(picked.lonely, 0, `the new button wrapped onto a row of its own at ${label}`)
+    assertEqual(picked.outside, 0, `a control is off the side of the window at ${label} once a step is selected`)
+  }
 })
 
 check('layout', 'the framing row gives its two fields the width of the row', async (ctx) => {
