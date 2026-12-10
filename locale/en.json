@@ -128,6 +128,7 @@
   "editor.dirty": "Unsaved changes",
   "review.title": "Review this plan",
   "review.pending": "Waiting for your decision. The run has not started.",
+  "review.noGoal": "Say what this plan is for, then decide.",
   "review.feedbackLabel": "What should change?",
   "review.noteRequired": "Say what should change first.",
   "review.feedbackPlaceholder": "One line is enough.",

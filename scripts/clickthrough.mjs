@@ -4038,6 +4038,48 @@ check('inspector', 'the draft button waits until a step says something', async (
     'the draft button never came back once a step said something')
 })
 
+check('inspector', 'the review band asks for the goal before it asks for a decision', async (ctx) => {
+  /* Measured on the first screen a person meets (graph=blank): the band read
+   * "Waiting for your decision. The run has not started." over a plan holding
+   * one placeholder step, its note box invited a line that no action could
+   * use, and Approve was the loudest enabled control on the screen. A plan
+   * with no goal has no decision in it: the band says what is missing, and
+   * the decision and its box arrive with the goal. */
+  await ctx.open('view=canvas&graph=blank')
+  await ctx.sleep(200)
+  assertEqual(await ctx.text('.pg-review-pending'), 'Say what this plan is for, then decide.',
+    'a plan with no goal still claimed to be waiting for a decision')
+  assertEqual(await ctx.count('[data-pg="approve"]'), 0,
+    'a plan with no goal offered the decision it cannot support')
+  assertEqual(await ctx.count('[data-pg="keep-planning"]'), 0,
+    'a plan with no goal offered to send it back')
+  assertEqual(await ctx.count('[data-pg="review-note"]'), 0,
+    'the note box was still there, with no action left to spend it on')
+
+  /* The goal row is already open here, so the band has nothing to point at.
+   * Closed, it is the only way back from this row. */
+  await ctx.click('[data-pg="frame-close"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('[data-pg="review-set-goal"]'), 1,
+    'with the goal row closed the band offered no way to write a goal')
+  await ctx.click('[data-pg="review-set-goal"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 1,
+    'the button in the band did not open the goal fields')
+
+  await ctx.fill('[data-pg="frame-start"]', 'The rig is switched on.')
+  await ctx.key('Enter')
+  await ctx.fill('[data-pg="frame-expected"]', 'A release brief the reviewer can sign.')
+  await ctx.key('Enter')
+  await ctx.sleep(320)
+  assertEqual(await ctx.count('[data-pg="approve"]'), 1,
+    'a stated goal did not bring the decision back')
+  assertEqual(await ctx.count('[data-pg="review-note"]'), 1,
+    'a stated goal did not bring the note box back')
+  assertEqual(await ctx.text('.pg-review-pending'), 'Waiting for your decision. The run has not started.',
+    'the band kept saying the goal was missing once it was written')
+})
+
 check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
   /* Measured at 390 before the clamp: the expected result is 474px of sentence
    * in a 286px box, so two thirds of it was an ellipsis — and a phone has no

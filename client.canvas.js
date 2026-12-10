@@ -3861,6 +3861,16 @@ window.__ModuleLoader__.load({
       }, [view]);
 
       const runStatus = doc.run && typeof doc.run.status === 'string' ? doc.run.status : 'review';
+      /* A plan with no stated goal cannot be reviewed: there is nothing to
+       * approve and nothing to send back with a sentence. Measured on the
+       * first screen a person meets, the band read "Waiting for your
+       * decision" over a plan holding one placeholder step, the note box
+       * invited a line that no action could use, and Approve was the
+       * loudest enabled control on the screen. */
+      const goalStated = ['start', 'expectedResult'].every((key) => {
+        const value = doc.meta && doc.meta[key];
+        return typeof value === 'string' && value.trim() !== '';
+      });
       /* Drafting reads the steps, so a plan whose only instruction is still the
        * seed sentence has nothing to draft from. Measured on a brand-new plan:
        * the button sat beside two empty fields, over the placeholder the host
@@ -3967,9 +3977,14 @@ window.__ModuleLoader__.load({
                 'div',
                 { className: 'pg-review-text' },
                 h('span', { className: 'pg-review-title' }, t('review.title')),
-                h('span', { className: 'pg-review-pending' }, t('review.pending'))
+                h(
+                  'span',
+                  { className: 'pg-review-pending' },
+                  goalStated ? t('review.pending') : t('review.noGoal')
+                )
               ),
-              h('input', {
+              goalStated &&
+                h('input', {
                 type: 'text',
                 className: 'pg-review-input',
                 'data-pg': 'review-note',
@@ -3992,6 +4007,21 @@ window.__ModuleLoader__.load({
                   reject();
                 }
               }),
+              /* A band that asks for a decision the plan cannot support
+                 offers the field instead: with the goal row closed there is
+                 nothing else on this screen that says where a goal goes. */
+              !goalStated && !framingOpen
+                ? h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-btn',
+                      'data-pg': 'review-set-goal',
+                      onClick: () => setFramingOpen(true)
+                    },
+                    t('action.goal')
+                  )
+                : null,
               /* The decision sits beside the sentence that explains it. Both
                  buttons used to live at the far end of the toolbar, two rows
                  below this box: measured at 1280 the note box ended at x=1268
@@ -4001,6 +4031,7 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { className: 'pg-review-actions' },
+                goalStated &&
                 h(
                   'button',
                   {
@@ -4021,6 +4052,7 @@ window.__ModuleLoader__.load({
                   },
                   busyCall === 'reject' ? t('action.keeping') : t('action.keepPlanning')
                 ),
+                goalStated &&
                 h(
                   'button',
                   {

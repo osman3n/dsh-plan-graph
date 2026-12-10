@@ -90,7 +90,7 @@ function graphAt(kind, status) {
       { id: 'gate', kind: kind, title: 'Sign off', instruction: 'B', position: { x: 240, y: 0 } }
     ],
     edges: [{ id: 'e1', from: 'start', to: 'gate', kind: 'success' }],
-    meta: { enforcement: 'enforce' },
+    meta: { enforcement: 'enforce', start: 'the suite is green', expectedResult: 'a release' },
     run: { status: status, cursor: kind === null ? null : 'gate', seq: 2, path: [] }
   }
 }
@@ -139,6 +139,19 @@ for (const kind of ['task', 'check', 'decide', 'delegate']) {
   check('review still offers approve', text.indexOf(labels.approve) >= 0, text.slice(0, 300))
   check('review never offers the gate control', text.indexOf(labels.releaseGate) < 0, text.slice(0, 300))
   check('review offers keep planning', text.indexOf(labels.keepPlanning) >= 0, text.slice(0, 300))
+}
+
+/* 4b. a review whose plan states no goal offers no decision: the band has
+ * nothing to decide and says so instead (the driver checks the same state on
+ * the real page, through the real textarea and the real blur commit). */
+{
+  const graph = graphAt('human', 'review')
+  graph.run.cursor = null
+  graph.meta = { enforcement: 'enforce' }
+  const text = paintCanvas(graph)
+  check('a review with no stated goal offers no approve', text.indexOf(labels.approve) < 0, text.slice(0, 300))
+  check('a review with no stated goal offers no keep planning', text.indexOf(labels.keepPlanning) < 0, text.slice(0, 300))
+  check('a review with no stated goal says what is missing', text.indexOf('noGoal') >= 0, text.slice(0, 300))
 }
 
 /* 5. a finished run offers neither */
