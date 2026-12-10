@@ -50,9 +50,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   the title yields to 112px, or 64px with `Delete` present, keeping its full name in a
   tooltip. Measured 45px at 390, 449, 760 and 1280 in both states; the separator dots are
   painted between spans so a hidden fact cannot leave one behind.
-  Below 400px the plan name steps out of the line too: a 360px phone asks
-  413px of a row holding a name, a mode and four actions, and the actions
-   are what the bar is for.
+  Below 386px the plan name steps out of the line too: a 360px phone asks
+  more than the row has for a name, a mode and four actions, and the actions
+  are what the bar is for. The boundary is the measured one — the row holds
+  the name at 386 and wraps at 384.
 - **A stacked step pane opens on its edit box instead of its own title.** Under 960px the pane
   is capped at 44% of the body, which at 449x700 left it 169px of a 434px sheet: measured,
   the instruction box began at 661px and ended at 740px, so the one field the pane exists for

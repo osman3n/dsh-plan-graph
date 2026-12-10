@@ -617,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2158 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4752 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 4747 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1068 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 448 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1634,12 +1634,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   so a hidden fact takes its separator with it. Proved red by deleting the
   `:has([data-pg="delete"])` rule, which reported `the bar grew to 81px
   once a step was selected`.
-  A 360px phone needed one step further: a selected step wants 413px there,
-  so below 400px the plan name leaves the line — the four actions and the
-  mode keep it, and the name is one press away in the plan index. The check
-  now measures 360 and 390, each from a fresh open, and reported `the bar
-  grew to 81px at 360x640 once a step was selected` when the 64px title was
-  put back.
+  A 360px phone needed one step further: a selected step wants more than the
+  row has, so below 386px the plan name leaves the line — the four actions
+  and the mode keep it, and the name is one press away in the plan index.
+  That boundary is measured, not chosen: the row holds the name at 386px and
+  wraps at 384. The check measures 360, 375, 385 and 390 from a fresh open
+  each, requires the name at 390 and requires it absent at the three
+  narrower widths, and reported `the bar grew to 81px at 360x640 once a step
+  was selected` when the 64px title was put back, and `the plan name is
+  missing at 390, where the row has room for it` when the boundary was
+  widened to 400.
 - **A stacked step pane opens on the work, not on its title.** Under 960px the
   pane stops being a column and becomes a sheet, capped at 44% of the body. At
   449x700 that was 169px of a 434px pane, and the instruction box — the field
