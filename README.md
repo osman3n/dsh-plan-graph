@@ -617,12 +617,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2163 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 4755 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1068 | The node and edge inspector. |
+| `client.canvas.js` | 4795 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 1080 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 452 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 454 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 178 each, in 177 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 179 each, in 178 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1171,7 +1171,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 115 checks that click the toolbar
+  boots the same page and drives it through CDP: 116 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1632,6 +1632,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the dialog only ever widens; it reported `the dialog leaves 16px on the left at
   600px` before the assertions were scoped and failed outright with the fixed
   margin restored.
+
+- **A plan decision waits for the text the pane is holding.** Approving sends
+  the document, and the instruction box in the pane keeps its text locally until
+  it is committed: measured on the review route with a sentence typed into a
+  step, Approve and Submit were both live and both primary, and the press sent a
+  document that did not contain the sentence. The box now reports whether it is
+  holding text back, and Approve and Keep planning wait while any box does, with
+  the reason in their `title` (`Save the step you are editing first.`). A
+  disabled primary also drops its brand fill, because a 45% veil over the
+  loudest button on the row read as *the loud one* while being the one thing
+  that did nothing. The check types into a box, requires both buttons disabled
+  with that sentence, presses Submit and requires both released with the
+  sentence gone; cutting the report fails it with `Approve could be pressed over
+  text that was never written to the plan`.
 - **The mode chip says what the mode means.** The bar printed `Enforce` or
   `Advisory` and nothing else, and the two words are promises about what a
   gate does — one denies a tool outside the step's allowlist, the other only
@@ -2131,7 +2145,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 115 controls, each pressed and checked against the host
+npm run clickthrough    # 116 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

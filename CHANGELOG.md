@@ -7,6 +7,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A driver check that holds the plan decision to the text a pane is holding.** It types
+  into a step's box, requires both decision buttons disabled with the reason, presses Submit
+  and requires both released.
 
 - A driver check that a stated goal is readable and that the fields appear only
   when asked, proved red in both directions.
@@ -137,6 +140,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- **A plan decision could drop what the pane was holding.** Approve sends the document, and a
+  step's instruction box keeps its text locally until it is committed: with a sentence typed
+  into a step, approving sent a document that did not contain it, without a word. Approve and
+  Keep planning now wait while any box holds text back, and say why in their `title`. A
+  disabled primary also drops its brand fill, so it reads as waiting instead of as the loudest
+  control on the row.
 - **The overlay dialog no longer spends a phone's width on its own margin.** It was 88px
   narrower than the window at every size; at 360 that left a 272px dialog inside 40px of
   scrim padding, so the canvas lost 72px and the plan name shrank to nothing. The margin is
