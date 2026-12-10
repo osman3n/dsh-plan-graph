@@ -117,6 +117,9 @@ window.__ModuleLoader__.load({
   font-size: 10px; line-height: 1; color: var(--pg-text-dim);
 }
 .pg-insp-connect { display: flex; gap: 6px; align-items: center; }
+/* The picker is the last row of the connections section, not a section of
+ * its own: it keeps the section's rhythm instead of adding a second heading. */
+.pg-insp-connect-row { display: flex; flex-direction: column; gap: 4px; margin-top: 2px; }
 .pg-insp-connect select { flex: 1 1 auto; min-width: 0; }
 .pg-insp-connect button { flex: none; }
 .pg-insp-row { display: flex; gap: 8px; }
@@ -700,18 +703,18 @@ window.__ModuleLoader__.load({
          * disclosures and this row, where it was the tallest thing in the
          * bottom third of the pane. It is the Delete row's title on the
          * canvas now, which is where Delete lives. */
-        h(ConnectField, {
-          t: t,
+        h(ConnectionsField, {
+        t: t,
+        wires: props.wires,
+        onSelectEdge: props.onSelectEdge,
+        /* The picker belongs to the list: same topic, same heading. */
+        connect: {
           targets: props.connectTargets,
           canConnect: props.canConnect,
           edgeLimit: props.edgeLimit,
           onConnect: (toId) => props.onConnect(node.id, toId)
-        }),
-        h(ConnectionsField, {
-          t: t,
-          wires: props.wires,
-          onSelectEdge: props.onSelectEdge
-        }),
+        }
+      }),
       );
     }
 
@@ -735,14 +738,6 @@ window.__ModuleLoader__.load({
        * so. Measured with the label: `LABEL -> pg-wires` dangled, which a
        * reader sees as an unnamed list and nobody else sees at all. */
       const heading = h('span', { className: 'pg-insp-label', id: 'pg-wires' }, t('editor.connections'));
-      if (!from.length && !to.length) {
-        return h(
-          'div',
-          { className: 'pg-insp-field' },
-          heading,
-          h('span', { className: 'pg-insp-hint' }, t('editor.noConnections'))
-        );
-      }
       const row = (wire, mark) =>
         h(
           'button',
@@ -767,10 +762,17 @@ window.__ModuleLoader__.load({
               : t('edgeKind.' + wire.kind)
           )
         );
+      /* One heading for one topic. The rows that show the connections already
+       * there and the picker that adds one were two `.pg-insp-field` blocks with
+       * two labels fifteen pixels apart, which read as two unrelated sections
+       * and asked the reader to work out that the picker belonged to the list. */
       return h(
         'div',
         { className: 'pg-insp-field', role: 'group', 'aria-labelledby': 'pg-wires' },
         heading,
+        from.length || to.length
+          ? null
+          : h('span', { className: 'pg-insp-hint' }, t('editor.noConnections')),
         from.length
           ? h(
               'div',
@@ -786,6 +788,9 @@ window.__ModuleLoader__.load({
               h('span', { className: 'pg-insp-wires-head' }, t('editor.goesTo')),
               to.map((wire) => row(wire, '\u2192'))
             )
+          : null,
+        props.connect
+          ? h(ConnectField, Object.assign({ key: 'connect', label: false, t: t }, props.connect))
           : null
       );
     }
@@ -814,6 +819,13 @@ window.__ModuleLoader__.load({
        * why. The canvas already has the sentence, so the pane prints it instead
        * of going quiet. */
       if (props.canConnect === false) {
+        if (props.label === false) {
+          return h(
+            'span',
+            { className: 'pg-insp-hint' },
+            t('error.PLAN_GRAPH_TOO_MANY_EDGES', { count: props.edgeLimit })
+          );
+        }
         return h(
           'div',
           { className: 'pg-insp-field' },
@@ -826,6 +838,9 @@ window.__ModuleLoader__.load({
        * enable are two controls that cannot act, which is the thing this
        * whole pass removes. Say the sentence and stop. */
       if (!free.length) {
+        if (props.label === false) {
+          return h('span', { className: 'pg-insp-hint' }, t('editor.allLinked'));
+        }
         return h(
           'div',
           { className: 'pg-insp-field' },
@@ -833,10 +848,13 @@ window.__ModuleLoader__.load({
           h('span', { className: 'pg-insp-hint' }, t('editor.allLinked'))
         );
       }
+      /* The section above already carries a heading, so this row introduces
+       * no second one: the select is named for a reader who lands on it. */
+      const labelled = props.label === false ? null : h(Label, { id: 'pg-connect-to' }, t('editor.connectTo'));
       return h(
         'div',
-        { className: 'pg-insp-field' },
-        h(Label, { id: 'pg-connect-to' }, t('editor.connectTo')),
+        props.label === false ? { className: 'pg-insp-connect-row' } : { className: 'pg-insp-field' },
+        labelled,
         h(
           'div',
           { className: 'pg-insp-connect' },
@@ -848,6 +866,7 @@ window.__ModuleLoader__.load({
               {
                 id: 'pg-connect-to',
                 className: 'pg-insp-select',
+                'aria-label': t('editor.connectTo'),
                 'data-pg': 'connect-to',
                 value: choice,
                 onChange: (event) => setChoice(event.target.value)

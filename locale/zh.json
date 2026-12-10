@@ -77,7 +77,7 @@
   "editor.title": "计划图",
   "editor.edgeInspector": "连接详情",
   "editor.connectTo": "连到另一步",
-  "editor.connectPick": "选一步……",
+  "editor.connectPick": "选一步连过去……",
   "editor.connections": "连线",
   "editor.comesFrom": "来自",
   "editor.goesTo": "去往",

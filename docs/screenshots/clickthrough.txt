@@ -1,4 +1,4 @@
-plan-graph click-through — 116 checks
+plan-graph click-through — 117 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -76,6 +76,7 @@ PASS  keyboard · the legend can be moved without a pointer
 PASS  keyboard · Enter presses the control that has focus
 PASS  inspector · a menu in the pane reads as a menu, in both panes
 PASS  inspector · a connection can be made without dragging a port
+PASS  inspector · the connections a step has and the way to add one are one section
 PASS  inspector · a step lists the connections it already has, and pressing one opens it
 PASS  inspector · a step pointed at every other step is told so instead of shown a dead picker
 PASS  inspector · the pane offers no Delete of its own, and the bar one still works
@@ -117,4 +118,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-116/116 passed
+117/117 passed

@@ -2999,6 +2999,31 @@ check('inspector', 'a connection can be made without dragging a port', async (ct
     'the second visit to the picker wrote a connection by itself')
 })
 
+check('inspector', 'the connections a step has and the way to add one are one section', async (ctx) => {
+  /* The pane printed "Connect to another step" as one field and "Connections"
+   * as the next, fifteen pixels apart: two headings, two blocks, one topic, and
+   * a reader left to work out that the picker belonged to the list above it.
+   * The picker is now the last row of the connections group. */
+  await ctx.open('view=node&graph=monkey-testing&node=triage')
+  const shape = await ctx.evaluate(`(function(){
+    var wrap = document.querySelector('[data-pg="connect-to-wrap"]');
+    if (!wrap) return { missing: true };
+    var group = wrap.closest('.pg-insp-field');
+    var select = document.querySelector('[data-pg="connect-to"]');
+    return {
+      inGroup: !!group && group.getAttribute('role') === 'group' && group.getAttribute('aria-labelledby') === 'pg-wires',
+      headings: document.querySelectorAll('label[for="pg-connect-to"]').length,
+      name: select ? select.getAttribute('aria-label') : null,
+      groups: document.querySelectorAll('.pg-insp-field[role="group"]').length
+    };
+  })()`)
+  assert(!shape.missing, 'the picker is gone from the pane')
+  assert(shape.inGroup, 'the picker is not inside the connections group')
+  assertEqual(shape.headings, 0, 'the picker grew a second heading of its own')
+  assert(shape.name && !/^editor\./.test(shape.name), `the picker lost its accessible name: ${shape.name}`)
+  assertEqual(shape.groups, 1, 'the pane draws more than one named group')
+})
+
 check('inspector', 'a step lists the connections it already has, and pressing one opens it', async (ctx) => {
   /* The pane could add a connection and never list one. Seeing or changing an
    * existing wire meant finding a 1.5px line on the canvas -- and the same

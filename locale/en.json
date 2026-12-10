@@ -77,7 +77,7 @@
   "editor.title": "Plan graph",
   "editor.edgeInspector": "Connection details",
   "editor.connectTo": "Connect to another step",
-  "editor.connectPick": "Pick a step…",
+  "editor.connectPick": "Pick a step to connect to…",
   "editor.connections": "Connections",
   "editor.comesFrom": "Comes from",
   "editor.goesTo": "Goes to",
