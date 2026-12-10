@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5183 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5225 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1213,6 +1213,15 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   plan that opened has one step, named `New step`. Red: forcing the fallback gave
   `the editor opened a plan the person did not just make: expected 1, got 7`.
   Scripting the whole first run found it; reading the check would not have.
+- **A refusal names the step, so the refusal is the way to it.** Save on a plan
+  whose new step has no instruction printed `node "new-step" needs an instruction`
+  and stopped there: the id was a name to hunt for in a picture you cannot search,
+  and the box that clears it was two presses away behind a card. Each problem the
+  canvas raises now carries the step it is about, and the banner prints those
+  lines as buttons: pressing one selects that step and puts the caret in its
+  instruction box. Measured from another step, the press moved the selection and
+  the caret landed in a `TEXTAREA` inside the pane. Red, by turning the button
+  back into a label: `the step problem is not a way to that step: expected 1, got 0`.
 - **A refusal reaches the turn card as a sentence, with its values filled in.**
   The card is the one surface that lives in the conversation rather than in a
   window, and it was the only one that printed templates: a failed read showed

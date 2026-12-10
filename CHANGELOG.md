@@ -7,6 +7,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **A refusal you can act on.** Each problem the canvas raises now carries the
+  step it is about, and the validation banner prints those lines as buttons that
+  select the step and put the caret in the instruction box that clears it.
 - **A guard against a key written twice.** `JSON.parse` keeps the last of two
   identical keys and says nothing, and that has already cost one live sentence:
   a badge named `editor.waiting` collided with the banner that reports a stalled
