@@ -44,6 +44,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- **The goal button says what pressing it does.** It is only ever on screen when the
+  plan already states a goal, and it opens the two fields that change it, so it reads
+  `Edit goal` rather than naming the thing it edits.
 - **The pane's two disclosures look like the controls they are.** Their words and
   their caret were pushed to opposite ends of the pane, 196px apart, and neither row
   reacted to a pointer; the caret now sits beside its word and both rows answer a hover.
