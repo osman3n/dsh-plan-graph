@@ -3881,6 +3881,53 @@ check('inspector', 'the two disclosures in the pane are drawn the same way', asy
   assertEqual(look.box.border, 0, 'the AI block still paints a box around its own row')
 })
 
+check('inspector', 'both pane disclosures read as the controls they are', async (ctx) => {
+  /* Both toggles laid their words and their caret out with `space-between`
+   * across the whole 277px pane, so a caret sat 200-odd pixels from the words
+   * it belonged to and the row read as two ends of a line rather than as one
+   * control. Neither had a hover state either, so a 100%-wide button looked
+   * exactly like the plain `Connections` heading below it. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  const look = await ctx.evaluate(`(function(){
+    function parts(toggleSel, caretSel){
+      var b = document.querySelector(toggleSel);
+      if (!b) return null;
+      var caret = b.querySelector(caretSel);
+      var label = b.firstElementChild;
+      if (!caret || !label) return null;
+      var cs = getComputedStyle(b);
+      /* Chrome normalises flex-start to flow-start here, so compare the meaning
+       * rather than the spelling. */
+      var justify = cs.justifyContent === 'flow-start' ? 'flex-start' : cs.justifyContent;
+      return { gap: Math.round(caret.getBoundingClientRect().left - label.getBoundingClientRect().right),
+               cursor: cs.cursor, justify: justify };
+    }
+    function hasHover(cls){
+      var found = false;
+      [].slice.call(document.styleSheets).forEach(function (sheet) {
+        var rules;
+        try { rules = sheet.cssRules; } catch (err) { return; }
+        [].slice.call(rules || []).forEach(function (rule) {
+          if (rule && rule.selectorText && rule.selectorText.indexOf('.' + cls + ':hover') >= 0) found = true;
+        });
+      });
+      return found;
+    }
+    return { ai: parts('.pg-insp-ai-toggle', '.pg-insp-ai-caret'),
+             more: parts('.pg-insp-more-toggle', '.pg-insp-caret'),
+             aiHover: hasHover('pg-insp-ai-toggle'), moreHover: hasHover('pg-insp-more-toggle') };
+  })()`)
+  assert(look.ai && look.more, 'a disclosure is missing from the pane')
+  assert(look.ai.gap >= 0 && look.ai.gap < 12, `the AI caret sits ${look.ai.gap}px from the word it belongs to`)
+  assert(look.more.gap >= 0 && look.more.gap < 12, `the details caret sits ${look.more.gap}px from its word`)
+  assertEqual(look.ai.justify, 'flex-start', 'the AI row still pushes its two ends apart')
+  assertEqual(look.more.justify, 'flex-start', 'the details row still pushes its two ends apart')
+  assertEqual(look.ai.cursor, 'pointer', 'the AI disclosure does not say it can be pressed')
+  assertEqual(look.more.cursor, 'pointer', 'the details disclosure does not say it can be pressed')
+  assert(look.aiHover, 'hovering the AI disclosure changes nothing')
+  assert(look.moreHover, 'hovering the details disclosure changes nothing')
+})
+
 check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
   /* Measured at 390 before the clamp: the expected result is 474px of sentence
    * in a 286px box, so two thirds of it was an ellipsis — and a phone has no
