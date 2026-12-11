@@ -193,8 +193,8 @@ window.__ModuleLoader__.load({
       'card.blockedHeadline': 'Stopped the plan graph',
       'card.blocked': 'Blocked at {node}',
 
-      'empty.noGraphs': 'No plan graphs yet.',
-      'empty.noGraphsBody': 'Turn the mode on and ask for a plan, or open a stored graph.',
+      'empty.noGraphs': 'No plans yet.',
+      'empty.noGraphsBody': 'A plan is the steps an agent will take, in order. Turn Graphy on in the composer, or start one here.',
       'loading.graph': 'Loading the plan graph…',
 
       'error.PLAN_GRAPH_INVALID': 'The plan has {count} problem(s). Fix them, then save or approve it.',
@@ -410,8 +410,8 @@ window.__ModuleLoader__.load({
       'card.blockedHeadline': '停下了计划图',
       'card.blocked': '卡在 {node}',
 
-      'empty.noGraphs': '还没有计划图。',
-      'empty.noGraphsBody': '开启该模式并请求一份计划，或打开一张已保存的图。',
+      'empty.noGraphs': '还没有计划。',
+      'empty.noGraphsBody': '计划就是 agent 要按顺序完成的步骤。在输入框里打开 Graphy，或在这里新建一份。',
       'loading.graph': '正在加载计划图…',
 
       'error.PLAN_GRAPH_INVALID': '计划还有 {count} 处问题。先修好，再保存或通过。',

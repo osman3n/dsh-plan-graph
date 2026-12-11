@@ -4606,6 +4606,22 @@ check('launcher', 'deleting a plan takes two presses, says so in between, and of
   assertEqual(payload && payload.graphId, 'monkey-testing', 'the wrong plan was discarded')
 })
 
+check('launcher', 'the first screen says what a plan is and where Graphy is turned on', async (ctx) => {
+  /* The empty state said "Turn the mode on and ask for a plan, or open a stored
+   * graph." -- a place to turn it on that was never named, and no definition of
+   * the one concept the product exists to explain. Measured on that revision:
+   * twelve words, none of which a new reader could act on. The substitution
+   * drops "plan graph" for "plan" everywhere the sentence reaches the screen.
+   * Both halves are asserted so a rewording cannot drift back into a dead end. */
+  await ctx.open('view=launcher&launcher=empty')
+  const headline = await ctx.text('.pgx-note')
+  const detail = await ctx.text('.pgx-detail')
+  assertEqual(headline.trim(), 'No plans yet.', `the empty headline is not the table sentence: ${headline}`)
+  assert(/steps an agent will take/i.test(detail), `the first screen does not say what a plan is: ${detail}`)
+  assert(/in the composer/i.test(detail), `the first screen says to turn the mode on nowhere: ${detail}`)
+  assertEqual(await ctx.count('[data-pg="note-primary"]'), 1, 'the first screen offers no way to start')
+})
+
 check('launcher', 'New plan submits a fresh draft and opens it', async (ctx) => {
   await ctx.open('view=launcher&launcher=empty')
   assertEqual(await ctx.count('[data-pg="note-primary"]'), 1, 'the empty state offers no way to start')
