@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5247 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5255 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2251,6 +2251,23 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   "add-node,more"`. The row's geometry is unaffected: the same check that
   measured `Refresh` at rest still reads the same coordinates before and after a
   selection.
+- **The goal row is an edit, not a billboard.** The bar carried `Start` and
+  `Expected result` at all times: 39px of every screen restating two sentences
+  the plan's own first step already says one band lower, with an `Edit goal`
+  button as the only door to changing them. `node scripts/clickthrough.mjs`
+  now measures the row at rest as absent (`.pg-frame` 0 on the review route at
+  1280, 390 and 360), the canvas starting at y=92 instead of 131 and 708px tall
+  instead of 669, and the row as present only after the overflow menu's `Edit
+  goal` — where the same check reads the two stored sentences back. A plan with
+  no goal still opens the row on arrival, because there is nothing to read
+  instead. Two defects surfaced while the guards were being repaired: at 390
+  the second field drew 96px of input because `Done` claimed the line first
+  (a 240px flex basis, and full rows below 560, put it at 286px with the label
+  one pixel off its field), and the sheet check had stopped proving anything —
+  the taller canvas left the 472px sheet with nothing to scroll, so it now
+  opens the step's details first and measures 167px of scroll with the way out
+  still inside the sheet. Proved red by forcing the row back on: `the goal is
+  not on the bar until someone asks to change it` failed, 3 failed of 25.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It

@@ -61,6 +61,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The plan's `Start` and `Expected result` are no longer a band on the editor.
+  The row cost 39px on every screen to restate what the first step already
+  says, and its `Edit goal` button took you to the only place they could be
+  changed. It now appears only while it is being edited: the overflow menu's
+  `Edit goal` opens it, `Done` puts it away, and a plan with no goal still
+  opens it on arrival. At 1280 the canvas starts at y=92 instead of 131 and is
+  708px tall instead of 669.
+
 - `Refresh` no longer shares a cluster with `Approve`. It was the rightmost
   control on the row, 71px past the primary, so the bar read as one sentence
   about what happens to the plan: "Approve, Refresh". The end group now holds
@@ -284,6 +292,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Removed
 
+- The read-only goal line and its CSS (`pg-frame-value`, the `:has()` sizing
+  that hung off it, and the three rules that only made sense for a wrapped
+  span). Both fields are edits now, so the row has one shape instead of two.
+
 - **The panes carried their own Delete, so one screen showed three.** The node
   pane and the edge pane each painted a Delete one row under the fields, and the
   toolbar painted one too — in `view=node` two of them were on screen at once,
@@ -293,6 +305,15 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+
+- At 390px the second goal field drew 96px of input, because the row let it
+  share a line with `Done` and the button took its width first. It asks for a
+  240px basis now and takes a full row below 560: 338px and 286px of field at
+  390, with each label one pixel off its own field.
+- The sheet check that proves the way out cannot be scrolled off had stopped
+  proving anything: with the goal band gone the 472px sheet had room for a
+  408px step, so it scrolled 0px. It opens the step's details first now (167px
+  of scroll) and still finds the close row inside the sheet.
 
 - `Keep planning` can be reached by keyboard while it waits for a sentence. It
   was `disabled` until the note box had text, and a disabled button is not in the
