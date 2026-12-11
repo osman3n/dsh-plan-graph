@@ -66,6 +66,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The `⋯` menu reads in three groups instead of one list: history
+  (`Undo`, `Redo`), then the plan (`Edit goal`, and `Delete step` when a step is
+  picked), then the view (`Auto-layout`, `Fit to view`, the zoom stepper, the
+  legend toggle). Its 22px stepper buttons are 24px now, the floor every other
+  control in the file meets. A phone still hides the stepper below 560, where
+  the canvas is pinched instead.
 - `Approve` stays in the tab order while the step pane holds a sentence back,
   announces itself as unavailable, and answers a press with the reason instead
   of doing nothing. The reason lived in a `title` on a disabled button, which

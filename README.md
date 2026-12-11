@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5322 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5327 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 470 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1191,7 +1191,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 141 checks that click the toolbar
+  boots the same page and drives it through CDP: 142 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2570,12 +2570,26 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `tests/locale-parity.mjs` now counts every key in all four tables and fails
   with `locale/en.json writes the same key twice: editor.waitingOnYou x2`.
 
+- **One menu, three kinds of change.** The `⋯` menu listed Undo, Redo, Fit to
+  view, Edit goal, Auto-layout, the zoom stepper and the legend toggle in one
+  column with a single separator after the history pair, so a row that rewrites
+  a plan's history sat directly above a row that only changes what you are
+  looking at. It reads in three groups now — `Undo, Redo` | `Edit goal` (and
+  `Delete step` when a step is picked) | `Auto-layout, Fit to view, zoom,
+  legend` — and the stepper's buttons went from 22px to 24px, the floor the
+  rest of this file meets. The phone rule is kept on purpose: below 560 the
+  stepper is hidden because a phone pinches the canvas, and the check asserts
+  that too. `the menu reads in groups, and its stepper clears 24px` pins the
+  order as a list of tokens, proved both ways: putting `Fit to view` back above
+  `Edit goal` fails with `got
+  "undo,redo,sep,fit,goal-edit,auto-layout,zoom,legend-visibility"`.
+
 All of that is executable rather than asserted:
 
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 141 controls, each pressed and checked against the host
+npm run clickthrough    # 142 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
