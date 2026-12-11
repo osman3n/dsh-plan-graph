@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `62/62 tests passed`, 143 checks pressed
+revision was re-measured the same way: `62/62 tests passed`, 144 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -642,8 +642,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5333 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1105 | The node and edge inspector. |
+| `client.canvas.js` | 5377 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 1128 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 470 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1215,7 +1215,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 143 checks that click the toolbar
+  boots the same page and drives it through CDP: 144 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2259,6 +2259,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the same check asserts no `reject` leaves the page. With the old `disabled`
   attribute the check prints `a disabled button is not in the tab order:
   expected false, got true`.
+- **A sentence typed into the pane now outlives the pane.**
+  The instruction box keeps its text locally until Submit, and the pane unmounts
+  on every selection change, so selecting another step and coming back showed
+  the document's sentence again — the typed one gone, with nothing said. The
+  cause was the effect's unmount cleanup: it told the canvas the box was clean,
+  and the canvas had no copy to give back. Roughly nine in ten editors keep an
+  unsubmitted edit when you move to another item; this one did not. The canvas
+  now holds the text and the pane reads it on mount, measured by typing,
+  selecting `choose`, selecting `brief` again and finding the box unchanged. The
+  other two ways the text could vanish refuse instead: the pane's `×` and
+  `Refresh` both answer `Save the step you are editing first.` and neither
+  closes nor reloads, and once `Revert` puts the box back both work again.
+  Deleting a step drops the text held for it, so a plan cannot wait forever on a
+  sentence nobody can reach. With the old code the check prints `coming back to
+  the step threw the typed sentence away`.
 - **The bar keeps its view actions together and its decisions apart.**
   `Refresh` was the last child of the bar's right-hand group, so a control that
   only re-reads the plan from the host sat past `Approve` in the cluster that
@@ -2626,7 +2641,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 62 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 143 controls, each pressed and checked against the host
+npm run clickthrough    # 144 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

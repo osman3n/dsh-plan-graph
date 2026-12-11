@@ -322,6 +322,13 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- **The pane lost a typed sentence on every selection change.** The instruction
+  box held its text locally and the pane unmounts when the selection moves, so
+  the text was gone on return with no word said; the unmount cleanup told the
+  canvas the box was clean. The canvas now holds the text, the pane reads it
+  back on mount, and the pane's `×` and `Refresh` refuse to close or reload
+  over it (`Save the step you are editing first.`) until it is submitted or
+  reverted. Deleting a step drops the text held for it.
 
 - The overflow menu painted two zoom buttons that its own arrow keys stepped over.
   They carried no `role="menuitem"`, so the menu reported six items while painting

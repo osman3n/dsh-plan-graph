@@ -852,6 +852,7 @@ entry as open.
 | 5A | a refusal looks like a refusal and can be read in full | PASS (both outcomes were rgb(129,133,140); the 80-character refusal showed 35% of itself at four widths) |
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
+| 5p1 | a sentence typed into the pane survives a selection change, and the two exits that would drop it refuse | PASS (the unmount cleanup was what lost it; before, the box showed the document's sentence again) |
 | 7m | no control in the goal row sits alone on its own line | PASS (below 960 the row wrapped to 107px with `Close` alone; 73px now, 39px unchanged at 1600) |
 | 7o | the legend drops its key line where no keyboard can press it | PASS (at 390 the folded panel was 218x82 and is 83x38; unchanged at 1280) |
 | 7n | the review band's answers sit beside the box they answer | PASS (at 760 they were alone on a second line with 366px empty to their left; 180px each at 390 now) |
