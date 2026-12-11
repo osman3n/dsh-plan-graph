@@ -4618,6 +4618,30 @@ check('layout', 'a 1280px window still shows the whole plan', async (ctx) => {
   assert(at1280 <= 1, `${at1280} of 7 cards are off screen in a 1280px window`)
 })
 
+check('layout', 'the off-screen notice comes and goes with the geometry it describes', async (ctx) => {
+  /* `README.md` said a seven-step plan cannot be shown "below about 1300px".
+   * Measured on this route, at 900x800 the viewport is 53px short and the notice
+   * is there; at 950 it is 3px, below the notice's threshold; at 1024 the plan
+   * fits with room and the notice is gone. The notice is not decoration, so both
+   * answers are pinned — a standing apology is as wrong as a silent crop. */
+  const look = async (width, height) => {
+    await ctx.resize(width, height)
+    await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+    return ctx.evaluate(`(function(){
+      var view = document.querySelector('.pg-viewport');
+      return {
+        notice: document.querySelectorAll('[data-pg="clipped"]').length,
+        over: view === null ? -1 : Math.round(view.scrollWidth - view.clientWidth)
+      };
+    })()`)
+  }
+  const cut = await look(900, 800)
+  assertEqual(cut.notice, 1, 'a 900px window cuts the plan and says nothing about it')
+  assert(cut.over > 40, `the viewport is only ${cut.over}px short at 900, so the notice proves nothing`)
+  const fits = await look(1024, 800)
+  assertEqual(fits.notice, 0, 'a 1024px window fits the plan and still carries the notice')
+})
+
 check('layout', 'a narrow window stacks the pane, or covers the canvas when there is no height', async (ctx) => {
   /* Below 960px there is no width left to give the canvas, so the pane moves
    * under it — and below 830px of height even that stops working: measured at

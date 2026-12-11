@@ -32,6 +32,22 @@ const HEX = /#[0-9a-fA-F]{3,8}\b/g
 const hex = css.match(HEX) || []
 check('no chunk stylesheet carries a hex colour', hex.length === 0, [...new Set(hex)].join(' '))
 
+/* Hex is one way to write a colour. `rgba()` is another, and a hex-only guard
+ * waved three of them through: the two panel shadows and the overlay scrim. They
+ * are alpha values rather than hues, which is why they survive, but "which ones
+ * survive" has to be a list the test holds, not a hole in the regex. */
+const CODE = css.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^\s*\/\/.*$/gm, ' ')
+const FUNCTIONAL = /(?:rgba?|hsla?|oklch|lab)\([^)]*\)/g
+const ALLOWED_LITERALS = new Set(['rgba(0,0,0,0.16)', 'rgba(15,17,21,0.34)'])
+const literals = [...new Set(CODE.match(FUNCTIONAL) || [])]
+const unlisted = literals.filter((value) => !ALLOWED_LITERALS.has(value))
+check('the only colour literals are the three alpha values with no token', unlisted.length === 0,
+  unlisted.join(' '))
+
+const README_TEXT = readFileSync(join(ROOT, 'README.md'), 'utf8')
+check('the readme names the exception next to the claim', /Three alpha values are the/.test(README_TEXT),
+  'the colour paragraph claims every surface names a token without allowing for the three literals')
+
 const ALIAS = new Set([...css.matchAll(/var\((--dsw-alias-[a-z0-9-]+)\)/g)].map((m) => m[1]))
 check('the aliases used are the ones the document counts', ALIAS.size === 17,
   `${ALIAS.size} distinct: ${[...ALIAS].sort().join(' ')}`)

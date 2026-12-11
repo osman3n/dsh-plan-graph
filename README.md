@@ -124,7 +124,7 @@ capture.
 The demo run regenerates the fourteen PNGs and leaves `git status` empty: they
 are byte-for-byte the ones in the repository, so the pictures in this file are
 what the current code draws and not a snapshot someone forgot to refresh. This
-revision was re-measured the same way: `61/61 tests passed`, 142 checks pressed
+revision was re-measured the same way: `61/61 tests passed`, 143 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -248,10 +248,14 @@ seven the file still had. Both homes now ask once. On a dirty plan the head
 grows one button, `Discard changes and leave`, and `Escape` arms it rather than
 the leaving; a clean plan shows nothing, because there is nothing to ask.
 
-**It takes its colours from the app, in both palettes.** Nothing here hardcodes
-a colour: every surface names a `--dsw-*` token, so switching the app to dark
-switches the editor with it — the card ring, the edge strokes, the chip hues and
-the legend follow without a second stylesheet. `docs/screenshots/13-canvas-dark.png`
+**It takes its colours from the app, in both palettes.** Nothing here picks a
+hue of its own: every surface names a `--dsw-*` token, so switching the app to
+dark switches the editor with it — the card ring, the edge strokes, the chip hues
+and the legend follow without a second stylesheet. Three alpha values are the
+whole exception, and they are not colours: the two panel shadows and the scrim
+behind the overlay need translucency the alias set does not offer, so they stay
+`rgba()` literals. `tests/colours.mjs` allows exactly those three strings and
+fails on any fourth, which is what a hex-only guard was missing. `docs/screenshots/13-canvas-dark.png`
 is the same fixture as `01-canvas-running.png` for exactly that comparison.
 
 One exception is deliberate. The smallest labels do not use the host's
@@ -544,11 +548,15 @@ a six-pixel dot is not a sentence.
 
 ![The plan-graph switch beside the composer, armed](docs/screenshots/10-launcher-pill.png)
 
-**A narrow window that admits it.** Below about 1300px a seven-step plan cannot be shown
-at the 55% floor where card titles are still readable. Rather than shrink the text into a
-smear, the editor keeps the plan legible and says in the corner that part of it is off
-screen; pressing that says it shows the rest. Above 1300px the hint is not there, because
-nothing is hidden — it is a statement about geometry, and geometry can make it false.
+**A narrow window that admits it.** A seven-step plan does not fit every window.
+Measured on the full-window canvas: at 900x800 the viewport is 53px short and cards run
+past its right edge, so the editor keeps the plan at the 55% floor where titles stay
+readable and says in the corner that part of it is off screen; pressing that fits the
+whole plan. By 950 the overflow is 3px and the notice is gone, and at 1024 the plan fits
+with room. The embedded overlay is narrower than the window around it, so the same fixture
+still clips at 1000px — which is the size `11-narrow-window.png` uses rather than the
+1280px an earlier draft claimed. The notice is a statement about geometry, and geometry
+makes it false again as soon as the window grows.
 
 ![A 1280px window with the overflow hint in the corner](docs/screenshots/11-narrow-window.png)
 
@@ -1194,7 +1202,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 142 checks that click the toolbar
+  boots the same page and drives it through CDP: 143 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2458,10 +2466,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   its 55% legibility floor and the tail of a long plan sat behind the pane, and at 390px
   the pane filled the dialog and the canvas measured zero width. There are now media
   queries that give the canvas width back (1380px, 1100px) and then, when there is none
-  left to give, stack the pane under it (960px). Below about 1300px a seven-step plan
-  still cannot fit legibly, so the editor says so in the corner rather than silently
-  cropping — and the same three sizes run in the click-through, because a stylesheet
-  cannot tell you whether the cards are actually inside the viewport.
+  left to give, stack the pane under it (960px). A seven-step plan fits the
+  full-window canvas from about 950px and the embedded overlay from 1024px of window; where
+  it does not fit, the editor says so in the corner rather than silently cropping, and the
+  click-through pins both answers — the notice at 900 with 53px of overflow, and its
+  absence at 1024 — because a stylesheet cannot tell you whether the cards are actually
+  inside the viewport.
 - **The canvas refuses what the host would refuse.** The editor keeps a copy of the
   host's rules so a mistake is caught while the edge is still in your hand, not
   after a save the host rejects. That copy was missing the wiring rules, so a retry
@@ -2604,7 +2614,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 61 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 142 controls, each pressed and checked against the host
+npm run clickthrough    # 143 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
