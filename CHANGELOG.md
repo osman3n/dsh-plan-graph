@@ -7,6 +7,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+
+- `Cancel` beside an armed discard, so the question has an answer on screen
+  instead of only the Escape key.
 - **A refusal you can act on.** Each problem the canvas raises now carries the
   step it is about, and the validation banner prints those lines as buttons that
   select the step and put the caret in the instruction box that clears it.
@@ -310,6 +313,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+
+- The toolbar overflowed a phone: measured at 390 with a step added the row was
+  393px against a 390px viewport, and with the discard armed it was 563px, so
+  the question and its own answer sat off the edge. The row now breaks where it
+  must, the plan name shrinks before anything else, and the revision leaves the
+  narrow row.
 
 - A refusal was announced as **"Something went wrong."** The banner prefixed the
   generic failure sentence to every plain notice, so a press the app handled

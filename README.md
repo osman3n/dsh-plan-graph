@@ -620,12 +620,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5274 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5309 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 470 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 186 each, in 185 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 187 each, in 186 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1191,7 +1191,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 140 checks that click the toolbar
+  boots the same page and drives it through CDP: 141 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2268,6 +2268,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   opens the step's details first and measures 167px of scroll with the way out
   still inside the sheet. Proved red by forcing the row back on: `the goal is
   not on the bar until someone asks to change it` failed, 3 failed of 25.
+- **A question carries its own answer, and a phone keeps every press on
+  screen.** Armed for a discard, `Refresh` becomes `Discard changes and reload`
+  and there was exactly one way back: Escape, a key nobody is told about. The
+  question now has `Cancel` beside it while it is open, so it costs nothing at
+  rest and a person never has to know a shortcut to keep their work. Measuring
+  that pair found a second defect: at 390 the armed row reached 563px against a
+  390px viewport, so the question and its own answer sat off the edge, and even
+  the plain dirty row was 393px — 3px of sideways scroll on a phone, 379px at
+  360. The row now breaks only where it must: the armed pair always, and below
+  360px when the four actions cannot fit at any smaller type. The plan name is
+  what gives ground first (`flex: 1 1 0`, so it shrinks rather than pushes), and
+  the revision leaves the row below 560 because the save state beside it is the
+  fact a person acts on. Red: `a control sits off the side of a 390px phone:
+  expected 0, got 1`.
 - **Approve says what is blocking it instead of going quiet.** With an unsaved
   box in the step pane, `Approve` was `disabled` and its reason lived only in a
   `title`. A disabled button is not in the tab order, so Tab went from the
@@ -2557,7 +2571,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 140 controls, each pressed and checked against the host
+npm run clickthrough    # 141 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
