@@ -1119,9 +1119,6 @@ window.__ModuleLoader__.load({
        * line at every width (1280 is unchanged: 58 against 57). */
       '.pg-frame-field{display:flex;align-items:baseline;gap:6px;flex:1 1 0;min-width:0}',
       '.pg-frame-label{flex:none;font-size:11px;color:var(--pg-text-dim)}',
-      '.pg-frame-value{flex:1 1 auto;min-width:0;font-size:12px;line-height:18px;overflow:hidden;',
-      'text-overflow:ellipsis;white-space:nowrap}',
-      '.pg-frame-value--empty{color:var(--pg-text-dimmer)}',
       /* On a phone the read line has ~340px and a goal is written as a
        * sentence, so it wraps. It used to be clamped to two lines, which was
        * honest only for goals that happened to fit in two: measured at 390
@@ -1129,7 +1126,6 @@ window.__ModuleLoader__.load({
        * the remaining two thirds were simply gone, with no ellipsis and no
        * hover to fetch them. The goal is the one sentence this row exists to
        * show, so it takes the height it needs. */
-      '@media (max-width:560px){.pg-frame-value{white-space:normal;overflow:visible}}',
       '.pg-frame-input{flex:1 1 auto;min-width:0;font:inherit;font-size:12px;line-height:18px;',
       'padding:2px 8px;border-radius:6px;border:1px solid transparent;background:transparent;',
       'color:var(--dsw-alias-label-primary);text-overflow:ellipsis}',
@@ -1498,9 +1494,14 @@ window.__ModuleLoader__.load({
        * Below 560 the sentence is the point: sharing takes a line off the goal
        * (the value wraps to three for a 93px row at 390 against two for 113px)
        * and saves nothing at 360, so the button keeps its own line there. */
-      '.pg-frame-field:last-of-type{flex:1 1 calc(100% - 62px)}',
-      '.pg-frame-field:last-of-type:has(.pg-frame-value){flex:1 1 0}',
-      '@media (max-width:560px){.pg-frame-field:last-of-type:has(.pg-frame-value){flex:1 1 100%}}',
+      /* Both fields are edits now, so the second one shares the row instead
+       * of sitting beside a button that is no longer there. */
+      /* A basis, not zero: at 390 the second field asked for the remainder and
+       * got 176px, so its input drew 96px of a sentence — because `Done` sits
+       * on the same line and takes its width first. With a 240px basis the
+       * field shares the line while a field's width is there to share, and
+       * wraps to its own line when it is not. */
+      '.pg-frame-field:last-of-type{flex:1 1 240px}',
       '.pg-frame>.pg-btn{margin-left:auto}',
       /* The cap was a fraction of the body, so the pane could land a few dozen
        * pixels short of its own content and turn into a scrolling column: at
@@ -1540,6 +1541,7 @@ window.__ModuleLoader__.load({
        * name in `title`. The actions are what the bar is for. */
       '@media (max-width:560px){',
       '.pg-group,.pg-group--end{display:contents}',
+      '.pg-frame-field,.pg-frame-field:last-of-type{flex:1 1 100%}',
       '.pg-bar-rev{display:none}',
       '.pg-bar-lead{min-width:0;flex:1 1 auto}',
       '.pg-bar-meta{flex:0 0 auto}',
@@ -4399,144 +4401,126 @@ window.__ModuleLoader__.load({
          * Above the toolbar because it describes the whole plan, and always
          * present because a plan with no stated start is the thing this
          * editor exists to make visible. */
-        /* The goal row shows what the plan says, and holds two fields only
-         * while someone is changing it. A plan that already states where it
-         * starts and what it must produce used to be asked again on every
-         * screen: measured at 1280 that was two full-width boxes and a button
-         * across 58px of the top of the canvas, on the review view and the
-         * running one alike. The sentences still sit here -- they are the
-         * plan's frame, and reading them is the point -- but they are text
-         * until the Goal button asks for the fields. */
-        h(
-          'div',
-          { className: 'pg-frame' },
-          h(
-            'label',
-            { className: 'pg-frame-field' },
-            h('span', { className: 'pg-frame-label' }, t('editor.startField')),
-            framingOpen
-              ? h('input', {
-                  className: 'pg-frame-input',
-                  'data-pg': 'frame-start',
-                  ref: frameStartRef,
-                  type: 'text',
-                  value: framing.start,
-                  placeholder: t('editor.startHint'),
-                  maxLength: 400,
-                  'aria-label': t('editor.startField'),
-                  onChange: (event) => setFraming(Object.assign({}, framing, { start: event.target.value })),
-                  onFocus: () => {
-                    framingFocusRef.current += 1;
-                  },
-                  onBlur: () => {
-                    framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
-                    commitFraming({});
-                  },
-                  onKeyDown: (event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
-                  }
-                })
-              : h(
-                  'span',
+        /* The goal is an edit, not a billboard. This row used to print the
+         * plan's start and expected result across the top of the canvas on
+         * every screen, under two labels and beside a button: measured at 1280
+         * on the review route it was a 39px band whose whole content was
+         * sentences the plan itself is made of, and the plan's first step says
+         * the same thing one band lower. It now renders only while someone is
+         * changing the goal -- opened from the overflow menu, or by itself on a
+         * plan that has no goal to read yet. At rest the editor spends nothing
+         * on repeating the plan back to the person who wrote it. */
+        framingOpen
+          ? h(
+            'div',
+            { className: 'pg-frame' },
+            h(
+              'label',
+              { className: 'pg-frame-field' },
+              h('span', { className: 'pg-frame-label' }, t('editor.startField')),
+              h('input', {
+                className: 'pg-frame-input',
+                'data-pg': 'frame-start',
+                ref: frameStartRef,
+                type: 'text',
+                value: framing.start,
+                placeholder: t('editor.startHint'),
+                maxLength: 400,
+                'aria-label': t('editor.startField'),
+                onChange: (event) => setFraming(Object.assign({}, framing, { start: event.target.value })),
+                onFocus: () => {
+                  framingFocusRef.current += 1;
+                },
+                onBlur: () => {
+                  framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
+                  commitFraming({});
+                },
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter') event.currentTarget.blur();
+                }
+              })
+            ),
+            h(
+              'label',
+              { className: 'pg-frame-field' },
+              h('span', { className: 'pg-frame-label' }, t('editor.expectedResult')),
+              h('input', {
+                className: 'pg-frame-input',
+                'data-pg': 'frame-expected',
+                type: 'text',
+                value: framing.expectedResult,
+                placeholder: t('editor.expectedResultHint'),
+                maxLength: 400,
+                'aria-label': t('editor.expectedResult'),
+                onChange: (event) =>
+                  setFraming(Object.assign({}, framing, { expectedResult: event.target.value })),
+                onFocus: () => {
+                  framingFocusRef.current += 1;
+                },
+                onBlur: () => {
+                  framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
+                  commitFraming({});
+                },
+                onKeyDown: (event) => {
+                  if (event.key === 'Enter') event.currentTarget.blur();
+                }
+              })
+            ),
+            framingOpen && draftable && props.onFrame
+              ? h(
+                  'button',
                   {
-                    className: cx('pg-frame-value', framing.start ? null : 'pg-frame-value--empty'),
-                    title: framing.start
+                    type: 'button',
+                    className: 'pg-btn pg-frame-draft',
+                    /* Its own hook, distinct from the inspector's `frame-run`: the
+                     * two buttons look identical and do different things. This one
+                     * drafts from what the row above is showing; the inspector's
+                     * drafts from what the document has committed. */
+                    'data-pg': 'frame-draft',
+                    onClick: draftFraming,
+                    disabled: framingBusy,
+                    title: t('action.framing')
                   },
-                  framing.start || t('editor.startHint')
+                  framingBusy ? t('editor.phraseWorking') : t('action.framing')
                 )
-          ),
-          h(
-            'label',
-            { className: 'pg-frame-field' },
-            h('span', { className: 'pg-frame-label' }, t('editor.expectedResult')),
-            framingOpen
-              ? h('input', {
-                  className: 'pg-frame-input',
-                  'data-pg': 'frame-expected',
-                  type: 'text',
-                  value: framing.expectedResult,
-                  placeholder: t('editor.expectedResultHint'),
-                  maxLength: 400,
-                  'aria-label': t('editor.expectedResult'),
-                  onChange: (event) =>
-                    setFraming(Object.assign({}, framing, { expectedResult: event.target.value })),
-                  onFocus: () => {
-                    framingFocusRef.current += 1;
-                  },
-                  onBlur: () => {
-                    framingFocusRef.current = Math.max(0, framingFocusRef.current - 1);
-                    commitFraming({});
-                  },
-                  onKeyDown: (event) => {
-                    if (event.key === 'Enter') event.currentTarget.blur();
-                  }
-                })
-              : h(
+              : null,
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'pg-btn',
+                'data-pg': framingOpen ? 'frame-close' : 'frame-open',
+                /* Closing these two fields is not closing anything a person can
+                 * see the edges of: the row stays, and the button's job is to
+                 * put the read line back. Measured on a brand-new plan, that
+                 * button said `Close` 12px from the end of the row, one line
+                 * above a toolbar that holds the plan — the word every window
+                 * uses for "put this away", attached to a press that only ends
+                 * the edit. `Done` says what it does and nothing it does not. */
+                'aria-label': framingOpen ? t('action.done') : t('action.goal'),
+                title: framingOpen ? t('action.done') : t('action.goal'),
+                onClick: () => {
+                  if (!framingOpen) frameFocusRef.current = true;
+                  setFramingOpen(!framingOpen);
+                }
+              },
+              framingOpen ? t('action.done') : t('action.goal')
+            ),
+            framingNote
+              ? h(
                   'span',
                   {
                     className: cx(
-                      'pg-frame-value',
-                      framing.expectedResult ? null : 'pg-frame-value--empty'
+                      'pg-frame-note',
+                      framingNote.kind === 'ok' ? 'pg-frame-note--ok' : 'pg-frame-note--error'
                     ),
-                    title: framing.expectedResult
+                    role: 'status'
                   },
-                  framing.expectedResult || t('editor.expectedResultHint')
+                  framingNote.message
                 )
-          ),
-          framingOpen && draftable && props.onFrame
-            ? h(
-                'button',
-                {
-                  type: 'button',
-                  className: 'pg-btn pg-frame-draft',
-                  /* Its own hook, distinct from the inspector's `frame-run`: the
-                   * two buttons look identical and do different things. This one
-                   * drafts from what the row above is showing; the inspector's
-                   * drafts from what the document has committed. */
-                  'data-pg': 'frame-draft',
-                  onClick: draftFraming,
-                  disabled: framingBusy,
-                  title: t('action.framing')
-                },
-                framingBusy ? t('editor.phraseWorking') : t('action.framing')
-              )
-            : null,
-          h(
-            'button',
-            {
-              type: 'button',
-              className: 'pg-btn',
-              'data-pg': framingOpen ? 'frame-close' : 'frame-open',
-              /* Closing these two fields is not closing anything a person can
-               * see the edges of: the row stays, and the button's job is to
-               * put the read line back. Measured on a brand-new plan, that
-               * button said `Close` 12px from the end of the row, one line
-               * above a toolbar that holds the plan — the word every window
-               * uses for "put this away", attached to a press that only ends
-               * the edit. `Done` says what it does and nothing it does not. */
-              'aria-label': framingOpen ? t('action.done') : t('action.goal'),
-              title: framingOpen ? t('action.done') : t('action.goal'),
-              onClick: () => {
-                if (!framingOpen) frameFocusRef.current = true;
-                setFramingOpen(!framingOpen);
-              }
-            },
-            framingOpen ? t('action.done') : t('action.goal')
-          ),
-          framingNote
-            ? h(
-                'span',
-                {
-                  className: cx(
-                    'pg-frame-note',
-                    framingNote.kind === 'ok' ? 'pg-frame-note--ok' : 'pg-frame-note--error'
-                  ),
-                  role: 'status'
-                },
-                framingNote.message
-              )
-            : null
-        ),
+              : null
+            )
+          : null,
         h(
           'header',
           { className: 'pg-bar' },
@@ -4731,6 +4715,30 @@ window.__ModuleLoader__.load({
                     t('action.fitToView'),
                     h('span', { className: 'pg-menu-key' }, '0')
                   ),
+                  /* The goal row is an edit now, not a band: it is not on the
+                   * canvas at rest, so this is the only way back to the two
+                   * sentences for a plan that already states them. */
+                  !framingOpen
+                    ? h(
+                        'button',
+                        {
+                          type: 'button',
+                          className: 'pg-menu-item',
+                          'data-pg': 'goal-edit',
+                          role: 'menuitem',
+                          onClick: () => {
+                            setMoreMenu(false);
+                            /* The same request the old row button made: a press
+                             * that opens the fields is a request to type in
+                             * them, and the effect that moves the caret only
+                             * fires on a press. */
+                            frameFocusRef.current = true;
+                            setFramingOpen(true);
+                          }
+                        },
+                        t('action.goal')
+                      )
+                    : null,
                   h(
                     'button',
                     {

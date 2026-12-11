@@ -618,6 +618,15 @@ function makeContext(cdp) {
     if (!open) throw new Error('the overflow menu did not open')
   }
 
+  /** The goal row is an edit, not a band: at rest the canvas paints no row, so
+   *  every check that needs the two fields asks for them the way a person
+   *  does, through the overflow menu. */
+  async function openGoal() {
+    await openMenu()
+    await click('[data-pg="goal-edit"]')
+    await sleep(160)
+  }
+
   /** Which menu item holds the caret, by its data-pg name, or 'none'. */
   async function focusedItem() {
     return evaluate(
@@ -699,7 +708,8 @@ function makeContext(cdp) {
     nodeIds,
     selectedIds,
     selectionId,
-    openMenu
+    openMenu,
+    openGoal
   }
 }
 
@@ -2255,7 +2265,7 @@ check('keyboard', 'Tab moves focus out of the canvas instead of eating the key',
   await ctx.open('view=launcher&launcher=overlay')
   /* The goal row reads as a sentence until the Goal button asks for the two
    * fields, so the form the lap below walks has to be asked for first. */
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
 
@@ -2350,7 +2360,7 @@ check('keyboard', 'a press that reveals a field puts the caret in it', async (ct
     return a.getAttribute('data-pg') || String(a.className || '').split(' ')[0] || a.tagName;
   })()`
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(260)
   assertEqual(await ctx.count('.pg-frame input'), 2, 'the goal fields did not open')
   const inField = await ctx.evaluate(focused)
@@ -2489,7 +2499,7 @@ check('keyboard', 'Tab never leaves the dialog while it is up', async (ctx) => {
    * controls that turned out to be a text field — where Escape is defined to
    * leave the field rather than close the editor. That behaviour is worth
    * pinning too, so it is pinned first, explicitly. */
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.evaluate(`document.querySelector('[data-pg="frame-start"]').focus(); 'ok'`)
   await ctx.key('Escape')
@@ -3773,40 +3783,43 @@ check('names', 'every name a control points at exists, and every control has one
   assertEqual(unnamed.length, 0, 'a control has no name:\n        ' + unnamed.join('\n        '))
 })
 
-check('inspector', 'a plan that states its goal reads it, and the fields come when asked', async (ctx) => {
-  /* The row used to be two boxes and a button on every screen, whether or not
-   * the plan already said what it starts from. Measured at 1280 on the
-   * monkey-testing fixture: 58px of the canvas, two full-width inputs and a
-   * draft button, on a plan whose goal was already written down. A goal is a
-   * sentence to read; typing it again is not a task the reader has. */
+check('inspector', 'the goal is not on the bar until someone asks to change it', async (ctx) => {
+  /* The row used to print the plan's start and expected result across the top
+   * of the canvas on every screen, under two labels and beside a button:
+   * measured at 1280 on the review route it was a 39px band whose whole content
+   * was sentences the plan itself is made of, and the plan's own first step
+   * says the same thing one band lower. It is an edit now, opened from the
+   * overflow menu, or by itself on a plan that has no goal to read. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'a stated goal is still two boxes to fill')
-  assertEqual(await ctx.count('[data-pg="frame-expected"]'), 0, 'a stated goal is still two boxes to fill')
-  const sentence = await ctx.text('.pg-frame')
-  assert(sentence.indexOf('Build 4412 is staged') >= 0, `the start is not readable: ${sentence}`)
-  assert(
-    sentence.indexOf('The smoke run is green') >= 0,
-    `the expected result is not readable: ${sentence}`
-  )
-  assertEqual(await ctx.count('[data-pg="frame-open"]'), 1, 'nothing offers to change the goal')
+  assertEqual(await ctx.count('.pg-frame'), 0, 'a stated goal still paints a row on the bar')
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'a stated goal is still a box to fill')
+  assertEqual(await ctx.count('[data-pg="frame-expected"]'), 0, 'a stated goal is still a box to fill')
+  assertEqual(await ctx.count('[data-pg="goal-edit"]'), 0, 'the menu item is on screen with no menu open')
+  await ctx.openMenu()
+  assertEqual(await ctx.count('[data-pg="goal-edit"]'), 1, 'nothing offers to change the goal')
 
-  /* Asked for, the boxes arrive, and the way back arrives with them. */
-  await ctx.click('[data-pg="frame-open"]')
+  /* Asked for, the fields arrive holding what the plan says, and the way back
+   * arrives with them. */
+  await ctx.click('[data-pg="goal-edit"]')
   await ctx.sleep(160)
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 1, 'asking for the goal did not produce the field')
   assertEqual(await ctx.count('[data-pg="frame-close"]'), 1, 'the open fields have no way back')
   assertEqual(await ctx.count('.pg-frame-value'), 0, 'the sentence is still painted behind the boxes')
+  const start = await ctx.value('[data-pg="frame-start"]')
+  const expected = await ctx.value('[data-pg="frame-expected"]')
+  assert(start.indexOf('Build 4412 is staged') >= 0, `the start is not in its field: ${start}`)
+  assert(expected.indexOf('The smoke run is green') >= 0, `the expected result is not in its field: ${expected}`)
 
   await ctx.click('[data-pg="frame-close"]')
   await ctx.sleep(160)
+  assertEqual(await ctx.count('.pg-frame'), 0, 'closing the row left it on the canvas')
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'closing the row left the boxes on screen')
-  assertEqual(await ctx.count('.pg-frame-value'), 2, 'the sentence did not come back')
 
-  /* And a plan with nothing stated still asks, because there is nothing to
+  /* And a plan with nothing stated asks on arrival, because there is nothing to
    * read. The palette fixture carries an empty goal on purpose. */
   await ctx.open('view=canvas&graph=palette&layout=raw')
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 1, 'a plan with no goal does not ask for one')
-  assertEqual(await ctx.count('[data-pg="frame-open"]'), 0, 'a plan with no goal offers a button instead of a field')
+  assertEqual(await ctx.count('[data-pg="frame-close"]'), 1, 'a plan with no goal opens no way back')
 })
 
 check('layout', 'the goal form is finished by Done, not by Close', async (ctx) => {
@@ -3817,14 +3830,15 @@ check('layout', 'the goal form is finished by Done, not by Close', async (ctx) =
    * line comes back. Measured on a brand-new plan at 1280x800, the word was
    * the only thing in that band a person could get wrong. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.openMenu()
   const open = await ctx.evaluate(`(function(){
-    var b = document.querySelector('[data-pg="frame-open"]');
+    var b = document.querySelector('[data-pg="goal-edit"]');
     return b ? { text: (b.textContent || '').trim(), label: b.getAttribute('aria-label') } : null;
   })()`)
   assert(open !== null, 'a plan with no goal offers no way to state one')
-  assertEqual(open.text, 'Edit goal', `the button that opens the goal says ${JSON.stringify(open.text)}`)
+  assertEqual(open.text, 'Edit goal', `the menu item that opens the goal says ${JSON.stringify(open.text)}`)
 
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.click('[data-pg="goal-edit"]')
   await ctx.sleep(160)
   const done = await ctx.evaluate(`(function(){
     var b = document.querySelector('[data-pg="frame-close"]');
@@ -3843,13 +3857,13 @@ check('layout', 'the goal form is finished by Done, not by Close', async (ctx) =
   /* And pressing it puts the sentence back, so the label describes the press. */
   await ctx.click('[data-pg="frame-close"]')
   await ctx.sleep(160)
-  assertEqual(await ctx.count('[data-pg="frame-open"]'), 1, 'Done did not put the read line back')
-  assertEqual(await ctx.count('.pg-frame-value'), 2, 'the read line came back without its two values')
+  assertEqual(await ctx.count('.pg-frame'), 0, 'Done left the row on the canvas')
+  assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'Done left the fields on the canvas')
 })
 
 check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.fillAndBlur('[data-pg="frame-expected"]', 'A signed-off release note')
@@ -3872,7 +3886,7 @@ check('inspector', 'a refusal with a value in it is filled in, not printed with 
    * template alone — so the person read "Revision {revision} is no longer
    * current." A refusal is the one moment the text has to carry facts. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw&refuse=revision')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.click('[data-pg="frame-draft"]')
@@ -3917,7 +3931,7 @@ check('inspector', 'a refusal reads as one, and it is readable in full', async (
   })()`
 
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw&refuse=revision')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.click('[data-pg="frame-draft"]')
@@ -3930,15 +3944,36 @@ check('inspector', 'a refusal reads as one, and it is readable in full', async (
   assert(!/129, 133, 140/.test(refused.color), 'a refusal still wears the neutral label colour')
 
   /* The success path must not wear it either — the two outcomes have to differ
-   * from each other, not merely from the page. */
+   * from each other, not merely from the page. It is read from the banner, not
+   * from the row: the row exists to get a goal written down, so once the draft
+   * writes one it steps out of the way and reports where it cannot take the
+   * sentence with it. */
+  const bannerNote = `(function(){
+    var n = document.querySelector('.pg-banner');
+    if (!n) return null;
+    var cs = getComputedStyle(n);
+    var r = n.getBoundingClientRect();
+    var paint = document.createElement('canvas').getContext('2d');
+    paint.font = cs.fontSize + ' ' + cs.fontFamily;
+    var needed = paint.measureText(n.textContent).width;
+    return {
+      cls: n.className,
+      color: cs.color,
+      w: Math.round(r.width),
+      needed: Math.round(needed),
+      clipped: n.scrollWidth > n.clientWidth + 1,
+      shows: needed > 0 ? Math.round(100 * Math.min(1, r.width / needed)) : 0
+    };
+  })()`
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.fillAndBlur('[data-pg="frame-start"]', 'A green main branch')
   await ctx.click('[data-pg="frame-draft"]')
   await ctx.sleep(340)
-  const applied = await ctx.evaluate(measure)
+  const applied = await ctx.evaluate(bannerNote)
   assert(applied, 'the success note was not painted at all')
+  assertEqual(await ctx.count('.pg-frame'), 0, 'a written goal left its row open on the canvas')
   assert(/--ok/.test(applied.cls), `a success is not painted as one: ${applied.cls}`)
   assert(applied.cls !== refused.cls, 'both outcomes still wear the same class')
   assert(applied.color !== refused.color, 'both outcomes still wear the same colour')
@@ -3948,7 +3983,7 @@ check('inspector', 'a refusal reads as one, and it is readable in full', async (
    * and painted them on top of the button; the row has to wrap for the note to
    * take a second line without taking the first one with it. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   const start = await ctx.box('[data-pg="frame-start"]')
   const expected = await ctx.box('[data-pg="frame-expected"]')
@@ -3970,8 +4005,9 @@ check('inspector', 'the plan framing has one owner, and it is the canvas row', a
   /* And before anyone asks for them, the row is a sentence: no field to fill
    * in, which is the whole point of the read state. */
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'the goal is a box before it is asked for')
-  assertEqual(await ctx.count('[data-pg="frame-open"]'), 1, 'nothing offers to edit the goal')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.click('[data-pg="more"]')
+  assertEqual(await ctx.count('[data-pg="goal-edit"]'), 1, 'nothing offers to edit the goal')
+  await ctx.click('[data-pg="goal-edit"]')
   await ctx.sleep(140)
   assertEqual(await ctx.count('#pg-plan-start'), 0, 'the pane still draws a start field')
   assertEqual(await ctx.count('#pg-plan-expected'), 0, 'the pane still draws an expected-result field')
@@ -4371,7 +4407,10 @@ check('layout', 'a stacked pane is capped by the canvas floor, not by a fraction
    * 635, cap 381, and the step's own connect picker cut in half at the fold.
    * The pane now takes what is left after the canvas keeps 200px, up to 420:
    * 420 here, with the canvas at 226. Below 620px of body the fraction is the
-   * tighter bound and still wins, which is why the sheet band starts at 830. */
+   * tighter bound and still wins, which is why the sheet band starts at 830.
+   * The body is 730 since the goal row stopped taking a band off every screen;
+   * 60% of that is 438, still past the 420 cap, so this window still measures
+   * the cap rather than the fraction. */
   await ctx.open('view=canvas&graph=release-gate-review')
   await ctx.resize(900, 860)
   await ctx.click('.pg-node[data-node-id="brief"]')
@@ -4384,7 +4423,7 @@ check('layout', 'a stacked pane is capped by the canvas floor, not by a fraction
              scroll: side.scrollHeight - side.clientHeight,
              cap: getComputedStyle(side).maxHeight };
   })()`)
-  assert(look.bodyH > 600 && look.bodyH < 700,
+  assert(look.bodyH > 700 && look.bodyH < 800,
     `the body is ${look.bodyH}px, which does not exercise the fraction`)
   assert(look.sideH >= 400, `the pane got ${look.sideH}px of a ${look.bodyH}px body`)
   assert(look.scroll === 0, `the pane's own step scrolls ${look.scroll}px under a 400px fold`)
@@ -4503,15 +4542,19 @@ check('layout', 'a phone shows one surface at a time, and the canvas keeps its h
 })
 
 check('layout', 'the way out of the sheet cannot be scrolled off it', async (ctx) => {
-  /* The sheet is 341px for a 408px step at 360, so the first page of scrolling
-   * took the identity row and its close button off the top: measured, the
-   * button was at y=310 in a sheet that starts at 299 only because it had just
-   * been pinned — before the rule it went to y=-46 and the only way out of the
-   * sheet was the hardware back gesture. The row is sticky below 560, so the
-   * way out stays put while the step is read to the bottom. */
+  /* The sheet took the identity row and its close button off the top on the
+   * first page of scrolling: measured, the button was at y=310 in a sheet that
+   * starts at 299 only because it had just been pinned — before the rule it
+   * went to y=-46 and the only way out of the sheet was the hardware back
+   * gesture. The row is sticky below 560, so the way out stays put while the
+   * step is read to the bottom. The step is opened to its full details first:
+   * with the goal row gone from the bar the sheet now has 472px for a 408px
+   * step, so a collapsed step leaves nothing to scroll and proves nothing. */
   await ctx.open('view=node&graph=release-gate-review&node=brief')
   await ctx.resize(360, 640)
   await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(250)
+  await ctx.click('[data-pg="more-toggle"]')
   await ctx.sleep(250)
   const look = await ctx.evaluate(`(function(){
     var side = document.querySelector('.pg-side');
@@ -4527,7 +4570,7 @@ check('layout', 'the way out of the sheet cannot be scrolled off it', async (ctx
       closeBottom: Math.round(c.bottom)
     };
   })()`)
-  assert(look.scrolled > 40, `the sheet had nothing to scroll, so nothing was proven (${look.scrolled}px)`)
+  assert(look.scrolled > 140, `the sheet had nothing to scroll, so nothing was proven (${look.scrolled}px)`)
   assert(look.closeTop >= look.sheetTop - 0.5 && look.closeBottom <= look.sheetBottom + 0.5,
     `after ${look.scrolled}px of scrolling the close button sits at ${look.closeTop}-${look.closeBottom}, ` +
     `outside a sheet that runs ${look.sheetTop}-${look.sheetBottom}`)
@@ -4543,7 +4586,9 @@ check('layout', 'the ⋯ menu keeps only what a phone cannot do another way', as
    *
    * The legend row is the fifth action and stays at every width: hiding the
    * panel is a view action with no chord and no other way in, so a phone keeps
-   * it while the four chords away. */
+   * it while the four chords away. `Edit goal` is the sixth and stays for the
+   * same reason — the goal row is not on the bar until it is asked for, so on
+   * a phone the menu is the only door to it. */
 
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.resize(1280, 800)
@@ -4568,7 +4613,9 @@ check('layout', 'the ⋯ menu keeps only what a phone cannot do another way', as
   await ctx.sleep(200)
   const narrow = await look()
   assertEqual(narrow.keys, 0, `the menu on a phone still named ${narrow.keys} keys`)
-  assertEqual(narrow.items, 5, `the menu lost its rows as well, ${narrow.items} left`)
+  assertEqual(narrow.items, 6, `the menu lost its rows as well, ${narrow.items} left`)
+  assertEqual(await ctx.count('[data-pg="goal-edit"]'), 1,
+    'a phone has no way left to reach the goal')
   assertEqual(await ctx.count('[data-pg="legend-visibility"]'), 1,
     'a phone has no way left to hide the legend')
   assert(narrow.zoom === false, 'the zoom row is still in the menu on a phone that can pinch')
@@ -4721,7 +4768,7 @@ check('inspector', 'the draft button waits until a step says something', async (
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   /* The row is collapsed while a goal is stated, so the button it carries is
    * only on screen once the fields are asked for. */
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(200)
   assertEqual(await ctx.count('[data-pg="frame-draft"]'), 1,
     'a plan with written steps lost the button that drafts its goal')
@@ -4801,13 +4848,6 @@ check('layout', 'no button in the goal row sits alone on its own line', async (c
       button: '[data-pg="frame-close"]',
       field: '[data-pg="frame-expected"]',
       height: { 1600: 39, 760: 73, 449: 107, 390: 107 }
-    },
-    {
-      name: 'the read line',
-      query: 'view=canvas&graph=release-gate-review&layout=raw',
-      button: '[data-pg="frame-open"]',
-      field: '.pg-frame-field:last-of-type .pg-frame-value',
-      height: { 1600: 39, 760: 67, 449: 113, 390: 113 }
     }
   ]
   for (const row of rows) {
@@ -4878,102 +4918,94 @@ check('layout', 'the review band answers beside the box it answers', async (ctx)
   }
 })
 
-check('layout', 'a stated goal is readable on a phone, not an ellipsis', async (ctx) => {
-  /* Measured at 390 before the clamp: the expected result is 474px of sentence
-   * in a 286px box, so two thirds of it was an ellipsis — and a phone has no
-   * hover to fetch the rest. The goal line is the one thing the editor exists
-   * to make visible, so it wraps to two lines instead of cutting. */
+check('layout', 'the goal is an edit on a phone, not a line of cut prose', async (ctx) => {
+  /* It used to be a read line clamped to two lines at 390, so two thirds of a
+   * 474px sentence was an ellipsis on a screen with no hover to fetch it. The
+   * row is now an edit that is not on the bar at all: measured at 390 the two
+   * fields draw 338px and 286px of input, the row costs 107px while it is
+   * open, and nothing overflows sideways. The sentence handed in has to come
+   * back whole, because a field that silently truncates what it stored is the
+   * same defect one layer down. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.resize(390, 844)
-  await ctx.sleep(180)
-  const measured = await ctx.evaluate(`(function(){
-    var vals = [].slice.call(document.querySelectorAll('.pg-frame-value'));
-    var frame = document.querySelector('.pg-frame').getBoundingClientRect();
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-frame'), 0, 'the goal row is still on the bar at rest')
+  await ctx.openGoal()
+  await ctx.sleep(160)
+  const look = async () => (await ctx.evaluate(`(function(){
+    var f = document.querySelector('.pg-frame');
+    if (!f) return { open: false };
+    var ins = [].slice.call(f.querySelectorAll('.pg-frame-input'));
+    var b = f.getBoundingClientRect();
     return {
-      count: vals.length,
-      cut: vals.filter(function (el) { return el.scrollHeight > el.clientHeight + 1; }).length,
-      wide: vals.filter(function (el) { return el.scrollWidth > el.clientWidth + 1; }).length,
-      height: Math.round(frame.height),
-      over: [].slice.call(document.querySelectorAll('.pg-frame, .pg-frame-field, .pg-frame-value, [data-pg="frame-open"]'))
-        .filter(function (el) { return el.getBoundingClientRect().right > window.innerWidth + 1; }).length
+      open: true,
+      height: Math.round(b.height),
+      hscroll: f.scrollWidth - f.clientWidth,
+      over: [].slice.call(f.querySelectorAll('.pg-frame-field, .pg-frame-input'))
+        .filter(function (el) { return el.getBoundingClientRect().right > window.innerWidth + 1; }).length,
+      widths: ins.map(function (i) { return Math.round(i.getBoundingClientRect().width) }),
+      values: ins.map(function (i) { return i.value })
     };
-  })()`)
-  assertEqual(measured.count, 2, 'the goal does not read as two sentences')
-  assertEqual(measured.cut, 0, 'the stated goal is cut off on a narrow window')
-  assertEqual(measured.wide, 0, 'the stated goal runs off the side of a narrow window')
-  assertEqual(measured.over, 0, 'the goal row overflows the window')
-  assert(measured.height <= 120, `the goal row grew to ${measured.height}px on a narrow window`)
-
-  /* A goal longer than two lines used to lose its tail. The read line was
-   * clamped to two lines, and a clamped box reports no overflow — so the cut
-   * was invisible both to a reader (no ellipsis on a screen with no hover) and
-   * to the assertion above, which only fails on a box that admits it is
-   * scrolling. Typed in through the row and read back, because the sentence
-   * has to survive the round trip, not just the stylesheet. */
+  })()`))
+  const open = await look()
+  assert(open.open, 'the menu offers no way into the goal')
+  assertEqual(open.widths.length, 2, 'the goal is not two fields')
+  assert(open.widths[0] >= 260, `the start field draws ${open.widths[0]}px of a 390px phone`)
+  assert(open.widths[1] >= 240, `the expected-result field draws ${open.widths[1]}px of a 390px phone`)
+  assertEqual(open.hscroll, 0, 'the goal row scrolls sideways on a phone')
+  assertEqual(open.over, 0, 'a goal field reaches past the edge of the window')
+  assert(open.height <= 120, `the goal row grew to ${open.height}px on a narrow window`)
   const long =
-    'The console gate stays shut until a human reads the release brief and approves it in writing, and the reviewer has to confirm the rollback path was exercised against the staging cluster in the same week.'
-  await ctx.click('[data-pg="frame-open"]')
-  await ctx.sleep(140)
+    'The console gate stays shut until a human reads the release brief and approves it in writing, and the reviewer confirms the rollback path was exercised against the staging cluster in the same week.'
   await ctx.fillAndBlur('[data-pg="frame-start"]', long)
+  await ctx.sleep(200)
+  const typed = await look()
+  assertEqual(typed.values[0], long, 'the field cut the sentence it was handed')
+  assert(typed.height <= 120, `one long sentence grew the row to ${typed.height}px`)
   await ctx.click('[data-pg="frame-close"]')
   await ctx.sleep(180)
-  const longRead = await ctx.evaluate(`(function(){
-    var vals = [].slice.call(document.querySelectorAll('.pg-frame-value'));
-    var frame = document.querySelector('.pg-frame').getBoundingClientRect();
-    return {
-      count: vals.length,
-      text: vals.map(function (el) { return (el.textContent || '').length }),
-      cut: vals.filter(function (el) { return el.scrollHeight > el.clientHeight + 1; }).length,
-      wide: vals.filter(function (el) { return el.scrollWidth > el.clientWidth + 1; }).length,
-      lines: vals.map(function (el) { return Math.round(el.getBoundingClientRect().height / 18) }),
-      height: Math.round(frame.height)
-    };
-  })()`)
-  assertEqual(longRead.count, 2, 'the long goal did not read back as two sentences')
-  assert(longRead.text[0] >= 200, `the long start did not survive the round trip: ${JSON.stringify(longRead.text)}`)
-  assertEqual(longRead.cut, 0, 'the long goal is cut off on a narrow window')
-  assertEqual(longRead.wide, 0, 'the long goal runs off the side of a narrow window')
-  assert(longRead.lines[0] >= 3, `the read line did not grow for a long goal: ${JSON.stringify(longRead.lines)}`)
-  assert(longRead.height <= 240, `the goal row grew to ${longRead.height}px for one long sentence`)
+  assertEqual(await ctx.count('.pg-frame'), 0, 'Done did not take the row off the bar')
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
-check('layout', 'the label sits on the line it names, even when the value wraps', async (ctx) => {
+check('layout', 'the goal labels sit on the line their fields do', async (ctx) => {
   /* Measured at 390 before the fix: `Expected result` is a 68px label beside a
-   * value that wraps to two lines, and `align-items:center` centred the label
+   * value that wrapped to two lines, and `align-items:center` centred the label
    * across both — y=166 against a value starting at 156. Ten pixels down is
-   * beside the second line, which reads as a label for it. Baseline alignment
-   * puts both labels on their first line at every width. */
+   * beside the second line, which reads as a label for it. The fields are
+   * edits now, so the same question is whether each label shares its input's
+   * line: measured, one pixel off at 390, 360 and 1280 alike. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
-  await ctx.sleep(600)
   for (const [w, h] of [[390, 844], [1280, 800]]) {
     await ctx.resize(w, h)
-    await ctx.sleep(200)
+    await ctx.sleep(220)
+    await ctx.openGoal()
+    await ctx.sleep(160)
     const measured = await ctx.evaluate(`(function(){
       var out = [];
       [].forEach.call(document.querySelectorAll('.pg-frame-field'), function (field) {
         var label = field.querySelector('.pg-frame-label');
-        var value = field.querySelector('.pg-frame-value');
-        if (!label || !value) return;
-        var L = label.getBoundingClientRect(), V = value.getBoundingClientRect();
+        var input = field.querySelector('.pg-frame-input');
+        if (!label || !input) return;
+        var L = label.getBoundingClientRect(), I = input.getBoundingClientRect();
         out.push({
           label: label.textContent,
-          off: Math.round(L.top - V.top),
-          lines: Math.round(V.height / 18),
-          same: Math.abs(L.top - V.top) <= 4
+          off: Math.round(((L.top + L.height / 2) - (I.top + I.height / 2)) * 10) / 10,
+          w: Math.round(I.width),
+          same: Math.abs((L.top + L.height / 2) - (I.top + I.height / 2)) <= 2
         });
       });
       return out;
     })()`)
-    assertEqual(measured.length, 2, 'the goal row has no label and value to compare')
+    assertEqual(measured.length, 2, 'the goal row has no label and field to compare')
     measured.forEach(function (field) {
-      assert(field.same,
-        `at ${w} the "${field.label}" label sits ${field.off}px off the first line of its value`)
+      assert(field.same, `at ${w} the "${field.label}" label sits ${field.off}px off its field`)
+      assert(field.w >= 240, `at ${w} the "${field.label}" field draws ${field.w}px`)
     })
-    if (w === 390) {
-      assert(measured[1].lines >= 2,
-        'the expected result no longer wraps at 390, so this check measures nothing')
-    }
+    await ctx.click('[data-pg="frame-close"]')
+    await ctx.sleep(120)
   }
+  await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
 check('layout', 'a stacked step pane shows the whole step, not a peephole of it', async (ctx) => {
@@ -5131,7 +5163,7 @@ check('layout', 'the framing row gives its two fields the width of the row', asy
    * it was still 38%, so this was not only a phone problem. Below 960px each
    * field now takes the whole row. */
   await ctx.open('view=canvas&graph=release-gate-review')
-  await ctx.click('[data-pg="frame-open"]')
+  await ctx.openGoal()
   await ctx.sleep(140)
   await ctx.resize(390, 844)
   const phone = await ctx.evaluate(`(function(){

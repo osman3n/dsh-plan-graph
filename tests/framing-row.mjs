@@ -30,10 +30,18 @@ check('the framing row precedes the toolbar', frameAt < headerAt)
  * must open at the same indentation the row did. That is what makes them
  * siblings of each other and children of the root, rather than the toolbar
  * being swallowed by whichever element was written last. */
-const rowOpen = canvas.lastIndexOf('h(\n          \'div\',\n          { className: \'pg-frame\' }')
-const rowClose = canvas.indexOf('\n        ),\n        h(\n          \'header\',')
+const rowOpen = canvas.lastIndexOf('? h(\n            \'div\',\n            { className: \'pg-frame\' }')
+const rowClose = canvas.indexOf('\n          : null,\n        h(\n          \'header\',')
 check('the framing row closes at its own indentation', rowClose > rowOpen && rowOpen > 0)
 check('the toolbar opens as a sibling of the framing row', rowClose > 0)
+/* And the row is not a fixture of the canvas any more: it renders only while
+ * the goal is being edited, and the overflow menu is the way back to it. A
+ * plan that already states its start and expected result used to spend 39px
+ * at the top of every screen saying so again. */
+check('the row renders only while the goal is being edited', canvas.includes('framingOpen\n          ? h('))
+check('the menu is the way back to it at rest', canvas.includes("'data-pg': 'goal-edit'"))
+check('the closed row is not on the canvas at rest',
+  canvas.includes("        framingOpen\n          ? h(\n            'div',\n            { className: 'pg-frame' },"))
 
 /* Both fields are labelled, bounded and committed by blur. */
 check('the start field is labelled from the dictionary', canvas.includes("t('editor.startField')"))
@@ -51,7 +59,7 @@ check('Enter commits instead of saving the graph', (canvas.match(/if \(event\.ke
 check('typing does not commit per keystroke', canvas.includes('setFraming(Object.assign({}, framing, { start: event.target.value }))'))
 
 /* The draft calls the host, reports failure, and cannot set state after unmount. */
-check('the draft button is offered only when the host can answer', canvas.includes("props.onFrame\n            ? h(\n                'button'"))
+check('the draft button is offered only when the host can answer', canvas.includes("props.onFrame\n              ? h(\n                  'button'"))
 check('the draft button is disabled while working', canvas.includes('disabled: framingBusy'))
 check('the draft sends the half-written framing as a goal', canvas.includes("goal: [framing.start, framing.expectedResult].filter(Boolean).join('\\n')"))
 check('a failed draft names the refusal',
