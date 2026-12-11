@@ -1059,12 +1059,74 @@ check('toolbar', 'Refresh does not throw away unsaved work without asking', asyn
   await ctx.sleep(180)
   assertEqual(await ctx.count('[data-pg="refresh-confirm"]'), 0, 'Escape left the discard armed')
 
+  /* Escape is a key nobody is told about, so the arm carries its own answer:
+   * a Cancel beside it that puts Refresh back and keeps the steps. */
+  await ctx.click('[data-pg="refresh"]')
+  await ctx.sleep(180)
+  const wayOut = await ctx.text('[data-pg="refresh-cancel"]')
+  assertEqual(wayOut, 'Cancel', `the way out of the arm says ${JSON.stringify(wayOut)}`)
+  await ctx.click('[data-pg="refresh-cancel"]')
+  await ctx.sleep(180)
+  assertEqual(await ctx.count('[data-pg="refresh-confirm"]'), 0, 'Cancel left the discard armed')
+  assertEqual(await ctx.count('[data-pg="refresh"]'), 1, 'Cancel did not put Refresh back')
+  assertEqual((await ctx.calls()).indexOf('refresh'), -1, 'Cancel reloaded the plan anyway')
+  assertEqual(await ctx.count('.pg-node'), before + 1, 'Cancel threw the work away')
+
   /* Arm it again and mean it. */
   await ctx.click('[data-pg="refresh"]')
   await ctx.sleep(180)
   await ctx.click('[data-pg="refresh-confirm"]')
   await ctx.sleep(220)
   assertEqual((await ctx.calls()).indexOf('refresh') >= 0, true, 'the second press never reloaded')
+})
+
+check('toolbar', 'a phone keeps every action on screen, even when the row must break', async (ctx) => {
+  /* Two measured overflows. At 390 with a step added the row reached 393px
+   * against a 390px viewport, and the page scrolled sideways. The armed discard
+   * was worse: `Cancel` plus `Discard changes and reload` beside `Save` and
+   * `Refresh` made the row 563px wide on a 390px screen, so the question and
+   * its own answer sat off the edge. The row breaks only where it must. */
+  const read = `(function(){
+    var bar = document.querySelector('.pg-bar');
+    var wide = [].slice.call(bar.querySelectorAll('.pg-btn')).filter(function (el) {
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && (r.right > window.innerWidth + 1 || r.left < -1);
+    }).length;
+    return {
+      height: Math.round(bar.getBoundingClientRect().height),
+      sideways: bar.scrollWidth - bar.clientWidth,
+      page: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      wide: wide
+    };
+  })()`
+  /* A failed assertion here must not leave the next check at 390px. */
+  try {
+  for (const width of [390, 360]) {
+    await ctx.resize(width, 844)
+    await ctx.open('view=canvas&graph=monkey-testing&layout=raw')
+    await ctx.sleep(240)
+    await ctx.click('[data-pg="add-node"]')
+    await ctx.sleep(260)
+    const dirty = await ctx.evaluate(read)
+    assert(dirty.height >= 40 && dirty.height <= 130,
+      `the bar is ${dirty.height}px on a ${width}px phone with a step added`)
+    assertEqual(dirty.wide, 0, `a control sits off the side of a ${width}px phone`)
+    assert(dirty.sideways <= 0, `the bar scrolls sideways by ${dirty.sideways}px at ${width}`)
+    assert(dirty.page <= 0, `the page scrolls sideways by ${dirty.page}px at ${width}`)
+
+    await ctx.click('[data-pg="refresh"]')
+    await ctx.sleep(260)
+    assertEqual(await ctx.count('[data-pg="refresh-cancel"]'), 1,
+      'a phone offers no way out of the armed discard')
+    const armed = await ctx.evaluate(read)
+    assertEqual(armed.wide, 0, `a control sits off the side of a ${width}px phone while the discard is armed`)
+    assert(armed.sideways <= 0, `the armed bar scrolls sideways by ${armed.sideways}px at ${width}`)
+    assert(armed.page <= 0, `the page scrolls sideways by ${armed.page}px at ${width}`)
+    await ctx.click('[data-pg="refresh-cancel"]')
+  }
+  } finally {
+    await ctx.resize(1280, 800)
+  }
 })
 
 check('toolbar', 'Closing the dialog asks before it throws unsaved work away', async (ctx) => {

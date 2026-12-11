@@ -60,6 +60,7 @@
   "action.retry": "重试",
   "action.releaseGate": "继续运行",
   "action.refresh": "刷新",
+  "action.cancel": "取消",
   "action.discardChanges": "丢弃修改并重新加载",
   "action.discardAndClose": "丢弃修改并关闭",
   "action.discardAndLeave": "丢弃修改并离开",

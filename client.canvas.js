@@ -1543,7 +1543,7 @@ window.__ModuleLoader__.load({
       '.pg-group,.pg-group--end{display:contents}',
       '.pg-frame-field,.pg-frame-field:last-of-type{flex:1 1 100%}',
       '.pg-bar-rev{display:none}',
-      '.pg-bar-lead{min-width:0;flex:1 1 auto}',
+      '.pg-bar-lead{min-width:0;flex:1 1 0}',
       '.pg-bar-meta{flex:0 0 auto}',
       '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
       /* The waiting chip is a pointer affordance twice over: its `title` names
@@ -1556,6 +1556,24 @@ window.__ModuleLoader__.load({
        * express. Below 560 the chip leaves the screen with the other things a
        * phone cannot press. */
       '.pg-bar-lead .pg-chip{display:none}',
+      /* The one state this row cannot hold. The discard question brings a
+       * `Cancel` and a 166px `Discard changes and reload` beside `Save` and
+       * `Refresh`; measured at 390 the row reached 563px against a 390px
+       * viewport, so the question and its own answer sat off screen. It is
+       * transient, so it takes a second row instead of a press nobody can
+       * reach. */
+      '.pg-bar:has([data-pg="refresh-confirm"]){flex-wrap:wrap}',
+      /* At 360 the four actions plus the mode and save state are 379px wide
+       * against a 360px screen, so one row cannot hold them. The row wraps
+       * there instead of scrolling sideways, where the last 19px of `Save` sat
+       * outside the window. */
+      '@media (max-width:360px){.pg-bar{flex-wrap:wrap}}',
+      /* Measured at 390 with a step added: the row reached 393px against a
+       * 390px viewport, and the page scrolled sideways by 3px. The revision is
+       * the first fact to give ground -- the review band prints the same number
+       * and the save state beside it is the one a person acts on. */
+      '.pg-bar{gap:6px;padding-left:10px;padding-right:10px}',
+      '.pg-bar-rev{display:none}',
       '}',
       /* No keyboard, no key line. Measured at 560, 449, 390 and 360: the folded
        * panel was 218x82 because it was carrying a 200px paragraph of chords,
@@ -4657,6 +4675,23 @@ window.__ModuleLoader__.load({
               },
               '\u22ef'
             ),
+            /* An armed discard had exactly one way out: Escape, which is a
+             * key nobody is told about. The arm is a question, so it carries
+             * its own answer beside it. It exists only while the question is
+             * open, so it costs nothing at rest. */
+            confirmRefresh
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pg-btn',
+                    'data-pg': 'refresh-cancel',
+                    onClick: () => setConfirmRefresh(false),
+                    disabled: busy
+                  },
+                  t('action.cancel')
+                )
+              : null,
             h(
               'button',
               {
