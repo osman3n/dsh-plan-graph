@@ -112,20 +112,21 @@ do nothing while every fake-ctx test stayed green. Cordis is on npm, so:
 npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually run
 ```
 
-Without it that test skips loudly (exit 77) instead of passing, and the count
-says `56/56 tests passed, 1 skipped`. With it, `57/57 tests passed`.
+Without it that test skips loudly (exit 77) instead of passing, and the run
+reports one skipped instead of claiming a green suite. With it, `58/58 tests
+passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 57 test files, every one of them ran but the Cordis test (that
+`tests/` holds 58 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
-Re-measured for the `0.2.0` clone, and this time the run was also checked to
-change nothing: 53/53 with one skipped before the install, 54/54 after, 87/87
-controls, 14 routes captured, and `git status` empty afterwards — the fourteen
-PNGs it regenerated are byte-for-byte the ones in the repository, so the pictures
-in this file are what the current code draws and not a snapshot someone forgot to
-refresh. It copies the five
+The demo run regenerates the fourteen PNGs and leaves `git status` empty: they
+are byte-for-byte the ones in the repository, so the pictures in this file are
+what the current code draws and not a snapshot someone forgot to refresh. This
+revision was re-measured the same way: `58/58 tests passed`, 142 checks pressed
+in the browser, no file changed. Earlier revisions of this paragraph quoted
+53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
 drives headless Chrome over the DevTools protocol, runs the in-page check, and
 captures one PNG per route.
@@ -616,7 +617,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/store.js` | 631 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
 | `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
-| `lib/panel.js` | 710 | The Typert panel service: nine methods and the refusal builders with their protocol texts. |
+| `lib/panel.js` | 710 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
@@ -738,10 +739,11 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   directions: every code `lib/graph.js` can return is a row, every row is a code, every row
   documents its `details` keys, and all eighteen are rendered from one set of details with a
   failure on any that leaves a placeholder, prints `undefined`, or comes back empty. That check
-  found the table listing fifteen: `PLAN_GRAPH_NO_MODEL` and `PLAN_GRAPH_RUN_ACTIVE` had been added
-  to the engine after §17.1 was written and never reached it, so the document a reader consults to
-  find out what a refusal means was missing the code on every small model call and the one on
-  **Discard**. Both are rows now. Every `error.PLAN_GRAPH_*` code is present in both tables
+  found the table short of the engine: `PLAN_GRAPH_NO_MODEL` and `PLAN_GRAPH_RUN_ACTIVE` had been
+  added after §17.1 was written and never reached it, so the document a reader consults to find
+  out what a refusal means was missing the code on every small model call and the one on
+  **Discard**. Both are rows now, and the table carries all eighteen. Every `error.PLAN_GRAPH_*`
+  code is present in both tables
   with the same `{placeholders}`, and the browser dictionary is byte-compared against them, so the runtime
   table cannot drift from the files the plugin manager reads.
 - **Every subcommand of `/graphy` has now actually been typed, and one of them lied.**
@@ -2393,7 +2395,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   test reads both directions.** Three of the codes the canvas raises on its own
   (`PLAN_GRAPH_TOO_MANY_NODES`, `PLAN_GRAPH_TOO_MANY_EDGES`,
   `PLAN_GRAPH_DECIDE_NEEDS_BRANCHES`) shared the prefix, the sentences and the
-  locale keys of the seventeen engine codes and appeared in no document, so a
+  locale keys of the eighteen engine codes and appeared in no document, so a
   reader grepping the protocol for a message they had just seen found nothing.
   §17.2 now lists the three, with the sentence each one shows, and says which
   two of them mirror a §11 problem code and why the third is a client-only rule.
@@ -2482,7 +2484,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 
 - **The host contract is exercised directly.** The pure model in `lib/graph.js` is
   driven through the validation problems and the transition table without a runtime,
-  and the panel's nine methods are called against a real store in a temp directory,
+  and the panel's eleven methods are called against a real store in a temp directory,
   including a gate probe proving the release control appears for a `human` cursor
   and not for a `task` cursor.
 
@@ -2599,7 +2601,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 57 tests; exit non-zero on the first one that fails
+npm test                # 58 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 142 controls, each pressed and checked against the host
 ```

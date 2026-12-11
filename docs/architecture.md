@@ -149,15 +149,15 @@ must not become an unexplained tool failure.
 ```
 browser                                          node
 ──────────────────────────────────────────────   ─────────────────────────────────
-client.js  ctx.remote.$mount(CONTRIBUTION)  ──▶   PlanGraphPanelService (7 methods)
+client.js  ctx.remote.$mount(CONTRIBUTION)  ──▶   PlanGraphPanelService (11 methods)
   descriptors: PACKAGE#plangraph/<method>          lib/panel.js
   service/namespace: 'plangraph'                   ctx.provide('plangraph', …)
                                                    typert.register(PANEL_MANIFEST)
 ```
 
-Both sides declare the same nine methods —
+Both sides declare the same eleven methods —
 `list`, `load`, `save`, `submit`, `approve`, `reject`, `state`, `expand`,
-`frame` — and the endpoint
+`frame`, `discard`, `glance` — and the endpoint
 id `` `${PACKAGE}#plangraph/${method}` `` is what routes a call to the host face.
 The browser never reads a graph file, never writes one, and has no copy of the
 validator.
@@ -171,8 +171,8 @@ duplicate error.
 
 Each method returns an envelope: `{ok: true, ...payload}` or
 `{ok: false, code, message, details}`. The codes and their English texts are
-copied verbatim from `docs/protocol.md` §17.1 — sixteen of them, from
-`PLAN_GRAPH_INVALID` to `PLAN_GRAPH_NO_SESSION` — so a user reading a message in
+copied verbatim from `docs/protocol.md` §17.1 — eighteen of them, from
+`PLAN_GRAPH_INVALID` to `PLAN_GRAPH_RUN_ACTIVE` — so a user reading a message in
 the UI and a developer reading the protocol see the same sentence.
 
 Two methods are worth calling out because their behaviour is not obvious from

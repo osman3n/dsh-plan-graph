@@ -373,8 +373,8 @@ The editor is an overlay rather than a client route because a plugin has no
 router of its own; the ADR is `decisions.md` ADR-004.
 
 Browser-to-host crossings: exactly one, the Typert service `ctx.remote.plangraph`
-with methods `list`, `load`, `save`, `submit`, `approve`, `reject`, `state`
-(`protocol.md` §16). The browser never reads the graph file directly.
+with eleven methods — `list`, `load`, `save`, `submit`, `approve`, `reject`, `state`,
+`expand`, `frame`, `discard`, `glance` (`protocol.md` §16). The browser never reads the graph file directly.
 
 ## 10. Failure modes and what the user sees
 
