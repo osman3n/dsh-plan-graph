@@ -109,7 +109,7 @@ PASS  launcher · the heading says something the screen does not already say
 PASS  launcher · Close is one call to the store, not to the host
 PASS  launcher · the plan index lists stored plans and opens one
 PASS  launcher · the index is as tall as the list it shows, and its rows fit
-PASS  launcher · deleting a plan takes two presses and says so in between
+PASS  launcher · deleting a plan takes two presses, says so in between, and offers the other answer
 PASS  launcher · New plan submits a fresh draft and opens it
 PASS  launcher · a load the host refuses says which plan is gone, and offers no retry that cannot work
 PASS  launcher · the pill reads its state and sends the command that matches it

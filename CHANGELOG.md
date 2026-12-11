@@ -325,7 +325,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
--- **Every cross on a screen said "Close".** The pane's, the notice's and the
+-- **The armed delete in the plan index has a Cancel.** A question with one
+  answer is not a question; the row now offers the other one without leaving
+  the list.
+- **Every cross on a screen said "Close".** The pane's, the notice's and the
   dialog's were one word apart from each other; each now names what it closes.
  **Three controls in the connection pane were all labelled "Condition".**
   The kind, the tier and the file path shared one word, so the pane never said

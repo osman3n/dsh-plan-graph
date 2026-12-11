@@ -853,6 +853,7 @@ entry as open.
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 5p1 | a sentence typed into the pane survives a selection change, and the two exits that would drop it refuse | PASS (the unmount cleanup was what lost it; before, the box showed the document's sentence again) |
+| 5p8 | an armed delete offers both answers, and the second one costs nothing | PASS |
 | 5p7 | the crosses on a screen name what each one closes | PASS |
 | 5p6 | a step's kind can be changed from the pane, not only by right-click | PASS |
 | 5p5 | no two controls in the connection pane carry the same label | PASS (a predicate connection showed "Condition" three times; the four labels are distinct and the dead string is gone) |

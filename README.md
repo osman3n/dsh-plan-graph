@@ -641,7 +641,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 5378 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1151 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -1801,6 +1801,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   a hover state, so a full-width button looked exactly like the plain `Connections` heading
   under it. Measured after: the caret is 5px from its word, both rows answer `pointer`, and
   both declare a hover rule.
+- **An armed delete had one answer.** The plan index deletes in two presses:
+  the row arms and the same control asks again with the plan's name in it. That
+  part was right, and the question still had only one answer — pressing the row
+  again. A reader who changed their mind could press the dialog's cross, which
+  leaves the index and the list with it, or nothing. The armed row now carries
+  `Cancel`, which puts the arm down and leaves everything else alone; Escape
+  still closes the index, because the shell that owns the dialog answers it and
+  the arm dies with the dialog, so there is no state to strand. The check arms
+  the row, requires the way out at no less than 24px, presses it, and requires
+  the row back to `Delete:`, both plans still listed and no `discard` sent; the
+  earlier half of the same check proves the way out does not exist before the
+  question does. Hiding the button fails it with `the armed row offers no way to
+  put the arm down: expected 1, got 0`.
 - **Three crosses on one screen were all called "Close".** With a step pane
   open and a refusal showing, the pane's cross and the notice's cross were both
   announced `Close`, and the dialog's cross made three: a screen reader listing
