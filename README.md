@@ -642,7 +642,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5378 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5386 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1151 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 480 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1801,6 +1801,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   a hover state, so a full-width button looked exactly like the plain `Connections` heading
   under it. Measured after: the caret is 5px from its word, both rows answer `pointer`, and
   both declare a hover rule.
+- **Folding the legend folded the only sentence about drawing a wire.** The
+  drag hint lived in the panel's footer and went behind the disclosure with the
+  swatch rows, so the gesture the canvas exists for was mentioned nowhere a
+  reader could see it. The footer is now outside the fold, with the keys line,
+  and the folded panel is 118px instead of 74 — the 44px it costs buys back the
+  one affordance that was a secret. A phone still drops it: below 560 there is
+  no mouse and the panel is a pill, so the chords and the drag sentence both
+  leave while the swatch rows still open. The check requires the sentence on
+  screen while folded, in words, and that it survives a fold-and-unfold round
+  trip; restoring the old conditional fails it with `the drag sentence was
+  folded away with the dictionary`.
 - **An armed delete had one answer.** The plan index deletes in two presses:
   the row arms and the same control asks again with the plan's name in it. That
   part was right, and the question still had only one answer — pressing the row

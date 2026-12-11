@@ -325,7 +325,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
--- **The armed delete in the plan index has a Cancel.** A question with one
+-- **The drag-to-connect sentence left the fold.** It was the only place the
+  canvas said a wire can be drawn, and it was hidden with the swatch rows.
+- **The armed delete in the plan index has a Cancel.** A question with one
   answer is not a question; the row now offers the other one without leaving
   the list.
 - **Every cross on a screen said "Close".** The pane's, the notice's and the
