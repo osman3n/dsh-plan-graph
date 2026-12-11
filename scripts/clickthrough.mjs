@@ -1974,6 +1974,8 @@ check('canvas', 'The legend key folds away and the canvas gets its height back',
       panel: box('.pg-legend'),
       rows: box('.pg-legend-rows'),
       keys: box('.pg-legend-keys'),
+      foot: box('.pg-legend-foot'),
+      footText: (document.querySelector('.pg-legend-foot') || {}).textContent || '',
       viewport: box('.pg-viewport'),
       expanded: toggle ? toggle.getAttribute('aria-expanded') : null,
       label: toggle ? (toggle.getAttribute('aria-label') || '') : null
@@ -1985,6 +1987,10 @@ check('canvas', 'The legend key folds away and the canvas gets its height back',
   assertEqual(folded.expanded, 'false', 'the legend dictionary is open by default')
   assertEqual(folded.rows, null, 'the legend still paints its swatch rows')
   assert(folded.keys !== null && folded.keys.h > 0, 'the shortcut line was folded away with the dictionary')
+  /* The sentence that says a wire can be drawn at all was folded with the
+   * rows, so the only mention of the gesture lived behind a disclosure. */
+  assert(folded.foot !== null && folded.foot.h > 0, 'the drag sentence was folded away with the dictionary')
+  assert(/drag/i.test(folded.footText), `the legend no longer says how a connection is made: ${JSON.stringify(folded.footText)}`)
   assert(folded.label.length > 0, 'the fold button has no accessible name')
 
   const foldedPanel = folded.panel.h
@@ -2026,12 +2032,14 @@ check('canvas', 'The legend key folds away and the canvas gets its height back',
     return {
       expanded: toggle ? toggle.getAttribute('aria-expanded') : null,
       rows: document.querySelectorAll('.pg-legend-rows').length,
-      keys: document.querySelectorAll('.pg-legend-keys').length
+      keys: document.querySelectorAll('.pg-legend-keys').length,
+      foot: document.querySelectorAll('.pg-legend-foot').length
     };
   })()`)
   assertEqual(again.expanded, 'false', 'the fold button never folded it back')
   assertEqual(again.rows, 0, 'the rows survived a second press')
   assertEqual(again.keys, 1, 'the shortcut line did not survive the round trip')
+  assertEqual(again.foot, 1, 'the drag sentence did not survive the round trip')
 
   /* Below 560 there is no keyboard to press, and the panel was spending 44px of
    * height and 135px of width on a 200px paragraph about chords: measured at

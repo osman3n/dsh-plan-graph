@@ -1590,7 +1590,11 @@ window.__ModuleLoader__.load({
        * rule is one selector list because the reason is one reason. The item
        * labels stay, and `aria-keyshortcuts` still names each key to a screen
        * reader on a device that has one. */
-      '@media (max-width:560px){.pg-legend-keys,.pg-menu-key{display:none}}',
+      /* On a phone the panel is a pill and there is no keyboard: the chords
+       * and the drag sentence are both prose about input devices the screen
+       * does not have, so both leave rather than turning the pill into a
+       * paragraph. The swatch rows still open from it. */
+      '@media (max-width:560px){.pg-legend-keys,.pg-legend-foot,.pg-menu-key{display:none}}',
       /* And the menu's zoom row goes the same way. It is a desktop precision
        * tool: two 15% steps and a percentage readout. A phone zooms by pinching
        * the canvas it is looking at, and `Fit to view` — still in the same
@@ -1774,7 +1778,11 @@ window.__ModuleLoader__.load({
               )
             )
           : null,
-        open ? h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint')) : null,
+        /* The drag sentence stays out of the fold. It was folded with the
+         * rows when the legend first closed, which hid the one place the
+         * canvas says that a wire can be drawn at all — the affordance became
+         * a secret for readers who did not happen to open the legend. */
+        h('div', { className: 'pg-legend-foot' }, t('editor.edgeHint')),
         h(
           'div',
           {
