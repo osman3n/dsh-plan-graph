@@ -320,6 +320,13 @@ Two consequences worth stating:
   writing the same file; v1 does not support that and lists it as a non-goal
   (§11). `baseRevision` protects the overlay against the model's writes, not
   against another machine.
+- **A cold cache allows.** `entryFor` never reads a file — the guard may not
+  turn a missing cache into a lockout of work it cannot see — so a session with
+  no entry (a cold start, a reload before the projection has rebuilt, a session
+  attached to no graph) is allowed every tool. The projection rebuilds the entry
+  on mount, before the next turn runs; the cost is that the very first tool call
+  after a cold start is unguarded, and the benefit is that a broken cache can
+  never brick a session.
 - **The projection does not carry the cursor.** A projection unit sees
   `command/run` and `command/done`, but it never sees a tool result — the same limit
   ui-plan's fold works under. So the fold reconstructs which
@@ -353,6 +360,13 @@ attachment and the touch counter (`decisions.md` ADR-002).
   time" answerable: diff two revisions, not two runs.
 - Writes are a temp file plus rename, with one retry. A failed write returns
   `PLAN_GRAPH_STORE_WRITE` and leaves the previous file intact.
+- `save` accepts `expect`: the revision the caller believes is current. The
+  comparison and the rename run under one in-process lock, so two writers cannot
+  both pass the check; a mismatch writes nothing and answers `stored: false` with
+  the revision actually on disk. `expect: 0` means "I believe there is no file
+  yet", because a real graph starts at revision 1 — a caller that wants to create
+  a file can say so instead of passing `expect: undefined`. The lock is
+  in-process only; two processes writing the same file is a non-goal (§11).
 - Every accepted write drops a snapshot at `revisions/<id>/r<N>.json`. The
   snapshot is written before the live file is replaced; a failure there is
   logged and does not block the write, because the live file is the contract and

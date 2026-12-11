@@ -86,5 +86,34 @@ ck(
   'the failure table lost the freeze'
 );
 
+/* --- the write protocol and the cold cache ------------------------------- */
+const store = await io.readFile(join(ROOT, 'lib/store.js'), 'utf8');
+const guard = await io.readFile(join(ROOT, 'lib/guard.js'), 'utf8');
+
+ck(
+  'the store can write conditionally on a revision',
+  /if \(options\.expect !== undefined\)/.test(store) && /#writeIfCurrent/.test(store),
+  'save no longer takes expect'
+);
+ck(
+  'the store serialises the comparison and the rename',
+  /#writeLock = Promise\.resolve\(\)/.test(store) && /const previous = this\.#writeLock/.test(store),
+  'the promise-chain mutex is gone'
+);
+ck(
+  'the design note documents the conditional write and expect: 0',
+  /accepts `expect`: the revision the caller believes/.test(design) && /`expect: 0` means/.test(design)
+);
+ck(
+  'the guard allows when it has no entry to judge with',
+  /if \(entry === undefined\) return undefined/.test(guard),
+  'a missing entry no longer allows'
+);
+ck(
+  'the design note says which way the cold cache fails',
+  /\*\*A cold cache allows\.\*\*/.test(design) && /entryFor` never reads a file/.test(design),
+  'the fail-open rule is undocumented'
+);
+
 process.stdout.write(`\n${passed} passed, ${failed} failed\n`);
 if (failed > 0) process.exit(1);
