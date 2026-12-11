@@ -1253,10 +1253,11 @@ window.__ModuleLoader__.load({
       '.pg-menu-key{font-size:10px;color:var(--dsw-alias-label-tertiary);font-variant-numeric:tabular-nums}',
       '.pg-menu-sep{height:1px;margin:4px 2px;background:var(--dsw-alias-border-l1)}',
       '.pg-menu-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 6px}',
-      '.pg-menu-step{width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;appearance:none;font:inherit;font-size:13px;line-height:1;border-radius:5px;border:0.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer}',
+      '.pg-menu-step{width:24px;height:24px;display:inline-flex;align-items:center;justify-content:center;appearance:none;font:inherit;font-size:13px;line-height:1;border-radius:5px;border:0.5px solid var(--dsw-alias-border-l2);background:transparent;color:var(--dsw-alias-label-primary);cursor:pointer}',
       '.pg-menu-step:hover{background:var(--dsw-alias-interactive-bg-hover)}',
       '.pg-menu-step:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pg-menu-zoom{font-size:11px;color:var(--dsw-alias-label-caption);min-width:34px;text-align:center}',
+      '@media (max-width:560px){.pg-menu-row{display:none}}',
       '.pg-banner{display:flex;align-items:flex-start;gap:8px;padding:6px 12px;font-size:12px;border-bottom:0.5px solid var(--dsw-alias-border-l1)}',
       '.pg-banner--error{color:var(--dsw-alias-state-error-primary);background:var(--dsw-alias-bg-layer-1)}',
       /* A success banner is the same shape in the palette's ordinary
@@ -1590,7 +1591,6 @@ window.__ModuleLoader__.load({
        * labels stay, and `aria-keyshortcuts` still names each key to a screen
        * reader on a device that has one. */
       '@media (max-width:560px){.pg-legend-keys,.pg-menu-key{display:none}}',
-      '@media (max-width:560px){.pg-menu-row{display:none}}',
       /* And the menu's zoom row goes the same way. It is a desktop precision
        * tool: two 15% steps and a percentage readout. A phone zooms by pinching
        * the canvas it is looking at, and `Fit to view` — still in the same
@@ -4757,26 +4757,6 @@ window.__ModuleLoader__.load({
                     h('span', { className: 'pg-menu-key' }, 'Ctrl+Shift+Z')
                   ),
                   h('div', { className: 'pg-menu-sep' }),
-                  /* Fit belongs with the other view actions, not beside Add
-                   * node. It has always had `0`, so nothing lost its only way
-                   * in, and the bar stopped offering two buttons of equal
-                   * weight for one thing a person does occasionally. */
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'pg-menu-item',
-                      'data-pg': 'fit',
-                      'aria-keyshortcuts': '0',
-                      role: 'menuitem',
-                      onClick: () => {
-                        setMoreMenu(false);
-                        fitFromButton();
-                      }
-                    },
-                    t('action.fitToView'),
-                    h('span', { className: 'pg-menu-key' }, '0')
-                  ),
                   /* The goal row is an edit now, not a band: it is not on the
                    * canvas at rest, so this is the only way back to the two
                    * sentences for a plan that already states them. */
@@ -4801,6 +4781,11 @@ window.__ModuleLoader__.load({
                         t('action.goal')
                       )
                     : null,
+                  /* Two groups, not one list: what changes the plan and what
+                   * changes the view of it. The first one holds `Edit goal`
+                   * and, when a step is selected, `Delete`; the second is
+                   * everything below this line. */
+                  h('div', { className: 'pg-menu-sep' }),
                   h(
                     'button',
                     {
@@ -4816,6 +4801,26 @@ window.__ModuleLoader__.load({
                     },
                     t('action.autoLayout'),
                     h('span', { className: 'pg-menu-key' }, 'L')
+                  ),
+                  /* Fit belongs with the other view actions, not beside Add
+                   * node. It has always had `0`, so nothing lost its only way
+                   * in, and the bar stopped offering two buttons of equal
+                   * weight for one thing a person does occasionally. */
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-menu-item',
+                      'data-pg': 'fit',
+                      'aria-keyshortcuts': '0',
+                      role: 'menuitem',
+                      onClick: () => {
+                        setMoreMenu(false);
+                        fitFromButton();
+                      }
+                    },
+                    t('action.fitToView'),
+                    h('span', { className: 'pg-menu-key' }, '0')
                   ),
                   h(
                     'div',

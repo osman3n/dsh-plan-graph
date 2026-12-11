@@ -3069,6 +3069,90 @@ check('keyboard', 'the arrows move through the menu, not the graph behind it', a
   assertEqual(wrapped, last, `ArrowUp did not wrap to the last item (it went to ${wrapped})`)
 })
 
+check('keyboard', 'the menu reads in groups, and its stepper clears 24px', async (ctx) => {
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  /* The menu was one list with no boundaries: Undo, which rewrites the plan's
+   * history, sat directly above Fit to view, which changes only what you are
+   * looking at, and the goal edit and auto-layout were mixed in between. Three
+   * kinds of change in one column. It reads in groups now — history, then the
+   * plan, then the view — and the 22px stepper buttons became 24px, the floor
+   * every other control in this file meets. The phone keeps its own rule below
+   * 560: the stepper goes, because a phone pinches the canvas instead. */
+  const tokens = `(function(){
+    var menu = document.querySelector('.pg-menu');
+    if (!menu) return [];
+    var out = [];
+    Array.prototype.forEach.call(menu.children, function (child) {
+      if (!child.getAttribute) { out.push('other'); return }
+      var cls = child.getAttribute('class') || '';
+      if (cls.indexOf('pg-menu-sep') >= 0) { out.push('sep'); return }
+      out.push(child.getAttribute('data-pg') || (cls.indexOf('pg-menu-row') >= 0 ? 'zoom' : 'other'));
+    });
+    return out;
+  })()`
+  await ctx.openMenu()
+  const order = await ctx.evaluate(tokens)
+  assertEqual(
+    order.join(','),
+    'undo,redo,sep,goal-edit,sep,auto-layout,fit,zoom,legend-visibility',
+    'the menu rows are not in the order the groups claim'
+  )
+
+  /* The stepper's buttons are 24px targets, not the 22px they were, on the
+   * device that has a pointer. A phone keeps its own rule: it pinches the
+   * canvas, so the row is hidden there and the groups still stand. */
+  const wide = await ctx.evaluate(`(function(){
+    function box(el){
+      if (!el) return null;
+      var b = el.getBoundingClientRect();
+      return { w: Math.round(b.width), h: Math.round(b.height) };
+    }
+    return {
+      minus: box(document.querySelector('[data-pg="zoom-out"]')),
+      plus: box(document.querySelector('[data-pg="zoom-in"]')),
+      zoom: (document.querySelector('.pg-menu-zoom') || {}).textContent || ''
+    };
+  })()`)
+  assert(wide.minus && wide.plus, 'the menu offers no zoom buttons at 1280')
+  assert(
+    wide.minus.w >= 24 && wide.minus.h >= 24,
+    `the zoom-out button is ${wide.minus.w}x${wide.minus.h}, under the 24px floor`
+  )
+  assert(
+    wide.plus.w >= 24 && wide.plus.h >= 24,
+    `the zoom-in button is ${wide.plus.w}x${wide.plus.h}, under the 24px floor`
+  )
+  assert(
+    /^\d+%$/.test(String(wide.zoom).trim()),
+    `the zoom row does not state the zoom (${JSON.stringify(wide.zoom)})`
+  )
+  await ctx.key('Escape')
+  await ctx.sleep(180)
+
+  await ctx.resize(390, 844)
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.openMenu()
+  const phone = await ctx.evaluate(`(function(){
+    var menu = document.querySelector('.pg-menu');
+    if (!menu) return null;
+    var seps = 0;
+    Array.prototype.forEach.call(menu.children, function (child) {
+      var cls = (child.getAttribute && child.getAttribute('class')) || '';
+      if (cls.indexOf('pg-menu-sep') >= 0) seps += 1;
+    });
+    var row = document.querySelector('.pg-menu .pg-menu-row');
+    var hidden = !row || row.getBoundingClientRect().height === 0;
+    return { seps: seps, zoomHidden: hidden };
+  })()`)
+  assert(phone, 'the menu did not open on a phone')
+  assertEqual(phone.seps, 2, `the menu on a phone drew ${phone.seps} separators instead of two`)
+  assert(
+    phone.zoomHidden === true,
+    'the zoom row came back on a phone, where the canvas is pinched instead'
+  )
+  await ctx.resize(1280, 800)
+})
+
 check('keyboard', 'Ctrl+S saves without reaching for the toolbar', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   /* Focus is part of the gesture. A shortcut is a key pressed at whoever has
