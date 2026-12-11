@@ -284,7 +284,7 @@ flowchart TD
   run --> work["node runs under the tool guard"]
   work --> adv["plan_graph_advance"]
   adv --> pick{"outcome"}
-  pick -->|"success"| takeS["take success, else always"]
+  pick -->|"success"| takeS["true predicate, else success, else always"]
   pick -->|"failure"| takeF["take failure, else always"]
   pick -->|"skipped"| takeA["take always only"]
   pick -->|"blocked"| held["run.status = blocked, cursor unchanged"]
@@ -295,6 +295,7 @@ flowchart TD
   found -->|"yes"| work
   found -->|"no, success"| done["run.status = completed"]
   found -->|"no, failure"| failed["run.status = failed"]
+  found -->|"no, skipped"| refused["refused: PLAN_GRAPH_NO_ELIGIBLE_EDGE"]
   held -->|"advance again"| work
 ```
 
