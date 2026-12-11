@@ -975,7 +975,7 @@ window.__ModuleLoader__.load({
         ),
         h(SelectField, {
           id: idPrefix + '-kind',
-          label: t('editor.condition'),
+          label: t('editor.kindField'),
           value: edge.kind,
           options: EDGE_KINDS.map((kind) => ({ value: kind, label: t('edgeKind.' + kind) })),
           onChange: setKind
@@ -994,7 +994,7 @@ window.__ModuleLoader__.load({
               null,
               h(SelectField, {
                 id: idPrefix + '-tier',
-                label: t('editor.condition'),
+                label: t('condition.checkedBy'),
                 value: tier,
                 options: [
                   { value: 'host', label: t('condition.host') },
@@ -1025,7 +1025,7 @@ window.__ModuleLoader__.load({
                     }),
                     h(TextField, {
                       id: idPrefix + '-path',
-                      label: t('editor.condition'),
+                      label: t('condition.pathLabel'),
                       value: condition && typeof condition.path === 'string' ? condition.path : '',
                       placeholder: 'docs/design.md',
                       onCommit: (value) =>
@@ -1040,7 +1040,7 @@ window.__ModuleLoader__.load({
                   )
                 : h(TextArea, {
                     id: idPrefix + '-text',
-                    label: t('condition.judged'),
+                    label: t('condition.mustHold'),
                     value: condition && typeof condition.text === 'string' ? condition.text : '',
                     onCommit: (value) =>
                       props.onUpdateEdge(edge.id, { condition: { tier: 'judged', text: value.slice(0, 280) } })

@@ -71,6 +71,9 @@ window.__ModuleLoader__.load({
 
       'condition.host': 'Host check',
       'condition.judged': 'Judged by the model',
+      'condition.checkedBy': 'Checked by',
+      'condition.mustHold': 'What must be true',
+      'condition.pathLabel': 'File path',
       'condition.filePresent': 'File exists',
       'condition.fileAbsent': 'File does not exist',
 
@@ -138,9 +141,9 @@ window.__ModuleLoader__.load({
       'editor.toolsHint': "One tool per line. Empty leaves the step unrestricted.",
       'editor.noInstruction': "No instruction yet",
       'editor.acceptance': "Acceptance",
+      'editor.kindField': 'Kind',
       'editor.tools': "Allowed tools",
       'editor.note': "Note",
-      'editor.condition': 'Condition',
       'editor.label': 'Label',
       'editor.revision': 'Revision {revision}',
       'editor.nodeCount': '{nodes} steps, {edges} connections',
@@ -284,6 +287,9 @@ window.__ModuleLoader__.load({
 
       'condition.host': '宿主检查',
       'condition.judged': '由模型判断',
+      'condition.checkedBy': '由谁检查',
+      'condition.mustHold': '必须成立的条件',
+      'condition.pathLabel': '文件路径',
       'condition.filePresent': '文件存在',
       'condition.fileAbsent': '文件不存在',
 
@@ -351,9 +357,9 @@ window.__ModuleLoader__.load({
       'editor.toolsHint': "每行一个工具。留空表示不限制。",
       'editor.noInstruction': "还没有说明",
       'editor.acceptance': "验收标准",
+      'editor.kindField': '类型',
       'editor.tools': "允许的工具",
       'editor.note': "备注",
-      'editor.condition': '条件',
       'editor.label': '标签',
       'editor.revision': '修订 {revision}',
       'editor.nodeCount': '{nodes} 个步骤、{edges} 条连接',

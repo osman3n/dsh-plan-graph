@@ -3979,6 +3979,60 @@ check('inspector', 'no two controls on one screen answer to the same name', asyn
   assertEqual(duplicates.length, 0, `controls sharing one name: ${duplicates.join(' | ')}`)
 })
 
+check('inspector', 'no two controls in the connection pane carry the same label', async (ctx) => {
+  /* Measured on a predicate connection: three controls were all labelled
+   * "Condition" — the kind, the tier and the file path — so the pane said one
+   * word three times and never said which control was which. A label that
+   * repeats is not a label. */
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  const steps = await ctx.count('.pg-node')
+  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
+  for (let i = 0; i < steps + 1; i += 1) await ctx.key('ArrowRight')
+  const read = async () => JSON.parse(await ctx.evaluate(`(function(){
+    var pane = document.querySelector('.pg-insp');
+    if (!pane) return JSON.stringify({ title: null, labels: [] });
+    return JSON.stringify({
+      title: (pane.querySelector('.pg-insp-title') || {}).textContent || null,
+      labels: Array.prototype.map.call(pane.querySelectorAll('label'), function (l) {
+        return (l.textContent || '').trim();
+      })
+    });
+  })()`))
+  const rest = await read()
+  assertEqual(rest.title, 'Connection details', `the caret is not on a connection: ${JSON.stringify(rest.title)}`)
+  assertEqual(rest.labels.join('|'), 'Kind', `a connection at rest is labelled ${JSON.stringify(rest.labels)}`)
+
+  await ctx.evaluate(`(function(){
+    var pane = document.querySelector('.pg-insp');
+    var select = pane ? pane.querySelector('select[id$="-kind"]') : null;
+    if (!select) return 'missing';
+    var set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    set.call(select, 'predicate');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return 'ok';
+  })()`)
+  await ctx.sleep(220)
+  const judged = await read()
+  assertEqual(judged.labels.length, new Set(judged.labels).size,
+    `labels repeat on a judged connection: ${JSON.stringify(judged.labels)}`)
+  assertEqual(judged.labels.join(' | '), 'Kind | Checked by | What must be true',
+    `a judged connection is labelled ${JSON.stringify(judged.labels)}`)
+
+  await ctx.evaluate(`(function(){
+    var pane = document.querySelector('.pg-insp');
+    var select = pane ? pane.querySelector('select[id$="-tier"]') : null;
+    if (!select) return 'missing';
+    var set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set;
+    set.call(select, 'host');
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return 'ok';
+  })()`)
+  await ctx.sleep(220)
+  const host = await read()
+  assertEqual(host.labels.join(' | '), 'Kind | Checked by | Host check | File path',
+    `a host connection is labelled ${JSON.stringify(host.labels)}`)
+})
+
 check('names', 'every name a control points at exists, and every control has one', async (ctx) => {
   /* The first version of the pane's connection list labelled it with a
    * `<label for="pg-wires">` and there was no control carrying that id: a
