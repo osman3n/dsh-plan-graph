@@ -3126,6 +3126,53 @@ check('keyboard', 'the menu reads in groups, and its stepper clears 24px', async
     /^\d+%$/.test(String(wide.zoom).trim()),
     `the zoom row does not state the zoom (${JSON.stringify(wide.zoom)})`
   )
+
+  /* The menu paints eight buttons. A button inside role="menu" that carries
+   * no item role is a control a reader never hears and the menu's own arrow
+   * walk steps over — measured before this assertion existed, the menu
+   * reported six items while painting eight, and ArrowDown went from Fit to
+   * view straight to the legend, over both zoom buttons. */
+  const roles = await ctx.evaluate(`(function(){
+    var menu = document.querySelector('.pg-menu');
+    var buttons = [].slice.call(menu.querySelectorAll('button'));
+    return {
+      painted: buttons.length,
+      items: menu.querySelectorAll('[role="menuitem"]').length,
+      missing: buttons.filter(function (b) {
+        return b.getAttribute('role') !== 'menuitem';
+      }).map(function (b) { return b.getAttribute('data-pg') })
+    };
+  })()`)
+  assertEqual(
+    roles.missing.join(','),
+    '',
+    'a control in the menu carries no item role: ' + roles.missing.join(', ')
+  )
+  assertEqual(roles.items, roles.painted, `the menu reports ${roles.items} items while painting ${roles.painted} buttons`)
+
+  /* And the walk really visits them: one ArrowDown per painted item, then the
+   * set that was stepped through has to be the set the menu offers. */
+  const stepped = []
+  for (let step = 0; step < roles.painted; step += 1) {
+    await ctx.key('ArrowDown')
+    stepped.push(
+      await ctx.evaluate(`(function(){
+        var a = document.activeElement;
+        return a && a.getAttribute ? a.getAttribute('data-pg') : null;
+      })()`)
+    )
+  }
+  const reachable = await ctx.evaluate(`(function(){
+    return [].slice.call(document.querySelectorAll('.pg-menu button:not([disabled])')).map(function (b) {
+      return b.getAttribute('data-pg');
+    });
+  })()`)
+  const skipped = reachable.filter((pg) => stepped.indexOf(pg) < 0)
+  assertEqual(
+    skipped.join(','),
+    '',
+    'the arrow keys stepped over ' + skipped.join(', ') + ' (walk: ' + stepped.join(',') + ')'
+  )
   await ctx.key('Escape')
   await ctx.sleep(180)
 

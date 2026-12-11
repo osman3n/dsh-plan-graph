@@ -4822,6 +4822,10 @@ window.__ModuleLoader__.load({
                     t('action.fitToView'),
                     h('span', { className: 'pg-menu-key' }, '0')
                   ),
+                  /* Both steps carry `role="menuitem"`: a control inside
+                     `role="menu"` with no item role is one the menu's own arrow
+                     walk steps over — measured, the menu painted eight buttons
+                     and reported six. */
                   h(
                     'div',
                     { className: 'pg-menu-row' },
@@ -4831,6 +4835,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         className: 'pg-menu-step',
                         'data-pg': 'zoom-out',
+                        role: 'menuitem',
                         'aria-keyshortcuts': '-',
                         onClick: () => zoomBy(1 / 1.15),
                         title: t('action.zoomOut'),
@@ -4845,6 +4850,7 @@ window.__ModuleLoader__.load({
                         type: 'button',
                         className: 'pg-menu-step',
                         'data-pg': 'zoom-in',
+                        role: 'menuitem',
                         'aria-keyshortcuts': '+',
                         onClick: () => zoomBy(1.15),
                         title: t('action.zoomIn'),
