@@ -96,7 +96,7 @@ eventually disagree.
 `allowedToolsOf`, `advanceRun`, `applyOps`) so every host-side caller shares one
 implementation. The browser chunk does not import them: it carries its own copies
 of the two helpers it needs to render a refusal, and `tests/refusal-text.mjs`
-pins those copies byte-for-byte against the host's.
+pins the copies to each other and to the sentences the locale table holds.
 
 ### The file store
 
@@ -118,7 +118,7 @@ untouched, which is why `PLAN_GRAPH_STORE_WRITE` can honestly say nothing change
 makes two editors on one file safe: the store compares it with the revision on
 disk under a promise-chain mutex (`#writeLock`), so the comparison and the rename
 cannot interleave with another write; a mismatch answers `{ stored: false,
-revision }` with the revision that won, which the tool returns as
+actual }` with the revision that won, which the tool returns as
 `PLAN_GRAPH_STALE_REVISION`; `expect: 0` means "no file yet". Without that pair the
 read-then-write in a tool call is a lost-update bug waiting for two sessions to
 save at once.
@@ -224,7 +224,7 @@ bundle.
 ```
 client.js (one __ModuleLoader__.load)
   ├─ locale.register(NS, DICTS)                 exactly once, from here
-  ├─ ctx.remote.$mount(CONTRIBUTION)            the nine descriptors
+  ├─ ctx.remote.$mount(CONTRIBUTION)            the eleven descriptors
   ├─ shell.overlay / plan-graph.canvas / 120    the editor, via slots.inject
   ├─ conversation.input.right / plan-graph.launch / 40   the on/off button
   ├─ conversation.view / plan-graph / 35        the same editor, inline
@@ -357,7 +357,7 @@ graph. `lastSessionId` was removed outright rather than left unset, because a
 written-but-unread variable is an invitation to wire it back in.
 
 Files stay shared and `store.list()` still lists everything in the workspace; only
-the *attachment* is scoped. `.tmp/probe-scope.mjs` drives two sessions through the
+the *attachment* is scoped. `tests/scopes.mjs` drives two sessions through the
 real command handler and the real fold in one workspace and asserts they never
 name each other's plans — including the negative control that reintroducing the
 adoption makes five of its checks fail, so the probe is not passing vacuously.
@@ -654,7 +654,7 @@ private-mode or full-quota `localStorage` must make the legend fall back to its
 default corner, never throw out of the editor.
 
 Two rules keep a movable panel from becoming lost furniture. `clampLegendPlace`
-(a pure function, tested in `.tmp/probe-legend.mjs` without a browser) lets the
+(a pure function, tested in `tests/legend.mjs` without a browser) lets the
 panel leave the viewport by at most 48px horizontally and 32px vertically — the
 asymmetry is deliberate, because the title bar *is* the grip, so a panel whose top
 edge is off-screen cannot be dragged back. And the hide control folds the panel into
@@ -665,7 +665,7 @@ There is a second reason the `×` writes `{x: null, y: null, hidden: true}` rath
 than `{x: 0, y: 0, hidden: true}` for a legend that was never moved: `Number(null)`
 is `0` and `0` is finite, so a reader that trusts `Number.isFinite` would silently
 convert "never placed" into "top-left corner" and the panel would not return to its
-default corner when shown again. `.tmp/probe-legend.mjs` covers exactly that.
+default corner when shown again. `tests/legend.mjs` covers exactly that.
 
 ### Where a plan states its intent, and why it is two strings
 
@@ -693,7 +693,7 @@ Both strings reach the model. `renderPolicy` prints them as `Start: …` and
 `Expected result: …` above the current node, so an agent working step four still
 knows what the run is for. When either is absent the line is omitted rather than
 printed empty: a blank `Start:` label would claim a start the plan does not have.
-`.tmp/probe-policy.mjs` asserts both the presence and the absence.
+`tests/policy-section.mjs` asserts both the presence and the absence.
 
 They are editable from two places — the row above the toolbar and the inspector's
 empty-selection pane — because a framing you can only see after clicking the
@@ -878,8 +878,9 @@ So the screenshots prove that the browser half renders correctly: text fits insi
 card, run state reaches the paint, the view fits the graph, kinds stay distinguishable,
 and edge labels are painted after the edges. They do **not** prove DSH runtime
 activation. Two separate facts keep that unproven, and they are not the same fact:
-`docs/verification.md` records activation as **NOT CHECKED** because it needed a DSH
-restart, which is the user's action and not this agent's; and the real shell is auth-gated
+`docs/verification.md` recorded activation as **NOT CHECKED** until the DSH restart
+happened; after it, `cordis_inspect_query` and a real tool call closed that finding,
+and this document was corrected rather than left standing; and the real shell is auth-gated
 behind a process-scoped token (`dsh web:`) that is written once to the terminal and never
 re-printed, so no screenshot of the DSH window is obtainable from inside it either.
 

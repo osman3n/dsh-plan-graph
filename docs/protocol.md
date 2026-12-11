@@ -1011,9 +1011,9 @@ trigger and nothing hangs on it succeeding.
 
 | Command | Effect | Why it is not a refusal |
 | --- | --- | --- |
-| `/graphy` | Enters the mode, opens the overlay list. | Nothing to refuse. |
+| `/graphy` | Enters the mode. The result prints the five verbs and the id list; the overlay is raised by the client when a plan arrives in `review` or `blocked`, not by this command. | Nothing to refuse. |
 | `/graphy open <id>` | Enters the mode and attaches `<id>`. A missing file is reported in the command result; `load` then returns `PLAN_GRAPH_NOT_FOUND` and the overlay renders the error state. | A missing file is a normal state: the graph may have been deleted in another session, or `/graphy open` may name a graph that was never submitted. The fold has no file access, so it cannot tell "missing" from "not written yet"; the overlay must render that state anyway, and `list` sits in the same overlay to recover. |
-| `/graphy list` | Enters the mode, opens the overlay on the list. | Same as above. |
+| `/graphy list` | Enters the mode and prints the stored plans with their ids. The overlay is not opened by the command. | Same as above. |
 | `/graphy off` | Detaches the mode: `active: false`, the `plangraph:policy` section stops rendering, the guard stops enforcing, the switch turns off and the Plan tab empties. The graph file and its `run` are untouched. If a run is `running` or `blocked`, the command result names the cursor node and says the run will resume where it stopped. | This is the case that forced the rule. A refusal would flip `active` to false anyway, because `command/run` is logged and folded before any handler runs, and the model would then be working under no policy section while the guard still denied tools. Detaching is what the user asked for and is honest about what it does. |
 | `/graphy off --force` | Same detach, plus an `abort` step is written to the run (`outcome: "abort"`, `status: "aborted"`, `cursor: null`, `finishedAt`), and the step's `evidence.note` is `"Detached with /graphy off --force."` | The abort is a file write by the command handler, not a projection event, so the fold needs no rule for `--force`. |
 

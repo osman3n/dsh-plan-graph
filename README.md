@@ -113,7 +113,7 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the run
-reports one skipped instead of claiming a green suite. With it, `59/59 tests
+reports one skipped instead of claiming a green suite. With it, `62/62 tests
 passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
@@ -121,9 +121,11 @@ Verified from a fresh `git clone` on a machine that had never run the demo:
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
-The demo run regenerates the fourteen PNGs and leaves `git status` empty: they
-are byte-for-byte the ones in the repository, so the pictures in this file are
-what the current code draws and not a snapshot someone forgot to refresh. This
+The demo run regenerates the fourteen PNGs and, on the machine they were
+captured on, leaves `git status` empty: the pictures in this file are what the
+current code draws and not a snapshot someone forgot to refresh. The bytes are
+not identical across platforms — text antialiasing differs — which is why CI
+runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
 revision was re-measured the same way: `62/62 tests passed`, 143 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
@@ -153,11 +155,12 @@ work existed to fix, one at a time, and fails if the check does not go red for e
 | a legal scale, but pinned top-left | `fit.anchor` |
 | all five kinds flattened to one silhouette | `palette.distinct` |
 
-The first code on each line is the one the injection has to break. The rest are
-collateral it breaks on the way, and the run marks those with `*` rather than
-treating them as failures of the injection: a defect that disturbs one property is
-the point, a defect that disturbs two is still a defect, and a check that reports
-the second is not making the first less true.
+A code with no marker is one the injection has to break. A code the run marks
+with `*` broke on the way and is not required: a defect that disturbs one property
+is the point, a defect that disturbs two is still a defect, and a check that
+reports the second is not making the first less true. `fit.anchor` beside
+`fit.scale` is that case — the harness pins the world, and the anchor loses its
+reference with it.
 
 ## Use
 
@@ -169,9 +172,9 @@ The command surface is five forms:
 
 | Command | What happens |
 | --- | --- |
-| `/graphy` | Turns the mode on and opens the overlay on the graph list. |
+| `/graphy` | Turns the mode on. The result prints the command list; the overlay raises itself when a plan arrives waiting for you. |
 | `/graphy open <id>` | Turns the mode on and attaches the graph with that id. A missing file is an ordinary state, drawn by the overlay. |
-| `/graphy list` | Turns the mode on and opens the overlay on the list. |
+| `/graphy list` | Turns the mode on and prints the stored plans, with the id each needs. |
 | `/graphy off` | Detaches the mode: the policy section stops rendering and the tool guard stops enforcing. The graph file and its run are untouched. If a run is running or blocked, the result names the node it is paused at. |
 | `/graphy off --force` | Detaches and aborts the run, writing one `abort` step so the file records that the run ended rather than simply stopping. |
 
@@ -567,7 +570,7 @@ still clips at 1000px — which is the size `11-narrow-window.png` uses rather t
 1280px an earlier draft claimed. The notice is a statement about geometry, and geometry
 makes it false again as soon as the window grows.
 
-![A 1280px window with the overflow hint in the corner](docs/screenshots/11-narrow-window.png)
+![A 1000px window with the overflow hint in the corner](docs/screenshots/11-narrow-window.png)
 
 **The card the run leaves in the conversation.** After a turn that submits, edits,
 advances or pauses a graph, one compact card sits under that turn: what happened, which
@@ -1378,7 +1381,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   box is at most 380px, and the box does not run under the two answers.
   Proved red by restoring the old flex values:
   `FAIL ... the note box (823px) is not an aside beside the sentence (242px)`.
-  A census of every route at 1280x800 puts the whole chrome at 3-6 controls per
+  A census of every route at 1280x800 puts the whole chrome at 1-12 controls per
   screen with nothing disabled (`canvas-review` 12 visible / 0 disabled,
   `canvas-running` 9 / 0, `launcher-card` 1 / 0), so what is left on screen is
   the plan rather than the editing tools.

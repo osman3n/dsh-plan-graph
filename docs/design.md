@@ -260,9 +260,12 @@ The rules that carry the design:
    that appears only after a second round trip is a control that flickers on every
    reload. The panel service releases the gate with `by: "user"` and an optional
    note, which is injected into the agent.
-10. **Edit mid-run.** `plan_graph_edit` is legal while running, with three
+10. **Edit mid-run.** `plan_graph_edit` is legal while running, with four
     restrictions: the cursor node cannot be removed, the edge the run arrived on
-    cannot be removed, and the graph must still validate. A successful mid-run
+    cannot be removed, the cursor node's `tools` and `kind` cannot be changed, and
+    the graph must still validate. The fourth is the one that matters for
+    enforcement: without it an agent could widen its own allowlist, or turn the
+    `human` gate it is standing on into a `task` and walk through it. A successful mid-run
     edit bumps `revision`, sets `run.editedAt` and increments `run.editCount`.
 11. **Completion.** An `advance` with `success` on a node with no eligible
     outgoing edge sets `run.status: "completed"`, clears the cursor and stamps
@@ -380,10 +383,10 @@ attachment and the touch counter (`decisions.md` ADR-002).
 | Slot | What renders there | Why that surface |
 | --- | --- | --- |
 | `shell.overlay` | The editor: SVG canvas, step cards, the step pane, the toolbar, the plan index, the run colours | A twelve-step graph needs the frame, and an overlay keeps the conversation one press away. `client.js` registers `plan-graph.canvas` at order 120, and the same component draws the picker when nothing is attached. |
-| `conversation.input.right` | One chip reading "Graphy Planner", beside the model selector | The only always-on surface the plugin owns, and it is a door rather than a status line: pressing it opens the editor on the attached graph, or the index when nothing is attached (`client.js`'s `LAUNCH_SLOT`, order 40). A chip that also printed progress would have to read the store from inside a streaming composer, and would be wrong twice a turn. |
+| `conversation.input.right` | One chip reading "Plan graph — On/Off", beside the model selector | The only always-on surface the plugin owns, and it is a switch rather than a door: pressing it runs `/graphy` or `/graphy off` and nothing else. It was built as a door first and corrected, because a chip that both moves a switch and opens a dialog means two things under one press. The editor is the Plan tab and `/graphy open`. A chip that also printed progress would have to read the store from inside a streaming composer, and would be wrong twice a turn. |
 | `conversation.view` | The Plan tab, beside Context / Fleet / Statistics | The same `Overlay` component with `inline: true`, so the graph can sit in the conversation strip when a modal is in the way; its Close hands the user back to chat through the host's `openView` (`client.js`'s `VIEW_SLOT`, order 35). |
-| `conversation.chat.turnTail` | One card after a turn whose calls submitted or advanced a graph | An additive list of per-turn cards, built from the turn's `presentationMeta` and folded into `turn.data` by `client.js`'s `noteTurn`; ui-plan adds its plan cards the same way. |
-| `conversation.composer.dock` | **Not used.** | A one-row status strip was built on this seat and then deleted (`README.md`, "what changed in 0.2.0"). The release control lives in the canvas toolbar, which derives it from the document rather than from `state.cursorKind`. |
+| `conversation.chat.turnTail` | One card after a turn whose calls submitted or advanced a graph | An additive list of per-turn cards. The fold is `client.surfaces.js`'s `turnDefinition`: it reads `tool/result.meta` out of the turn and puts it on `turn.data`, and the card renders from that. `client.js` still exposes a `noteTurn` wrapper, but the Definition is what feeds the card and the wrapper is not called by product code. |
+| `conversation.composer.dock` | **Not used.** | A one-row status strip was built on this seat and then deleted (`CHANGELOG.md`, `0.2.0`). The release control lives in the canvas toolbar, which derives it from the document rather than from `state.cursorKind`. |
 | `conversation.input.plan` | **Not used.** | The seat belongs to `@deepseek-ai/dsh-client-ui-plan`; a second chip there would fight the plan chip for one seat. |
 | `sidebar.right.pane.tab` | **Not used.** | ui-plan owns the `plan` tab kind. The graph's tab is `conversation.view`, the strip the host actually offers, so a second pane tab would be the same surface twice. |
 | `context.instructions` | **Not used.** | The prompt section carries the graph; a second text channel would be a second source of truth. |
@@ -421,8 +424,10 @@ Non-goals — deliberately out of scope, not deferred by accident:
   last write wins on `baseRevision` and loses otherwise.
 - Not a subagent orchestrator in v1. `delegate` marks intent; the host spawns
   nothing.
-- No automatic graph drafting by an LLM in v1. The editor and the four tools are
-  the product; drafting is a later slice that writes the same file.
+- No *automatic* graph drafting in v1. Drafting itself shipped later as two
+  explicit panel methods, `expand` and `frame`: a person presses a button in the
+  step pane or the goal row and the model fills the fields. What is deliberately
+  absent is drafting on its own, without a press.
 - Not a replacement for `@deepseek-ai/dsh-plan-mode`. `/plan` keeps working
   unchanged (ADR-005).
 
@@ -444,8 +449,8 @@ Anti-goals — things that would make this worthless even though they are easy:
 | Stage | Deliverable | Exit criterion |
 | --- | --- | --- |
 | 1. Corpus | `design.md`, `protocol.md`, `use-cases.md`, `decisions.md` | The four documents agree on names, enums and numbers (checked once by hand) |
-| 2. Host | `index.js`, `lib/graph.js`, `lib/store.js`, `lib/projection.js`, `lib/tools.js`, `lib/guard.js`, `lib/panel.js` | Four tools callable, a graph persisted and reloaded, a run submitted, approved and advanced by a host-side harness that calls the panel service directly, and a guard that denies a named tool. No browser involved. |
-| 3. Client | `client.js`, `client/canvas.js`, `client/inspector.js`, `client/surfaces.js`, `client/locale.js` | A graph edited by dragging, approved, advanced, and redrawn with the taken path — against the installed plugin, not a mock |
+| 2. Host | `index.js`, `lib/graph.js`, `lib/store.js`, `lib/projection.js`, `lib/tools.js`, `lib/guard.js`, `lib/panel.js`, `lib/expand.js` | Four tools callable, a graph persisted and reloaded, a run submitted, approved and advanced by a host-side harness that calls the panel service directly, and a guard that denies a named tool. No browser involved. |
+| 3. Client | `client.js`, `client.canvas.js`, `client.inspector.js`, `client.surfaces.js`, `client.locale.js` | A graph edited by dragging, approved, advanced, and redrawn with the taken path — against the installed plugin, not a mock |
 | 4. Install and record | Package metadata, install, one real run, `docs/verification.md` | A stranger can install from the folder and reach the editor |
 
 Stage 2 is verifiable without any UI, which is the point of putting the guard and

@@ -90,8 +90,12 @@ for (const rel of ALL_DOCS) {
     lineCites.length === 0,
     lineCites.slice(0, 3).join(', ')
   );
-  const deadPaths = text.match(/\.tmp\/dshdocs/g) || [];
-  ck(`${rel} cites no working file outside the repository`, deadPaths.length === 0, `${deadPaths.length} hits`);
+  const deadPaths = text.match(/\.tmp\/[A-Za-z0-9_.-]+/g) || [];
+  ck(
+    `${rel} cites no working file outside the repository`,
+    deadPaths.length === 0,
+    deadPaths.slice(0, 3).join(', ')
+  );
 }
 
 /* Every `lib/x.js` a document names must exist, or the citation is not a
@@ -154,6 +158,40 @@ ck(
   readme.includes(`regenerates the ${routes.length} PNGs`) ||
     /regenerates the (fourteen|four)teen PNGs/.test(readme),
   `the demo writes ${routes.length} pictures and the readme names a different count`
+);
+
+
+/* The architecture note counts the panel methods by hand. The count is the one
+ * number a reader can check against `lib/panel.js`, and it drifted by two. */
+const panel = await io.readFile(join(ROOT, 'lib', 'panel.js'), 'utf8');
+const methodsBlock = panel.slice(panel.indexOf('const METHODS = Object.freeze(['), panel.indexOf('])', panel.indexOf('const METHODS = Object.freeze([')));
+const methodCount = (methodsBlock.match(/^  '[a-z]+',$/gm) || []).length;
+const WORDS = { 9: 'nine', 10: 'ten', 11: 'eleven', 12: 'twelve' };
+const architectureText = await io.readFile(join(ROOT, 'docs', 'architecture.md'), 'utf8');
+ck(
+  'the architecture note counts the panel methods the code defines',
+  methodCount > 0 && architectureText.includes(`the ${WORDS[methodCount] || methodCount} descriptors`),
+  `lib/panel.js defines ${methodCount} methods and the note does not say "${WORDS[methodCount] || methodCount}"`
+);
+
+/* The install paragraph promises a green count with the optional dependency in
+ * place. That number is the size of the suite, which is a directory listing. */
+const testFiles = (await io.readdir(join(ROOT, 'tests'))).filter((name) => name.endsWith('.mjs'));
+const passCounts = [...readme.matchAll(/(\d+)\/\1 tests/g)].map((m) => Number(m[1]));
+const wrongCounts = passCounts.filter((n) => n !== testFiles.length);
+ck(
+  `every pass count in the readme is the number of test files`,
+  passCounts.length > 0 && wrongCounts.length === 0,
+  `tests/ holds ${testFiles.length} files and the readme also quotes ${wrongCounts.join(', ')}`
+);
+
+/* The narrow-window picture is captured at one width and captioned with
+ * another. The caption is the only thing a reader has. */
+const narrow = demo.match(/name: '11-narrow-window\.png'[\s\S]{0,600}?width: (\d+)/);
+ck(
+  'the narrow-window caption names the width the demo captures at',
+  !!narrow && readme.includes(`A ${narrow[1]}px window with the overflow hint`),
+  narrow ? `the demo captures narrow at ${narrow[1]}px and the caption names another width` : 'no narrow route'
 );
 
 process.stdout.write(`\n${passed} passed, ${failed} failed\n`);
