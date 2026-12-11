@@ -413,6 +413,9 @@ window.__ModuleLoader__.load({
       '.pgx-row-del--armed{font-size:11px;font-weight:600;padding:0 8px;',
       'color:var(--dsw-alias-state-error-primary);',
       'border-color:var(--dsw-alias-state-error-primary)}',
+      '.pgx-row-cancel{flex:none;align-self:center;box-sizing:border-box;min-height:24px;height:24px;padding:0 8px;line-height:1;border:1px solid var(--dsw-alias-border-l2);border-radius:6px;background:transparent;color:var(--pg-text-dim);font:inherit;font-size:11px;cursor:pointer}',
+      '.pgx-row-cancel:hover{color:var(--dsw-alias-label-primary);border-color:var(--dsw-alias-border-l3)}',
+      '.pgx-row-cancel:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
       '.pgx-row-title{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;',
       'white-space:nowrap}',
       '.pgx-row-sub{font-size:11px;color:var(--pg-text-dim)}',
@@ -719,6 +722,9 @@ window.__ModuleLoader__.load({
 
       function Index(props) {
         const graphs = Array.isArray(props.graphs) ? props.graphs : [];
+        /* Escape is handled one level up, by the shell that owns the dialog:
+         * it closes the index, and the arm dies with it. This component only
+         * offers the second answer to the question, so the list can stay. */
         return h(
           'div',
           { className: 'pgx-scroll' },
@@ -769,10 +775,6 @@ window.__ModuleLoader__.load({
                      * a screen reader reading "Delete, button" twice in a row
                      * cannot tell which plan it is about to remove. The verb is
                      * still the dictionary's; the plan's name is the row's. */
-                    /* Named, because the list holds one of these per plan and
-                     * a screen reader reading "Delete, button" twice in a row
-                     * cannot tell which plan it is about to remove. The verb is
-                     * still the dictionary's; the plan's name is the row's. */
                     'aria-label':
                       (props.removing === id ? t('action.confirmDelete') : t('action.delete')) + ': ' + title,
                     title: (props.removing === id ? t('action.confirmDelete') : t('action.delete')) + ': ' + title,
@@ -782,7 +784,24 @@ window.__ModuleLoader__.load({
                     }
                   },
                   props.removing === id ? t('action.confirmDelete') : '\u00d7'
-                )
+                ),
+                /* The armed row is a question, and a question needs both
+                 * answers. Escape and this button put the arm down; the other
+                 * one removes the plan. */
+                props.removing === id
+                  ? h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'pgx-row-cancel',
+                        'data-pg': 'row-del-cancel',
+                        onClick: function () {
+                          if (props.onCancelRemove) props.onCancelRemove();
+                        }
+                      },
+                      t('action.cancel')
+                    )
+                  : null
               );
             })
           ),
@@ -851,6 +870,9 @@ window.__ModuleLoader__.load({
            first press, `deleting` the one in flight. One at a time, so a second
            row cannot be armed while the first is being written. */
         const [removing, setRemoving] = useState('');
+        const onCancelRemove = useCallback(function () {
+          setRemoving('');
+        }, []);
         const [deleting, setDeleting] = useState('');
         const openerRef = useRef(null);
         const revisionRef = useRef(0);
@@ -1254,6 +1276,7 @@ window.__ModuleLoader__.load({
             onPrimary: createNewPlan,
             onRefresh: onRefresh,
             onRemove: onRemove,
+            onCancelRemove: onCancelRemove,
             removing: removing,
             deleting: deleting,
             error: createError,

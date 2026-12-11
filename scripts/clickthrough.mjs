@@ -4552,23 +4552,46 @@ check('launcher', 'the index is as tall as the list it shows, and its rows fit',
   )
 })
 
-check('launcher', 'deleting a plan takes two presses and says so in between', async (ctx) => {
+check('launcher', 'deleting a plan takes two presses, says so in between, and offers the other answer', async (ctx) => {
+  const labelOf = () =>
+    ctx.evaluate('(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")')
+  const rows = () => ctx.count('.pgx-row')
   await ctx.open('view=launcher&launcher=pick')
-  const label = await ctx.evaluate(
-    '(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")'
-  )
+  const label = await labelOf()
   assert(label.indexOf('Monkey test the CEC release') > 0,
     'two rows would give a screen reader the same name: ' + label)
   assert(label.indexOf('Delete: ') === 0, 'the delete control does not say what it does: ' + label)
+  assertEqual(await ctx.count('[data-pg="row-del-cancel"]'), 0,
+    'the row offers a way out of a question it has not asked')
+
   await ctx.clearHostCalls()
   await ctx.click('[data-pg="row-del"]')
   await ctx.sleep(150)
   assertEqual((await ctx.hostMethods()).indexOf('discard'), -1, 'one press deleted a plan')
-  const armed = await ctx.evaluate(
-    '(document.querySelector(\'[data-pg="row-del"]\').getAttribute("aria-label") || "")'
-  )
+  const armed = await labelOf()
   assert(armed.indexOf('Delete for good: ') === 0,
     'the second press is not distinguishable from the first: ' + armed)
+
+  /* The question used to have one answer: press the same row again. A reader
+   * who changed their mind could only leave the index, which costs the list. */
+  assertEqual(await ctx.count('[data-pg="row-del-cancel"]'), 1, 'the armed row offers no way to put the arm down')
+  const cancel = await ctx.evaluate(`(function(){
+    var button = document.querySelector('[data-pg="row-del-cancel"]');
+    var box = button.getBoundingClientRect();
+    return JSON.stringify({ w: Math.round(box.width), h: Math.round(box.height), text: button.textContent });
+  })()`)
+  const cancelBox = JSON.parse(cancel)
+  assertEqual(cancelBox.text, 'Cancel', `the way out is labelled ${JSON.stringify(cancelBox.text)}`)
+  assert(cancelBox.h >= 24, `the way out is ${cancelBox.w}x${cancelBox.h}, under the 24px floor`)
+  await ctx.click('[data-pg="row-del-cancel"]')
+  await ctx.sleep(150)
+  assertEqual(await ctx.count('[data-pg="row-del-cancel"]'), 0, 'cancelling left the row armed')
+  assertEqual(await rows(), 2, 'cancelling removed a plan')
+  assert((await labelOf()).indexOf('Delete: ') === 0, 'cancelling left the row still asking to delete')
+  assertEqual((await ctx.hostMethods()).indexOf('discard'), -1, 'cancelling discarded a plan')
+
+  await ctx.click('[data-pg="row-del"]')
+  await ctx.sleep(150)
   await ctx.click('[data-pg="row-del"]')
   await ctx.waitForHost('discard')
   const payload = await ctx.lastHostCall('discard')
