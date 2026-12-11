@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5255 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5274 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 468 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1191,7 +1191,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 139 checks that click the toolbar
+  boots the same page and drives it through CDP: 140 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2268,6 +2268,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   opens the step's details first and measures 167px of scroll with the way out
   still inside the sheet. Proved red by forcing the row back on: `the goal is
   not on the bar until someone asks to change it` failed, 3 failed of 25.
+- **Approve says what is blocking it instead of going quiet.** With an unsaved
+  box in the step pane, `Approve` was `disabled` and its reason lived only in a
+  `title`. A disabled button is not in the tab order, so Tab went from the
+  review note straight past the primary action, and the one sentence that
+  explained the wait was attached to a control no keyboard could reach. It now
+  keeps its place (`disabled: busy`), announces itself as unavailable
+  (`aria-disabled`), and a press answers with that sentence instead of
+  approving a plan the pane was still holding back — measured in the driver:
+  the press sends no `approve`, paints `.pg-banner--wait`, and lifts the gate
+  the moment the box is committed. That banner is the second half of the fix:
+  a plain refusal used to be announced as **"Something went wrong."** — the
+  app breaking, not the app declining. Refusals now carry their own kind, warn
+  coloured and `role="status"`, and the sentence is the whole message. Red:
+  putting `disabled` back fails with `the gate takes the button out of the tab
+  order: expected false, got true`.
 - **The overflow menu behaves like the menu it claims to be.** It carried
   `role="menu"` with three `role="menuitem"` rows and focus stayed on the wrapper
   `<div>`, so a screen reader announced a menu that no keyboard could enter. It
@@ -2542,7 +2557,7 @@ All of that is executable rather than asserted:
 ```powershell
 npm test                # 57 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 139 controls, each pressed and checked against the host
+npm run clickthrough    # 140 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

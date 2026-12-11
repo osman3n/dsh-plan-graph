@@ -61,6 +61,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- `Approve` stays in the tab order while the step pane holds a sentence back,
+  announces itself as unavailable, and answers a press with the reason instead
+  of doing nothing. The reason lived in a `title` on a disabled button, which
+  no keyboard could reach.
+
 - The plan's `Start` and `Expected result` are no longer a band on the editor.
   The row cost 39px on every screen to restate what the first step already
   says, and its `Edit goal` button took you to the only place they could be
@@ -305,6 +310,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+
+- A refusal was announced as **"Something went wrong."** The banner prefixed the
+  generic failure sentence to every plain notice, so a press the app handled
+  exactly as designed read as a crash. A refusal is its own kind now: warn
+  coloured, `role="status"`, and the sentence is the whole message.
 
 - At 390px the second goal field drew 96px of input, because the row let it
   share a line with `Done` and the button took its width first. It asks for a
