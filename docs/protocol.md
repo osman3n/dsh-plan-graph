@@ -178,7 +178,7 @@ No pruning rule is needed and none exists.
 | `instruction` | string | `1..2000`. What the model must do while the cursor is here. |
 | `acceptance` | string \| null | `0..400`. Rendered as the node's exit line. `null` and absent are equivalent. |
 | `tools` | string[] \| null | `0..24`, each `^[a-z][a-z0-9_]{0,63}$`, unique. `null` means **unrestricted**; `[]` means **nothing is allowed**. This distinction is load-bearing for the guard (`§15`). |
-| `position` | object | Required. `x` and `y` are integers in `-20000..20000`. The host never rewrites a position. |
+| `position` | object | Optional. When present, `x` and `y` are integers in `-20000..20000`, and the host never rewrites them. When absent, `layoutGraph` assigns rows after validation, so a stored document always carries concrete integers. A submitter that has to invent pixel coordinates is being rejected for arithmetic rather than for its plan. |
 | `note` | string \| null | `0..400`. Free space for the author; never sent to the model through the policy section. |
 
 `node.tools` naming a tool that does not exist is not a validation error. It is a
@@ -409,6 +409,9 @@ Mid-run restrictions, checked when `run.status` is `"running"` or `"blocked"`:
 2. The edge named by `run.path[run.path.length - 1].via` cannot be removed.
 3. `remove_node` cannot remove a node whose removal would make a remaining node
    unreachable from the start node.
+4. The cursor node's `tools` and `kind` cannot be patched. An agent standing on
+   a node could otherwise widen its own guard or turn a `human` gate into a
+   `task` and walk through it. Every other field on that node stays editable.
 
 A violation returns `ok: false`, `code: "PLAN_GRAPH_LOCKED"`, and `details` with
 `operation`, `target` and `reason` (`§17.1`). Nothing is written.
@@ -846,7 +849,7 @@ surface show; it is English and not localised.
 | `PLAN_GRAPH_AMBIGUOUS_EDGE` | Two predicate edges are true | `Two predicate exits from "{nodeId}" are true ({edgeIds}). Mark all but one hold: false. The run did not move.` |
 | `PLAN_GRAPH_CHOICE_REQUIRED` | A `success` advance out of a `decide` node with `to` absent, or `to` naming no option target | `Node "{nodeId}" is a decision. Pass to: one of {targets}.` |
 | `PLAN_GRAPH_HUMAN_GATE` | Advance out of a `human` node | `Node "{nodeId}" is a human gate; only the user releases it. Say what you need and stop. You will be told when it clears.` |
-| `PLAN_GRAPH_LOCKED` | A mid-run edit would remove the cursor node or the arrival edge, or release names the wrong node | `Cannot {operation} "{target}": {reason} Nothing was written.` |
+| `PLAN_GRAPH_LOCKED` | A mid-run edit would remove the cursor node or the arrival edge, patch the cursor node's `tools` or `kind`, or release names the wrong node | `Cannot {operation} "{target}": {reason} Nothing was written.` |
 | `PLAN_GRAPH_BUSY` | Submit over a graph whose run is running or blocked | `Graph "{graphId}" has a run in progress (status {status}). Finish it, or submit under a different id.` |
 | `PLAN_GRAPH_RUN_TOO_LONG` | `run.seq` reached `maxRunSeq` | `The run reached {maxRunSeq} steps at node "{nodeId}". Edit the graph to break the loop, or abort.` |
 | `PLAN_GRAPH_STORE_WRITE` | A file write failed | `Could not write {path} ({reason}). The previous graph is intact and the run state is unchanged.` |

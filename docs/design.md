@@ -188,7 +188,7 @@ PlanGraph { id, title, revision, createdAt, updatedAt,
                   editedAt?, editCount } }
 
 PlanNode  { id, kind, title, instruction, acceptance?,
-            tools?[0..24], position{x,y}, note? }
+            tools?[0..24], position?{x,y}, note? }
 
 PlanEdge  { id, from, to, kind, condition?, label? }
 

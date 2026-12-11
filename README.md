@@ -117,14 +117,14 @@ reports one skipped instead of claiming a green suite. With it, `59/59 tests
 passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 60 test files, every one of them ran but the Cordis test (that
+`tests/` holds 61 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
 The demo run regenerates the fourteen PNGs and leaves `git status` empty: they
 are byte-for-byte the ones in the repository, so the pictures in this file are
 what the current code draws and not a snapshot someone forgot to refresh. This
-revision was re-measured the same way: `60/60 tests passed`, 142 checks pressed
+revision was re-measured the same way: `61/61 tests passed`, 142 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -2602,7 +2602,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 60 tests; exit non-zero on the first one that fails
+npm test                # 61 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 142 controls, each pressed and checked against the host
 ```
