@@ -1,4 +1,4 @@
-plan-graph click-through — 144 checks
+plan-graph click-through — 145 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -94,6 +94,7 @@ PASS  inspector · a step lists the connections it already has, and pressing one
 PASS  inspector · a step pointed at every other step is told so instead of shown a dead picker
 PASS  inspector · the pane offers no Delete of its own, and the menu one still works
 PASS  inspector · no two controls on one screen answer to the same name
+PASS  inspector · no two controls in the connection pane carry the same label
 PASS  names · every name a control points at exists, and every control has one
 PASS  inspector · the goal is not on the bar until someone asks to change it
 PASS  layout · the goal form is finished by Done, not by Close
@@ -145,4 +146,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-144/144 passed
+145/145 passed

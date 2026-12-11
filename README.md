@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `62/62 tests passed`, 144 checks pressed
+revision was re-measured the same way: `62/62 tests passed`, 145 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -645,9 +645,9 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `client.canvas.js` | 5377 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1128 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 470 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 476 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 187 each, in 186 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 190 each, in 189 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1215,7 +1215,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 144 checks that click the toolbar
+  boots the same page and drives it through CDP: 145 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2259,6 +2259,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the same check asserts no `reject` leaves the page. With the old `disabled`
   attribute the check prints `a disabled button is not in the tab order:
   expected false, got true`.
+- **Three controls on one pane were all called "Condition".**
+  A predicate connection is edited through four controls — what the connection
+  means, who checks it, which check, and the file path or the sentence — and
+  three of them were labelled with the same word, so the pane said "Condition"
+  three times and never said which control was which. Measured on a predicate
+  connection: `["Condition", "Condition", "Judged by the model"]`. The labels
+  are now `Kind`, `Checked by`, `Host check`, `File path` and `What must be
+  true`, and the check reads the pane twice — once judged, once host — and
+  requires every label to be distinct. `editor.condition` had no reader left
+  and is gone from both dictionaries: a kept string that nothing renders is the
+  same lie as a translated sentence about a field that no longer exists. The
+  check is what caught the naming mistake worth keeping: `editor.kindLabel` was
+  already a tombstone in `tests/node-pane.mjs`, a retired per-field sentence, and
+  reusing the name proved the tombstone works — the new key is `editor.kindField`.
 - **A sentence typed into the pane now outlives the pane.**
   The instruction box keeps its text locally until Submit, and the pane unmounts
   on every selection change, so selecting another step and coming back showed
@@ -2641,7 +2655,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 62 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 144 controls, each pressed and checked against the host
+npm run clickthrough    # 145 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

@@ -322,6 +322,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- **Three controls in the connection pane were all labelled "Condition".**
+  The kind, the tier and the file path shared one word, so the pane never said
+  which control was which; they are now Kind, Checked by, Host check, File path
+  and What must be true, and `editor.condition` — unreferenced once relabelled —
+  is deleted rather than left in the dictionaries.
 - **The pane lost a typed sentence on every selection change.** The instruction
   box held its text locally and the pane unmounts when the selection moves, so
   the text was gone on return with no word said; the unmount cleanup told the
