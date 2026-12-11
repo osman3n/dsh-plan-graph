@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `62/62 tests passed`, 145 checks pressed
+revision was re-measured the same way: `62/62 tests passed`, 146 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -642,8 +642,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5377 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1128 | The node and edge inspector. |
+| `client.canvas.js` | 5378 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 1151 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 476 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
@@ -1215,7 +1215,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 145 checks that click the toolbar
+  boots the same page and drives it through CDP: 146 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1801,6 +1801,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   a hover state, so a full-width button looked exactly like the plain `Connections` heading
   under it. Measured after: the caret is 5px from its word, both rows answer `pointer`, and
   both declare a hover rule.
+- **A step's kind was reachable only with a right-click.** The pane listed the
+  title, the tools and the note, and the kind was deliberately left out because
+  retyping a step has rules — leaving a decision rewrites its branches — and a
+  select that wrote the document directly would bypass them. That reasoning was
+  right about the write and wrong about the reach: the rules live in the
+  canvas's `changeKind`, the select now calls it, and a reader without a mouse
+  can retype a step at all. The select sits at the top of the pane's field list,
+  labelled `Kind`. The first version changed nothing because `MoreFields` is its
+  own component and the prop had been forwarded only to `NodeFields`: the
+  handler arrived at `Inspector` and was `undefined` two levels down, which a
+  temporary `typeof` log proved in one run instead of three guesses. The check
+  opens a `task` step, reads the select's value and its `label[for]`, switches
+  it to `check`, saves, and requires the saved document to hold the new kind;
+  dropping the second forwarding fails it with `the select did not take the new
+  kind: expected "check", got "task"`.
 - **The pane's connections are one section, not two.** The picker that adds a
   connection and the list of connections already there were two
   `.pg-insp-field` blocks with two headings fifteen pixels apart, so the screen
@@ -2655,7 +2670,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 62 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 145 controls, each pressed and checked against the host
+npm run clickthrough    # 146 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
