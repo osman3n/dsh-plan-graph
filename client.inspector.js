@@ -417,13 +417,23 @@ window.__ModuleLoader__.load({
      * always shows the committed truth.
      */
     function SubmittedField(props) {
-      const [draft, setDraft] = useState(props.value === null || props.value === undefined ? '' : String(props.value));
+      /* The canvas holds this box's text while the pane is unmounted, so a
+       * selection change or the pane's cross does not throw the sentence away.
+       * Measured before it: the same text died on both, silently. */
+      const held = typeof props.held === 'string' ? props.held : null;
+      const [draft, setDraft] = useState(
+        held !== null ? held : props.value === null || props.value === undefined ? '' : String(props.value)
+      );
       const current = props.value === null || props.value === undefined ? '' : String(props.value);
       const dirty = draft !== current;
 
       useEffect(() => {
+        /* A held draft is the canvas keeping what was typed while this pane was
+         * unmounted; syncing from the document would throw it away on every
+         * remount, which is exactly the loss this is here to prevent. */
+        if (held !== null) return;
         setDraft(current);
-      }, [current]);
+      }, [current, held]);
 
       /* Approving sends the document, not the boxes: a box holding text the
        * document does not have yet would be dropped by that press without a
@@ -431,9 +441,17 @@ window.__ModuleLoader__.load({
        * are holding something back. */
       useEffect(() => {
         if (typeof props.onDirty !== 'function') return undefined;
-        props.onDirty(props.id, dirty);
-        return () => props.onDirty(props.id, false);
-      }, [dirty, props.id, props.onDirty]);
+        /* The text travels with the flag: the canvas keeps it so the box can be
+         * rebuilt with what was typed, and so the frame knows the working copy
+         * is not empty. */
+        props.onDirty(props.id, dirty, draft);
+        /* No cleanup on unmount on purpose. The pane unmounts on every
+         * selection change, and deleting the entry there is precisely how the
+         * typed sentence was lost: the canvas kept the text for a remount that
+         * then found the record already gone. `dirty` going false — Submit or
+         * Revert — is the one thing that clears it. */
+        return undefined;
+      }, [dirty, draft, props.id, props.onDirty]);
 
       const submit = useCallback(() => {
         if (!dirty) return;
@@ -681,6 +699,10 @@ window.__ModuleLoader__.load({
           id: 'pg-node-' + node.id + '-instruction',
           label: t('editor.editInstruction'),
           value: node.instruction,
+          held:
+            props.drafts && props.drafts['pg-node-' + node.id + '-instruction']
+              ? props.drafts['pg-node-' + node.id + '-instruction'].text
+              : undefined,
           placeholder: t('editor.instructionPlaceholder'),
           t: t,
           onDirty: props.onDirty,
@@ -1087,7 +1109,8 @@ window.__ModuleLoader__.load({
               onDelete: props.onDelete,
               onExpand: props.onExpand,
               onDismiss: props.onDismiss,
-              onDirty: props.onDirty
+              onDirty: props.onDirty,
+              drafts: props.drafts
             })
           : h(EdgeFields, {
               key: 'edge-' + edge.id,

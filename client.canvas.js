@@ -2039,6 +2039,26 @@ window.__ModuleLoader__.load({
       const [view, setView] = useState({ tx: 48, ty: 48, k: 1 });
       const [history, setHistory] = useState({ past: [], future: [] });
       const [dirty, setDirty] = useState(false);
+      /* A box in the pane can hold text the document does not have yet. Two
+       * things must not drop it: Approve/Keep planning (they send the
+       * document) and leaving the editor (the frame asks before it closes).
+       * The pane reports each box with its text, so the canvas can hold the
+       * text across a remount AND tell the frame there is something to lose.
+       * Measured before this: the same text died on the pane's cross, on a
+       * selection change and on the overlay's close, silently. */
+      const [drafts, setDrafts] = useState({});
+      const markDraft = useCallback((id, dirty, text) => {
+        setDrafts((previous) => {
+          const held = previous[id];
+          if (!dirty && held === undefined) return previous;
+          if (dirty && held !== undefined && held.text === text) return previous;
+          const next = Object.assign({}, previous);
+          if (dirty) next[id] = { text: String(text === undefined || text === null ? '' : text) };
+          else delete next[id];
+          return next;
+        });
+      }, []);
+      const paneDirty = Object.keys(drafts).length > 0;
       const [marquee, setMarquee] = useState(null);
       const [draft, setDraft] = useState(null);
       const [notice, setNotice] = useState(null);
@@ -2212,8 +2232,12 @@ window.__ModuleLoader__.load({
        * One-way, one line: the canvas states the fact and the frame decides
        * what to do about it. Guarded because harnesses mount the canvas alone. */
       useEffect(() => {
-        if (typeof props.onDirtyChange === 'function') props.onDirtyChange(dirty);
-      }, [dirty, props.onDirtyChange]);
+        /* The frame's "you have unsaved changes" rule is about the WORKING
+         * COPY, and a box in the pane holding text the document does not have
+         * is part of it. Without `paneDirty` the overlay's cross closed on one
+         * press and dropped the sentence. */
+        if (typeof props.onDirtyChange === 'function') props.onDirtyChange(dirty || paneDirty);
+      }, [dirty, paneDirty, props.onDirtyChange]);
 
       /* The overflow menu is a `role="menu"`, so it has to behave like one:
        * opening it puts focus on the first item that is enabled, Escape closes
@@ -3548,13 +3572,28 @@ window.__ModuleLoader__.load({
           );
         }
         setSelection({ kind: 'node', ids: [], primary: null });
+        /* A deleted step cannot come back, so the text held for it must not
+         * outlive it: a draft with no pane to reopen would keep the band
+         * telling the reader to save a step that no longer exists. */
+        if (current.kind !== 'edge') {
+          const gone = current.ids.map((id) => 'pg-node-' + id + '-');
+          setDrafts((previous) => {
+            let changed = false;
+            const next = {};
+            Object.keys(previous).forEach((key) => {
+              if (gone.some((prefix) => key.indexOf(prefix) === 0)) changed = true;
+              else next[key] = previous[key];
+            });
+            return changed ? next : previous;
+          });
+        }
         /* Delete takes its own button away with the selection, and focus went
          * with it: measured, a keyboard delete left the caret on `<body>`, so
          * the next arrow key scrolled the page instead of moving between
          * steps. The canvas is where the work is and it is focusable, so the
          * press puts the caret back in it. */
         if (rootRef.current) rootRef.current.focus({ preventScroll: true });
-      }, [commit, rootRef, setSelection]);
+      }, [commit, rootRef, setSelection, setDrafts]);
 
       const updateNode = useCallback(
         (id, patch) => {
@@ -3757,6 +3796,13 @@ window.__ModuleLoader__.load({
        * same reason — there is no undo for a reload. */
       const refresh = useCallback(() => {
         if (busy) return;
+        /* A reload replaces the working copy, and a box in the pane holding
+         * text the document does not have is part of it. Refused with the
+         * sentence the decision buttons use, rather than silently. */
+        if (paneDirty) {
+          setNotice({ kind: 'wait', message: t('editor.paneDirty') });
+          return;
+        }
         if (!dirtyRef.current) {
           setConfirmRefresh(false);
           if (typeof props.onRefresh === 'function') props.onRefresh();
@@ -3768,7 +3814,7 @@ window.__ModuleLoader__.load({
         }
         setConfirmRefresh(false);
         if (typeof props.onRefresh === 'function') props.onRefresh();
-      }, [busy, confirmRefresh, props.onRefresh]);
+      }, [busy, confirmRefresh, paneDirty, props.onRefresh, setNotice, t]);
 
       /* The refresh button, built here so the armed pair can wrap together.
        * Measured at 390: with the two buttons as siblings the row broke between
@@ -4206,20 +4252,6 @@ window.__ModuleLoader__.load({
         return instruction && instruction !== seeded;
       });
       const inReview = runStatus === 'review';
-      /* A box in the pane can hold text the document does not have yet, and
-       * approving sends the document: the press would drop the text without a
-       * word. The pane reports each box; the decision buttons wait for them. */
-      const [drafts, setDrafts] = useState({});
-      const markDraft = useCallback((id, dirty) => {
-        setDrafts((previous) => {
-          if (previous[id] === dirty) return previous;
-          const next = Object.assign({}, previous);
-          if (dirty) next[id] = true;
-          else delete next[id];
-          return next;
-        });
-      }, []);
-      const paneDirty = Object.keys(drafts).length > 0;
       /* Keep planning hands the host the sentence in the box and nothing else,
        * so an empty box used to send an empty answer. It was fixed by disabling
        * the button, which fixed the write and created a worse one: a disabled
@@ -5292,8 +5324,20 @@ window.__ModuleLoader__.load({
                       onDelete: deleteSelection,
                       onExpand: props.onExpand,
                       onFrame: props.onFrame,
-                      onDismiss: () => setSelection({ kind: 'node', ids: [], primary: null }),
-                      onDirty: markDraft
+                      /* The cross is the one exit that throws the box away on
+                       * purpose. With text in it, it says so instead: Revert and
+                       * Submit are both one press away, and the pane's own
+                       * cross should not be the one control that discards
+                       * silently. */
+                      onDismiss: () => {
+                        if (paneDirty) {
+                          setNotice({ kind: 'wait', message: t('editor.paneDirty') });
+                          return;
+                        }
+                        setSelection({ kind: 'node', ids: [], primary: null });
+                      },
+                      onDirty: markDraft,
+                      drafts: drafts
                     })
                   : null
               )

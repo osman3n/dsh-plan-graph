@@ -3499,6 +3499,43 @@ check('inspector', 'a pane holding a sentence back keeps the plan decision waiti
   assertEqual(released.title, '', 'the warning outlived the text it was about')
 })
 
+check('inspector', 'a sentence typed in the pane survives leaving it, and the ways out refuse', async (ctx) => {
+  /* The box keeps its text in the pane, and the pane unmounts on every
+   * selection change. Measured before: type, select another step, come back,
+   * and the document's sentence was there again — the typed one gone, with no
+   * word said. The canvas now holds it and every exit that would drop it
+   * refuses, which is the difference between a local edit box and a trap. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  const typed = 'a sentence the plan does not have'
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(240)
+  await ctx.fill('.pg-insp textarea', typed)
+  await ctx.sleep(160)
+  await ctx.click('.pg-node[data-node-id="choose"]')
+  await ctx.sleep(240)
+  await ctx.click('.pg-node[data-node-id="brief"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.value('.pg-insp textarea'), typed,
+    'coming back to the step threw the typed sentence away')
+
+  await ctx.click('[data-pg="pane-close"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-insp'), 1, 'the pane closed on the sentence it was holding')
+  assert((await ctx.text('.pg-banner')).indexOf('Save the step you are editing first.') >= 0,
+    `closing said nothing about the sentence: ${JSON.stringify(await ctx.text('.pg-banner'))}`)
+
+  await ctx.click('[data-pg="refresh"]')
+  await ctx.sleep(260)
+  assertEqual(await ctx.count('.pg-node'), 6, 'Refresh threw the plan away under the sentence')
+  assertEqual(await ctx.value('.pg-insp textarea'), typed, 'Refresh wiped the box it refused to reload over')
+
+  await ctx.click('[data-pg="revert"]')
+  await ctx.sleep(200)
+  await ctx.click('[data-pg="pane-close"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-insp'), 0, 'the pane would not close once the sentence was put back')
+})
+
 check('inspector', 'Expand with AI sends the rough note and applies only the instruction', async (ctx) => {
   await ctx.open('view=node&graph=monkey-testing&node=triage')
   const titleBefore = await ctx.text('.pg-insp-now-name')
