@@ -11,7 +11,7 @@ whole design is about keeping those two statements from blurring.
 | | Node half | Browser half |
 | --- | --- | --- |
 | Entry | `index.js` (`apply(ctx, config)`) | `client.js` (`window.__ModuleLoader__.load(...)`) |
-| Files | `index.js`, `lib/graph.js`, `lib/store.js`, `lib/tools.js`, `lib/guard.js`, `lib/panel.js`, `lib/projection.js` | `client.js`, `client.canvas.js`, `client.inspector.js`, `client.surfaces.js`, `client.locale.js` |
+| Files | `index.js`, `lib/graph.js`, `lib/store.js`, `lib/tools.js`, `lib/guard.js`, `lib/panel.js`, `lib/projection.js`, `lib/expand.js` | `client.js`, `client.canvas.js`, `client.inspector.js`, `client.surfaces.js`, `client.locale.js` |
 | Owns | the graph file, the validator, the transition table, the four tools, the tool guard, the prompt section, the `/graphy` command | the SVG canvas, the inspector, the per-turn card, the dictionaries, the mode switch |
 | Can refuse | a tool call, an invalid graph, an illegal move, a human gate | nothing — it can only render what the host reports |
 | Durability | `.dsh/plan-graph/*.json` and the session log | none; every piece of state is a render of a host answer |
@@ -39,6 +39,7 @@ apply(ctx, config)
   ├─ one guard   lib/guard.js   — ctx.tools.guard(createGuard(cache))
   ├─ one section plangraph:policy, order 42
   ├─ one command /graphy
+  ├─ two prompts lib/expand.js — the expander and the framing draft
   ├─ one service ctx.provide('plangraph', PlanGraphPanelService)
   └─ one projection plangraph {active, graphId, touch}
 ```
@@ -84,10 +85,18 @@ free audit trail. It does not work: `Session.append()` cannot set
 refused on reopen. `appendPluginRecord()` exists but is reserved for DeepSeek
 Harness's own experimental packages. So the run path lives in the graph file, and
 the session log keeps only what it can already hold: the tool calls and their
-arguments. That is also why the turn card can say "advanced to node X" — it joins
-the log's tool calls against the file, rather than reading a stored record
-(`lib/panel.js` re-exports `projectionDefinition`, `applyEvent`, `allowedToolsOf`,
-`advanceRun` and `applyOps` so the browser never needs its own copy of a rule).
+arguments. That is why the turn card is built from `presentationMeta`: a tool answer
+carries a small, host-authored record of what it changed (the step it moved to, the
+verdict it got), the projection hands that record to the next turn, and
+`noteTurn` in `client.js` turns it into the card. The card never re-derives a
+verdict from the log, which is the point — two readers of the same log would
+eventually disagree.
+
+`lib/panel.js` exports the engine's rules (`projectionDefinition`, `applyEvent`,
+`allowedToolsOf`, `advanceRun`, `applyOps`) so every host-side caller shares one
+implementation. The browser chunk does not import them: it carries its own copies
+of the two helpers it needs to render a refusal, and `tests/refusal-text.mjs`
+pins those copies byte-for-byte against the host's.
 
 ### The file store
 
@@ -104,6 +113,15 @@ whole contract is:
 Writes are temp-file + `fsync` where the platform allows it + `rename` over the
 target, with one retry after 50 ms. A failed rename leaves the previous file
 untouched, which is why `PLAN_GRAPH_STORE_WRITE` can honestly say nothing changed.
+
+`write(graph, { expect })` is the only way a graph is written, and `expect` is what
+makes two editors on one file safe: the store compares it with the revision on
+disk under a promise-chain mutex (`#writeLock`), so the comparison and the rename
+cannot interleave with another write; a mismatch answers `{ stored: false,
+revision }` with the revision that won, which the tool returns as
+`PLAN_GRAPH_STALE_REVISION`; `expect: 0` means "no file yet". Without that pair the
+read-then-write in a tool call is a lost-update bug waiting for two sessions to
+save at once.
 `index.json` is a rebuildable cache: if it is missing or unreadable, it is rebuilt
 from the files on disk, and a failure to write it never fails a caller. The newest
 20 revisions per graph are kept.
@@ -488,10 +506,10 @@ where the gateway is missing.
 
 **The canvas toolbar releases a human gate.** A `human` node is released from the
 editor's own toolbar, not from a row under the chat. The host refuses a model
-attempt to advance off the node (`PLAN_GRAPH_HUMAN_GATE`, `lib/graph.js:929`); the
+attempt to advance off the node (`PLAN_GRAPH_HUMAN_GATE`); the
 release only happens when a user presses **Continue the run**, which sends the same
 `approve` method that starts a run with `{graphId, baseRevision, node: cursor}`, and
-`releaseHumanGate` (`lib/graph.js:1071`) then stamps `by: "user"`. The host also
+`releaseHumanGate` in `lib/graph.js` then stamps `by: "user"`. The host also
 accepts a `note` with the release and injects it into the agent; no surface
 collects one yet, so in practice a gate is released without a message.
 
@@ -525,7 +543,7 @@ transformed world group, and later siblings paint over earlier ones. A label dra
 edge *n*'s group therefore had edge *n+1*'s line painted across the plate whose entire job
 is to make the label readable over a line. It was invisible on a short graph and obvious on
 the release-gate fixture: "the VDI host" crossed by edges 2 and 6, "ship without a smoke" by
-edge 6. `edgeLabelNode` (`client.canvas.js:1102`) renders a label and nothing else; the edge
+edge 6. `edgeLabelNode` in `client.canvas.js` renders a label and nothing else; the edge
 group now holds only the line, the arrowhead and the invisible 14px `pg-edge-hit` stroke, and
 a second `doc.edges.map` after the edge map emits every label group.
 
@@ -589,9 +607,9 @@ that would settle whether the *concept* works — a model proposing a plan a
 person then edits and approves — has not happened yet in this workspace.
 
 **A refusal must survive the re-read that follows it.** The surface store
-(`client.surfaces.js:402`) folds a decision envelope into its cache without a
-re-read (`applyDecision`, `:468`), which is what makes Approve and Continue-the-run
-feel instant. Both `decide` (`:659-668`) and `releaseGate` (`:713-722`) then issue a
+(`client.surfaces.js`) folds a decision envelope into its cache without a
+re-read (`applyDecision`), which is what makes Approve and Continue-the-run
+feel instant. Both `decide` and `releaseGate` then issue a
 follow-up `refresh()` — and a *successful* `state` read patches `error: null` as
 part of the new state, which would erase a refusal the user has not read yet, one
 microtask after it was painted. Both callers therefore re-apply the refusal after
@@ -802,7 +820,7 @@ run arrived on.
 
 ## The extension points, and why each one is the weakest that works
 
-`.tmp/dshdocs/practices.md` (extracted from the shipped DSH docs) ranks extension
+The shipped DSH documentation ranks extension
 points from weakest to strongest:
 `ctx.tools.restrict()` < `ctx.tools.guard()` < waterfall listeners <
 `system-prompt/assemble`. The stronger the mechanism, the more of other plugins'
@@ -860,7 +878,7 @@ So the screenshots prove that the browser half renders correctly: text fits insi
 card, run state reaches the paint, the view fits the graph, kinds stay distinguishable,
 and edge labels are painted after the edges. They do **not** prove DSH runtime
 activation. Two separate facts keep that unproven, and they are not the same fact:
-`docs/verification.md:525` records activation as **NOT CHECKED** because it needed a DSH
+`docs/verification.md` records activation as **NOT CHECKED** because it needed a DSH
 restart, which is the user's action and not this agent's; and the real shell is auth-gated
 behind a process-scoped token (`dsh web:`) that is written once to the terminal and never
 re-printed, so no screenshot of the DSH window is obtainable from inside it either.
@@ -889,8 +907,8 @@ document that undersells the work is as wrong as one that oversells it, and it i
 harder to notice.
 
 1. **`/graphy status` exists in code, not in the frozen command surface.**
-   `index.js:884` registers a description and `index.js:885` an input hint that
-   both advertise `status`, and the handler implements it (`index.js:982`), returning the attached
+   `index.js` registers a description and an input hint that
+   both advertise `status`, and the handler implements it, returning the attached
    graph's run summary. `docs/protocol.md` §20.1 freezes five forms without it. The
    README documents all six and marks the extra one. Left as a disclosed deviation
    rather than removed: the verb is useful and the protocol is the thing that
@@ -898,7 +916,7 @@ harder to notice.
 2. **The chunk loader is only proven against the loader's source.** Behaviour of
    the client files is checked two ways now — a hand-written React shim for hook
    ordering and returned DOM, and real Chrome for anything visual — but
-   `require.async('./client.<name>.js')` (`client.js:1471`) resolves through a
+   `require.async('./client.<name>.js')` in `client.js` resolves through a
    loader no other package in this profile exercises. `scripts/demo.mjs` copies
    the chunks beside the harness and `scripts/clickthrough.mjs` boots the real
    entry, so the *files* and the *call shape* are exercised; the packaged install
@@ -926,8 +944,8 @@ harder to notice.
    is two **processes** writing the same file: the mutex is per store instance, so
    it closes the window inside the plugin and not the one between windows.
 4. **The two model-backed methods have never seen a real model.** `expand` and
-   `frame` (`lib/panel.js:562`, `:596`) reach `ctx.llm` through
-   `createExpander` (`index.js:230`) and are exercised end to end only for their
+   `frame` in `lib/panel.js` reach `ctx.llm` through
+   `createExpander` in `index.js` and are exercised end to end only for their
    *refusal* path, against a context with no `llm` service (14 checks: correct
    code, honest message, and a graph file whose mtime and bytes are unchanged).
    `lib/expand.js` — the prompts and both parsers — is covered by 26 offline checks
@@ -948,8 +966,8 @@ harder to notice.
    contrast check is what would catch it — but only in a build where the demo page
    is run again.
 7. **The `human`-gate release control is the least-travelled path.** For most of
-   the build the host implemented `releaseHumanGate` (`lib/graph.js:1238`, called from
-   `lib/panel.js:343`) and refused model advances while every rendered Approve button sat inside the
+   the build the host implemented `releaseHumanGate` in `lib/graph.js` (called from
+   `lib/panel.js`) and refused model advances while every rendered Approve button sat inside the
    `review` branch, so a run that reached a `human` node had no way out from the
    UI. The control landed in a composer strip, moved into the canvas toolbar when
    that strip was deleted, and now has a clickthrough check of its own:

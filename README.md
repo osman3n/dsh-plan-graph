@@ -117,14 +117,14 @@ reports one skipped instead of claiming a green suite. With it, `59/59 tests
 passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 61 test files, every one of them ran but the Cordis test (that
+`tests/` holds 62 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
 The demo run regenerates the fourteen PNGs and leaves `git status` empty: they
 are byte-for-byte the ones in the repository, so the pictures in this file are
 what the current code draws and not a snapshot someone forgot to refresh. This
-revision was re-measured the same way: `61/61 tests passed`, 143 checks pressed
+revision was re-measured the same way: `62/62 tests passed`, 143 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -148,10 +148,16 @@ work existed to fix, one at a time, and fails if the check does not go red for e
 | `clip-path` back on the card | `clip.ink`, `clip.ports` |
 | the title box shorter than one line | `clip.truncation` |
 | `run.states` and `run.cursor` taken away | `state.nodes`, `state.edges` |
-| the world pinned to 30%, as if fit never ran | `fit.scale`, `fit.anchor` |
+| the world pinned to 30%, as if fit never ran | `fit.scale` (and `fit.anchor` falls with it) |
 | two cards stacked on each other | `layout.overlap` |
 | a legal scale, but pinned top-left | `fit.anchor` |
 | all five kinds flattened to one silhouette | `palette.distinct` |
+
+The first code on each line is the one the injection has to break. The rest are
+collateral it breaks on the way, and the run marks those with `*` rather than
+treating them as failures of the injection: a defect that disturbs one property is
+the point, a defect that disturbs two is still a defect, and a check that reports
+the second is not making the first less true.
 
 ## Use
 
@@ -225,12 +231,15 @@ in one keypress, which is the path the keyboard actually uses. Measured, not
 assumed: with nothing selected, `Enter` picks the first step and focuses its
 instruction box in the same press.
 
-The toolbar keeps four things: **Add step**, `Delete` once something is
-selected, a `⋯` menu holding undo, redo, fit, auto-layout and zoom, and the
-commit group that
-changes with the run (`Approve` / `Keep planning`, or `Continue the run` at a
-human gate). Reload sits with them and asks once when there are unsaved changes,
-because re-reading the file throws the working copy away. The overlay's `×` asks
+The toolbar keeps three things: **Add step**, a `⋯` menu, and the commit group
+that changes with the run (`Save` only while there is something to save,
+`Approve` / `Keep planning`, or `Continue the run` at a human gate). The menu
+holds the commands that act on the whole plan rather than on one step: undo,
+redo, `Edit goal`, auto-layout, fit, zoom, the legend toggle, and `Delete` once
+something is selected — the same command the `Delete` key runs. Reload sits with
+them and asks once when there are unsaved changes, because re-reading the file
+throws the working copy away. `Approve` has three homes — the review band, the
+commit group, and the turn card — and all three call the same handler. The overlay's `×` asks
 the same question for the same reason: on a dirty plan it becomes
 `Discard changes and close` and needs one more press, while `Escape` backs out of
 the question rather than answering it. The composer is hidden while the Plan tab
@@ -776,7 +785,8 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   notice floats over the plan while it is up and eight lines is already most of a short canvas;
   it now says what it stands for — `5 more not shown. Fix these first, then save or approve.` The same
   sentence was also wrong in a quieter way: the client wrote `{count} problems` while the host
-  writes `problem(s)` in all four of its own builders and in `docs/protocol.md:835`, so a
+  writes `problem(s)` in all four of its own builders and in the protocol's refusal
+  sentences, so a
   refusal quoted back from the host and one raised in the editor read differently. The demo's
   `card=broken` stub carried the client's wording too, which is exactly why the turn-card check
   that asserted `2 problems` stayed green while the fixture and the screen were wrong in the
@@ -965,7 +975,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `Enter` reaches it in one keypress even when the press has to pick a selection first, so tabbing
   forward is for the toolbar and `Enter` is for the step you just chose.
 
-**The plan list survives the crash it was designed around.** `index.json` is a
+  **The plan list survives the crash it was designed around.** `index.json` is a
   cache of what is beside it, and the write order that makes a save atomic — graph
   file renamed first, index rewritten second — leaves one specific wreck: the
   graph moved, the index did not. `list()` used to trust the cache whenever its
@@ -1360,8 +1370,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   One of these three was green in the stylesheet and wrong on screen: the first
   `Draft` rule was declared 33 lines *above* `.pg-btn`, both selectors are one
   class, so source order kept the border and the probe reported
-  `borderColor: rgba(0, 0, 0, 0.1)`. The rule moved after `.pg-btn--primary`
-  (`client.canvas.js:1165`) and the computed value went to
+  `borderColor: rgba(0, 0, 0, 0.1)`. The rule moved after `.pg-btn--primary` and the computed value went to
   `rgba(0, 0, 0, 0)`. A probe that reports `hasRule: true` has proved the rule
   exists, not that it wins; only the computed value says which one did.
   New check `the review decision sits beside the sentence that explains it`
@@ -2609,10 +2618,10 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `Edit goal` fails with `got
   "undo,redo,sep,fit,goal-edit,auto-layout,zoom,legend-visibility"`.
 
-All of that is executable rather than asserted:
+  All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 61 tests; exit non-zero on the first one that fails
+npm test                # 62 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
 npm run clickthrough    # 143 controls, each pressed and checked against the host
 ```
@@ -2637,9 +2646,33 @@ read the assertions instead of a summary. `tests/run-all.mjs` trusts only the ex
 code, because a grep for `FAIL` once matched expected error strings inside tests
 that were passing and sent a whole sweep chasing nothing.
 
-A structural verification pass (`docs/verification.md`) records the parse, manifest
-and install checks once it has run. Until that file exists, the statements above are
-the whole of the verification claim: nothing is asserted that was not executed.
+- **The documents now cite symbols, and a check fails when one cites a line.**
+  Seven citations carrying a line number were in `docs/architecture.md`, `docs/design.md`,
+  `docs/protocol.md` and `README.md`, and every one of them pointed at the wrong
+  place (a comment in `client.canvas.js` shows the old comment had itself
+  drifted). The numbers cannot be checked cheaply and go stale silently, so they
+  are gone: each citation names the function it meant, and
+  `tests/docs-markdown.mjs` fails on any citation that carries a line number. The
+  same sweep found five citations of extracted DSH sources that had since been deleted,
+  and those now name the mechanism instead.
+  the README began at column 0 inside a list item while their continuation lines
+  were indented, so a finding rendered under the bullet above it; both were
+  re-indented and the test now requires every paragraph to keep one margin. The
+  store section gained the part of its contract it was missing — `write(graph,
+  { expect })`, the promise-chain mutex that makes the compare and the rename
+  atomic, and `stored: false` with the winning revision — and the module map
+  finally lists `lib/expand.js`. The self-test table claimed two codes where the
+  demo only requires one: measured, `noscale` turns `fit.scale` red and takes
+  `fit.anchor` with it as collateral, which the run marks with `*`; the table now
+  says so explicitly, and a check reads every `mustFail` array out of
+  `scripts/demo.mjs` and requires the README to name each one. Six of the
+  findings came from the same review; the guard for them is eighteen checks in
+  `tests/docs-markdown.mjs`, each red-proved.
+
+A structural verification pass records the parse, manifest and install checks in
+`docs/verification.md`, one row per claim with its verdict, including the ones that
+came out false on the way. That file is the record of what was executed; the
+statements above are the summary of it.
 
 The demo is not a claim that the canvas is pretty. It is a claim that the canvas
 **paints**, and the way to keep that true is that `--self-test` re-introduces the

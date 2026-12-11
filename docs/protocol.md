@@ -695,8 +695,8 @@ authorised it.
 
 ## 15. The tool guard
 
-Registered with `ctx.tools.guard()` on the agent's context
-(`.tmp/dshdocs/practices.md:10,17`). It denies when **all** of these hold:
+Registered with `ctx.tools.guard()` on the agent's context — a synchronous check
+that runs before the call. It denies when **all** of these hold:
 
 1. The session holds a guard cache entry, which exists only while the mode is
    active (`plangraph` projection `active: true`) and the attached graph's
@@ -734,7 +734,7 @@ plan-graph: the cursor is on node "pick-target" (decide), which allows no tools.
 
 The message names the node id, its kind, the refused tool, the allowed set, and
 the next call. It is English and is not localised, matching the host's
-error-surface policy (`.tmp/dshdocs/ui-plan-index.ts:120`).
+error-surface policy (the built-in plan index states its errors the same way).
 
 Advisory mode — `graph.meta.enforcement === "advisory"`, or host config
 `advisory: true`:
@@ -934,8 +934,8 @@ unknown keys):
 | `guardAllow` | string[] | `[]` | Extra tool names the guard never denies, on top of the five built-ins. |
 
 The command name is not a config key. The projection fold matches the literal
-string `graphy` (`.tmp/dshdocs/plan-mode-index.ts:141-151`, the pattern the built-in
-plan mode uses for `plan`), and a projection cannot read plugin config, so a
+string `graphy` (the pattern the built-in plan mode uses for `plan`), and a
+projection cannot read plugin config, so a
 configured name would register a command whose runs no fold recognises: the mode
 would never mount. `plugins/workflow-kit` exposes a `commandName`, and that is why
 this document says so out loud rather than leaving it to be discovered.
@@ -978,8 +978,7 @@ this document says so out loud rather than leaving it to be discovered.
 ## 20. The session projection
 
 Key `plangraph`, owned by this plugin, registered through
-`ctx.sessionProjections` the way `plan` is
-(`.tmp/dshdocs/plan-mode-index.ts:205`).
+`ctx.sessionProjections` the way `plan` is.
 
 ```json
 { "active": true, "graphId": "migrate-auth", "touch": 4 }
@@ -1003,7 +1002,7 @@ The fold below uses only `command/run` (and its `args`) plus this plugin's own
 `tool/call` arguments. It does not read `command/done` or any tool result.
 That is a deliberate reduction, not a claim that those events are unreadable:
 `@deepseek-ai/dsh-plan-mode` reads `command/done` and commits a command only when
-`kind === "success"` (`.tmp/dshdocs/plan-mode-index.ts:141-151`), which is the
+`kind === "success"`, which is the
 two-phase pattern this design chose not to copy *(judgement)*. The reason it is
 not needed here: enforcement is not the projection's job. The command handler
 clears the session's guard cache synchronously in the same call, and the surfaces

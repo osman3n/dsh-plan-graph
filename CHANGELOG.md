@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- The documents cite functions instead of line numbers, and `tests/docs-markdown.mjs` holds them to it: no `file:line`, no `.tmp` path, one margin per paragraph, only files that exist, and every `mustFail` code the demo really requires. It also caught the store contract missing its compare-and-set and the module map missing `lib/expand.js`.
 - `Cancel` beside an armed discard, so the question has an answer on screen
   instead of only the Escape key. The two travel inside one box: at 390 the row
   used to break between them, leaving `Cancel` at the end of the first line and

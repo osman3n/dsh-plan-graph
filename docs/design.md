@@ -35,13 +35,13 @@ The pieces that make this possible already exist in the profile:
 
 | Capability | Evidence |
 | --- | --- |
-| Tools registered from a bundle as plain objects with JSON-Schema parameters and an `output.render` | `plugins/workflow-kit/lib/tools.js:257-272` |
+| Tools registered from a bundle as plain objects with JSON-Schema parameters and an `output.render` | `plugins/workflow-kit`, the definition of its `workflow_run` tool |
 | A synchronous per-agent tool denial that cannot be reordered away | The host's `ctx.tools.guard(...)` contract |
 | A prompt section rendered per request from live state | `ctx.systemPrompt.section(...)`, as ui-plan uses it |
 | A replayable per-session wire value folded from the log | `ctx.sessionProjections`, as ui-plan's plan index uses it |
-| A slash command with a text result | `plugins/workflow-kit/index.js:243-251` |
+| A slash command with a text result | `plugins/workflow-kit`, the registration of its `/workflows` command |
 | Slot registration, including `shell.overlay` and `conversation.view` | `ctx.slots.inject` / `ctx.slots.register`, as `client.js` uses them |
-| A browser-to-host service over the Typert gateway | `plugins/workflow-kit/README.md:149-151`; `plugins/workflow-kit/lib/panel.js` |
+| A browser-to-host service over the Typert gateway | `plugins/workflow-kit`, its panel-service notes; `plugins/workflow-kit/lib/panel.js` |
 | Installation as a bundle with no build step | `cordis.patch.yml`, and the absence of a `build` script |
 
 None of these is new. What is new is putting the guard and a durable graph on the
