@@ -206,7 +206,7 @@ the model always gets text it can act on rather than a transport error.
 | --- | --- | --- |
 | The graph arrives | Editor overlay | The canvas opens on the new graph in `review`. Nodes are drawn by kind; the start node is the only one with no incoming edge. |
 | You edit before approving | Editor overlay | Drag nodes, rewire edges, change a condition, delete a branch, edit a node's instruction, acceptance line or tool allowlist in the inspector. What gets approved is the graph as it stands, at revision N+1 if you changed anything. |
-| You decide | Canvas toolbar | **Approve** starts the run; **Keep planning** sends the agent back with an optional one-line note. |
+| You decide | The review row | **Approve** starts the run; **Keep planning** sends the agent back with the note typed beside it. Both buttons sit in the row that asks the question, not in the toolbar. |
 | Work runs | Plan tab | The canvas shows the run: the cursor node is badged, the taken path is solid, the untaken branches dim. |
 | A node needs you | Canvas toolbar | The run stops at a `human` node and the toolbar names it. The model cannot leave it — the host refuses with `PLAN_GRAPH_HUMAN_GATE` — and **Continue the run** appears in the toolbar for exactly as long as the cursor is a `human` node. The control is derived from the document on screen, so it can never appear for a graph you are not looking at. |
 | A turn touched the graph | Below the turn | One card naming what happened: submitted, edited, advanced to node X, or waiting at a human gate. |
@@ -236,14 +236,15 @@ assumed: with nothing selected, `Enter` picks the first step and focuses its
 instruction box in the same press.
 
 The toolbar keeps three things: **Add step**, a `⋯` menu, and the commit group
-that changes with the run (`Save` only while there is something to save,
-`Approve` / `Keep planning`, or `Continue the run` at a human gate). The menu
+that changes with the run (`Save` only while there is something to save, and
+`Continue the run` at a human gate; the review decisions live in the row that
+asks for them). The menu
 holds the commands that act on the whole plan rather than on one step: undo,
 redo, `Edit goal`, auto-layout, fit, zoom, the legend toggle, and `Delete` once
 something is selected — the same command the `Delete` key runs. Reload sits with
 them and asks once when there are unsaved changes, because re-reading the file
-throws the working copy away. `Approve` has three homes — the review band, the
-commit group, and the turn card — and all three call the same handler. The overlay's `×` asks
+throws the working copy away. `Approve` has two homes — the review band and the turn
+card — and both call the same handler. The overlay's `×` asks
 the same question for the same reason: on a dirty plan it becomes
 `Discard changes and close` and needs one more press, while `Escape` backs out of
 the question rather than answering it. The composer is hidden while the Plan tab

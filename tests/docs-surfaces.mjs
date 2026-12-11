@@ -122,5 +122,38 @@ ck(
   `found: ${stalePaths === null ? 'none' : stalePaths[0]}`
 );
 
+/* -------- where the decision actually lives -------- */
+
+/* The stage table said the decision was in the toolbar long after the two
+ * buttons moved into the row that asks the question, and the same document
+ * said `Approve` had three homes. Measured in client.canvas.js: `approve` and
+ * `keep-planning` render inside `.pg-review-actions`, and the toolbar's bar
+ * starts further down the file, so the sentence was describing a screen that
+ * no longer existed. The check binds the prose to the source: if either moves,
+ * the other has to be edited to match. */
+const readme = read('README.md');
+const canvas = read('client.canvas.js');
+const approveAt = canvas.indexOf("'data-pg': 'approve'");
+const actionsAt = canvas.indexOf("className: 'pg-review-actions'");
+const barAt = canvas.indexOf("className: 'pg-bar'");
+ck(
+  'the source renders Approve inside the review row, above the toolbar',
+  approveAt > actionsAt && actionsAt > 0 && approveAt < barAt,
+  `approve at ${approveAt}, review actions at ${actionsAt}, toolbar at ${barAt}`
+);
+/* The Where column is the claim: the sentence after it may mention the toolbar
+ * only to say the buttons are not there. */
+const decideWhere = (readme.match(/^\| You decide \|([^|]*)\|/m) || ['', ''])[1].trim();
+ck(
+  'the stage table puts the decision in the review row, not the toolbar',
+  decideWhere === 'The review row',
+  decideWhere || 'no "You decide" row'
+);
+ck(
+  'the README counts two homes for Approve, which is how many the code has',
+  readme.includes('`Approve` has two homes') && !readme.includes('`Approve` has three homes'),
+  'the README still counts the homes differently'
+);
+
 console.log(`${passed} passed, ${failed} failed`);
 if (failed) process.exitCode = 1;

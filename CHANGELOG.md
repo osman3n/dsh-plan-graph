@@ -325,7 +325,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
--- **The Use section promised an overlay that never opened.** It said typing
+-- **The README put the decision in the toolbar, where it has not been since the
+  review row took it.** The stage table, the toolbar paragraph and the "three
+  homes for Approve" sentence all described the older screen; `client.canvas.js`
+  renders `approve` and `keep-planning` inside `.pg-review-actions` and the
+  toolbar below it holds only `Save` and `Continue the run`.
+- **The Use section promised an overlay that never opened.** It said typing
   `/graphy` opens the editor on the list of graphs; the command only turns the
   mode on and prints its forms, and the editor raises itself when a plan arrives
   waiting for a decision. `lib/panel.js`'s own header also called the seam seven

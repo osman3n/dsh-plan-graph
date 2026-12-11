@@ -857,6 +857,7 @@ entry as open.
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 5p1 | a sentence typed into the pane survives a selection change, and the two exits that would drop it refuse | PASS (the unmount cleanup was what lost it; before, the box showed the document's sentence again) |
+| 5pc | the stage table and the homes sentence agree with where the buttons render | PASS |
 | 5pb | the Use section says what `/graphy` does, and the panel header counts its own methods | PASS |
 | 5pa | the first screen defines a plan and names where the switch is | PASS |
 | 5p9 | the legend still says how a connection is made when it is folded | PASS |
