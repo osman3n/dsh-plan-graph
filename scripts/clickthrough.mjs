@@ -1118,6 +1118,19 @@ check('toolbar', 'a phone keeps every action on screen, even when the row must b
     await ctx.sleep(260)
     assertEqual(await ctx.count('[data-pg="refresh-cancel"]'), 1,
       'a phone offers no way out of the armed discard')
+    /* And the answer stays beside the question it answers: a row that breaks
+     * between them turns one question into two unrelated buttons. */
+    const pair = await ctx.evaluate(`(function(){
+      var c = document.querySelector('[data-pg="refresh-cancel"]');
+      var d = document.querySelector('[data-pg="refresh-confirm"]');
+      if (!c || !d) return null;
+      var a = c.getBoundingClientRect(), b = d.getBoundingClientRect();
+      return { sameRow: Math.abs(a.top - b.top) < 8, gap: Math.round(b.left - a.right) };
+    })()`)
+    assert(pair !== null, 'the armed pair is not on screen')
+    assert(pair.sameRow, `the question and its own answer were split across two rows at ${width}`)
+    assert(pair.gap >= 0 && pair.gap <= 10,
+      `the answer sits ${pair.gap}px from the question it answers at ${width}`)
     const armed = await ctx.evaluate(read)
     assertEqual(armed.wide, 0, `a control sits off the side of a ${width}px phone while the discard is armed`)
     assert(armed.sideways <= 0, `the armed bar scrolls sideways by ${armed.sideways}px at ${width}`)

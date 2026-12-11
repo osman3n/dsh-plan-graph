@@ -1086,6 +1086,7 @@ window.__ModuleLoader__.load({
       'overflow:hidden;text-overflow:ellipsis;max-width:44ch}',
       '.pg-group{display:flex;align-items:center;gap:4px}',
       '.pg-group--end{margin-left:auto}',
+      '.pg-armed{display:flex;gap:4px;flex:none}',
       '.pg-zoomctl{display:flex;align-items:center;border:1px solid var(--dsw-alias-border-l2);',
       'border-radius:7px;overflow:hidden}',
       '.pg-zoomctl__step{width:22px;height:22px;display:inline-flex;align-items:center;',
@@ -3769,6 +3770,24 @@ window.__ModuleLoader__.load({
         if (typeof props.onRefresh === 'function') props.onRefresh();
       }, [busy, confirmRefresh, props.onRefresh]);
 
+      /* The refresh button, built here so the armed pair can wrap together.
+       * Measured at 390: with the two buttons as siblings the row broke between
+       * them, so `Cancel` sat at the end of the first line and the question it
+       * answers started the second. */
+      const refreshButton = h(
+        'button',
+        {
+          type: 'button',
+          className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : ''),
+          'data-pg': confirmRefresh ? 'refresh-confirm' : 'refresh',
+          onClick: refresh,
+          disabled: busy,
+          title: confirmRefresh ? t('action.discardChanges') : t('action.refresh'),
+          'aria-label': confirmRefresh ? t('action.discardChanges') : t('action.refresh')
+        },
+        confirmRefresh ? t('action.discardChanges') : t('action.refresh')
+      );
+
       /* Approve is the one press whose answer starts a run, so it cannot be
        * the one press that skips the check. Measured before this line existed:
        * press Add node, and the document grows a step with no instruction. Save
@@ -4677,34 +4696,28 @@ window.__ModuleLoader__.load({
             ),
             /* An armed discard had exactly one way out: Escape, which is a
              * key nobody is told about. The arm is a question, so it carries
-             * its own answer beside it. It exists only while the question is
-             * open, so it costs nothing at rest. */
+             * its own answer beside it, and the two travel inside one box: a
+             * row that breaks between a question and its own answer is two
+             * buttons that look unrelated. It exists only while the question
+             * is open, so it costs nothing at rest. */
             confirmRefresh
               ? h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'pg-btn',
-                    'data-pg': 'refresh-cancel',
-                    onClick: () => setConfirmRefresh(false),
-                    disabled: busy
-                  },
-                  t('action.cancel')
+                  'span',
+                  { className: 'pg-armed' },
+                  h(
+                    'button',
+                    {
+                      type: 'button',
+                      className: 'pg-btn',
+                      'data-pg': 'refresh-cancel',
+                      onClick: () => setConfirmRefresh(false),
+                      disabled: busy
+                    },
+                    t('action.cancel')
+                  ),
+                  refreshButton
                 )
-              : null,
-            h(
-              'button',
-              {
-                type: 'button',
-                className: cx('pg-btn', confirmRefresh ? 'pg-btn--danger' : ''),
-                'data-pg': confirmRefresh ? 'refresh-confirm' : 'refresh',
-                onClick: refresh,
-                disabled: busy,
-                title: confirmRefresh ? t('action.discardChanges') : t('action.refresh'),
-                'aria-label': confirmRefresh ? t('action.discardChanges') : t('action.refresh')
-              },
-              confirmRefresh ? t('action.discardChanges') : t('action.refresh')
-            ),
+              : refreshButton,
             moreMenu
               ? h(
                   'div',
