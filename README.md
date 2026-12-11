@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `62/62 tests passed`, 147 checks pressed
+revision was re-measured the same way: `62/62 tests passed`, 148 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -1215,7 +1215,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 147 checks that click the toolbar
+  boots the same page and drives it through CDP: 148 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1801,6 +1801,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   a hover state, so a full-width button looked exactly like the plain `Connections` heading
   under it. Measured after: the caret is 5px from its word, both rows answer `pointer`, and
   both declare a hover rule.
+- **The first screen named a switch and never said where it was.** The empty
+  state read "Turn the mode on and ask for a plan, or open a stored graph": a
+  place to turn it on that the sentence does not name, and no definition of the
+  one concept the product exists to explain. It now reads "A plan is the steps
+  an agent will take, in order. Turn Graphy on in the composer, or start one
+  here." — the definition first, then the two ways forward, one of which is the
+  button already beneath it. The Chinese table carries the same two sentences.
+  A new check pins the headline, the definition and the named place; putting the
+  old sentence back fails it with `the first screen says to turn the mode on
+  nowhere`.
 - **Folding the legend folded the only sentence about drawing a wire.** The
   drag hint lived in the panel's footer and went behind the disclosure with the
   swatch rows, so the gesture the canvas exists for was mentioned nowhere a
@@ -2705,7 +2715,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 62 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 147 controls, each pressed and checked against the host
+npm run clickthrough    # 148 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

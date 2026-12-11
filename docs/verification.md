@@ -637,6 +637,10 @@ was not the whole truth either — it said "Turn the mode on and ask for a plan,
 a stored graph", which was accurate then and is now one option among three. The string
 itself was left as it is; the primary action sits above it.
 
+*Superseded — see `5pa`: the string has since been reworded so that it names the
+composer and defines a plan; the check that follows the copy lives in the browser
+driver.*
+
 ### F2 — LOW — `/graphy status` is a sixth command form, outside the frozen five
 
 `index.js:982` implements `status`, and the registered description (`index.js:884`) and input hint
@@ -853,6 +857,7 @@ entry as open.
 | 5B | no press sends a plan the editor itself calls unsavable | PASS (Approve sent all 7 nodes of a 2-problem plan and painted `Approved.`; the guard is proved red in a browser) |
 | 5o | the node pane offers no control that cannot act | PASS (pane 446px -> 390px at 449x700; the action row appears with the change it commits) |
 | 5p1 | a sentence typed into the pane survives a selection change, and the two exits that would drop it refuse | PASS (the unmount cleanup was what lost it; before, the box showed the document's sentence again) |
+| 5pa | the first screen defines a plan and names where the switch is | PASS |
 | 5p9 | the legend still says how a connection is made when it is folded | PASS |
 | 5p8 | an armed delete offers both answers, and the second one costs nothing | PASS |
 | 5p7 | the crosses on a screen name what each one closes | PASS |
