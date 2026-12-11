@@ -1245,6 +1245,56 @@ check('commit', 'Approve asks before it leaves the sentence unsent', async (ctx)
   assertEqual(await ctx.text('[data-pg="approve"]'), 'Approve', 'the asking label survived the approval')
 })
 
+check('commit', 'Approve says what is blocking it instead of going quiet', async (ctx) => {
+  /* Measured: with an unsaved box in the step pane, Approve was `disabled` and
+   * its reason lived only in a `title` — so Tab skipped the button and no
+   * screen reader ever announced the sentence. It now does what Keep planning
+   * already did: stays in the tab order, is announced as unavailable, and a
+   * press names the step that is missing. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  await ctx.clearHostCalls()
+  const read = () => ctx.evaluate(`(function(){
+    var b = document.querySelector('[data-pg="approve"]');
+    return b ? { disabled: b.disabled, aria: b.getAttribute('aria-disabled'),
+                 title: b.getAttribute('title') || '' } : null;
+  })()`)
+  const idle = await read()
+  assert(idle !== null, 'the review band offers no Approve on the step route')
+  assertEqual(idle.disabled, false, 'Approve starts out unreachable')
+  assertEqual(idle.aria, null, 'Approve is announced as unavailable before anything is edited')
+
+  /* One keystroke in the pane is enough: the document no longer matches what
+   * the person is looking at, so approving would drop the sentence. */
+  await ctx.fillAndBlur('.pg-insp-edit textarea', 'Read the brief and approve it.')
+  await ctx.sleep(220)
+  const blocked = await read()
+  assertEqual(blocked.disabled, false, 'the gate takes the button out of the tab order')
+  assertEqual(blocked.aria, 'true', 'the button is not announced as unavailable')
+  assert(/Save the step/.test(blocked.title),
+    `the reason is not on the control: ${JSON.stringify(blocked.title)}`)
+
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(260)
+  assertEqual((await ctx.calls()).indexOf('approve'), -1,
+    'the press approved a plan while the pane held the sentence')
+  const note = await ctx.text('.pg-banner--wait')
+  assert(/Save the step/.test(note), `the press answered with ${JSON.stringify(note)}`)
+  /* A refusal is not a failure: the banner used to open with "Something went
+   * wrong." for a press the app handled exactly as designed. */
+  assert(!/went wrong/i.test(note), `the refusal reads as a crash: ${JSON.stringify(note)}`)
+  assertEqual(await ctx.count('.pg-banner--error'), 0, 'the refusal is painted as a failure')
+  assertEqual(await ctx.text('[data-pg="approve"]'), 'Approve', 'the refused press still renamed itself')
+
+  /* Saving the step lifts the gate, and the same press then reaches the host. */
+  await ctx.click('[data-pg="submit"]')
+  await ctx.sleep(700)
+  const saved = await read()
+  assert(saved && saved.aria === null, 'saving the step did not lift the gate')
+  await ctx.click('[data-pg="approve"]')
+  await ctx.sleep(900)
+  assert((await ctx.calls()).indexOf('approve') >= 0, 'the press after saving never reached the host')
+})
+
 check('commit', 'Keep planning sends the sentence that was typed', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.fill('[data-pg="review-note"]', 'The gate needs a rollback line.')
@@ -3214,9 +3264,14 @@ check('inspector', 'a pane holding a sentence back keeps the plan decision waiti
   await ctx.fill('#pg-node-brief-instruction', 'Only approve what the plan says.')
   await ctx.sleep(140)
   const held = JSON.parse(await ctx.evaluate(
-    'JSON.stringify({ approve: document.querySelector(\'[data-pg="approve"]\').disabled, keep: document.querySelector(\'[data-pg="keep-planning"]\').getAttribute(\'aria-disabled\'), title: document.querySelector(\'[data-pg="approve"]\').title })'
+    'JSON.stringify({ approve: document.querySelector(\'[data-pg="approve"]\').disabled, aria: document.querySelector(\'[data-pg="approve"]\').getAttribute(\'aria-disabled\'), keep: document.querySelector(\'[data-pg="keep-planning"]\').getAttribute(\'aria-disabled\'), title: document.querySelector(\'[data-pg="approve"]\').title })'
   ))
-  assertEqual(held.approve, true, 'Approve could be pressed over text that was never written to the plan')
+  /* It keeps `aria-disabled` rather than `disabled`, so the sentence can be
+   * heard by a keyboard: a `disabled` button leaves the tab order, which made
+   * the `title` the only copy of the reason. The press itself is refused, which
+   * the commit group measures. */
+  assertEqual(held.approve, false, 'the gate took Approve out of the tab order')
+  assertEqual(held.aria, 'true', 'Approve is not announced as unavailable over an unwritten sentence')
   assertEqual(held.keep, 'true', 'Keep planning does not announce that the pane is holding a sentence back')
   await ctx.clearHostCalls()
   await ctx.click('[data-pg="keep-planning"]')
@@ -3231,9 +3286,10 @@ check('inspector', 'a pane holding a sentence back keeps the plan decision waiti
   await ctx.click('[data-pg="submit"]')
   await ctx.sleep(180)
   const released = JSON.parse(await ctx.evaluate(
-    'JSON.stringify({ disabled: document.querySelector(\'[data-pg="approve"]\').disabled, title: document.querySelector(\'[data-pg="approve"]\').title })'
+    'JSON.stringify({ disabled: document.querySelector(\'[data-pg="approve"]\').disabled, aria: document.querySelector(\'[data-pg="approve"]\').getAttribute(\'aria-disabled\'), title: document.querySelector(\'[data-pg="approve"]\').title })'
   ))
   assertEqual(released.disabled, false, 'Approve stayed blocked after the box was committed')
+  assertEqual(released.aria, null, 'the unavailable announcement outlived the text it was about')
   assertEqual(released.title, '', 'the warning outlived the text it was about')
 })
 

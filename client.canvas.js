@@ -4218,7 +4218,7 @@ window.__ModuleLoader__.load({
        * the sentence ("Approved. The run starts at node ..."), and there is
        * nothing to fill in. A refusal goes through the helper. */
       const noticeText = notice
-        ? notice.kind === 'ok'
+        ? notice.kind === 'ok' || notice.kind === 'wait'
           ? String(notice.message || '')
           : notice.code
             ? refusalText(notice, t)
@@ -4355,7 +4355,7 @@ window.__ModuleLoader__.load({
                        * says so instead of moving the caret here. */
                       event.preventDefault();
                       if (paneDirty) {
-                        setNotice({ kind: 'error', message: t('editor.paneDirty') });
+                        setNotice({ kind: 'wait', message: t('editor.paneDirty') });
                         return;
                       }
                       if (reviewInputRef.current) reviewInputRef.current.focus({ preventScroll: true });
@@ -4380,8 +4380,22 @@ window.__ModuleLoader__.load({
                     type: 'button',
                     className: 'pg-btn pg-btn--primary',
                     'data-pg': 'approve',
-                    onClick: approve,
-                    disabled: busy || paneDirty,
+                    /* The same shape Keep planning already had. `disabled` took
+                     * the button out of the tab order, so the only copy of the
+                     * reason was a `title` a keyboard never hears: measured, a
+                     * press with an unsaved box in the pane left Approve
+                     * greyed out and silent. It stays in the tab order now and
+                     * answers a press with the step that is missing. */
+                    onClick: (event) => {
+                      if (paneDirty) {
+                        event.preventDefault();
+                        setNotice({ kind: 'wait', message: t('editor.paneDirty') });
+                        return;
+                      }
+                      approve();
+                    },
+                    disabled: busy,
+                    'aria-disabled': paneDirty ? 'true' : undefined,
                     title: paneDirty
                       ? t('editor.paneDirty')
                       : approveAsked
@@ -4920,9 +4934,14 @@ window.__ModuleLoader__.load({
                         {
                           className: cx(
                             'pg-banner',
-                            notice.kind === 'ok' ? 'pg-banner--ok' : 'pg-banner--error'
+                            notice.kind === 'ok'
+                              ? 'pg-banner--ok'
+                              : notice.kind === 'wait'
+                                ? 'pg-banner--wait'
+                                : 'pg-banner--error'
                           ),
-                          role: notice.kind === 'ok' ? 'status' : 'alert'
+                          role:
+                            notice.kind === 'ok' || notice.kind === 'wait' ? 'status' : 'alert'
                         },
                         h(
                           'div',
