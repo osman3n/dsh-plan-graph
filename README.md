@@ -165,8 +165,9 @@ reference with it.
 ## Use
 
 Type `/graphy`. The mode turns on, the policy section starts rendering, and the
-editor overlay opens on the list of graphs in this workspace. The agent now knows
-it is expected to plan as a graph.
+result prints the five forms below. The agent now knows it is expected to plan as
+a graph. The editor raises itself when a plan arrives waiting for a decision; it
+does not pop open merely because the mode came on.
 
 The command surface is five forms:
 

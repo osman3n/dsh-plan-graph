@@ -325,7 +325,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
--- **The empty state named a mode it never said where to turn on.** It now says
+-- **The Use section promised an overlay that never opened.** It said typing
+  `/graphy` opens the editor on the list of graphs; the command only turns the
+  mode on and prints its forms, and the editor raises itself when a plan arrives
+  waiting for a decision. `lib/panel.js`'s own header also called the seam seven
+  methods while it declares eleven.
+- **The empty state named a mode it never said where to turn on.** It now says
   what a plan is and points at the composer, in both languages.
 - **The drag-to-connect sentence left the fold.** It was the only place the
   canvas said a wire can be drawn, and it was hidden with the swatch rows.
