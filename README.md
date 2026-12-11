@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5386 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5396 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1151 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 480 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |

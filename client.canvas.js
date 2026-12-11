@@ -1634,6 +1634,16 @@ window.__ModuleLoader__.load({
        * stays exactly as it was. */
       '@media (max-width:560px),(max-width:960px) and (max-height:830px){',
       '.pg-body{position:relative}',
+      /* Full height on purpose. The obvious repair — let the sheet end where its
+       * content ends and fit the plan into the strip underneath — was built and
+       * measured at 390x844: the content is 409px of a 676px body, so the strip
+       * is 267px and the plan fits it. It is not shippable in that shape,
+       * because the canvas behind the sheet is `inert` (see SHEET_QUERY): a
+       * strip that is only half covered leaves controls on screen that a
+       * keyboard cannot reach — the exact trap the inert rule exists to remove.
+       * Half-covered is worse than covered. A pushed-down canvas (both visible,
+       * nothing inert) is the coherent version, and that is a layout change, not
+       * a height change: the sheet stops being an overlay at all. */
       '.pg-side{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;',
       'max-height:none;border-left:0;z-index:6}',
       /* A 900px-wide sheet would set a paragraph 900px wide, which is 130
