@@ -322,6 +322,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The overflow menu painted two zoom buttons that its own arrow keys stepped over.
+  They carried no `role="menuitem"`, so the menu reported six items while painting
+  eight, a screen reader never heard the stepper, and `ArrowDown` went from Fit to
+  view straight to the legend. Both carry the role now, and the walk is checked.
 - The browser driver could crash at start-up: it read Chrome's
   `DevToolsActivePort` the moment the file appeared, and on Windows that read
   lands mid-write and throws `EBUSY`. It waits a turn now.

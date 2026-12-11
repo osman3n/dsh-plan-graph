@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5327 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5333 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 470 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2312,6 +2312,18 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   would have followed — so the one gesture a person makes to dismiss the menu
   was the one gesture it could not hear. It listens for `pointerdown` now, which
   also covers pen and touch.
+- **A control in the menu that the menu's own keys could not reach.** The popup
+  painted eight buttons and six of them carried `role="menuitem"`: the two zoom
+  steps had no role at all, so the menu reported six items, a reader never heard
+  the stepper, and the walk that `ArrowDown` drives —
+  `[role="menuitem"]:not([disabled])` — went from **Fit to view** straight to
+  **Hide the legend**. Measured walk before: `goal-edit, auto-layout, fit,
+  legend-visibility, goal-edit`; the same walk after: `goal-edit, auto-layout,
+  fit, zoom-out, zoom-in, legend-visibility, goal-edit`, and the count is eight.
+  The check proves the step rather than the attribute: dropping `role` from
+  `zoom-in` fails with `a control in the menu carries no item role: zoom-in`,
+  and narrowing the walk while leaving every role in place fails with `the arrow
+  keys stepped over zoom-out, zoom-in`.
 
 - **The shortcuts are announced, and only the ones that exist.** Ten keys ran
   and `aria-keyshortcuts` appeared nowhere in the chunk, so a screen reader was
