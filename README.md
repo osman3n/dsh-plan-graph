@@ -620,7 +620,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2172 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5309 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5322 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1105 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 470 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2280,8 +2280,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   360px when the four actions cannot fit at any smaller type. The plan name is
   what gives ground first (`flex: 1 1 0`, so it shrinks rather than pushes), and
   the revision leaves the row below 560 because the save state beside it is the
-  fact a person acts on. Red: `a control sits off the side of a 390px phone:
-  expected 0, got 1`.
+  fact a person acts on. The pair travels inside one box, because a row that
+  breaks between a question and its own answer is two buttons that look
+  unrelated — measured at 390 before the box existed: `Cancel` ended the first
+  line and the question it answers began the second. Red twice: `a control sits
+  off the side of a 390px phone: expected 0, got 1`, and `the question and its
+  own answer were split across two rows at 390`.
 - **Approve says what is blocking it instead of going quiet.** With an unsaved
   box in the step pane, `Approve` was `disabled` and its reason lived only in a
   `title`. A disabled button is not in the tab order, so Tab went from the

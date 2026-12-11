@@ -9,7 +9,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Added
 
 - `Cancel` beside an armed discard, so the question has an answer on screen
-  instead of only the Escape key.
+  instead of only the Escape key. The two travel inside one box: at 390 the row
+  used to break between them, leaving `Cancel` at the end of the first line and
+  the question it answers at the start of the second.
 - **A refusal you can act on.** Each problem the canvas raises now carries the
   step it is about, and the validation banner prints those lines as buttons that
   select the step and put the caret in the instruction box that clears it.
@@ -313,6 +315,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+
+- The browser driver could crash at start-up: it read Chrome's
+  `DevToolsActivePort` the moment the file appeared, and on Windows that read
+  lands mid-write and throws `EBUSY`. It waits a turn now.
 
 - The toolbar overflowed a phone: measured at 390 with a step added the row was
   393px against a 390px viewport, and with the discard armed it was 563px, so
