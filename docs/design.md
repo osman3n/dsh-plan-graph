@@ -1,8 +1,9 @@
 # Graphy Planner — design
 
-Status: frozen for 0.2.0. This document carries the argument; `protocol.md` is the
-wire contract; `use-cases.md` is the target; `decisions.md` records the choices
-that were not obvious.
+Status: current, and it moves with the code. This document carries the argument;
+`protocol.md` is the wire contract (frozen for 0.2.0, additive since); `use-cases.md` is
+the target; `decisions.md` records the choices that were not obvious. `tests/docs-surfaces.mjs`
+compares the surface table below to the slots `client.js` actually registers.
 
 The product and mode name is Graphy Planner, entered with `/graphy` and left with
 `/graphy off`. Every internal identifier stays technical and is not renamed by
@@ -12,15 +13,17 @@ tools `plan_graph_submit` / `plan_graph_read` / `plan_graph_edit` /
 `plangraph`. Where this document says "the graph" it means the file; where it says
 "Graphy Planner" it means the mode a user turns on (`decisions.md` ADR-007).
 
-Every claim about the host names a file under `.tmp/dshdocs/` or a package under
-`plugins/`. A sentence marked *(judgement)* is my call, not a measurement.
+Every claim about the host names the mechanism and the package that provides it. Where
+a claim about plan mode is quoted below, its source is `@deepseek-ai/dsh-client-ui-plan`,
+the package that is installed. A sentence marked *(judgement)* is my call, not a
+measurement.
 
 ## 1. Intent, and why it is buildable now
 
 Plan mode today produces a Markdown paragraph. `/plan` enters it, and the agent
 leaves through `exit_plan_mode` with a plan that "starts with a heading"
-(`.tmp/dshdocs/plan-mode-README.md:12,61`). The review offers exactly two verbs:
-`Approve` and `Keep planning` (same file, line 61).
+(`@deepseek-ai/dsh-client-ui-plan`'s plan prompt). The review offers exactly two verbs:
+`Approve` and `Keep planning`, in the same package.
 
 We want the plan to be one object that exists before the run, is the progress
 board during it, and remains the post-mortem and the next run's recipe after it.
@@ -33,13 +36,13 @@ The pieces that make this possible already exist in the profile:
 | Capability | Evidence |
 | --- | --- |
 | Tools registered from a bundle as plain objects with JSON-Schema parameters and an `output.render` | `plugins/workflow-kit/lib/tools.js:257-272` |
-| A synchronous per-agent tool denial that cannot be reordered away | `.tmp/dshdocs/practices.md:10,17` |
-| A prompt section rendered per request from live state | `.tmp/dshdocs/plan-mode-index.ts:197-204` |
-| A replayable per-session wire value folded from the log | `.tmp/dshdocs/plan-mode-index.ts:135-167,205` |
+| A synchronous per-agent tool denial that cannot be reordered away | The host's `ctx.tools.guard(...)` contract |
+| A prompt section rendered per request from live state | `ctx.systemPrompt.section(...)`, as ui-plan uses it |
+| A replayable per-session wire value folded from the log | `ctx.sessionProjections`, as ui-plan's plan index uses it |
 | A slash command with a text result | `plugins/workflow-kit/index.js:243-251` |
-| `shell.overlay` and `conversation.composer.dock` slots | `.tmp/dshdocs/ui-plugin.md:5` |
+| Slot registration, including `shell.overlay` and `conversation.view` | `ctx.slots.inject` / `ctx.slots.register`, as `client.js` uses them |
 | A browser-to-host service over the Typert gateway | `plugins/workflow-kit/README.md:149-151`; `plugins/workflow-kit/lib/panel.js` |
-| Installation as a bundle with no build step | `.tmp/dshdocs/host-plugin.md:7` |
+| Installation as a bundle with no build step | `cordis.patch.yml`, and the absence of a `build` script |
 
 None of these is new. What is new is putting the guard and a durable graph on the
 same cursor, which is the only arrangement in which the picture can refuse
@@ -58,8 +61,8 @@ Markdown plan in hand, so a plugin could listen for the approval and compile tha
 Markdown into a graph. That was rejected because `exit_plan_mode` is a tool that
 another package owns. Its parameter shape, its "plan must start with a heading"
 rule, its two review verbs (`Approve`, `Keep planning`) and its prompt text are
-another package's internal decisions
-(`.tmp/dshdocs/plan-mode-README.md:12,61-63`). A hook written against them is a
+another package's internal decisions — its prompt text, its heading rule, its
+two verbs. A hook written against them is a
 cross-package dependency on an unstable surface: it breaks silently, on a version
 bump, in the one flow where a user has already invested in a plan.
 
@@ -67,9 +70,8 @@ The cost of not hooking is real and is stated as a loss: an existing Markdown pl
 is not converted. A user who already has one either re-authors the graph or asks
 the model to call `plan_graph_submit` with the plan in context. Everything this
 plugin depends on instead — the synchronous tool guard, `ctx.systemPrompt.section`,
-the projection registry, slots — is a host API
-(`.tmp/dshdocs/practices.md:10,17,18`), which is the layer that is supposed to be
-stable. The ADR is `decisions.md` ADR-005.
+`the projection registry, slots — is a host API, which is the layer that is supposed
+to be stable. The ADR is `decisions.md` ADR-005.
 
 ## 2. What a paragraph plan cannot express
 
@@ -239,8 +241,8 @@ The rules that carry the design:
 5. **Approve.** The panel calls `approve` with the current `baseRevision`. The
    host sets `run.status: "running"`, `run.cursor` to the start node,
    `run.startedAt`, and injects one line into the agent through `agent.inject()`:
-   the graph id, the revision, and the start node's id and instruction
-   (`.tmp/dshdocs/practices.md:18` for the mechanism).
+   the graph id, the revision, and the start node's id and instruction (the host's
+   `agent.inject()`).
 6. **Work.** While the cursor sits on a node, the guard denies tools the node
    does not list (`protocol.md` §15). The model does the node's work.
 7. **Advance.** `plan_graph_advance` with an outcome. The host validates the
@@ -252,11 +254,12 @@ The rules that carry the design:
    again and `abort` are recorded without resuming. This is how a run waits for a
    human note, a dependency, or a failed tool the user must fix
    (`protocol.md` §10, §12.4).
-9. **Human gate.** A `human` node cannot be advanced by the model. The composer
-   strip shows the release control, which it renders from `state.cursorKind`
-   (`protocol.md` §16) rather than by loading the graph; the panel service
-   releases the gate with `by: "user"` and an optional note, which is injected
-   into the agent.
+9. **Human gate.** A `human` node cannot be advanced by the model. The canvas
+   toolbar shows the release control, and decides to show it from the document it
+   is already displaying (`waitingOnHuman`), not from `state.cursorKind`: a control
+   that appears only after a second round trip is a control that flickers on every
+   reload. The panel service releases the gate with `by: "user"` and an optional
+   note, which is injected into the agent.
 10. **Edit mid-run.** `plan_graph_edit` is legal while running, with three
     restrictions: the cursor node cannot be removed, the edge the run arrived on
     cannot be removed, and the graph must still validate. A successful mid-run
@@ -303,13 +306,13 @@ case:
 | Layer | Holds | Lifetime | Who reads it | Precedence |
 | --- | --- | --- | --- | --- |
 | The graph file | Graph content and `run` | Until deleted | Every tool handler, the panel, `/graphy list` | **Truth.** Everything else is a view of it. |
-| In-memory cache, per session | `{ active, graphId, cursor, node, allowedTools, enforcement }` | Process | The tool guard (synchronous by contract) | Written by the command handler on entry and exit, and by the tool handlers and the panel service after every accepted write. Never authoritative. |
-| Session projection `plangraph` | `{ active, graphId, touch }` | Session log | The browser (chip and strip) | Decides *attachment only*. Never progress. |
+| In-memory cache, per session | `{ graphId, revision, status, cursor, nodeKind, allowedTools, enforcement, pendingViolations }` | Process | The tool guard (synchronous by contract) | Written by the command handler on entry and exit, and by the tool handlers and the panel service after every accepted write. Never authoritative. |
+| Session projection `plangraph` | `{ active, graphId, touch }` | Session log | The browser (the switch chip, for attachment only) | Decides *attachment only*. Never progress. |
 
 Two consequences worth stating:
 
-- **The guard never awaits.** `.tmp/dshdocs/practices.md:17` says a guard is
-  synchronous, so it reads the cache instead of the file. Every accepted write
+- **The guard never awaits.** The host's guard contract is synchronous, so it reads
+  the cache instead of the file. Every accepted write
   updates the cache before the handler returns, and a rejected write updates
   neither the file nor the cache, so inside one process the cache is exact at
   every point the guard can run. The one way to make it stale is a second process
@@ -317,15 +320,14 @@ Two consequences worth stating:
   (§11). `baseRevision` protects the overlay against the model's writes, not
   against another machine.
 - **The projection does not carry the cursor.** A projection unit sees
-  `command/run` and `command/done`, but it never sees a tool result
-  (`.tmp/dshdocs/plan-mode-index.ts:141-151`). So the fold reconstructs which
+  `command/run` and `command/done`, but it never sees a tool result — the same limit
+  ui-plan's fold works under. So the fold reconstructs which
   graph is attached from `plan_graph_submit` arguments and bumps `touch` to make
   the client refetch; the panel's `state` method answers with the file's `run`
   block. `protocol.md` §20 has the fold table.
 
-Why not a new session event type: `.tmp/dshdocs/practices.md:21` is explicit —
-`Session.append()` cannot set `ignorable: true` for a new type, so the session
-would refuse to reopen. `appendPluginRecord()` exists but is reserved for DSH's
+Why not a new session event type: the host is explicit — `Session.append()` cannot
+set `ignorable: true` for a new type, so the session would refuse to reopen. `appendPluginRecord()` exists but is reserved for DSH's
 own experimental packages. Graphs are files, and the log carries only the
 attachment and the touch counter (`decisions.md` ADR-002).
 
@@ -362,11 +364,13 @@ attachment and the touch counter (`decisions.md` ADR-002).
 
 | Slot | What renders there | Why that surface |
 | --- | --- | --- |
-| `shell.overlay` | The editor: SVG canvas, node cards, inspector, toolbar, run colours | A twelve-node graph needs the frame. `.tmp/dshdocs/ui-plugin.md:5` names this slot as the overlay surface. |
-| `conversation.composer.dock` | One-row status strip: title, node count, current node, Approve / Keep planning while in review, release control while the cursor is a `human` node, Open always | Always visible, one row, no card. It is the only always-on surface the plugin owns. The strip learns that the cursor is a gate from `state.cursorKind`, not from a `load`. |
-| `conversation.chat.turnTail` | One card after a turn whose calls submitted or advanced a graph | An additive list of per-turn cards; ui-plan adds its plan cards the same way (`.tmp/dshdocs/ui-plan-index.ts:79-96`). |
-| `conversation.input.plan` | **Not used.** | The seat belongs to `@deepseek-ai/dsh-client-ui-plan` (`.tmp/dshdocs/ui-plan-index.ts:116-128`). Registering a second chip there would fight the plan chip for one seat. |
-| `sidebar.right.pane.tab` | **Not used in v1.** | ui-plan already owns a `plan` tab kind (`.tmp/dshdocs/ui-plan-index.ts:65-69`). A graph tab is a later slice if the overlay proves too modal. |
+| `shell.overlay` | The editor: SVG canvas, step cards, the step pane, the toolbar, the plan index, the run colours | A twelve-step graph needs the frame, and an overlay keeps the conversation one press away. `client.js` registers `plan-graph.canvas` at order 120, and the same component draws the picker when nothing is attached. |
+| `conversation.input.right` | One chip reading "Graphy Planner", beside the model selector | The only always-on surface the plugin owns, and it is a door rather than a status line: pressing it opens the editor on the attached graph, or the index when nothing is attached (`client.js`'s `LAUNCH_SLOT`, order 40). A chip that also printed progress would have to read the store from inside a streaming composer, and would be wrong twice a turn. |
+| `conversation.view` | The Plan tab, beside Context / Fleet / Statistics | The same `Overlay` component with `inline: true`, so the graph can sit in the conversation strip when a modal is in the way; its Close hands the user back to chat through the host's `openView` (`client.js`'s `VIEW_SLOT`, order 35). |
+| `conversation.chat.turnTail` | One card after a turn whose calls submitted or advanced a graph | An additive list of per-turn cards, built from the turn's `presentationMeta` and folded into `turn.data` by `client.js`'s `noteTurn`; ui-plan adds its plan cards the same way. |
+| `conversation.composer.dock` | **Not used.** | A one-row status strip was built on this seat and then deleted (`README.md`, "what changed in 0.2.0"). The release control lives in the canvas toolbar, which derives it from the document rather than from `state.cursorKind`. |
+| `conversation.input.plan` | **Not used.** | The seat belongs to `@deepseek-ai/dsh-client-ui-plan`; a second chip there would fight the plan chip for one seat. |
+| `sidebar.right.pane.tab` | **Not used.** | ui-plan owns the `plan` tab kind. The graph's tab is `conversation.view`, the strip the host actually offers, so a second pane tab would be the same surface twice. |
 | `context.instructions` | **Not used.** | The prompt section carries the graph; a second text channel would be a second source of truth. |
 
 The editor is an overlay rather than a client route because a plugin has no
@@ -380,18 +384,18 @@ with eleven methods — `list`, `load`, `save`, `submit`, `approve`, `reject`, `
 
 | Trigger | Host behaviour | What the user sees | Recovery |
 | --- | --- | --- | --- |
-| Model never calls `plan_graph_advance` | Nothing changes; the run sits on the cursor | Strip shows the current node and how long it has been current *(judgement: a duration counter is worth one line of UI)* | Type a message; the policy section repeats the contract on the next request |
-| Guard denies a tool the node should allow | Denial, one line, names the node and the allowed list | The agent's next message reports it; the strip is unchanged | Edit the node's `tools` in the inspector, or set `meta.enforcement: "advisory"` to record instead of deny (`protocol.md` §15) |
-| Edit at a stale `baseRevision` | Nothing written | Inspector shows "revision N is no longer current"; the graph reloads on demand | Re-open; the editor refetches with `load` |
-| Graph file deleted while attached | Next tool call returns `PLAN_GRAPH_NOT_FOUND`; the cache is cleared | Strip shows "graph not found"; the overlay closes | `/graphy open <id>` another file, or submit again |
+| Model never calls `plan_graph_advance` | Nothing changes; the run sits on the cursor | Nothing in the plugin: a duration counter would be a surface that lies whenever the tab is closed. The canvas draws the cursor ring the next time it is opened | Type a message; the policy section repeats the contract on the next request |
+| Guard denies a tool the node should allow | Denial, one line, names the node and the allowed list | The agent's next message reports it; no surface changes | The node's `tools` cannot be edited while the run is on that node (`PLAN_GRAPH_LOCKED`); move the run on, or set `meta.enforcement: "advisory"` to record instead of deny (`protocol.md` §15) |
+| Edit at a stale `baseRevision` | Nothing written | The step pane says the revision it compared against, and the editor reloads on demand | Re-open; the editor refetches with `load` |
+| Graph file deleted while attached | Next tool call returns `PLAN_GRAPH_NOT_FOUND`; the cache is cleared | The canvas cannot paint a graph it cannot load, so it shows the empty state and offers the index | `/graphy open <id>` another file, or submit again |
 | Submit with several invalid fields | Nothing persisted; every problem returned | The submit result lists each problem with its path | One corrected resubmit |
 | `predicate` host check false and nothing else eligible | Nothing moves; `PLAN_GRAPH_CONDITION_FALSE` names the predicate and the observed value | Edge shown with a failed marker in the inspector | Do the missing step, then advance again |
 | Judged predicate without a note | Refused: `PLAN_GRAPH_JUDGEMENT_REQUIRED` | Nothing; the model is told the note must be at least 20 characters | Advance again with a note |
-| Two graphs in one session | The second submit replaces the attachment; the first file stays on disk | Strip title changes | `/graphy open <first-id>` |
+| Two graphs in one session | The second submit replaces the attachment; the first file stays on disk | The toolbar title is the attached graph's title | `/graphy open <first-id>` |
 | `/graphy off` during a run | Detaches the mode and leaves the run where it is; the command result names the cursor node | One line in the command result | `/graphy` again to reattach, or `/graphy off --force` to abort the run with a recorded step (`protocol.md` §20.1) |
-| Plugin reloaded mid-run | The projection rebuilds `active` and `graphId`; the cache is rebuilt from the file | Strip returns to the same node | Nothing; the run resumes |
-| `run.seq` reaches `maxRunSeq` (400) | `PLAN_GRAPH_RUN_TOO_LONG`; cursor unchanged, status `running` | Strip shows the count | Edit the graph to break the loop, or abort |
-| Store write fails | `PLAN_GRAPH_STORE_WRITE`; previous file intact | Error line in the strip | Fix permissions; the run continues from the last good file |
+| Plugin reloaded mid-run | The projection rebuilds `active` and `graphId`; the cache is rebuilt from the file | The canvas returns to the same cursor | Nothing; the run resumes |
+| `run.seq` reaches `maxRunSeq` (400) | `PLAN_GRAPH_RUN_TOO_LONG`; cursor unchanged, status `running` | The toolbar's revision line is the only counter; the refusal names the node | Edit the graph to break the loop, or abort |
+| Store write fails | `PLAN_GRAPH_STORE_WRITE`; previous file intact | The refusal sentence, in the notice above the canvas | Fix permissions; the run continues from the last good file |
 
 ## 11. Non-goals and anti-goals
 

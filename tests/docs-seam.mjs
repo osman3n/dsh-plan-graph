@@ -62,6 +62,15 @@ ck(
 const codes =
   registryBlock === null ? [] : [...registryBlock[1].matchAll(/^\s{2}(PLAN_GRAPH_[A-Z_]+):/gm)].map((m) => m[1]);
 
+const client = read('client.js');
+const clientList = /const METHODS = \[([^\]]+)\]/.exec(client);
+const clientMethods = clientList === null ? [] : [...clientList[1].matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+ck(
+  'the browser chunk declares the same method list as the panel',
+  clientMethods.length === methods.length && clientMethods.every((m, i) => m === methods[i]),
+  `client.js has [${clientMethods.join(', ')}] where lib/panel.js has [${methods.join(', ')}]`
+);
+
 ck(
   'the panel declares eleven methods',
   methods.length === 11,
