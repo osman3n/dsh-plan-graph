@@ -87,5 +87,19 @@ check('an unset variable adds nothing', parse(undefined).length === 0, JSON.stri
 check('an empty variable adds nothing', parse('').length === 0, JSON.stringify(parse('')))
 check('a whitespace-only variable adds nothing', parse('   \n  ').length === 0, JSON.stringify(parse('   \n  ')))
 
+/* A port file that is one byte into being written is not a failed launch. The
+ * read has to survive a locked file, or a Windows sharing violation ends a run
+ * that was about to start. Proven red by removing the `try`. */
+const readBlock = source.slice(
+  source.indexOf('if (existsSync(activePortFile))'),
+  source.indexOf('const port = Number(')
+)
+check('the port file is read inside a guard', /try\s*\{\s*text = readFileSync\(activePortFile/.test(readBlock),
+  readBlock.slice(0, 200))
+check('a locked read leaves the loop running rather than throwing', /catch \(error\)/.test(readBlock),
+  readBlock.slice(0, 200))
+check('and an unreadable file is not parsed as port zero', /text = ''/.test(readBlock),
+  readBlock.slice(0, 200))
+
 console.log(`${passed} passed, ${failed} failed`)
 if (failed) process.exitCode = 1

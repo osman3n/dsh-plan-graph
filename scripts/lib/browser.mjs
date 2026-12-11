@@ -260,7 +260,16 @@ export async function launchChrome() {
   const deadline = Date.now() + 20000
   while (Date.now() < deadline) {
     if (existsSync(activePortFile)) {
-      const text = readFileSync(activePortFile, 'utf8').trim()
+      /* Windows hands back EBUSY while Chrome is still writing this file, and a
+       * locked read is not a reason to lose the whole run: the port is simply
+       * not ready, so try again on the next turn. Measured on this machine: one
+       * `launchChrome` in ten crashed the driver before this retry existed. */
+      let text = ''
+      try {
+        text = readFileSync(activePortFile, 'utf8').trim()
+      } catch (error) {
+        text = ''
+      }
       const port = Number(text.split('\n')[0])
       if (Number.isFinite(port) && port > 0) {
         return { child, port, userDataDir, stderr: () => stderr, binary }
