@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `62/62 tests passed`, 146 checks pressed
+revision was re-measured the same way: `62/62 tests passed`, 147 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -645,9 +645,9 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `client.canvas.js` | 5378 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1151 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 476 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 480 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 190 each, in 189 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 192 each, in 191 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1215,7 +1215,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 146 checks that click the toolbar
+  boots the same page and drives it through CDP: 147 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1801,6 +1801,17 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   a hover state, so a full-width button looked exactly like the plain `Connections` heading
   under it. Measured after: the caret is 5px from its word, both rows answer `pointer`, and
   both declare a hover rule.
+- **Three crosses on one screen were all called "Close".** With a step pane
+  open and a refusal showing, the pane's cross and the notice's cross were both
+  announced `Close`, and the dialog's cross made three: a screen reader listing
+  the buttons says "Close, button. Close, button." and the reader has to press
+  one to find out which close it is. Each names what it closes now — `Close the
+  step pane`, `Dismiss this notice` — while the dialog's cross keeps `Close`,
+  because it is the only thing on that screen that closes a dialog. The check
+  opens the pane, types into it, presses the pane's cross to raise the refusal,
+  and requires two crosses with two different names and neither of them bare
+  `Close`; putting the old label back fails it with `a cross is still announced
+  only as "Close": ["Dismiss this notice","Close"]`.
 - **A step's kind was reachable only with a right-click.** The pane listed the
   title, the tools and the note, and the kind was deliberately left out because
   retyping a step has rules — leaving a decision rewrites its branches — and a
@@ -2670,7 +2681,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 62 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 146 controls, each pressed and checked against the host
+npm run clickthrough    # 147 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

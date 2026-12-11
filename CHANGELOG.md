@@ -325,7 +325,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
-- **Three controls in the connection pane were all labelled "Condition".**
+-- **Every cross on a screen said "Close".** The pane's, the notice's and the
+  dialog's were one word apart from each other; each now names what it closes.
+ **Three controls in the connection pane were all labelled "Condition".**
   The kind, the tier and the file path shared one word, so the pane never said
   which control was which; they are now Kind, Checked by, Host check, File path
   and What must be true, and `editor.condition` — unreferenced once relabelled —
