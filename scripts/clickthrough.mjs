@@ -4033,6 +4033,40 @@ check('inspector', 'no two controls in the connection pane carry the same label'
     `a host connection is labelled ${JSON.stringify(host.labels)}`)
 })
 
+check('inspector', 'a step changes its kind from the pane, not only from the right-click menu', async (ctx) => {
+  /* Turning a task into a check is a property of the step, and the only way in
+   * was the card's right-click menu: nothing in the pane, nothing on the bar,
+   * and no key. A keyboard-only reader could not do it at all. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  await ctx.click('[data-pg="more-toggle"]')
+  await ctx.sleep(180)
+  const read = () => ctx.evaluate(`(function(){
+    var select = document.querySelector('.pg-insp select[id$="-kind"]');
+    if (!select) return null;
+    var label = document.querySelector('.pg-insp label[for="' + select.id + '"]');
+    return JSON.stringify({ value: select.value, label: (label ? label.textContent : '').trim() });
+  })()`)
+  const before = JSON.parse(await read())
+  assertEqual(before.value, 'task', `the kind select starts on ${JSON.stringify(before.value)}`)
+  assert(/^Kind/.test(before.label), `the control is labelled ${JSON.stringify(before.label)}`)
+
+  await ctx.evaluate(`(function(){
+    var select = document.querySelector('.pg-insp select[id$="-kind"]');
+    select.value = 'check';
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+    return 'ok';
+  })()`)
+  await ctx.sleep(220)
+  const after = JSON.parse(await read())
+  assertEqual(after.value, 'check', 'the select did not take the new kind')
+
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(260)
+  const doc = await ctx.lastCall('save')
+  const node = doc && doc.nodes ? doc.nodes.find((entry) => entry.id === 'brief') : null
+  assertEqual(node && node.kind, 'check', 'the saved step kept its old kind')
+})
+
 check('names', 'every name a control points at exists, and every control has one', async (ctx) => {
   /* The first version of the pane's connection list labelled it with a
    * `<label for="pg-wires">` and there was no control carrying that id: a

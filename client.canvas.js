@@ -5320,6 +5320,7 @@ window.__ModuleLoader__.load({
                       onSelectEdge: (id) => setSelection({ kind: 'edge', ids: [id], primary: id }),
                       onConnect: (fromId, toId) => connect(fromId, toId),
                       onUpdateNode: updateNode,
+                      onChangeKind: changeKind,
                       onUpdateEdge: updateEdge,
                       onDelete: deleteSelection,
                       onExpand: props.onExpand,

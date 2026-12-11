@@ -642,6 +642,22 @@ window.__ModuleLoader__.load({
           ? h(
               'div',
               { className: 'pg-insp-more' },
+              /* Kind was reachable only from the card's right-click menu, which
+                 is not a way in for a keyboard and not a place anyone looks for
+                 a property. It sits here, beside the other fields of the step,
+                 and both roads call the same handler. */
+              h(SelectField, {
+                id: idPrefix + '-kind',
+                label: t('editor.kindField'),
+                value: node.kind,
+                options: NODE_KINDS.map((kind) => ({
+                  value: kind,
+                  label: t('nodeKind.' + kind)
+                })),
+                onChange: (value) => {
+                  if (props.onChangeKind) props.onChangeKind(node.id, value);
+                }
+              }),
               h(TextField, {
                 id: idPrefix + '-title',
                 label: t('editor.titleField'),
@@ -719,13 +735,17 @@ window.__ModuleLoader__.load({
           node: node,
           t: t,
           onUpdateNode: props.onUpdateNode,
+          onChangeKind: props.onChangeKind,
           showing: showing,
           onToggle: () => setShowing((value) => !value)
         }),
-        /* The step kind is not a field. Retyping a step has rules — leaving a
-         * decision rewrites its branches — and the canvas already enforces them
-         * for every entry point, so the way to do it is to right-click the step
-         * rather than to pick from a list here that cannot.
+        /* Retyping a step has rules — leaving a decision rewrites its branches —
+         * and this list used to be left out because a select that wrote the
+         * kind straight onto the document would bypass them. It does not write
+         * the document: it calls the canvas's handler, the same one the
+         * right-click menu calls, which enforces the rules for every entry
+         * point. A property nobody can reach without a right-click is a property
+         * that only exists for readers with a mouse.
          *
          * The sentence used to be a paragraph of its own between the
          * disclosures and this row, where it was the tallest thing in the
@@ -930,7 +950,9 @@ window.__ModuleLoader__.load({
       );
     }
 
-    function EdgeFields(props) {
+    const NODE_KINDS = ['task', 'check', 'decide', 'delegate', 'human'];
+
+  function EdgeFields(props) {
       const edge = props.edge;
       const t = props.t;
       const idPrefix = 'pg-edge-' + edge.id;
@@ -1106,6 +1128,7 @@ window.__ModuleLoader__.load({
               onSelectEdge: props.onSelectEdge,
               onConnect: props.onConnect,
               onUpdateNode: props.onUpdateNode,
+              onChangeKind: props.onChangeKind,
               onDelete: props.onDelete,
               onExpand: props.onExpand,
               onDismiss: props.onDismiss,
