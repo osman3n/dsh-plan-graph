@@ -546,8 +546,8 @@ window.__ModuleLoader__.load({
           type: 'button',
           className: 'pg-insp-dismiss',
           'data-pg': 'pane-close',
-          title: props.t('action.close'),
-          'aria-label': props.t('action.close'),
+          title: props.t('action.closePane'),
+          'aria-label': props.t('action.closePane'),
           onClick: props.onDismiss
         },
         '\u00d7'

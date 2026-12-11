@@ -58,6 +58,8 @@
   "action.delete": "Delete",
   "action.deleteStep": "Delete step",
   "action.close": "Close",
+  "action.closePane": "Close the step pane",
+  "action.dismissNotice": "Dismiss this notice",
   "action.done": "Done",
   "action.goal": "Edit goal",
   "action.retry": "Try again",

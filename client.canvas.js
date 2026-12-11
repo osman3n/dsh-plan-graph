@@ -5092,7 +5092,7 @@ window.__ModuleLoader__.load({
                             type: 'button',
                             className: 'pg-banner-close',
                             'data-pg': 'notice-dismiss',
-                            'aria-label': t('action.close'),
+                            'aria-label': t('action.dismissNotice'),
                             onClick: () => setNotice(null)
                           },
                           '\u00d7'

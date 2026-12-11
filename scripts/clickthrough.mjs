@@ -4067,6 +4067,41 @@ check('inspector', 'a step changes its kind from the pane, not only from the rig
   assertEqual(node && node.kind, 'check', 'the saved step kept its old kind')
 })
 
+check('inspector', 'the three ways to close something do not share one word', async (ctx) => {
+  /* Measured on the step pane with a refusal showing: the pane's cross and the
+   * notice's cross were both announced "Close", and the overlay's cross made
+   * three. A screen reader listing the controls on that screen says "Close,
+   * button. Close, button." and the reader has to press one to find out which
+   * close it is. Each control now names what it closes. */
+  await ctx.open('view=node&graph=release-gate-review&node=brief')
+  await ctx.fill('#pg-node-brief-instruction', 'A sentence the plan does not have.')
+  await ctx.click('[data-pg="pane-close"]')
+  await ctx.sleep(200)
+  const crosses = await ctx.evaluate(`(function(){
+    var out = [];
+    Array.prototype.forEach.call(
+      document.querySelectorAll('.pg-insp-dismiss, .pg-banner-close'),
+      function (button) {
+        out.push({ hook: button.getAttribute('data-pg') || '', name: button.getAttribute('aria-label') || '' });
+      }
+    );
+    return out;
+  })()`)
+  assertEqual(crosses.length, 2, `the refusal banner and the pane did not both show a cross: ${JSON.stringify(crosses)}`)
+  const names = crosses.map((entry) => entry.name)
+  assertEqual(new Set(names).size, names.length, `two crosses answer to the same name: ${JSON.stringify(names)}`)
+  assert(names.indexOf('Close') < 0, `a cross is still announced only as "Close": ${JSON.stringify(names)}`)
+  assert(names.indexOf('Close the step pane') >= 0, `the pane's cross is announced ${JSON.stringify(names)}`)
+  assert(names.indexOf('Dismiss this notice') >= 0, `the notice's cross is announced ${JSON.stringify(names)}`)
+
+  await ctx.open('view=launcher&launcher=overlay&graph=monkey-testing')
+  const overlay = await ctx.evaluate(`(function(){
+    var button = document.querySelector('[data-pg="overlay-close"]');
+    return button ? button.getAttribute('aria-label') : '';
+  })()`)
+  assertEqual(overlay, 'Close', `the dialog's cross is announced ${JSON.stringify(overlay)}`)
+})
+
 check('names', 'every name a control points at exists, and every control has one', async (ctx) => {
   /* The first version of the pane's connection list labelled it with a
    * `<label for="pg-wires">` and there was no control carrying that id: a
