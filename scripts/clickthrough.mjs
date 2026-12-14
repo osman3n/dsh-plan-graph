@@ -4398,6 +4398,29 @@ check('layout', 'the goal form is finished by Done, not by Close', async (ctx) =
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'Done left the fields on the canvas')
 })
 
+check('layout', 'the goal row holds the only decision while it is open', async (ctx) => {
+  /* With the row open there were two ways to finish on one screen: `Done` in
+   * the row and `Approve` in the band, and the band went on asking for a note
+   * while the person was still writing the goal. Measured at 390 on a fresh
+   * plan, that stack put ~500px of chrome above a canvas that had not started.
+   * While the row is open the band keeps only its title; closing it brings the
+   * decision back. */
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.sleep(150)
+  assertEqual(await ctx.count('[data-pg="approve"]'), 1, 'a review with no open row offers no decision')
+  await ctx.openMenu()
+  await ctx.click('[data-pg="goal-edit"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-frame'), 1, 'the goal row did not open')
+  assertEqual(await ctx.count('[data-pg="approve"]'), 0, 'the band still offers Approve while the goal is being edited')
+  assertEqual(await ctx.count('[data-pg="keep-planning"]'), 0, 'the band still offers Keep planning while the goal is being edited')
+  assertEqual(await ctx.count('[data-pg="review-note"]'), 0, 'the band still asks for a note while the goal is being edited')
+  await ctx.click('[data-pg="frame-close"]')
+  await ctx.sleep(200)
+  assertEqual(await ctx.count('.pg-frame'), 0, 'Done left the row on the canvas')
+  assertEqual(await ctx.count('[data-pg="approve"]'), 1, 'closing the goal row did not bring the decision back')
+})
+
 check('inspector', 'Draft start and result reaches the host with both fields', async (ctx) => {
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.openGoal()
@@ -5422,7 +5445,8 @@ check('inspector', 'the review band asks for the goal before it asks for a decis
    * one placeholder step, its note box invited a line that no action could
    * use, and Approve was the loudest enabled control on the screen. A plan
    * with no goal has no decision in it: the band says what is missing, and
-   * the decision and its box arrive with the goal. */
+   * the decision and its box arrive once the goal is stated and the row that
+   * states it is closed. */
   await ctx.open('view=canvas&graph=blank')
   await ctx.sleep(200)
   assertEqual(await ctx.text('.pg-review-pending'), 'Say what this plan is for, then decide.',
@@ -5450,10 +5474,20 @@ check('inspector', 'the review band asks for the goal before it asks for a decis
   await ctx.fill('[data-pg="frame-expected"]', 'A release brief the reviewer can sign.')
   await ctx.key('Enter')
   await ctx.sleep(320)
+  /* Both fields are committed, so the goal is stated — but the row is still
+   * open, and `Done` is still in sight. The band therefore keeps only its
+   * title: a decision over an open form is the second way to finish on one
+   * screen. The decision arrives when the row is closed. */
+  assertEqual(await ctx.count('[data-pg="approve"]'), 0,
+    'the stated goal brought the decision back over the open row')
+  assertEqual(await ctx.count('[data-pg="review-note"]'), 0,
+    'the stated goal brought the note box back over the open row')
+  await ctx.click('[data-pg="frame-close"]')
+  await ctx.sleep(200)
   assertEqual(await ctx.count('[data-pg="approve"]'), 1,
-    'a stated goal did not bring the decision back')
+    'closing the row did not bring the decision back')
   assertEqual(await ctx.count('[data-pg="review-note"]'), 1,
-    'a stated goal did not bring the note box back')
+    'closing the row did not bring the note box back')
   assertEqual(await ctx.text('.pg-review-pending'), 'Waiting for your decision. The run has not started.',
     'the band kept saying the goal was missing once it was written')
 })

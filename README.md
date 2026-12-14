@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `63/63 tests passed`, 151 checks pressed
+revision was re-measured the same way: `63/63 tests passed`, 152 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5460 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5466 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1217,7 +1217,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 151 checks that click the toolbar
+  boots the same page and drives it through CDP: 152 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1944,6 +1944,18 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   from the second one, so a plan the agent reworked still says which draft it
   is (`Revision 7`) and a fresh one says only `Enforce`. Measured at 1280 the
   line goes 94px to 36px on `graph=blank`, and the driver asserts both ends.
+- **The review band asks for a decision once, never over an open row.** With the
+  goal row open there were two ways to finish on one screen — `Done` in the row
+  and `Approve` in the band — and blurring the second goal field flipped the band
+  to "Waiting for your decision", note box and all, while the row was still
+  being written: measured at 390 on a fresh plan, roughly 500px of chrome sat
+  above a canvas that had not started. While the row is open the band keeps its
+  title and offers nothing to decide; closing it brings the sentence, the box
+  and both buttons back. Measured at 390 on a plan with a goal the band goes
+  123px to 41px while the row is open, and back to 123px when it closes. A new
+  layout check pins those three states, and the older check that asserted the
+  decision arrived with the typed goal was rewritten to the new intent rather
+  than deleted.
 - **No control on the canvas is disabled, and one marked unavailable says why.**
   The class behind the original complaint, a bar of buttons that could not act,
   was fixed surface by surface and nothing held it fixed. The layout check now
@@ -2817,7 +2829,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 63 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 151 controls, each pressed and checked against the host
+npm run clickthrough    # 152 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

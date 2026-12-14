@@ -4406,14 +4406,20 @@ window.__ModuleLoader__.load({
                 h(
                   'span',
                   { className: 'pg-review-pending' },
-                  goalStated
-                    ? t(runStarted ? 'review.pendingMid' : 'review.pending')
-                    : t('review.noGoal')
+                  /* A decision is only offered once the row that asks for the
+                   * goal is closed, so the sentence that explains the decision
+                   * waits with it: with the row open there is a `Done` in sight
+                   * and nothing to decide yet. */
+                  goalStated && framingOpen
+                    ? null
+                    : goalStated
+                      ? t(runStarted ? 'review.pendingMid' : 'review.pending')
+                      : t('review.noGoal')
                 )
               ),
-              goalStated &&
+              goalStated && !framingOpen &&
                 h('span', { className: 'pg-review-ask' }, t('review.feedbackLabel')),
-              goalStated &&
+              goalStated && !framingOpen &&
                 h('input', {
                 type: 'text',
                 className: 'pg-review-input',
@@ -4465,7 +4471,7 @@ window.__ModuleLoader__.load({
               h(
                 'div',
                 { className: 'pg-review-actions' },
-                goalStated &&
+                goalStated && !framingOpen &&
                 h(
                   'button',
                   {
@@ -4501,7 +4507,7 @@ window.__ModuleLoader__.load({
                   },
                   busyCall === 'reject' ? t('action.keeping') : t('action.keepPlanning')
                 ),
-                goalStated &&
+                goalStated && !framingOpen &&
                 h(
                   'button',
                   {
