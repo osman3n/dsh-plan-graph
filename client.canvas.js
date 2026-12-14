@@ -1475,9 +1475,12 @@ window.__ModuleLoader__.load({
       '.pg-legend-swatch--edgefailed{border:none;height:2px;background:repeating-linear-gradient(90deg,var(--dsw-alias-state-error-primary) 0 3px,transparent 3px 6px)}',
       '.pg-legend-foot{margin-top:6px;color:var(--pg-text-dimmer);line-height:1.35}',
       '.pg-legend-keys{margin-top:5px;padding-top:5px;border-top:0.5px solid var(--dsw-alias-border-l1);'
-        + 'color:var(--pg-text-dim);line-height:1.5;display:grid;grid-template-columns:auto 1fr;gap:1px 7px}',
-      '.pg-legend-key{font-family:inherit;border:0.5px solid var(--dsw-alias-border-l1);border-radius:3px;'
-        + 'padding:0 3px;color:var(--dsw-alias-label-secondary);white-space:nowrap;justify-self:start}',
+        + 'color:var(--pg-text-dim);line-height:1.5;display:flex;flex-wrap:wrap;gap:3px 6px}',
+      /* One chip per pair, so a line break can only fall between pairs. The
+       * string used to be a single text node in a 240px panel, and it wrapped
+       * inside one: "+ −" ended a line and "zoom" began the next. */
+      '.pg-legend-key{font-family:inherit;white-space:nowrap}',
+      '.pg-legend-key:not(:last-child)::after{content:" ·";color:var(--pg-text-dimmer)}',
       '.pg-side{flex:none;width:336px;border-left:0.5px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-1);overflow:auto}',
       '.pg-side-empty{padding:16px;color:var(--dsw-alias-label-tertiary);font-size:12px}',
       /* Narrow windows. Nothing here was responsive: the side pane was a hard
@@ -1868,7 +1871,11 @@ window.__ModuleLoader__.load({
              * aria-keyshortcuts, which is more precise than a paragraph. */
             title: t('editor.keyboard'),
           },
-          t('editor.keysFoot')
+          String(t('editor.keysFoot'))
+            .split(' · ')
+            .map(function (part, index) {
+              return h('span', { className: 'pg-legend-key', key: index }, part);
+            })
         )
       );
     }

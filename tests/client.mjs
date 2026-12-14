@@ -919,8 +919,12 @@ if (typeof readyHtml === 'string' && readyHtml.indexOf('pg-root') >= 0) {
    * the affordances somebody has to be able to find without unfolding
    * anything. The rows are proven to exist by expanding them, below. */
   check('the painted editor shows the legend', readyHtml.indexOf(locale.EN['editor.legend']) >= 0)
+  /* The line is painted one chip per pair, so the whole sentence is no
+   * longer one text node — every pair has to be in the first paint. */
+  const keyPairs = locale.EN['editor.keysFoot'].split(' · ')
   check('the painted editor prints the key line without unfolding anything',
-    readyHtml.indexOf(locale.EN['editor.keysFoot']) >= 0)
+    keyPairs.length === 7 && keyPairs.every((part) => readyHtml.indexOf(part) >= 0),
+    keyPairs.filter((part) => readyHtml.indexOf(part) < 0).join(' | '))
   check('the painted editor paints the adopted graph, not the fixture from the harness',
     calls.load.some((call) => call.name === 'state' || call.name === 'load'))
 }

@@ -2120,6 +2120,19 @@ check('canvas', 'The legend key folds away and the canvas gets its height back',
     var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) };
   })()`)
   assert(wide !== null && wide.h > 20, 'the shortcut line is gone at 1280 as well')
+
+  /* The line is painted one chip per pair, because a single text node wrapped
+   * inside a pair: at 240px "+ −" ended a line and "zoom" began the next. A
+   * chip that can break is the same defect in a smaller box. */
+  const chips = await ctx.evaluate(`(function(){
+    function box(el){ var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }
+    return Array.prototype.slice.call(document.querySelectorAll('.pg-legend-key')).map(function (el) {
+      return { text: el.textContent.trim(), h: box(el).h, ws: getComputedStyle(el).whiteSpace };
+    });
+  })()`)
+  assert(chips.length === 7, `the shortcut line is ${chips.length} chips, not the seven pairs it is written as`)
+  const broken = chips.filter((chip) => chip.ws !== 'nowrap' || chip.h > 20)
+  assert(broken.length === 0, 'a shortcut pair can still break across lines: ' + JSON.stringify(broken))
 })
 
 /* ------------------------------------------------------------------ */

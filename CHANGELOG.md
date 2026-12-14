@@ -361,6 +361,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The legend's shortcut line broke inside a chord: at 1280px one line ended
+  `+ −` and the next began `zoom`. Each pair is its own nowrap chip now, so the
+  line can only break between pairs.
+
 - The review band told a run holding at step four that it had not started. The
   sentence was printed whenever a goal was stated and never read `run.cursor`.
 - The bar was spending 80px of a phone's width on an empty spacer while the

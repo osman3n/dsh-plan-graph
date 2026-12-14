@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2205 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5484 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5491 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1349,6 +1349,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   text field, and Escape in a field is defined to leave the field rather than
   close the editor. The check now pins both behaviours explicitly instead of
   depending on wherever the DOM happened to leave focus.
+
+- **The legend's key line breaks between pairs, never inside one.** It is one
+  sentence rendered at 11px inside a 240px panel: `n add · Enter open · Del
+  delete · L layout · + − zoom · 0 fit · Ctrl+Z undo`. As a single text node it
+  wrapped wherever the box ran out, and at 1280 that was inside a chord — the
+  first line ended `+ −` and the next began `zoom`. Each pair is its own chip
+  now (`.pg-legend-key`, `white-space:nowrap`, the `·` drawn by
+  `:not(:last-child)::after`), so a break can only fall between pairs. The
+  panel is still 240px wide, the line is still two lines tall, and the key line
+  still stays outside the fold that hides the swatch rows. Pinned by `the
+  shortcut line is 7 chips, not the seven pairs it is written as`; rendering the
+  sentence as one node again fails it with `the shortcut line is 0 chips, not
+  the seven pairs it is written as`.
 
 - **The node pane stopped showing actions that could not act.**
   Three complaints, one cause: controls were painted whether or not there was
