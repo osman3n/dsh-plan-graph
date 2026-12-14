@@ -1394,17 +1394,25 @@ window.__ModuleLoader__.load({
       '.pg-node--done .pg-dot{background:var(--dsw-alias-state-success-primary)}',
       '.pg-node--failed .pg-dot{background:var(--dsw-alias-state-error-primary)}',
       '.pg-port{position:absolute;width:12px;height:12px;border-radius:50%;border:1px solid var(--dsw-alias-border-l3);background:var(--dsw-alias-bg-base)}',
-      /* The dot is 12 world px, so the thing a drag has to start on was 9px of
-         screen at the default zoom and 6px after three presses of `-`: measured
-         with `elementFromPoint` around the out-port's centre. The visible dot
-         stays the size the drawing wants; the GRAB area is the dot plus this
-         ring, and the ring is written in screen pixels divided by the zoom the
-         world is drawn at, so it is always 16px of screen: 14px measured at
-         the default zoom and 16px three steps out, against 9px and 6px before.
-         The price is that the outer 8px of a card's right edge now starts a
-         wire instead of a card drag, at the default zoom, on the side where the
-         handle is drawn. */
+      /* The dot is 12 world px and drew 9px of screen at the default zoom,
+         which is smaller than the handle it stands for. This ring is the
+         VISIBLE part of the handle: 16px of screen, written divided by the
+         zoom so it does not shrink with the world. It is not the grab area --
+         `::before` below is a 24px disc a pointer can find -- it is what makes
+         the port look pressable. The price of either is that the outer edge of
+         a card now starts a wire instead of a card drag, on the side where the
+         handle is drawn, which is the side a person aims at anyway. */
       '.pg-port--out::after{content:"";position:absolute;left:50%;top:50%;width:calc(16px / var(--pg-scale, 1));height:calc(16px / var(--pg-scale, 1));transform:translate(-50%,-50%);border-radius:50%}',
+      /* The dot is 12px because a 24px dot reads as a balloon on a 189px
+       * card, but 12px is half the 24px a pointer target needs on a trackpad,
+       * let alone a finger. The hit area is a transparent disc under the dot:
+       * nothing moves, nothing grows, and a press that lands beside the dot
+       * still starts the wire. `::after` above is the visual ring; this is the
+       * part a pointer can actually find. Divided by `--pg-scale` because the
+       * port sits inside the zoomed world: a fixed 24px here measured 17px on
+       * screen at the default zoom (12 * 0.75), which is how the band came out
+       * one pixel short of the floor the driver asserts. */
+      '.pg-port--out::before{content:"";position:absolute;left:50%;top:50%;width:calc(24px / var(--pg-scale, 1));height:calc(24px / var(--pg-scale, 1));transform:translate(-50%,-50%);border-radius:50%}',
       '.pg-port--out{right:-7px;top:50%;margin-top:-6px;cursor:crosshair}',
       '.pg-port--out:hover{border-color:var(--dsw-alias-brand-primary);background:var(--dsw-alias-brand-primary)}',
       '.pg-port--in{left:-7px;top:50%;margin-top:-6px;pointer-events:none}',

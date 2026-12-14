@@ -1718,10 +1718,13 @@ check('canvas', 'Dragging from a port draws a new edge', async (ctx) => {
 })
 
 check('canvas', 'a port keeps a grab area you can hit when the view is zoomed out', async (ctx) => {
-  /* The dot is 12 world px, so the thing a wire drag has to start on was 9px of
-   * screen at the default zoom and 6px after three presses of `-`. A press that
-   * misses it starts a marquee instead, which is why the measurement is the
-   * band `elementFromPoint` still calls the port, not the dot's bounding box. */
+  /* The dot is 12 world px and painted 12px on screen at the default zoom: half
+   * of the 24px a pointer target needs, and a press that misses it starts a
+   * marquee instead. The band `elementFromPoint` still calls the port is what a
+   * person is aiming at, so that is the measurement, not the dot's box. It was
+   * 16px (a ring sized to look right); it is 24px now, which is the number
+   * WCAG 2.5.8 asks for, and the floor below pins it rather than the number
+   * that happened to be true when the check was written. */
   await ctx.open('view=canvas&graph=monkey-testing')
   const band = `(function(){
     var port = document.querySelector('.pg-node .pg-port--out');
@@ -1740,12 +1743,12 @@ check('canvas', 'a port keeps a grab area you can hit when the view is zoomed ou
     return up + down + 1;
   })()`;
   const near = await ctx.evaluate(band)
-  assert(typeof near === 'number' && near >= 13, `a port is ${near}px tall to grab at the default zoom`)
+  assert(typeof near === 'number' && near >= 24, `a port is ${near}px tall to grab at the default zoom`)
   await ctx.key('-')
   await ctx.key('-')
   await ctx.key('-')
   const far = await ctx.evaluate(band)
-  assert(typeof far === 'number' && far >= 13, `a port is ${far}px tall to grab when zoomed out`)
+  assert(typeof far === 'number' && far >= 24, `a port is ${far}px tall to grab when zoomed out`)
   assert(Math.abs(far - near) <= 3, `the grab band went from ${near}px to ${far}px with the zoom`)
 })
 

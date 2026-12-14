@@ -70,6 +70,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+
+- **The link port answers a press beside it.** A wire drag had to start on a
+  12px dot; a transparent 24px disc under it now starts the same drag 10px off
+  centre, measured with `elementFromPoint` (17px -> 25px of screen at the
+  default zoom, and 24px three steps out).
 - The empty canvas holds its own Add step button instead of naming the one in the toolbar.
 
 - A selected wire's first menu is labelled "How this wire is taken" instead of

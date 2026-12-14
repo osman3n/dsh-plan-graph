@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5431 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5439 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2847,8 +2847,9 @@ that were passing and sent a whole sweep chasing nothing.
   `tests/docs-markdown.mjs` fails on any citation that carries a line number. The
   same sweep found five citations of extracted DSH sources that had since been deleted,
   and those now name the mechanism instead.
-  the README began at column 0 inside a list item while their continuation lines
-  were indented, so a finding rendered under the bullet above it; both were
+- **A review found six things, and the README was one of them.** One paragraph
+  began at column 0 inside a list item while its continuation lines were
+  indented, so a finding rendered under the bullet above it; both were
   re-indented and the test now requires every paragraph to keep one margin. The
   store section gained the part of its contract it was missing — `write(graph,
   { expect })`, the promise-chain mutex that makes the compare and the rename
@@ -2860,6 +2861,19 @@ that were passing and sent a whole sweep chasing nothing.
   `scripts/demo.mjs` and requires the README to name each one. Six of the
   findings came from the same review; the guard for them is eighteen checks in
   `tests/docs-markdown.mjs`, each red-proved.
+
+- **The link port answers a press beside the dot, not only on it.** The port a
+  wire drag starts on is a 12px dot, and the band a pointer could actually grab
+  measured 17px of screen -- one pixel short of the 24px WCAG 2.5.8 asks for. A
+  transparent `::before` disc now sits under the dot, sized
+  `calc(24px / var(--pg-scale))`; measured with `elementFromPoint` at the port's
+  centre, the band is 25px at the default zoom and 24px three steps out. The
+  first draft wrote a fixed `24px` and measured 17px on screen (12 x 0.75),
+  which is how the driver's floor caught it; the floor in
+  `scripts/clickthrough.mjs` moved from 13px to 24px so the number is pinned
+  rather than recorded. The two comments above the rules now say different
+  things on purpose: the ring is what makes the port look pressable, the disc is
+  what a pointer can find.
 
 A structural verification pass records the parse, manifest and install checks in
 `docs/verification.md`, one row per claim with its verdict, including the ones that
