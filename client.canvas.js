@@ -1105,7 +1105,7 @@ window.__ModuleLoader__.load({
       '.pg-zoomctl__step:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);',
       'outline-offset:-2px}',
       '.pg-bar-title{font-weight:600;font-size:13px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-      '.pg-bar-gap{flex:1 1 auto}',
+      '.pg-bar-gap{flex:1 1 auto;min-width:0}',
       '.pg-bar-meta>span+span::before{content:" · "}',
       /* The framing row: where the run starts and what it must produce.
        * It is plan-level, so it belongs to no node and lives above them. */
@@ -1547,15 +1547,24 @@ window.__ModuleLoader__.load({
        * 386px, but a running plan's status chip is wider than the review chip and
        * wrapped the row at 400 and 420 while the review route stayed on one line.
        * A fixed breakpoint cannot know how wide a chip it is not drawing will be,
-       * so below 560 the bar stops wrapping at all and the plan name gives ground
-       * instead: it shrinks to whatever is left and ellipsises, keeping its full
-       * name in `title`. The actions are what the bar is for. */
+       * so below 560 the bar stops wrapping at all and the actions keep their
+       * width. The plan name is the part that gives ground -- but it used to go
+       * first, and `title` is not a touch affordance, which this file says two
+       * rules above. Measured at 390 in the state that most needs a name, a run
+       * waiting on a human gate, `.pg-bar-title` was 15x19 against 145px of
+       * content: one character and an ellipsis. Two things were taking the room:
+       * the spacer, which is decorative and had a share of the free space, and
+       * the saved/unsaved line, a fact the `Save` button already carries by
+       * existing. The spacer no longer grows, the name takes what is going, and
+       * the save state leaves the screen with the other things a phone reads
+       * elsewhere. Measured after: 390 blocked 72px, 390 review the whole 145px,
+       * 449 blocked 131px, and 1280 unchanged. */
       '@media (max-width:560px){',
       '.pg-group,.pg-group--end{display:contents}',
       '.pg-frame-field,.pg-frame-field:last-of-type{flex:1 1 100%}',
       '.pg-bar-rev{display:none}',
       '.pg-bar-lead{min-width:0;flex:1 1 0}',
-      '.pg-bar-meta{flex:0 0 auto}',
+      '.pg-bar-meta{display:none}',
       '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
       /* The waiting chip is a pointer affordance twice over: its `title` names
        * the step, which no touch screen shows, and its words repeat what the
@@ -1586,6 +1595,11 @@ window.__ModuleLoader__.load({
       '.pg-bar{gap:6px;padding-left:10px;padding-right:10px}',
       '.pg-bar-rev{display:none}',
       '}',
+      /* At 360 the one-row check pins the bar at 45px and the name keeps what
+       * is left of it. One pixel wider and the name can take the free space
+       * back: same mechanism, the floor is the narrowest phone this project
+       * measures. */
+      '@media (min-width:361px) and (max-width:560px){.pg-bar-lead{flex:1 1 auto}}',
       /* No keyboard, no key line. Measured at 560, 449, 390 and 360: the folded
        * panel was 218x82 because it was carrying a 200px paragraph of chords,
        * 44px of height and 135px of width over a canvas that is 341px tall at

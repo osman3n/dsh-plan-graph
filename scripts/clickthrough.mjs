@@ -5697,11 +5697,16 @@ check('layout', 'the bar holds one row on every route and every width', async (c
       outside: btns.filter(function (el) { var r = el.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.left < -1; }).length,
       name: title ? title.getAttribute('title') : null,
       nameText: title ? title.textContent : null,
-      titleWidth: title ? Math.round(title.getBoundingClientRect().width) : null
+      titleWidth: title ? Math.round(title.getBoundingClientRect().width) : null,
+      titleNeed: title ? title.scrollWidth : null
     };
   })()`
+  /* The third shape is the one that squeezed the name hardest: a run waiting
+   * on a human gate carries `Release the gate` beside the row and measured the
+   * name at 15px of its 145px before the floor below existed. */
   const ROUTES = [
     ['view=canvas&graph=release-gate-review&layout=raw', 'the review route'],
+    ['view=canvas&graph=release-gate&layout=raw', 'a run waiting on a human gate'],
     ['view=canvas&graph=monkey-testing', 'a running plan']
   ]
   const SIZES = [[360, 640], [390, 844], [449, 900], [560, 900], [1280, 800]]
@@ -5719,6 +5724,17 @@ check('layout', 'the bar holds one row on every route and every width', async (c
       assertEqual(rest.lonely, 0, `a button sits alone on its row on ${route} at ${label}`)
       assertEqual(rest.outside, 0, `a control is off the side of the window on ${route} at ${label}`)
       assert(rest.name === rest.nameText, `the truncated title lost its full name on ${route} at ${label}: ${rest.name}`)
+      /* One row is only half the promise. Measured at 390 before this floor
+       * existed, the bar held one row in the state that most needs a name — a
+       * run waiting on a human gate — with the name painted 15px of the 145px
+       * it holds: one character and an ellipsis, and `title` is not a touch
+       * affordance. 360 stays exempt: the row has no space to give there. */
+      if (size[0] >= 390) {
+        assert(
+          rest.titleNeed > 0 && rest.titleWidth >= rest.titleNeed * 0.45,
+          `the plan name is ${rest.titleWidth}px of ${rest.titleNeed}px on ${route} at ${label}`
+        )
+      }
       await ctx.click('.pg-node')
       await ctx.sleep(220)
       const picked = await ctx.evaluate(read)

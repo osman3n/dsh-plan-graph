@@ -341,6 +341,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The plan name on a phone. The bar kept one row by squeezing the name first:
+  15px of the 145px it holds at 390 on a run waiting on a human gate, with
+  the full text in a `title` no touch screen shows. The spacer stopped taking
+  the free space and the saved/unsaved line left the phone bar; the name now
+  gets what is going.
 - The goal row carried a `frame-open` half that could never be painted: the row
   renders only while the edit is open, so the toggle's closed state did not exist.
   The half is deleted, and the button always says `Done`.

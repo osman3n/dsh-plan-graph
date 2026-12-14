@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5417 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5431 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1838,6 +1838,21 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   screen while folded, in words, and that it survives a fold-and-unfold round
   trip; restoring the old conditional fails it with `the drag sentence was
   folded away with the dictionary`.
+- **The bar held one row by making the plan's name unreadable.** On a phone
+  the row gives ground before any button does, and the name was the first
+  thing to go: measured at 390 on a run waiting on a human gate — the state
+  that most needs a name — `.pg-bar-title` was 15px of the 145px it holds,
+  one character and an ellipsis, with the full text parked in `title`, which
+  a touch screen never shows. Two things were taking that room: the spacer,
+  which is decorative and was taking a share of the free space, and the
+  saved/unsaved line, whose fact the `Save` button already carries by
+  existing. The spacer no longer grows, the name takes what is going, and the
+  save state leaves a phone's bar. The one-row check now walks a third shape
+  and requires the name at no less than 45% of its text from 390 up; putting
+  the old rule back fails it with `the plan name is 36px of 145px on a run
+  waiting on a human gate at 390x844`. At 360 the row is pinned at 45px and
+  the name keeps 21px of it — recorded, not fixed, because the alternative is
+  a second row.
 - **The control that deletes a plan printed the glyph that means close.** In
   the index, each row ended in a 24px `×` — the same character, at the same
   size, as the dialog's own corner cross on the same screen. One of them
