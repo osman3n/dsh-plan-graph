@@ -1123,6 +1123,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The review box asks its question in a visible label instead of only in a
+  placeholder, on the box's own line and equal to its accessible name.
 - A plan in review offers `Keep planning` and `Approve` beside the sentence and
   the note box that explain them, instead of at the far end of a toolbar on the
   next row. The toolbar keeps only what changes the stored graph, and the chip

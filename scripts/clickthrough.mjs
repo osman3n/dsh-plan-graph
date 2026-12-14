@@ -2374,6 +2374,15 @@ check('toolbar', 'the review decision sits beside the sentence that explains it'
       band: box('.pg-review'),
       text: box('.pg-review-text'),
       note: box('[data-pg="review-note"]'),
+      ask: box('.pg-review-ask'),
+      askText: (document.querySelector('.pg-review-ask') || {}).textContent || '',
+      noteLabel: document.querySelector('[data-pg="review-note"]').getAttribute('aria-label'),
+      askBeforeNote: function(){
+        var ask = document.querySelector('.pg-review-ask');
+        var note = document.querySelector('[data-pg="review-note"]');
+        if (!ask || !note) return false;
+        return !!(ask.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING);
+      }(),
       approve: box('[data-pg="approve"]'),
       keep: box('[data-pg="keep-planning"]'),
       bar: box('.pg-bar'),
@@ -2425,6 +2434,21 @@ check('toolbar', 'the review decision sits beside the sentence that explains it'
   /* And the aside still fits inside the band with the two answers. */
   assert(g.note.right <= g.keep.x + 1 || g.note.y > g.keep.y + g.keep.h,
     'the note box runs under the answers it is meant to sit beside')
+
+  /* The prompt for the box used to live only in its placeholder, which is gone
+   * the moment the first character arrives: the question stayed where nobody
+   * could read it. It is a visible label now, on the box's own line, and it is
+   * the same sentence the accessible name gives a screen reader — two names for
+   * one thing would be its own defect. Measured at 1280 the label is 105px
+   * wide and 16px tall beside a 360px box; at 449 they share a row and the band
+   * is 123px rather than the 149px it would take with the label on its own. */
+  assert(g.ask !== null, 'the note box has no visible label')
+  assert(g.ask.w > 0 && g.ask.h > 0, 'the label is in the DOM but takes no space')
+  assert(g.askText.trim() !== '', 'the label is empty')
+  assertEqual(g.askText.trim(), g.noteLabel, 'the visible label and the accessible name say different things')
+  assert(g.askBeforeNote, 'the label comes after the box it names')
+  assert(Math.abs(mid(g.ask) - mid(g.note)) <= 2,
+    `the label is not on the box it names (${mid(g.ask)} vs ${mid(g.note)})`)
 })
 
 check('keyboard', 'Tab moves focus out of the canvas instead of eating the key', async (ctx) => {

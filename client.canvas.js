@@ -1184,6 +1184,11 @@ window.__ModuleLoader__.load({
       '.pg-review-text{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1 1 auto}',
       '.pg-review-title{font-size:12px;font-weight:600;color:var(--dsw-alias-label-primary)}',
       '.pg-review-pending{font-size:11px;color:var(--pg-text-dim)}',
+      /* The box had only a placeholder, and a placeholder is gone the moment
+         the first character arrives: the question stayed where nobody could
+         read it. It is a visible label now, on the same row as the box it
+         names. */
+      '.pg-review-ask{flex:none;font-size:11px;color:var(--pg-text-dim);white-space:nowrap}',
       '.pg-review-input{flex:0 1 340px;min-width:0;height:26px;padding:0 9px;',
       'font:inherit;font-size:12px;color:var(--dsw-alias-label-primary);',
       'background:var(--dsw-alias-bg-base);border:1px solid var(--dsw-alias-border-l2);',
@@ -1616,7 +1621,11 @@ window.__ModuleLoader__.load({
        * of pills at the right edge. 960 and up is unchanged: 47px, one line. */
       '@media (max-width:940px){.pg-review-text{flex:1 1 100%}}',
       '@media (max-width:560px){',
-      '.pg-review-input{flex:1 1 100%}',
+      /* The box shares its row with the question it answers, so the label costs
+         the band no height: measured at 449 the band was 149px with the question
+         on a line of its own and 129px this way, and the box still takes 310 of
+         the 425px it has. */
+      '.pg-review-input{flex:1 1 180px}',
       '.pg-review-actions{flex:1 1 100%;margin-left:0}',
       '.pg-review-actions .pg-btn{flex:1 1 0}',
       '}',
@@ -4364,6 +4373,8 @@ window.__ModuleLoader__.load({
                   goalStated ? t('review.pending') : t('review.noGoal')
                 )
               ),
+              goalStated &&
+                h('span', { className: 'pg-review-ask' }, t('review.feedbackLabel')),
               goalStated &&
                 h('input', {
                 type: 'text',

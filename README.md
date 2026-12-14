@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5406 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5417 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2798,6 +2798,21 @@ that were passing and sent a whole sweep chasing nothing.
   Save: the validator refuses the step the button made with `needs an
   instruction`, which is how the check knows it made a step rather than a
   node-shaped div.
+- **The review box asks its question in a label, not only in a placeholder.** A
+  placeholder is the weakest kind of label: it disappears the moment the first
+  character arrives, so the question `What should change?` was readable exactly
+  until someone started answering it. The band carries a visible
+  `.pg-review-ask` beside the box now, and the driver asserts three things a
+  screenshot cannot: that it takes space, that it comes before the box in the
+  document, and that its text equals the box's `aria-label` -- one question,
+  two audiences, not two questions. On a phone the question and the box share a
+  row, which is what keeps the change free: measured at 449x700 the band is
+  123px this way and 149px with the label on a line of its own. The first
+  attempt cost the phone 20px and the `stacked step pane` check caught it --
+  `the step still needs 20px of scrolling: 408px in 388px` -- because the band
+  grows and the pane gives way. Proved red by printing a different sentence in
+  the label: `the visible label and the accessible name say different things:
+  expected "What should change?", got "Change what?"`.
 - **The documents now cite symbols, and a check fails when one cites a line.**
   Seven citations carrying a line number were in `docs/architecture.md`, `docs/design.md`,
   `docs/protocol.md` and `README.md`, and every one of them pointed at the wrong

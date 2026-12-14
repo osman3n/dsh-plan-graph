@@ -912,6 +912,7 @@ entry as open.
 | 5am | every control the client paints is one the driver presses, and the reverse | PASS (a `frame-open` branch that could not be painted, and a `wire-` row family nothing pressed, were found by it) |
 | 5ak | a wire's menu is labelled with the question its values answer | PASS (renders `editor.edgeRule` on a predicate wire and not `editor.kindField`; red: `the select is labelled with the node word on a wire`) |
 | 5aj | the stacked step pane is a sibling of the canvas, and neither surface is inert | PASS (390x844: 266px of canvas visible with `share 0`; red with the sheet restored: `the sheet still covers 279px of the canvas`) |
+| 5ad | the review box's question is a visible label, and the label and the accessible name are the same sentence | PASS (449x700: band 123px with the label sharing the box row, 149px on its own; red: `the visible label and the accessible name say different things`) |
 | 5ac | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
 | 6e | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
 | 6c | three numbers a reader trusts are read back from their source | PASS (the demo's route count was unguarded and this report called itself a status board for a 12-commit tree; both are checks now, each proved red) |
