@@ -1938,6 +1938,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   answers the question. `tests/bar-lead.mjs` pins both branches and the
   sentence on each, and its negative control no longer matches the chip's
   markup by a literal string (that string had already drifted once).
+- **No control on the canvas is disabled, and one marked unavailable says why.**
+  The class behind the original complaint, a bar of buttons that could not act,
+  was fixed surface by surface and nothing held it fixed. The layout check now
+  sweeps `.pg-root` on three routes at five widths, fifteen samples, and asserts
+  two things: no element carries `disabled`, and every `aria-disabled="true"`
+  element carries a non-empty `title`. Measured 0 and 1; the one is
+  `Keep planning` with no reason typed, whose title is the sentence it needs.
+  The first draft swept only `.pg-bar` and its red proof stayed green, because
+  the review band is not the bar, so the guard had to widen to the whole canvas
+  before an injected `disabled` was caught.
 - **A phone toolbar is one row, with or without a selection.** Below 560px the
   two action groups were blocks in a wrapping bar, so whatever did not fit
   jumped to a line of its own — always the last item. Measured at 449x700

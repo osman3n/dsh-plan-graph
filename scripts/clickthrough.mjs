@@ -5667,7 +5667,7 @@ check('layout', 'a stacked step pane shows the whole step, not a peephole of it'
   assert(m.viewport >= 120, `the canvas was squeezed to ${m.viewport}px`)
 })
 
-check('layout', 'the bar holds one row on every route and every width', async (ctx) => {
+check('layout', 'the bar holds one row and no control is disabled without a reason', async (ctx) => {
   /* The bar used to wrap wherever the next item did not fit, and the item that
    * did not fit was always the last one: measured at 449 the bar was 81px with
    * `Refresh` alone on a second row. A media query at 385px fixed the routes
@@ -5698,6 +5698,8 @@ check('layout', 'the bar holds one row on every route and every width', async (c
       count: btns.length,
       lonely: Object.keys(rows).filter(function (k) { return rows[k] === 1; }).length,
       outside: btns.filter(function (el) { var r = el.getBoundingClientRect(); return r.right > window.innerWidth + 1 || r.left < -1; }).length,
+      disabled: document.querySelectorAll('.pg-root [disabled]').length,
+      soft: [].slice.call(document.querySelectorAll('.pg-root [aria-disabled="true"]')).map(function (el) { return (el.getAttribute('data-pg') || el.className) + ':' + (el.getAttribute('title') || ''); }),
       name: title ? title.getAttribute('title') : null,
       nameText: title ? title.textContent : null,
       titleWidth: title ? Math.round(title.getBoundingClientRect().width) : null,
@@ -5727,6 +5729,16 @@ check('layout', 'the bar holds one row on every route and every width', async (c
       assert(rest.height <= 50, `the bar is ${rest.height}px on ${route} at ${label} with nothing selected`)
       assertEqual(rest.lonely, 0, `a button sits alone on its row on ${route} at ${label}`)
       assertEqual(rest.outside, 0, `a control is off the side of the window on ${route} at ${label}`)
+      /* The complaint this whole pass answers was a bar of buttons that could
+       * not act: Save and Delete were painted `disabled` with nothing selected
+       * and nothing to save. A hard-disabled control cannot say why it is
+       * there, and a soft one that says nothing is the same button with a
+       * different attribute. Both are held to the rule at every width. */
+      assertEqual(rest.disabled, 0, `the canvas paints ${rest.disabled} control(s) disabled on ${route} at ${label}`)
+      assert(
+        rest.soft.every(function (s) { var at = s.indexOf(':'); return at >= 0 && s.slice(at + 1).trim().length > 0; }),
+        `a control the canvas marks unavailable does not say why on ${route} at ${label}: ${rest.soft.join(', ')}`
+      )
       assert(rest.name === rest.nameText, `the truncated title lost its full name on ${route} at ${label}: ${rest.name}`)
       /* One row is only half the promise. Measured at 390 before this floor
        * existed, the bar held one row in the state that most needs a name — a

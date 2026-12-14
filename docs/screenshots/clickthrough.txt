@@ -140,7 +140,7 @@ PASS  layout · the review band answers beside the box it answers
 PASS  layout · the goal is an edit on a phone, not a line of cut prose
 PASS  layout · the goal labels sit on the line their fields do
 PASS  layout · a stacked step pane shows the whole step, not a peephole of it
-PASS  layout · the bar holds one row on every route and every width
+PASS  layout · the bar holds one row and no control is disabled without a reason
 PASS  layout · the dialog gives a phone its width and a desktop its margin
 PASS  layout · the framing row gives its two fields the width of the row
 PASS  turn card · the card for a paused run says it paused, and Open reaches the host

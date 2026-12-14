@@ -918,6 +918,7 @@ entry as open.
 | 5ar | the link port answers a press beside the dot, not only on it | PASS: a port's grab band went from 17px to 25px of screen at the default zoom, and the first draft of the rule measured 17px because it forgot the zoom division |
 | 5ac | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
 | 5au | a phone's bar spends no width on an empty spacer | PASS (the spacer painted 80px while the name was cut to 80; the review route at 360 now shows the whole 145px) |
+| 5aw | no control on the canvas is disabled, and one marked unavailable says why | PASS (15 samples over 3 routes x 5 widths: 0 disabled, 1 soft-disabled control carrying its reason) |
 | 5av | a plan sent back mid-run is not described as one that never started | PASS (the band never read `run.cursor`; every review fixture has `cursor: null`, so only the unit render reaches the state) |
 | 6e | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
 | 6c | three numbers a reader trusts are read back from their source | PASS (the demo's route count was unguarded and this report called itself a status board for a 12-commit tree; both are checks now, each proved red) |

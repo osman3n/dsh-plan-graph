@@ -7,6 +7,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- A check that the canvas paints nothing disabled, and that the one control it
+  marks unavailable says why.
 - A driver check that deletes the last step and presses the button the empty canvas offers.
 
 - A test that holds the claim "every control was operated" to the DOM: every
