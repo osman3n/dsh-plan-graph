@@ -823,10 +823,27 @@ check('canvas', 'the empty canvas offers the one step a person can take', async 
   assert(String(text).indexOf('no steps yet') >= 0,
     `the note does not say the plan is empty: ${JSON.stringify(String(text))}`)
   assertEqual(await ctx.count('[data-pg="empty-add"]'), 1, 'the empty canvas offers no button')
+  /* Reachable without a mouse. On an empty plan the button is the eighth stop
+   * of the ring, after the framing fields and the bar, so a lap of eleven Tabs
+   * has to pass through it. */
+  await ctx.evaluate(`document.querySelector('.pg-root').focus()`)
+  const ring = []
+  for (let i = 0; i < 11; i += 1) {
+    await ctx.key('Tab')
+    ring.push(await ctx.evaluate(`(document.activeElement && document.activeElement.getAttribute('data-pg')) || document.activeElement.tagName`))
+  }
+  assert(ring.indexOf('empty-add') >= 0, `the button is not in the tab ring: ${JSON.stringify(ring)}`)
   await ctx.click('[data-pg="empty-add"]')
   await ctx.sleep(240)
   assertEqual(await ctx.count('.pg-empty'), 0, 'the button left the note on screen')
   assertEqual(await ctx.count('.pg-node'), 1, 'the button did not put a step on the canvas')
+  /* And the step it made is a real step, not a node-shaped div: Save runs the
+   * validator over it and the refusal names what the step is missing. */
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(400)
+  const banner = await ctx.text('.pg-banner')
+  assert(/needs an instruction/.test(String(banner)),
+    `Save said nothing about the step the button made: ${JSON.stringify(String(banner))}`)
 })
 
 check('toolbar', 'the row does not rearrange itself when a step is selected', async (ctx) => {

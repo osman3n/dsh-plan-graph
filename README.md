@@ -2793,6 +2793,11 @@ that were passing and sent a whole sweep chasing nothing.
   button sits at the centre of the canvas (x=605, w=70), and at 390x844 at
   x=160. The driver check deletes the only step on the `blank` plan and then
   presses the button in the middle of the board, not the one in the bar.
+  The button is also the eighth stop of the tab ring -- after the framing
+  fields and the bar -- so the check proof-reads that lap too, and then presses
+  Save: the validator refuses the step the button made with `needs an
+  instruction`, which is how the check knows it made a step rather than a
+  node-shaped div.
 - **The documents now cite symbols, and a check fails when one cites a line.**
   Seven citations carrying a line number were in `docs/architecture.md`, `docs/design.md`,
   `docs/protocol.md` and `README.md`, and every one of them pointed at the wrong
