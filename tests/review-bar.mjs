@@ -69,6 +69,12 @@ ck('the bar says the run has not started', review.includes('review.pending'))
 ck('the bar offers a feedback field', review.includes('pg-review-input'))
 ck('the field is labelled for screen readers', review.includes('aria-label="review.feedbackLabel"'))
 
+// a run that already holds a step has started, and the bar says which
+const midRun = { status: 'review', cursor: 'b', seq: 2, reviewRounds: 2, startedAt: null, finishedAt: null, editedAt: null, editCount: 0, path: [] }
+const mid = render(React.createElement(mod.Canvas, { graph: mk('review', { run: midRun }), t, reloadToken: 0, mode: 'enforce', onSave: async () => {}, onApprove: async () => {}, onReject: async () => {}, onRefresh() {}, onClose() {} }))
+ck('a run holding at a step is not described as one that never started', mid.includes('review.pendingMid') && !mid.includes('>review.pending<'), (mid.match(/>review\.pending[A-Za-z]*</g) || []).join(' | '))
+ck('the unstarted sentence is still used where it is true', review.includes('>review.pending<'))
+
 // not in review: no bar
 const running = render(React.createElement(mod.Canvas, { graph: mk('running', { run: { status: 'running', cursor: 'a', seq: 1, reviewRounds: 1, startedAt: null, finishedAt: null, editedAt: null, editCount: 0, path: [] } }), t, reloadToken: 0, mode: 'enforce', onSave: async () => {}, onApprove: async () => {}, onReject: async () => {}, onRefresh() {}, onClose() {} }))
 ck('a running plan shows no review bar', !running.includes('pg-review"'), (running.match(/pg-review[^ ]{0,12}/g) || []).slice(0,4).join(' | ') + ' || len=' + running.length)

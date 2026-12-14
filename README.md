@@ -644,12 +644,12 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5446 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5455 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 193 each, in 192 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 194 each, in 193 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1722,6 +1722,19 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   line is hidden, not removed: `tests/client.mjs` and `tests/shortcuts.mjs`
   both still find it in the render tree, and the check proves it is back the
   moment the window is wide again.
+
+- **The review band said the run had not started over a run holding at a step.**
+  `review.pending` is `Waiting for your decision. The run has not started.`, and
+  the band printed it whenever a goal was stated without ever reading
+  `run.cursor`. It is true only before step one: a plan sent back from step four
+  carries the cursor that disproves it. No demo route renders that state, because
+  every review fixture has `cursor: null`, so only the unit render can show it.
+  The band now reads the cursor next to the status and picks `review.pendingMid`
+  (`… The run is holding at this step.`) when one is set. Two checks in
+  `tests/review-bar.mjs` hold both halves: `a run holding at a step is not
+  described as one that never started` and `the unstarted sentence is still used
+  where it is true`. Proved red by pinning the flag to `false`:
+  `>review.pending<`.
 
 - **The review band answered from the far right of a line the reader had to
   find.** Measured at 760 and 920: the sentence and the note box shared one

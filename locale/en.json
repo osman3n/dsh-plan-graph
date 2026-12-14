@@ -139,6 +139,7 @@
   "editor.dirty": "Unsaved changes",
   "review.title": "Review this plan",
   "review.pending": "Waiting for your decision. The run has not started.",
+    "review.pendingMid": "Waiting for your decision. The run is holding at this step.",
   "review.noGoal": "Say what this plan is for, then decide.",
   "review.feedbackLabel": "What should change?",
   "review.noteRequired": "Say what should change first.",

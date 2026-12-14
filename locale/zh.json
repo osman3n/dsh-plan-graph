@@ -139,6 +139,7 @@
   "editor.dirty": "有未保存的更改",
   "review.title": "审阅这份计划",
   "review.pending": "等待你的决定。运行尚未开始。",
+    "review.pendingMid": "等待你的决定。运行停在这一步。",
   "review.noGoal": "先写清这个计划要做什么，再决定。",
   "review.feedbackLabel": "需要改什么？",
   "review.noteRequired": "先写一句要改什么。",

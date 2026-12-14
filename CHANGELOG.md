@@ -346,6 +346,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The review band told a run holding at step four that it had not started. The
+  sentence was printed whenever a goal was stated and never read `run.cursor`.
 - The bar was spending 80px of a phone's width on an empty spacer while the
   plan's name was cut from 145px to 80. The spacer leaves the row below 560,
   where there is no free space to distribute; the review route at 360 now

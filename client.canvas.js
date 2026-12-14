@@ -4282,6 +4282,13 @@ window.__ModuleLoader__.load({
       }, [view]);
 
       const runStatus = doc.run && typeof doc.run.status === 'string' ? doc.run.status : 'review';
+
+      /* A run that has a cursor has started, and a plan sent back before its
+       * first step has not. The band said "the run has not started" whenever a
+       * goal was stated, which is true only before step one: a run holding at
+       * step four already disproves it with its own cursor. Read here, next to
+       * the status, so the sentence and the graph cannot disagree. */
+      const runStarted = !!(doc.run && typeof doc.run.cursor === 'string' && doc.run.cursor);
       /* A plan with no stated goal cannot be reviewed: there is nothing to
        * approve and nothing to send back with a sentence. Measured on the
        * first screen a person meets, the band read "Waiting for your
@@ -4399,7 +4406,9 @@ window.__ModuleLoader__.load({
                 h(
                   'span',
                   { className: 'pg-review-pending' },
-                  goalStated ? t('review.pending') : t('review.noGoal')
+                  goalStated
+                    ? t(runStarted ? 'review.pendingMid' : 'review.pending')
+                    : t('review.noGoal')
                 )
               ),
               goalStated &&
