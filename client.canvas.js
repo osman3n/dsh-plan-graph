@@ -1573,6 +1573,13 @@ window.__ModuleLoader__.load({
       '.pg-bar-rev{display:none}',
       '.pg-bar-lead{min-width:0;flex:1 1 0}',
       '.pg-bar-meta{display:none}',
+      '.pg-bar-gap{display:none}',
+      /* The spacer between the name and the actions exists to push the two
+       * groups apart when there is room to push them apart. On a phone there
+       * is no room, and the span still took a share of the free space: at 360
+       * it painted 80px while the name was cut from 145 to 80, so the bar was
+       * spending more width on an empty element than on the plan it names.
+       * Measured after it left: 360 the whole 145px, 390 unchanged. */
       '.pg-bar-title{max-width:none;flex:0 1 auto;min-width:0}',
       /* The waiting chip is a pointer affordance twice over: its `title` names
        * the step, which no touch screen shows, and its words repeat what the

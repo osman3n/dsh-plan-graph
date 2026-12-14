@@ -5701,7 +5701,8 @@ check('layout', 'the bar holds one row on every route and every width', async (c
       name: title ? title.getAttribute('title') : null,
       nameText: title ? title.textContent : null,
       titleWidth: title ? Math.round(title.getBoundingClientRect().width) : null,
-      titleNeed: title ? title.scrollWidth : null
+      titleNeed: title ? title.scrollWidth : null,
+      gap: (function () { var g = bar.querySelector('.pg-bar-gap'); return g ? Math.round(g.getBoundingClientRect().width) : 0; })()
     };
   })()`
   /* The third shape is the one that squeezed the name hardest: a run waiting
@@ -5731,7 +5732,15 @@ check('layout', 'the bar holds one row on every route and every width', async (c
        * existed, the bar held one row in the state that most needs a name — a
        * run waiting on a human gate — with the name painted 15px of the 145px
        * it holds: one character and an ellipsis, and `title` is not a touch
-       * affordance. 360 stays exempt: the row has no space to give there. */
+       * affordance. 360 stays exempt, and now for a measured reason rather than
+       * assumed one: with the spacer gone below 560 the review route shows the
+       * whole 145px there, but a run waiting on a human gate carries one more
+       * action than it has room for and still spends 48px on the name. The
+       * cause is pinned below; the outcome is only promised where the bar holds
+       * it on every route. */
+      if (size[0] <= 560) {
+        assertEqual(rest.gap, 0, `the spacer takes ${rest.gap}px on ${route} at ${label}`)
+      }
       if (size[0] >= 390) {
         assert(
           rest.titleNeed > 0 && rest.titleWidth >= rest.titleNeed * 0.45,

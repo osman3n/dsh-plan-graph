@@ -917,6 +917,7 @@ entry as open.
 | 5aq | the bar holds one row and still leaves the plan's name readable | PASS: one row on three shapes at five widths, and the name went from 15px of 145px to 72px at 390 on a gated run, full from 449 up |
 | 5ar | the link port answers a press beside the dot, not only on it | PASS: a port's grab band went from 17px to 25px of screen at the default zoom, and the first draft of the rule measured 17px because it forgot the zoom division |
 | 5ac | every count the README states is read back from disk | PASS (the fresh-clone note said 46 tests beside a `tests/` holding 53; the control count said 80 beside a driver holding 85) |
+| 5au | a phone's bar spends no width on an empty spacer | PASS (the spacer painted 80px while the name was cut to 80; the review route at 360 now shows the whole 145px) |
 | 6e | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
 | 6c | three numbers a reader trusts are read back from their source | PASS (the demo's route count was unguarded and this report called itself a status board for a 12-commit tree; both are checks now, each proved red) |
 | 6d | the commands CI runs are the commands the README documents | PASS (no `.github/` existed while the demo section promised "fails CI"; the workflow is those commands, plus `tests/chrome-flags.mjs` for the runner differences) |

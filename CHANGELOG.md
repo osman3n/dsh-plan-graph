@@ -346,6 +346,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- The bar was spending 80px of a phone's width on an empty spacer while the
+  plan's name was cut from 145px to 80. The spacer leaves the row below 560,
+  where there is no free space to distribute; the review route at 360 now
+  shows the whole name. The check pins the spacer at zero rather than trusting
+  the outcome.
 - The plan name on a phone. The bar kept one row by squeezing the name first:
   15px of the 145px it holds at 390 on a run waiting on a human gate, with
   the full text in a `title` no touch screen shows. The spacer stopped taking
