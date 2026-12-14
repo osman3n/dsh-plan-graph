@@ -404,9 +404,14 @@ window.__ModuleLoader__.load({
       '.pgx-row-open{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 auto;',
       'text-align:left;padding:0;border:0;background:none;font:inherit;cursor:pointer;',
       'color:var(--dsw-alias-label-primary)}',
-      '.pgx-row-del{flex:none;min-width:24px;height:24px;padding:0 6px;border:1px solid transparent;',
+      /* The same glyph a dialog puts in its corner to close it. In a list of
+         plans that glyph is a deletion, and the only thing that said so was
+         the accessible name. It is a word now, at the size of the other small
+         controls, and the armed step still differs by its border and its
+         longer sentence rather than by being the only word in the row. */
+      '.pgx-row-del{flex:none;min-width:24px;height:24px;padding:0 8px;border:1px solid transparent;',
       'border-radius:6px;background:transparent;color:var(--pg-text-dim);',
-      'font:inherit;font-size:15px;line-height:1;cursor:pointer}',
+      'font:inherit;font-size:11px;line-height:1;cursor:pointer}',
       '.pgx-row-del:hover{color:var(--dsw-alias-state-error-primary);',
       'background:var(--dsw-alias-interactive-bg-hover)}',
       /* The armed step is unmistakable: a fill and a word, not a red glyph. */
@@ -783,7 +788,7 @@ window.__ModuleLoader__.load({
                       if (id) props.onRemove(id);
                     }
                   },
-                  props.removing === id ? t('action.confirmDelete') : '\u00d7'
+                  props.removing === id ? t('action.confirmDelete') : t('action.delete')
                 ),
                 /* The armed row is a question, and a question needs both
                  * answers. Escape and this button put the arm down; the other

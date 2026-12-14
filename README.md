@@ -643,7 +643,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 5417 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
@@ -1838,6 +1838,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   screen while folded, in words, and that it survives a fold-and-unfold round
   trip; restoring the old conditional fails it with `the drag sentence was
   folded away with the dictionary`.
+- **The control that deletes a plan printed the glyph that means close.** In
+  the index, each row ended in a 24px `×` — the same character, at the same
+  size, as the dialog's own corner cross on the same screen. One of them
+  destroys the plan. The two-press arm was honest; what came before it said
+  nothing, and the deed was named only in the accessible name and the tooltip.
+  The row reads `Delete` at rest and `Delete for good: <title>` once armed, so
+  the two presses differ in their words as much as in their border. The check
+  requires the resting text to be the word, requires it to differ from the
+  dialog's cross, keeps both states at no less than 24px, and fails when the
+  glyph comes back with `the destructive row control reads "×"`.
 - **An armed delete had one answer.** The plan index deletes in two presses:
   the row arms and the same control asks again with the plan's name in it. That
   part was right, and the question still had only one answer — pressing the row

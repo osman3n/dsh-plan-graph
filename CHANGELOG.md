@@ -1123,6 +1123,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The plan index deletes with a word now. Its row control printed `×`, the same
+  glyph the dialog puts in its corner to close it, at the same size: one of the
+  two was destructive and only the accessible name said which. It reads
+  `Delete` at rest and names the plan once armed.
 - The review box asks its question in a visible label instead of only in a
   placeholder, on the box's own line and equal to its accessible name.
 - A plan in review offers `Keep planning` and `Approve` beside the sentence and

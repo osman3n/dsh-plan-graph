@@ -4664,6 +4664,27 @@ check('launcher', 'deleting a plan takes two presses, says so in between, and of
   assertEqual(await ctx.count('[data-pg="row-del-cancel"]'), 0,
     'the row offers a way out of a question it has not asked')
 
+  /* The glyph this control used to print is the one the dialog puts in its
+   * corner to close it: measured, both said `×`, 24px each, one of them
+   * destructive. A row in a list of plans can afford the word, and the word is
+   * what the accessible name already said. */
+  const resting = await ctx.evaluate(`(function(){
+    var del = document.querySelector('[data-pg="row-del"]');
+    var close = document.querySelector('[data-pg="overlay-close"]');
+    var box = del.getBoundingClientRect();
+    return JSON.stringify({
+      text: del.textContent.trim(),
+      close: close ? close.textContent.trim() : null,
+      w: Math.round(box.width),
+      h: Math.round(box.height)
+    });
+  })()`)
+  const rest = JSON.parse(resting)
+  assertEqual(rest.text, 'Delete', `the destructive row control reads ${JSON.stringify(rest.text)}`)
+  assert(rest.text !== rest.close,
+    `the row deletes with the same glyph the dialog closes with (${rest.close})`)
+  assert(rest.w >= 24 && rest.h >= 24, `the delete control is ${rest.w}x${rest.h}, under the 24px floor`)
+
   await ctx.clearHostCalls()
   await ctx.click('[data-pg="row-del"]')
   await ctx.sleep(150)
@@ -4671,6 +4692,9 @@ check('launcher', 'deleting a plan takes two presses, says so in between, and of
   const armed = await labelOf()
   assert(armed.indexOf('Delete for good: ') === 0,
     'the second press is not distinguishable from the first: ' + armed)
+  const armedText = await ctx.evaluate('document.querySelector(\'[data-pg="row-del"]\').textContent.trim()')
+  assert(armedText !== rest.text && armedText.indexOf('Delete') === 0,
+    `the armed row reads ${JSON.stringify(armedText)} beside a resting ${JSON.stringify(rest.text)}`)
 
   /* The question used to have one answer: press the same row again. A reader
    * who changed their mind could only leave the index, which costs the list. */
