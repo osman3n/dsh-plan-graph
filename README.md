@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `63/63 tests passed`, 153 checks pressed
+revision was re-measured the same way: `63/63 tests passed`, 154 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -1217,7 +1217,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 153 checks that click the toolbar
+  boots the same page and drives it through CDP: 154 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2836,7 +2836,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 63 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 153 controls, each pressed and checked against the host
+npm run clickthrough    # 154 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
@@ -2942,7 +2942,12 @@ that were passing and sent a whole sweep chasing nothing.
   8px the head gains comes straight out of the canvas. Tried, measured, reverted.
   Pinned by a layout check that reads the bar, the caret, the grip, the goal
   field and the dialog cross at 390, and asserts the 28px row and the 24px caret
-  are still there at 1280.
+  are still there at 1280. The other half of the claim is that nothing walks off
+  the screen: a second check visits four routes at 390, finds all 39 controls
+  inside the viewport and none under 24px, and proved red on an input forced to
+  `min-width:520px` (`at 390 a control leaves the screen: ... 12..552`). The
+  graph itself may still run off -- it says so with its own hint, and that hint
+  is what the first check asserts.
 
 A structural verification pass records the parse, manifest and install checks in
 `docs/verification.md`, one row per claim with its verdict, including the ones that

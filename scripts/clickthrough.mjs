@@ -4457,6 +4457,47 @@ check('layout', 'a thumb fits every control on a phone', async (ctx) => {
     `at 1280 the legend caret is ${wide.toggle ? wide.toggle.w : 'null'}px wide`)
 })
 
+check('layout', 'no control runs off the edge of a phone', async (ctx) => {
+  /* The chrome grew its controls to a thumb in this release; the other half of
+   * the claim is that none of them leaves the screen. Measured at 390 on four
+   * routes: 39 controls, none outside the viewport and none a sliver. The graph
+   * may run off -- it says so with its own hint, and that hint is asserted by
+   * the thumb check above. */
+  await ctx.resize(390, 844)
+  const routes = [
+    'view=canvas&graph=release-gate-review&layout=raw',
+    'view=canvas&graph=blank&layout=raw',
+    'view=node&graph=release-gate-review&node=brief&layout=raw',
+    'view=launcher&launcher=overlay&graph=monkey-testing&layout=raw'
+  ]
+  const off = []
+  const slivers = []
+  let total = 0
+  for (const route of routes) {
+    await ctx.open(route)
+    await ctx.sleep(240)
+    const seen = await ctx.evaluate(`(function(){
+      var off = [], slivers = [], n = 0;
+      var all = document.querySelectorAll('button, input, select, textarea, [role="menuitem"]');
+      for (var i = 0; i < all.length; i++) {
+        var el = all[i], r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        n++;
+        var hook = (el.getAttribute('data-pg') || el.tagName) + ' ' + (el.getAttribute('aria-label') || '');
+        if (r.right > innerWidth + 1 || r.left < -1) off.push(hook.trim() + ' ' + Math.round(r.left) + '..' + Math.round(r.right));
+        if (r.height < 24 || r.width < 24) slivers.push(hook.trim() + ' ' + Math.round(r.width) + 'x' + Math.round(r.height));
+      }
+      return { n: n, off: off, slivers: slivers };
+    })()`)
+    total += seen.n
+    if (seen.off.length) off.push(route.split('&')[0] + ': ' + seen.off[0])
+    if (seen.slivers.length) slivers.push(route.split('&')[0] + ': ' + seen.slivers[0])
+  }
+  assert(total >= 30, `only ${total} controls were reachable at 390`)
+  assert(off.length === 0, `at 390 a control leaves the screen: ${off.join(', ')}`)
+  assert(slivers.length === 0, `at 390 a control is smaller than 24px: ${slivers.join(', ')}`)
+})
+
 check('layout', 'the goal row holds the only decision while it is open', async (ctx) => {
   /* With the row open there were two ways to finish on one screen: `Done` in
    * the row and `Approve` in the band, and the band went on asking for a note

@@ -1,4 +1,4 @@
-plan-graph click-through — 153 checks
+plan-graph click-through — 154 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -104,6 +104,7 @@ PASS  inspector · the goal is not on the bar until someone asks to change it
 PASS  pane · a wire in the step pane opens the connection, not the step
 PASS  layout · the goal form is finished by Done, not by Close
 PASS  layout · a thumb fits every control on a phone
+PASS  layout · no control runs off the edge of a phone
 PASS  layout · the goal row holds the only decision while it is open
 PASS  inspector · Draft start and result reaches the host with both fields
 PASS  inspector · a refusal with a value in it is filled in, not printed with braces
@@ -154,4 +155,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-153/153 passed
+154/154 passed

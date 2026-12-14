@@ -77,7 +77,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   32 instead of 24, and the goal fields 32 instead of 24. The `...` button, which
   was 26x36 because its width came from padding, is 36x36, and `Part of this plan
   is off screen` is 32px tall. Measured at 390x844 the bar is still one row; 449
-  and wider keep the mouse row they had.
+  and wider keep the mouse row they had. A layout check now walks four phone
+  routes and finds all 39 controls inside the viewport, none under 24px.
 - The bar no longer prints "Revision 1" on a plan that has never been revised.
 
 - The review band waits for the goal row to close before it offers a decision, so
