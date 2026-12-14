@@ -57,7 +57,7 @@ PASS  toolbar · the review decision sits beside the sentence that explains it
 PASS  keyboard · Tab moves focus out of the canvas instead of eating the key
 PASS  keyboard · a press that takes its control away hands the focus back
 PASS  keyboard · a press that reveals a field puts the caret in it
-PASS  keyboard · the sheet takes the canvas out of focus, and only while it covers it
+PASS  keyboard · the stacked sheet sits above the canvas instead of over it
 PASS  keyboard · Tab never leaves the dialog while it is up
 PASS  keyboard · every stop on the tab ring shows where the focus is
 PASS  keyboard · the right-click menu can be opened, walked and answered from the keyboard
@@ -125,7 +125,7 @@ PASS  layout · a narrow window stacks the pane, or covers the canvas when there
 PASS  layout · a stacked pane is capped by the canvas floor, not by a fraction
 PASS  layout · the height the split starts at still leaves a canvas worth having
 PASS  layout · a phone-sized window still renders a usable editor
-PASS  layout · a phone shows one surface at a time, and the canvas keeps its height
+PASS  layout · a phone shows the step above the canvas, and neither is inert
 PASS  layout · the way out of the sheet cannot be scrolled off it
 PASS  layout · the ⋯ menu keeps only what a phone cannot do another way
 PASS  inspector · the two disclosures in the pane are drawn the same way

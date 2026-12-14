@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5396 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5375 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1151 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 480 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1921,16 +1921,32 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   box ends at 740px under a pane that ends at 700px` when the old cap was put
   back.
 - **Both sides of the height breakpoint are usable, and that is now measured.**
-  A breakpoint is a cliff by construction: below 830px of window height the
-  pane is a sheet over the canvas, above it the canvas stacks above the pane.
-  The sweep — seven routes at 820x900, 900x830, 900x831, 960x900 and 961x900 —
-  found no horizontal scroll and no element outside the window anywhere, and
-  one row that changes shape: at 900x830 the sheet covers the canvas, which
-  keeps its full 605px behind it; at 900x831 the split leaves the canvas 199px
-  and the pane 407. 199px still shows the plan and the step is complete, so the
-  numbers are pinned rather than the layout rebalanced — lowering the band to
-  800 makes the check report `at 900x830 the pane is static, not a sheet over
-  the canvas`.
+  A breakpoint is a cliff by construction: below 960px wide and 830px tall the
+  pane is stacked above the canvas, and one pixel taller the older split
+  returns, canvas above and pane below. The sweep - seven routes at 820x900,
+  900x830, 900x831, 960x900 and 961x900 - found no horizontal scroll and no
+  element outside the window anywhere. Measured at the seam on `view=node`: at
+  900x830 the pane takes 410px above a 290px canvas, at 900x831 the canvas takes
+  292px above a 409px pane. Both shapes are usable, so the numbers are pinned
+  rather than the layout rebalanced - lowering the band by one pixel makes the
+  check report `at 900x830 the pane is static beside the canvas, not above it`.
+- **The stacked pane is a sibling of the canvas, not a sheet over it.** It was a
+  sheet from the round that gave the phone a usable step, and the sheet had to
+  take the canvas out of the tab order to stay honest: measured at 390x844, a
+  409px step covered all 676px of canvas, 267px of the sheet was empty
+  background, and the plan was invisible and untabbable at once. A half-covered
+  strip was measured and rejected - it leaves controls visible that `inert`
+  forbids the keyboard to reach, so it is worse than either extreme. The pane
+  therefore takes the height its content needs, capped at `calc(100% - 120px)`
+  so the canvas keeps a 120px floor, and the two are siblings: at 390x844 the
+  canvas keeps 266px with the selected card panned into it, at 900x800 the step
+  takes 410px above a 260px canvas, at 360x640 the step takes 352px above 120px
+  and scrolls its own remaining 56px. Nothing is `inert` any more, the root is
+  always `tabindex="0"`, and the `SHEET_QUERY` constant and the effect that
+  watched it are deleted. The layout check that used to assert the sheet now
+  asserts the sibling shape at two sizes plus a 14-press Tab lap that must reach
+  the step and the canvas both; putting the absolute-positioned sheet back makes
+  it report `the sheet still covers 279px of the canvas`.
 - **A pane is capped by the canvas it has left, not by a fraction of the body.**
   The stacked pane's cap was `min(60%, 420px)`, a number chosen for one window
   shape and applied to all of them. On the review route at 900x860 the body is
@@ -1940,7 +1956,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the pane takes the rest up to its own limit, measured 409px at the same
   window with nothing hidden, and the canvas at 226. Below 620px of body the
   fraction is the tighter bound and still wins, which is where the sheet band
-  begins. The layout check asserts both halves of that — `the pane got 382px of
+  began. That band is gone with the sheet; the pane's cap is now
+  `calc(100% - 120px)`, the canvas floor, measured 410px at 900x800 and 352px at
+  360x640. The layout check asserts both halves of that — `the pane got 382px of
   a 635px body` when the fraction is put back.
 - **A split is only a split when both halves fit.** Under 960px the pane stacks
   under the canvas, and that was taken as the answer at every height. Measured
@@ -1950,9 +1968,10 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   phone already had now also covers the stacked band whenever the body is under
   830px tall, so the canvas keeps its full 575px at 900x800 and the step gets
   all of it while open; at 900x900, where the pane fits its 408px of content in
-  406px, nothing changed. One `SHEET_QUERY` constant now feeds both the CSS and
-  the pan-into-view effect, which used to spell `(max-width:560px)` in its own
-  words. A 900px-wide sheet keeps its text in a 560px column, because 130
+  406px, nothing changed. The stacked band was then one `SHEET_QUERY` constant
+  feeding both the CSS and the pan-into-view effect; both are deleted with the
+  sheet, and the pan effect reads the viewport box it measures, which is the
+  strip in this layout. A 900px-wide sheet keeps its text in a 560px column, because 130
   characters on one line is not a sheet. Pinned at three geometries — beside at
   1280, stacked at 820x900, covering at 820x700 — and putting the single-query
   CSS back made it report `at 820x700 the pane starts at 363 over a canvas
@@ -2210,7 +2229,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   click-through check that now covers it asserts `approveCalls === 0`, one `pg-banner--error`,
   zero `pg-banner--ok`, and the word `instruction` in the list under the sentence.
 
-- **A sheet over the canvas takes the canvas out of focus with it.** The pane is
+- **A sheet over the canvas took the canvas out of focus with it, until that pane became a sibling (see above).** The pane is
   a sheet below 560px, and below 960px of width when the window is under 830px
   tall. It covers the canvas completely in that mode, but the canvas stayed in
   the page: measured at 900x800 with a step open, sixteen Tab presses stopped
@@ -2517,7 +2536,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `DECIDE_NEEDS_BRANCHES` row, which fails on
   `raised but undocumented: PLAN_GRAPH_DECIDE_NEEDS_BRANCHES, PLAN_GRAPH_INVALID`.
 
-- **A phone shows one surface at a time.** Below 960px the pane stacked under
+- **A phone used to show one surface at a time (replaced by the sibling strip above).** Below 960px the pane stacked under
   the canvas, and below 560 that split was two crippled halves: measured at 390
   on the step route, the canvas kept 166px and the pane took 252px with a
   scrollbar of its own inside it, so the plan was a peek and the step was a

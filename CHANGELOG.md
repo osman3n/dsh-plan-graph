@@ -67,6 +67,12 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- The stacked step pane is a sibling of the canvas instead of a sheet over it.
+  Below 960px wide and 830px tall it takes the height its content needs, capped
+  so the canvas keeps 120px, and nothing is `inert`. At 390x844 that turns a
+  676px canvas hidden behind a 409px sheet into 266px of visible plan above the
+  step, with the selected card panned into the strip.
+
 - **A step's kind is a field in the pane.** It was reachable only by
   right-clicking the step; the pane now offers a `Kind` select that calls the
   same handler the menu does, so the rules that make retyping safe still run.
