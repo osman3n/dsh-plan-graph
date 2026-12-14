@@ -1,9 +1,10 @@
-plan-graph click-through — 149 checks
+plan-graph click-through — 150 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
 PASS  toolbar · Delete removes the selected step and its edges
 PASS  toolbar · Delete lives in the menu, and only once there is a step
+PASS  canvas · the empty canvas offers the one step a person can take
 PASS  toolbar · the row does not rearrange itself when a step is selected
 PASS  toolbar · the view actions are one cluster and the decisions are another
 PASS  toolbar · Fit to view brings the graph back after zooming away
@@ -150,4 +151,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-149/149 passed
+150/150 passed

@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `63/63 tests passed`, 149 checks pressed
+revision was re-measured the same way: `63/63 tests passed`, 150 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5377 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5406 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1217,7 +1217,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 149 checks that click the toolbar
+  boots the same page and drives it through CDP: 150 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2760,7 +2760,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 63 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 149 controls, each pressed and checked against the host
+npm run clickthrough    # 150 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
@@ -2783,6 +2783,16 @@ read the assertions instead of a summary. `tests/run-all.mjs` trusts only the ex
 code, because a grep for `FAIL` once matched expected error strings inside tests
 that were passing and sent a whole sweep chasing nothing.
 
+- **The empty canvas offers the one step it asks for.** A plan reaches zero
+  steps by deleting its last one, and the note that appeared then was a
+  sentence pointing at a button at the far end of the toolbar:
+  `This plan has no steps yet. Use Add step to start one.` The note holds the
+  button itself now -- `.pg-empty` keeps `pointer-events: none` so a drag that
+  starts on the board is not eaten, and the new `.pg-empty-inner` turns events
+  back on for the sentence and the `Add step` button. Measured at 1280x800 the
+  button sits at the centre of the canvas (x=605, w=70), and at 390x844 at
+  x=160. The driver check deletes the only step on the `blank` plan and then
+  presses the button in the middle of the board, not the one in the bar.
 - **The documents now cite symbols, and a check fails when one cites a line.**
   Seven citations carrying a line number were in `docs/architecture.md`, `docs/design.md`,
   `docs/protocol.md` and `README.md`, and every one of them pointed at the wrong

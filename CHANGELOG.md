@@ -7,6 +7,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- A driver check that deletes the last step and presses the button the empty canvas offers.
 
 - A test that holds the claim "every control was operated" to the DOM: every
   `data-pg` hook the chunks paint is pressed by the browser driver, and every hook
@@ -69,6 +70,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- The empty canvas holds its own Add step button instead of naming the one in the toolbar.
 
 - A selected wire's first menu is labelled "How this wire is taken" instead of
   "Kind". The values it offers are routes ("On success", "On failure"), which

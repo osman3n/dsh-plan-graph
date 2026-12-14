@@ -1406,6 +1406,11 @@ window.__ModuleLoader__.load({
       '.pg-warn{position:absolute;top:-6px;right:-6px;width:14px;height:14px;border-radius:50%;background:var(--dsw-alias-state-warn-primary);color:var(--dsw-alias-bg-base);font-size:10px;line-height:14px;text-align:center;font-weight:700}',
       '.pg-marquee{position:absolute;border:1px solid var(--dsw-alias-brand-primary);background:var(--dsw-alias-interactive-bg-hover);pointer-events:none;border-radius:2px}',
       '.pg-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dsw-alias-label-secondary);font-size:13px;pointer-events:none;text-align:center;padding:24px}',
+      /* The empty canvas is the one screen with nothing to click, so its one
+         button has to take pointer events while the overlay underneath must not
+         eat a drag that starts in the middle of the board. */
+      '.pg-empty-inner{display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto;max-width:340px}',
+      '.pg-empty-inner span{line-height:1.5}',
       /* The overflow hint. Bottom-LEFT deliberately: the legend owns the
        * bottom-right corner, and two floating chips in one corner is a
        * collision waiting for the first small window. */
@@ -5248,7 +5253,31 @@ window.__ModuleLoader__.load({
                   style: { left: marquee.x, top: marquee.y, width: marquee.w, height: marquee.h }
                 })
               : null,
-            doc.nodes.length ? null : h('div', { className: 'pg-empty' }, t('editor.emptyGraph')),
+            /* A plan reaches this with its last step deleted, and the sentence
+             * named a button at the far end of the bar. The button sits in the
+             * middle of the empty canvas now: the one thing to do, where the
+             * person is already looking. */
+            doc.nodes.length
+              ? null
+              : h(
+                  'div',
+                  { className: 'pg-empty' },
+                  h(
+                    'div',
+                    { className: 'pg-empty-inner' },
+                    h('span', null, t('editor.emptyGraph')),
+                    h(
+                      'button',
+                      {
+                        type: 'button',
+                        className: 'pg-btn pg-btn--primary',
+                        'data-pg': 'empty-add',
+                        onClick: addNode
+                      },
+                      t('action.addNode')
+                    )
+                  )
+                ),
             /* A plan wider than the canvas says so, and offers the one action
              * that shows the rest. Without it "fit" looks broken in a small
              * window: it stops at a legible scale and the plan keeps going

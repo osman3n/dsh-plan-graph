@@ -807,6 +807,28 @@ check('toolbar', 'Delete lives in the menu, and only once there is a step', asyn
   assert(/delete/i.test(String(label)), `the row does not name what it does: ${JSON.stringify(label)}`)
 })
 
+check('canvas', 'the empty canvas offers the one step a person can take', async (ctx) => {
+  /* A plan reaches zero steps by deleting its last one, and the empty note
+   * used to point at a button at the far end of the bar. The button sits in the
+   * middle of the canvas now, where the person is already looking. */
+  await ctx.open('view=canvas&graph=blank&layout=raw')
+  assertEqual(await ctx.count('.pg-empty'), 0, 'a plan with a step painted the empty note')
+  await ctx.click('.pg-node[data-node-id="start"]')
+  await ctx.click('[data-pg="more"]')
+  await ctx.click('[data-pg="delete"]')
+  await ctx.sleep(220)
+  assertEqual(await ctx.count('.pg-node'), 0, 'the last step did not go')
+  assertEqual(await ctx.count('.pg-empty'), 1, 'the empty canvas says nothing')
+  const text = await ctx.evaluate(`document.querySelector('.pg-empty').innerText`)
+  assert(String(text).indexOf('no steps yet') >= 0,
+    `the note does not say the plan is empty: ${JSON.stringify(String(text))}`)
+  assertEqual(await ctx.count('[data-pg="empty-add"]'), 1, 'the empty canvas offers no button')
+  await ctx.click('[data-pg="empty-add"]')
+  await ctx.sleep(240)
+  assertEqual(await ctx.count('.pg-empty'), 0, 'the button left the note on screen')
+  assertEqual(await ctx.count('.pg-node'), 1, 'the button did not put a step on the canvas')
+})
+
 check('toolbar', 'the row does not rearrange itself when a step is selected', async (ctx) => {
   /* Measured before this: the create group is anchored to the right edge, so
    * every control that appears inside it pushes the ones before it left.
