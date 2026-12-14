@@ -1639,8 +1639,10 @@ window.__ModuleLoader__.load({
        * window: at 449x700 a 36px button costs the pane 22px of body and the
        * canvas its floor. */
       /* The chrome only: the pane's foot carries a `.pg-btn` too, and it already
-       * sits at its max-height with the canvas on its floor. */
-      '@media (max-width:420px){.pg-bar .pg-btn,.pg-review .pg-btn{min-height:36px}.pg-legend-toggle{width:32px;height:32px}',
+       * sits at its max-height with the canvas on its floor. The icon buttons took
+       * their width from their padding and measured 26px, and the off-screen hint
+       * 24px tall, so the query catches both. */
+      '@media (max-width:420px){.pg-bar .pg-btn,.pg-review .pg-btn{min-height:36px;min-width:36px}.pg-clipped{min-height:32px}.pg-legend-toggle{width:32px;height:32px}',
       '.pg-legend-grip{min-height:32px}.pg-frame-input,.pg-review-input{min-height:32px}}',
       /* And the menu's zoom row goes the same way. It is a desktop precision
        * tool: two 15% steps and a percentage readout. A phone zooms by pinching

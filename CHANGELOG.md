@@ -74,8 +74,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ### Changed
 - A phone's controls are the size of a thumb now: below 420 the canvas bar's
   buttons are 36px tall instead of 28, the legend caret and the dialog cross
-  32 instead of 24, and the goal fields 32 instead of 24. Measured at 390x844
-  the bar is still one row; 449 and wider keep the mouse row they had.
+  32 instead of 24, and the goal fields 32 instead of 24. The `...` button, which
+  was 26x36 because its width came from padding, is 36x36, and `Part of this plan
+  is off screen` is 32px tall. Measured at 390x844 the bar is still one row; 449
+  and wider keep the mouse row they had.
 - The bar no longer prints "Revision 1" on a plan that has never been revised.
 
 - The review band waits for the goal row to close before it offers a decision, so

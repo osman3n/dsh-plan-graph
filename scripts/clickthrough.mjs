@@ -4406,14 +4406,14 @@ check('layout', 'the goal form is finished by Done, not by Close', async (ctx) =
 check('layout', 'a thumb fits every control on a phone', async (ctx) => {
   /* Measured at 390x844: every button on this surface rendered 28px tall and the
    * three crosses 24x24 -- 7mm and 6mm of glass for a thumb that needs 9. The
-   * sizes are a media query below 560, so the mouse layout must not move. */
+   * sizes are a media query below 420, so the mouse layout must not move. */
   await ctx.resize(390, 844)
   await ctx.open('view=canvas&graph=blank&layout=raw')
   await ctx.sleep(240)
   const phone = await ctx.evaluate(`(function(){
     function box(sel){ var el = document.querySelector(sel); if (!el) return null; var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }
     var bar = [].slice.call(document.querySelectorAll('.pg-bar .pg-btn')).map(function(el){ return Math.round(el.getBoundingClientRect().height) });
-    return { bar: bar, toggle: box('[data-pg="legend-toggle"]'), grip: box('[data-pg="legend-grip"]'), field: box('[data-pg="frame-start"]') };
+    return { bar: bar, toggle: box('[data-pg="legend-toggle"]'), grip: box('[data-pg="legend-grip"]'), field: box('[data-pg="frame-start"]'), more: box('[data-pg="more"]') };
   })()`)
   assert(phone.bar.length > 0, 'the phone bar offers nothing to measure')
   assert(phone.bar.every(function (h) { return h >= 36 }),
@@ -4422,6 +4422,12 @@ check('layout', 'a thumb fits every control on a phone', async (ctx) => {
     `at 390 the legend caret is ${phone.toggle ? phone.toggle.w + 'x' + phone.toggle.h : 'null'}`)
   assert(phone.grip !== null && phone.grip.h >= 32,
     `at 390 the legend grip is ${phone.grip ? phone.grip.h : 'null'}px tall`)
+  assert(phone.more !== null && phone.more.w >= 36 && phone.more.h >= 36,
+    `at 390 the menu button is ${phone.more ? phone.more.w + 'x' + phone.more.h : 'null'}`)
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.sleep(240)
+  const chip = await ctx.evaluate(`(function(){ var el = document.querySelector('[data-pg="clipped"]'); if (!el) return null; var r = el.getBoundingClientRect(); return Math.round(r.height) })()`)
+  assert(chip !== null && chip >= 32, `at 390 the off-screen hint is ${chip}px tall`)
   assert(phone.field !== null && phone.field.h >= 32,
     `at 390 the goal field is ${phone.field ? phone.field.h : 'null'}px tall`)
 

@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2205 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5482 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5484 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -2930,7 +2930,10 @@ that were passing and sent a whole sweep chasing nothing.
   every button on it rendered 28px tall and its three crosses 24x24: 7mm and 6mm
   of glass for a thumb that needs 9. A media query at 420 now raises the chrome's
   buttons to 36, the legend's caret and the dialog's cross to 32, and the legend
-  grip plus the goal fields to 32. Measured at 390x844 the bar is one 53px row,
+  grip plus the goal fields to 32. The `⋯` button took its width from padding and
+  measured 26px, and `Part of this plan is off screen` was 24px tall, so the same
+  query gives every bar button a 36px floor in both directions and the hint 32.
+  Measured at 390x844 the bar is one 53px row,
   the `⋯` menu still opens and the goal row costs 143px where it cost 107; 449
   and wider are untouched. 420 rather than 560 because a 36px button at 449x700
   costs the pane 22px of body and the canvas its floor -- the pane check failed
