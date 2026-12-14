@@ -67,6 +67,10 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Changed
 
+- A selected wire's first menu is labelled "How this wire is taken" instead of
+  "Kind". The values it offers are routes ("On success", "On failure"), which
+  the node word did not describe.
+
 - The stacked step pane is a sibling of the canvas instead of a sheet over it.
   Below 960px wide and 830px tall it takes the height its content needs, capped
   so the canvas keeps 120px, and nothing is `inert`. At 390x844 that turns a

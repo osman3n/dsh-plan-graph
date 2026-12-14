@@ -997,7 +997,12 @@ window.__ModuleLoader__.load({
         ),
         h(SelectField, {
           id: idPrefix + '-kind',
-          label: t('editor.kindField'),
+          /* A wire has no "kind" a person can name. The same SelectField is
+             used for a node's kind and for an edge's, so an edge was asking
+             "Kind" over a menu whose values read "Always / On success / When a
+             condition holds" - the question and the answers did not match.
+             This label names the question the answers actually answer. */
+          label: t('editor.edgeRule'),
           value: edge.kind,
           options: EDGE_KINDS.map((kind) => ({ value: kind, label: t('edgeKind.' + kind) })),
           onChange: setKind

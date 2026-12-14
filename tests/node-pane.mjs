@@ -286,6 +286,42 @@ check(
   atCeiling.indexOf('data-pg="connect-to"') < 0 && atCeiling.indexOf('data-pg="connect-add"') < 0
 )
 
+/* ---- 7c. a wire's menu is labelled with the question it answers ---- */
+/* A node has a kind; a wire does not. The two selections share one component,
+ * so the wire pane was asking "Kind" over a menu whose values read "Always /
+ * On success / When a condition holds" - the question did not match the
+ * answers, and "On failure" read like a condition rather than a route. */
+const wireHtml = html(
+  React.createElement(Inspector, {
+    t,
+    node: null,
+    edge: {
+      id: 'wire-a',
+      from: 'brief',
+      to: 'stage',
+      kind: 'predicate',
+      label: null,
+      condition: { tier: 'host', check: 'path_exists', path: '' }
+    },
+    nodeState: 'pending',
+    focusToken: 0,
+    onUpdateNode: () => {},
+    onUpdateEdge: () => {},
+    onDelete: () => {},
+    onDismiss: () => {}
+  })
+)
+check(
+  'the wire pane asks how the wire is taken, not what kind it is',
+  wireHtml.indexOf(t('editor.edgeRule')) >= 0 && wireHtml.indexOf(t('editor.kindField')) < 0,
+  'the select is labelled with the node word on a wire'
+)
+check(
+  'the wire pane still states what the condition is checked by',
+  wireHtml.indexOf(t('condition.checkedBy')) >= 0 && wireHtml.indexOf(t('condition.host')) >= 0,
+  'the condition controls lost their labels'
+)
+
 /* ---- 8. the pane carries no hardcoded colour ---- */
 const source = readFileSync(new URL('../client.inspector.js', import.meta.url), 'utf8')
 check('the inspector uses theme tokens, not hex colours', !/#[0-9a-fA-F]{3,8}\b/.test(source))

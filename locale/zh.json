@@ -108,6 +108,7 @@
   "editor.tools": "允许的工具",
   "editor.note": "备注",
   "editor.kindField": "类型",
+  "editor.edgeRule": "这条连线怎么走",
   "editor.label": "标签",
   "editor.revision": "修订 {revision}",
   "editor.nodeCount": "{nodes} 个步骤、{edges} 条连接",

@@ -645,11 +645,11 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 5375 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1151 | The node and edge inspector. |
+| `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 480 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 192 each, in 191 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 193 each, in 192 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -2536,6 +2536,16 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   `DECIDE_NEEDS_BRANCHES` row, which fails on
   `raised but undocumented: PLAN_GRAPH_DECIDE_NEEDS_BRANCHES, PLAN_GRAPH_INVALID`.
 
+- **A wire's menu is labelled with the question it answers.** A node has a
+  kind; a wire does not. The node pane and the wire pane share one `SelectField`,
+  so a selected wire was asking **Kind** over a menu whose values read *Always /
+  On success / On failure / When a condition holds / Option* - the question did
+  not match the answers, and *On failure* read like a condition rather than a
+  route. The wire's label is now **How this wire is taken** (zh: 这条连线怎么走),
+  a new `editor.edgeRule` string in all four tables; the node pane still says
+  **Kind**. `tests/node-pane.mjs` renders a predicate wire and asserts the pane
+  carries the new label and not the node word - reverting the label makes it
+  report `the select is labelled with the node word on a wire`.
 - **A phone used to show one surface at a time (replaced by the sibling strip above).** Below 960px the pane stacked under
   the canvas, and below 560 that split was two crippled halves: measured at 390
   on the step route, the canvas kept 166px and the pane took 252px with a

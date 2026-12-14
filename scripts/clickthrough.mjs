@@ -3998,7 +3998,12 @@ check('inspector', 'no two controls in the connection pane carry the same label'
   /* Measured on a predicate connection: three controls were all labelled
    * "Condition" — the kind, the tier and the file path — so the pane said one
    * word three times and never said which control was which. A label that
-   * repeats is not a label. */
+   * repeats is not a label.
+   *
+   * The first one has since been renamed too: a wire has no "kind", and the
+   * menu it labels offers routes ("On success", "On failure"), so the pane was
+   * asking a question its choices did not answer. Each label here now names the
+   * question its own control answers. */
   await ctx.open('view=canvas&graph=release-gate&layout=raw')
   const steps = await ctx.count('.pg-node')
   await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
@@ -4015,7 +4020,8 @@ check('inspector', 'no two controls in the connection pane carry the same label'
   })()`))
   const rest = await read()
   assertEqual(rest.title, 'Connection details', `the caret is not on a connection: ${JSON.stringify(rest.title)}`)
-  assertEqual(rest.labels.join('|'), 'Kind', `a connection at rest is labelled ${JSON.stringify(rest.labels)}`)
+  assertEqual(rest.labels.join('|'), 'How this wire is taken',
+    `a connection at rest is labelled ${JSON.stringify(rest.labels)}`)
 
   await ctx.evaluate(`(function(){
     var pane = document.querySelector('.pg-insp');
@@ -4030,7 +4036,7 @@ check('inspector', 'no two controls in the connection pane carry the same label'
   const judged = await read()
   assertEqual(judged.labels.length, new Set(judged.labels).size,
     `labels repeat on a judged connection: ${JSON.stringify(judged.labels)}`)
-  assertEqual(judged.labels.join(' | '), 'Kind | Checked by | What must be true',
+  assertEqual(judged.labels.join(' | '), 'How this wire is taken | Checked by | What must be true',
     `a judged connection is labelled ${JSON.stringify(judged.labels)}`)
 
   await ctx.evaluate(`(function(){
@@ -4044,7 +4050,7 @@ check('inspector', 'no two controls in the connection pane carry the same label'
   })()`)
   await ctx.sleep(220)
   const host = await read()
-  assertEqual(host.labels.join(' | '), 'Kind | Checked by | Host check | File path',
+  assertEqual(host.labels.join(' | '), 'How this wire is taken | Checked by | Host check | File path',
     `a host connection is labelled ${JSON.stringify(host.labels)}`)
 })
 

@@ -108,6 +108,7 @@
   "editor.tools": "Allowed tools",
   "editor.note": "Note",
   "editor.kindField": "Kind",
+  "editor.edgeRule": "How this wire is taken",
   "editor.label": "Label",
   "editor.revision": "Revision {revision}",
   "editor.nodeCount": "{nodes} steps, {edges} connections",
