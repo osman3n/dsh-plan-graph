@@ -3307,6 +3307,18 @@ check('keyboard', 'Ctrl+S saves without reaching for the toolbar', async (ctx) =
   assert(seen.indexOf('save') >= 0, `Ctrl+S never reached the canvas (recorded: ${seen.join(', ') || 'nothing'})`)
 })
 
+check('toolbar', 'a first draft prints no revision number, and a redraft does', async (ctx) => {
+  /* "Revision 1" is the number every plan starts at, so on a brand-new plan it
+   * is words that tell nobody anything. On a plan the agent has reworked, the
+   * same line is the fact that says so, so only the first draft is silent. */
+  await ctx.open('view=canvas&graph=blank&layout=raw')
+  const first = await ctx.text('.pg-bar-meta')
+  assert(!/revision/i.test(first), `the first draft still prints a revision (meta: ${first})`)
+  await ctx.open('view=canvas&graph=release-gate&layout=raw')
+  const redraft = await ctx.text('.pg-bar-meta')
+  assert(/revision/i.test(redraft), `a redraft does not say which revision it is (meta: ${redraft})`)
+})
+
 check('layout', 'nothing selected leaves the canvas the whole window', async (ctx) => {
   /* The pane used to be a fixed 336px column painted whether or not it had
    * anything in it: with nothing selected it held one grey line, and the

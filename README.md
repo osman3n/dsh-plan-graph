@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `63/63 tests passed`, 150 checks pressed
+revision was re-measured the same way: `63/63 tests passed`, 151 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5455 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5460 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1217,7 +1217,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 150 checks that click the toolbar
+  boots the same page and drives it through CDP: 151 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1938,6 +1938,12 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   answers the question. `tests/bar-lead.mjs` pins both branches and the
   sentence on each, and its negative control no longer matches the chip's
   markup by a literal string (that string had already drifted once).
+- **A first draft does not print its revision number.** The bar's provenance
+  line said `Enforce · Revision 1` on every brand-new plan, where "1" is the
+  only value it can hold and nothing can act on it. The revision now renders
+  from the second one, so a plan the agent reworked still says which draft it
+  is (`Revision 7`) and a fresh one says only `Enforce`. Measured at 1280 the
+  line goes 94px to 36px on `graph=blank`, and the driver asserts both ends.
 - **No control on the canvas is disabled, and one marked unavailable says why.**
   The class behind the original complaint, a bar of buttons that could not act,
   was fixed surface by surface and nothing held it fixed. The layout check now
@@ -2811,7 +2817,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 63 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 150 controls, each pressed and checked against the host
+npm run clickthrough    # 151 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

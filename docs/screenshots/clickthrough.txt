@@ -1,4 +1,4 @@
-plan-graph click-through — 150 checks
+plan-graph click-through — 151 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -74,6 +74,7 @@ PASS  keyboard · the overflow menu behaves like the menu it claims to be
 PASS  keyboard · the arrows move through the menu, not the graph behind it
 PASS  keyboard · the menu reads in groups, and its stepper clears 24px
 PASS  keyboard · Ctrl+S saves without reaching for the toolbar
+PASS  toolbar · a first draft prints no revision number, and a redraft does
 PASS  layout · nothing selected leaves the canvas the whole window
 PASS  canvas · picking a step the pane would cover moves it into view
 PASS  canvas · Double-clicking a step opens it in the pane
@@ -151,4 +152,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-150/150 passed
+151/151 passed

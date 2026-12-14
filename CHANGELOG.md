@@ -72,6 +72,7 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   between `startNodeId` and `startRoots`.
 
 ### Changed
+- The bar no longer prints "Revision 1" on a plan that has never been revised.
 
 - **The link port answers a press beside it.** A wire drag had to start on a
   12px dot; a transparent 24px disc under it now starts the same drag 10px off

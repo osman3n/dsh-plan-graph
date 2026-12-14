@@ -4737,7 +4737,12 @@ window.__ModuleLoader__.load({
                   t('mode.' + props.mode)
                 )
               : null,
-            h('span', { className: 'pg-bar-rev' }, t('editor.revision', { revision: doc.revision })),
+            /* A plan starts on revision 1, so the first draft saying so is a
+             * number nobody can act on. From the second revision it is the
+             * fact that says the plan was reworked. */
+            doc.revision > 1
+              ? h('span', { className: 'pg-bar-rev' }, t('editor.revision', { revision: doc.revision }))
+              : null,
             dirty ? h('span', { className: 'pg-bar-dirty' }, t('editor.dirty')) : null
           ),
           h('span', { className: 'pg-bar-gap' }),
