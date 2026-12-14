@@ -5569,7 +5569,17 @@ check('layout', 'the bar holds one row on every route and every width', async (c
    * word - a running plan wrapped at 400 and 420 while the review route was
    * still one line at 390. A fixed breakpoint cannot know how wide a chip it is
    * not drawing, so the bar no longer wraps at all and the plan name is what
-   * gives ground. This walks the two shapes at five widths. */
+   * gives ground. This walks the two shapes at five widths.
+   *
+   * Two ways to give the name more room were measured and rejected, so that
+   * the next reader does not spend an afternoon on them. Moving the `Part of
+   * this plan is off screen` chip into the bar, which removed the last 9px it
+   * overlapped a card by, grew the bar from 45 to 79px at 360 because the chip
+   * is the one thing there that cannot shrink. Moving Refresh into the menu
+   * would free 55px, but `the view actions are one cluster and the decisions
+   * are another` pins it left of Keep planning for the reason recorded there,
+   * and a maintenance action earns its space by being one press away. The
+   * name keeps its full text in the title attribute for the same reason. */
   const read = `(function(){
     var bar = document.querySelector('.pg-bar');
     var box = bar.getBoundingClientRect();
