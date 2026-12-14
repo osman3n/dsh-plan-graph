@@ -4759,23 +4759,30 @@ window.__ModuleLoader__.load({
           h(
             'div',
             { className: 'pg-group' },
-            h(
-              'button',
-              {
-                type: 'button',
-                className: 'pg-btn',
-                'data-pg': 'add-node',
-                onClick: addNode,
-                'aria-keyshortcuts': 'N',
-                /* At the ceiling the button says so before it is pressed, and
-                 * still answers a press with the reason. `aria-disabled`
-                 * rather than `disabled`, so the control keeps its place in
-                 * the tab ring and can be asked why. */
-                'aria-disabled': doc.nodes.length >= MAX_NODES ? 'true' : undefined,
-                title: doc.nodes.length >= MAX_NODES ? t('error.PLAN_GRAPH_TOO_MANY_NODES', { count: MAX_NODES }) : undefined
-              },
-              t('action.addNode')
-            ),
+            /* An empty plan already offers this one action in the middle of
+               the canvas, where the person is looking. Measured on the empty
+               route, the bar repeated it 400px up the window, so the plan that
+               has nothing on it showed the same button twice. The bar keeps its
+               copy from the first step on. */
+            doc.nodes.length
+              ? h(
+                  'button',
+                  {
+                    type: 'button',
+                    className: 'pg-btn',
+                    'data-pg': 'add-node',
+                    onClick: addNode,
+                    'aria-keyshortcuts': 'N',
+                    /* At the ceiling the button says so before it is pressed,
+                     * and still answers a press with the reason. `aria-disabled`
+                     * rather than `disabled`, so the control keeps its place in
+                     * the tab ring and can be asked why. */
+                    'aria-disabled': doc.nodes.length >= MAX_NODES ? 'true' : undefined,
+                    title: doc.nodes.length >= MAX_NODES ? t('error.PLAN_GRAPH_TOO_MANY_NODES', { count: MAX_NODES }) : undefined
+                  },
+                  t('action.addNode')
+                )
+              : null,
             /* Delete is not in this row, and the reason is a measurement:
              * gated on a selection it changed the width of a group anchored
              * to the right edge, so selecting a step slid Add step 60px left

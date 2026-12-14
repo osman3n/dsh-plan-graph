@@ -921,6 +921,7 @@ entry as open.
 | 5aw | no control on the canvas is disabled, and one marked unavailable says why | PASS (15 samples over 3 routes x 5 widths: 0 disabled, 1 soft-disabled control carrying its reason) |
 | 5ax | a first draft does not print its revision number | PASS (measured 94px -> 36px at 1280 on graph=blank; the driver asserts both ends) |
 | 5ay | the review band asks for the decision once, and never over an open goal row | PASS (measured ~500px of chrome at 390 on a fresh plan; the new layout check pins all three states) |
+| 5az | an empty plan shows Add step once | PASS (measured at 1280: the bar held 4 controls / 222px with the copy, 3 without; the button the empty note offers is 70px in the middle of the canvas) |
 | 5av | a plan sent back mid-run is not described as one that never started | PASS (the band never read `run.cursor`; every review fixture has `cursor: null`, so only the unit render reaches the state) |
 | 6e | both ceilings refuse out loud, in the bar and in the pane | PASS (`createNodeAt` returned silently at 80 with the button still enabled and no banner; the connection picker vanished at 160) |
 | 6c | three numbers a reader trusts are read back from their source | PASS (the demo's route count was unguarded and this report called itself a status board for a 12-commit tree; both are checks now, each proved red) |

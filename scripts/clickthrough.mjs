@@ -818,17 +818,21 @@ check('canvas', 'the empty canvas offers the one step a person can take', async 
   await ctx.click('[data-pg="delete"]')
   await ctx.sleep(220)
   assertEqual(await ctx.count('.pg-node'), 0, 'the last step did not go')
+  /* The empty note offers `Add step` in the middle of the canvas, and the bar
+   * used to offer it again 400px above: the plan with nothing on it showed the
+   * same button twice. The bar keeps its copy from the first step on. */
+  assertEqual(await ctx.count('[data-pg="add-node"]'), 0, 'the empty plan repeated Add step in the bar')
   assertEqual(await ctx.count('.pg-empty'), 1, 'the empty canvas says nothing')
   const text = await ctx.evaluate(`document.querySelector('.pg-empty').innerText`)
   assert(String(text).indexOf('no steps yet') >= 0,
     `the note does not say the plan is empty: ${JSON.stringify(String(text))}`)
   assertEqual(await ctx.count('[data-pg="empty-add"]'), 1, 'the empty canvas offers no button')
-  /* Reachable without a mouse. On an empty plan the button is the eighth stop
-   * of the ring, after the framing fields and the bar, so a lap of eleven Tabs
-   * has to pass through it. */
+  /* Reachable without a mouse. On an empty plan the button is the seventh stop
+   * of the ring, after the framing fields and the bar, so a lap of ten Tabs has
+   * to pass through it. */
   await ctx.evaluate(`document.querySelector('.pg-root').focus()`)
   const ring = []
-  for (let i = 0; i < 11; i += 1) {
+  for (let i = 0; i < 10; i += 1) {
     await ctx.key('Tab')
     ring.push(await ctx.evaluate(`(document.activeElement && document.activeElement.getAttribute('data-pg')) || document.activeElement.tagName`))
   }
@@ -837,6 +841,7 @@ check('canvas', 'the empty canvas offers the one step a person can take', async 
   await ctx.sleep(240)
   assertEqual(await ctx.count('.pg-empty'), 0, 'the button left the note on screen')
   assertEqual(await ctx.count('.pg-node'), 1, 'the button did not put a step on the canvas')
+  assertEqual(await ctx.count('[data-pg="add-node"]'), 1, 'the bar lost Add step once a step existed')
   /* And the step it made is a real step, not a node-shaped div: Save runs the
    * validator over it and the refusal names what the step is missing. */
   await ctx.click('[data-pg="save"]')

@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5466 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5473 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1956,6 +1956,13 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   layout check pins those three states, and the older check that asserted the
   decision arrived with the typed goal was rewritten to the new intent rather
   than deleted.
+- **The empty plan shows `Add step` once.** With the last step deleted the note
+  in the middle of the canvas offers the one action left, and the bar offered it
+  again 400px above — measured at 1280, the bar held four controls including a
+  70px copy of the very button the canvas was showing. The bar keeps its copy
+  from the first step on, so the empty state reads `⋯` `Refresh` `Save` and the
+  button it means sits where the person is looking. A lap of ten Tabs still
+  passes through it.
 - **No control on the canvas is disabled, and one marked unavailable says why.**
   The class behind the original complaint, a bar of buttons that could not act,
   was fixed surface by surface and nothing held it fixed. The layout check now

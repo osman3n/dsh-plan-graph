@@ -77,6 +77,8 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - The review band waits for the goal row to close before it offers a decision, so
   `Done` and `Approve` are never two ways to finish on one screen.
 
+- An empty plan shows `Add step` once: the bar's copy waits for the first step.
+
 - **The link port answers a press beside it.** A wire drag had to start on a
   12px dot; a transparent 24px disc under it now starts the same drag 10px off
   centre, measured with `elementFromPoint` (17px -> 25px of screen at the
