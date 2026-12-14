@@ -118,6 +118,7 @@ window.__ModuleLoader__.load({
       'action.openPlanner': 'Plan graph',
 
       'card.nodeCount': '{count} steps',
+      'card.nodeCountOne': '{count} step',
 
       'editor.title': 'Plan graph',
       'editor.edgeInspector': 'Connection details',
@@ -149,7 +150,11 @@ window.__ModuleLoader__.load({
       'editor.note': "Note",
       'editor.label': 'Label',
       'editor.revision': 'Revision {revision}',
-      'editor.nodeCount': '{nodes} steps, {edges} connections',
+      'editor.stepCount': '{count} steps',
+      'editor.stepCountOne': '{count} step',
+      'editor.connectionCount': '{count} connections',
+      'editor.connectionCountOne': '{count} connection',
+      'editor.countPair': '{steps}, {edges}',
       'editor.addHere': 'Add a step here',
       'editor.changeKind': 'Change this step',
       'editor.emptyGraph': 'This plan has no steps yet. Use Add step to start one.',
@@ -338,6 +343,7 @@ window.__ModuleLoader__.load({
       'action.openPlanner': '计划图',
 
       'card.nodeCount': '{count} 个步骤',
+      'card.nodeCountOne': '{count} 个步骤',
 
       'editor.title': '计划图',
       'editor.edgeInspector': '连接详情',
@@ -369,7 +375,11 @@ window.__ModuleLoader__.load({
       'editor.note': "备注",
       'editor.label': '标签',
       'editor.revision': '修订 {revision}',
-      'editor.nodeCount': '{nodes} 个步骤、{edges} 条连接',
+      'editor.stepCount': '{count} 个步骤',
+      'editor.stepCountOne': '{count} 个步骤',
+      'editor.connectionCount': '{count} 条连接',
+      'editor.connectionCountOne': '{count} 条连接',
+      'editor.countPair': '{steps}、{edges}',
       'editor.addHere': '在这里加一步',
       'editor.changeKind': '改成别的步骤',
       'editor.emptyGraph': '这张图还没有步骤。用「添加步骤」开始。',

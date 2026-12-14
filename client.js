@@ -747,6 +747,12 @@ window.__ModuleLoader__.load({
               const revision = num(graph && graph.revision);
               const nodes = num(graph && graph.nodeCount);
               const edges = num(graph && graph.edgeCount);
+              /* One step is "1 step", not "1 steps". The dictionary carries the
+               * singular beside the plural and the count picks between them;
+               * the separator is the pair's own string so a language that does
+               * not join counts with a comma can say so there. */
+              const stepLabel = t(nodes === 1 ? 'editor.stepCountOne' : 'editor.stepCount', { count: nodes });
+              const edgeLabel = t(edges === 1 ? 'editor.connectionCountOne' : 'editor.connectionCount', { count: edges });
               return h(
                 'div',
                 { key: id || 'graph-' + index, className: 'pgx-row' },
@@ -766,7 +772,7 @@ window.__ModuleLoader__.load({
                     { className: 'pgx-row-sub' },
                     t('editor.revision', { revision: revision }) +
                       ' · ' +
-                      t('editor.nodeCount', { nodes: nodes, edges: edges })
+                      t('editor.countPair', { steps: stepLabel, edges: edgeLabel })
                   )
                 ),
                 h(Chip, { status: str(graph && graph.lastStatus) }),

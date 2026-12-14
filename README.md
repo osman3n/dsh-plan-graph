@@ -643,13 +643,13 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2205 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.js` | 2211 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
 | `client.canvas.js` | 5491 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
-| `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.surfaces.js` | 1248 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
+| `client.locale.js` | 494 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 194 each, in 193 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 199 each, in 198 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -1349,6 +1349,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   text field, and Escape in a field is defined to leave the field rather than
   close the editor. The check now pins both behaviours explicitly instead of
   depending on wherever the DOM happened to leave focus.
+
+- **A one-step plan says "1 step", not "1 steps".** Every count in the interface
+  was one plural template with no singular form: `editor.nodeCount` with
+  `{nodes: 1, edges: 0}` printed `1 steps, 0 connections`, and the turn card's
+  `card.nodeCount` printed `1 steps`. A plan of one step is a normal plan — the
+  overlay's list and the card's progress line both show it — so the dictionary
+  now carries both forms for each count. The list renders each side on its own
+  (`editor.stepCount` / `editor.stepCountOne`, `editor.connectionCount` /
+  `editor.connectionCountOne`, joined by `editor.countPair`), and the card picks
+  `card.nodeCountOne` when there is one step. Pinned in `tests/client.mjs`
+  (`a plan with one step is listed as one step, not "1 steps"`, whose lookahead
+  also rejects `1 connections`) and `tests/turn-card.mjs`. Forcing the plural
+  again fails the first with `still says 1 steps` and the second with
+  `Graphy Planner Submitted a plan graph g1 1 steps Open`.
 
 - **The legend's key line breaks between pairs, never inside one.** It is one
   sentence rendered at 11px inside a 240px panel: `n add · Enter open · Del

@@ -292,6 +292,17 @@ check('it says the run advanced', /advanced/i.test(flat(painted)), flat(painted)
 check('it names the node the run reached', /Moved to b/.test(flat(painted)), flat(painted).slice(0, 160))
 check('it shows the progress that came with the record', /1 \/ 3/.test(flat(painted)), flat(painted).slice(0, 160))
 
+/* One step is "1 step". The card's whole-step count is the first thing a
+ * submitted plan says about its size, and it read "1 steps". */
+const oneStepPaint = card.Component({
+  turn: turnLocation({ kind: 'submitted', graphId: 'g1', node: '', done: -1, total: 1 }),
+  seq: 3,
+  sessionId: 's1',
+  openFile() {},
+})
+check('a plan of one step says one step, not "1 steps"',
+  /\b1 step\b/.test(flat(oneStepPaint)) && !/1 steps/.test(flat(oneStepPaint)), flat(oneStepPaint).slice(0, 160))
+
 const gatedPaint = card.Component({
   turn: turnLocation({ kind: 'gated', graphId: 'g1', node: 'Approve the plan', done: 2, total: 3 }),
   seq: 3,

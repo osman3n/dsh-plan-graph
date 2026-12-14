@@ -930,6 +930,53 @@ if (typeof readyHtml === 'string' && readyHtml.indexOf('pg-root') >= 0) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 5a. the index list counts one step as one step                       */
+/* ------------------------------------------------------------------ */
+
+/* The list is the first screen of the overlay, and its subtitle was a single
+ * plural template: a plan with one step read "1 steps" and a plan with one
+ * connection "1 connections". The stub answers with those two exact shapes so
+ * the rendered row is what gets checked, not the dictionary. */
+if (handle) {
+  const savedList = remoteMethods.list
+  const savedState = remoteMethods.state
+  remoteMethods.state = () => Promise.resolve({ ok: true, value: { ok: true, message: 'Nothing attached.', attached: false, status: 'idle', mode: 'enforce', revision: 0, nodeCount: 0 } })
+  remoteMethods.list = () => Promise.resolve({
+    ok: true,
+    value: {
+      ok: true,
+      message: '2 graph(s).',
+      dir: '/repo/.dsh/plan-graph',
+      graphs: [
+        { id: 'only-a-start', title: 'Only a start', revision: 1, nodeCount: 1, edgeCount: 0 },
+        { id: 'one-wire', title: 'Two steps', revision: 2, nodeCount: 2, edgeCount: 1 }
+      ]
+    }
+  })
+  handle.value.open(null)
+  let indexHtml = ''
+  try {
+    render(React.createElement(Overlay, { sessionId: 'sess-1' }))
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    indexHtml = render(React.createElement(Overlay, { sessionId: 'sess-1' }))
+  } catch (error) {
+    failures.push('the index threw: ' + error.stack.split('\n').slice(0, 4).join(' | '))
+  }
+  check('a plan with one step is listed as one step, not "1 steps"',
+    indexHtml.indexOf('1 step, 0 connections') >= 0, indexHtml.indexOf('1 steps') >= 0 ? 'still says 1 steps' : indexHtml.slice(0, 200))
+  /* A plain substring check would pass on "1 connections" too, because the
+   * plural starts with the singular — the lookahead is the check. */
+  check('a plan with one connection is listed as one connection',
+    /2 steps, 1 connection(?!s)/.test(indexHtml),
+    indexHtml.indexOf('1 connections') >= 0 ? 'still says 1 connections' : indexHtml.slice(0, 200))
+  check('the list no longer prints either plural after a one',
+    indexHtml.indexOf(' 1 steps') < 0 && indexHtml.indexOf(' 1 connections') < 0 && indexHtml.length > 0,
+    indexHtml.slice(0, 200))
+  remoteMethods.list = savedList
+  remoteMethods.state = savedState
+}
+
+/* ------------------------------------------------------------------ */
 /* 5b. the same editor, inline, as a conversation view tab              */
 /* ------------------------------------------------------------------ */
 

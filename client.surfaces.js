@@ -141,6 +141,7 @@ window.__ModuleLoader__.load({
       'mode.enforce': 'Enforce',
       'mode.advisory': 'Advisory',
       'card.nodeCount': '{count} steps',
+      'card.nodeCountOne': '{count} step',
       'action.approve': 'Approve',
       'action.keepPlanning': 'Keep planning',
       'action.releaseGate': 'Continue the run',
@@ -1009,7 +1010,7 @@ window.__ModuleLoader__.load({
     /** `Done 3 / 7` — the digits are data, the words come from the dictionary. */
     function progressText(t, done, total) {
       if (done < 0 && total < 0) return '';
-      if (done < 0) return t('card.nodeCount', { count: total });
+      if (done < 0) return t(total === 1 ? 'card.nodeCountOne' : 'card.nodeCount', { count: total });
       if (total < 0) return t('nodeState.done') + ' ' + done;
       return t('nodeState.done') + ' ' + done + ' / ' + total;
     }

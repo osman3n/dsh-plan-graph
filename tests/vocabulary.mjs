@@ -111,14 +111,14 @@ check(
 )
 check(
   'the wire count and the wire inspector use one word for one thing',
-  /\bconnections?\b/i.test(en['editor.nodeCount']) && /\bconnections?\b/i.test(en['editor.edgeInspector']),
-  en['editor.nodeCount'] + ' / ' + en['editor.edgeInspector']
+  /\bconnections?\b/i.test(en['editor.connectionCount']) && /\bconnections?\b/i.test(en['editor.edgeInspector']),
+  en['editor.connectionCount'] + ' / ' + en['editor.edgeInspector']
 )
 check(
   'the Chinese table carries the same two words',
   /步骤/.test(zh['action.addNode']) && /步骤|这一步/.test(zh['editor.editInstruction']) &&
-    /连接/.test(zh['editor.edgeInspector']) && /连接/.test(zh['editor.nodeCount']),
-  zh['action.addNode'] + ' / ' + zh['editor.editInstruction'] + ' / ' + zh['editor.nodeCount']
+    /连接/.test(zh['editor.edgeInspector']) && /连接/.test(zh['editor.connectionCount']),
+  zh['action.addNode'] + ' / ' + zh['editor.editInstruction'] + ' / ' + zh['editor.connectionCount']
 )
 /* The keyboard sentence is the one string that lists the whole editor, so it is
  * the one most likely to slip back to the old word. */

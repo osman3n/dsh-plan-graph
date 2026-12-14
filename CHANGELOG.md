@@ -361,6 +361,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Fixed
 
+- Counts had no singular form. A plan with one step listed `1 steps, 0
+  connections` in the overlay and `1 steps` on the turn card. Each count now
+  picks a singular key when it is one (`editor.stepCountOne`,
+  `editor.connectionCountOne`, `card.nodeCountOne`).
+
 - The legend's shortcut line broke inside a chord: at 1280px one line ended
   `+ −` and the next began `zoom`. Each pair is its own nowrap chip now, so the
   line can only break between pairs.
