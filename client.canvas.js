@@ -83,7 +83,6 @@ window.__ModuleLoader__.load({
     /* One query, two places: the sheet's CSS and the pan-into-view effect that
      * must not run under it. They were separate strings once, and the effect
      * kept panning a card into a sliver that a phone does not have. */
-    const SHEET_QUERY = '(max-width:560px),(max-width:960px) and (max-height:830px)';
     const NODE_KINDS = ['task', 'check', 'decide', 'delegate', 'human'];
     const EDGE_KINDS = ['always', 'success', 'failure', 'predicate', 'option'];
     const MIN = -20000;
@@ -1633,19 +1632,30 @@ window.__ModuleLoader__.load({
        * in": at 900x900 the split still fits the pane without scrolling and
        * stays exactly as it was. */
       '@media (max-width:560px),(max-width:960px) and (max-height:830px){',
-      '.pg-body{position:relative}',
-      /* Full height on purpose. The obvious repair — let the sheet end where its
-       * content ends and fit the plan into the strip underneath — was built and
-       * measured at 390x844: the content is 409px of a 676px body, so the strip
-       * is 267px and the plan fits it. It is not shippable in that shape,
-       * because the canvas behind the sheet is `inert` (see SHEET_QUERY): a
-       * strip that is only half covered leaves controls on screen that a
-       * keyboard cannot reach — the exact trap the inert rule exists to remove.
-       * Half-covered is worse than covered. A pushed-down canvas (both visible,
-       * nothing inert) is the coherent version, and that is a layout change, not
-       * a height change: the sheet stops being an overlay at all. */
-      '.pg-side{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;',
-      'max-height:none;border-left:0;z-index:6}',
+      /* The step, above the plan, not on top of it. This used to be an overlay:
+       * the sheet took the whole body, so at 390x844 a 409px step hid all
+       * 676px of canvas — 267px of the sheet was empty background, and the
+       * plan underneath was invisible and `inert` so the keyboard could not
+       * wander into it either. Letting the sheet end at its content and fit the
+       * plan into the strip was built and measured, and could not ship: a
+       * half-covered canvas leaves controls visible that `inert` forbids the
+       * keyboard to reach. So the sheet stops being an overlay. It is a sibling
+       * that takes what its content needs (capped so the canvas keeps 120px),
+       * the canvas keeps the rest, nothing is covered, nothing is inert, and
+       * the existing pan-the-selected-card effect now has a real strip to pan
+       * into because the viewport is that strip. */
+      '.pg-body{flex-direction:column}',
+      '.pg-side{order:-1;flex:0 0 auto;width:auto;max-height:calc(100% - 120px);',
+      'border-left:0;border-bottom:0.5px solid var(--dsw-alias-border-l1)}',
+      '.pg-viewport{flex:1 1 auto;min-height:120px}',
+      /* The legend moves out of the plan's way in this layout. It parks in the
+       * bottom-right corner of the canvas, and the strip under the sheet is
+       * short: measured at 390x844 after the sheet stopped covering, the
+       * selected card landed at 747..820 and the folded pill sat at 790..830 on
+       * top of it. The `Part of this plan is off screen` chip already moves to
+       * the top-left here for the same reason, so the pill takes the top-right
+       * and the two share the row the plan does not use. */
+      '.pg-legend,.pg-legend-tab{top:8px;bottom:auto;right:10px}',
       /* A 900px-wide sheet would set a paragraph 900px wide, which is 130
        * characters on one line: the text keeps a column and the sheet keeps
        * the rest. */
@@ -2143,30 +2153,6 @@ window.__ModuleLoader__.load({
        * not worth a storage key, and a folded default is the one that gives
        * the plan its room back. */
       const [legendOpen, setLegendOpen] = useState(false);
-      /* Whether the pane is a sheet that covers the canvas rather than a strip
-       * beside it. The same SHEET_QUERY the CSS uses, read in JS so the canvas
-       * can be taken out of the page while something else is drawn on top of
-       * it. Measured before this existed, at 900x800 with a step open: sixteen
-       * Tab presses stopped three times on controls the sheet was covering —
-       * `clipped` at y=766, `legend-grip` and `legend-toggle` at y=715, all
-       * three reporting `.pg-side` as the element at their own centre. A
-       * keyboard had three presses of evidence that focus had vanished before
-       * it reached the pane's own close button. */
-      const [sheetCovers, setSheetCovers] = useState(false);
-      useEffect(() => {
-        const readSheet = () => {
-          setSheetCovers(!!(window.matchMedia && window.matchMedia(SHEET_QUERY).matches));
-        };
-        readSheet();
-        if (typeof window.addEventListener === 'function') {
-          window.addEventListener('resize', readSheet);
-        }
-        return () => {
-          if (typeof window.removeEventListener === 'function') {
-            window.removeEventListener('resize', readSheet);
-          }
-        };
-      }, []);
       /* The framing is committed on blur, like every other text field here, so
        * one sentence is one undo step. While it is being typed it lives here;
        * once committed it lives in `doc.meta` like any other plan data. */
@@ -2752,10 +2738,13 @@ window.__ModuleLoader__.load({
       useEffect(() => {
         const viewport = viewportRef.current;
         if (!viewport) return;
-        /* A phone puts the sheet over the canvas rather than beside it (see the
-         * 560 media query), so there is no sliver to pan a card into: moving the
-         * plan would only change what is waiting underneath. */
-        if (window.matchMedia && window.matchMedia(SHEET_QUERY).matches) return;
+        /* The stacked layout puts the sheet ABOVE the canvas instead of beside
+         * it, so the viewport box this effect reads is already just the strip
+         * the plan is allowed to use — the same arithmetic that clears a
+         * sidebar on a laptop clears a sheet on a phone. It used to bail here
+         * because the sheet covered the canvas and there was no strip to pan
+         * into; there is one now, and the card a person picked is the one thing
+         * that should not be hidden. */
         if (sel.kind !== 'node' || !sel.primary) return;
         const node = docRef.current.nodes.filter((item) => item.id === sel.primary)[0];
         if (!node) return;
@@ -4340,14 +4329,12 @@ window.__ModuleLoader__.load({
         {
           className: 'pg-root',
           ref: rootRef,
-          /* The canvas root is one focus stop and its shortcuts live on it, but
-           * while a sheet covers the canvas there is nothing to see where the
-           * caret would land: measured at 900x800 after `.pg-viewport` went
-           * `inert`, the lap still stopped on the 800px-tall root, whose centre
-           * sits under the pane. -1 skips it for that state only; key events
-           * from inside the pane still bubble through the root, so Ctrl+Z and
-           * Escape are unaffected. */
-          tabIndex: sheetCovers && (selectionNode || selectionEdge) ? -1 : 0,
+          /* The canvas root is one focus stop and its shortcuts live on it.
+           * It used to drop to -1 while a sheet covered it, because a caret
+           * with nothing to see under it is worse than no stop at all; the
+           * sheet no longer covers anything (it is a sibling above the canvas),
+           * so the root is always tabbable and the shortcuts always reachable. */
+          tabIndex: 0,
           role: 'group',
           'aria-label': t('editor.canvas'),
           'aria-activedescendant': activeId || undefined,
@@ -5002,14 +4989,6 @@ window.__ModuleLoader__.load({
             {
               className: cx('pg-viewport', panning && 'is-panning'),
               ref: viewportRef,
-              /* Covered by the sheet means out of the page: `inert` takes the
-               * whole canvas out of the tab order and out of the accessibility
-               * tree while the step is drawn over it, and puts it back the
-               * moment the sheet closes. It is set only when the sheet is
-               * really covering (the same query as the CSS) and there is a
-               * step open to cover it with, so the split at 820x900 keeps
-               * every control reachable. */
-              inert: sheetCovers && (selectionNode || selectionEdge) ? '' : undefined,
               onPointerDown: onBackgroundPointerDown,
               onContextMenu: onContextMenu
             },

@@ -2522,72 +2522,79 @@ check('keyboard', 'a press that reveals a field puts the caret in it', async (ct
   assertEqual(afterShow, 'legend-toggle', `bringing the legend back left the caret on ${JSON.stringify(afterShow)}`)
 })
 
-check('keyboard', 'the sheet takes the canvas out of focus, and only while it covers it', async (ctx) => {
-  /* A sheet drawn over the canvas leaves the canvas in the page. Measured at
-   * 900x800 with a step open, sixteen Tab presses stopped three times on
-   * controls the sheet was covering — `clipped` at y=766, `legend-grip` and
-   * `legend-toggle` at y=715, each one reporting `.pg-side` as the element at
-   * its own centre — and then once on the 800px canvas root, whose centre sits
-   * under the pane. Four presses of evidence that focus had vanished, before
-   * the pane's own close button was ever reached.
+check('keyboard', 'the stacked sheet sits above the canvas instead of over it', async (ctx) => {
+  /* This surface used to be an overlay: on a phone the sheet took the whole
+   * body and the canvas behind it was `inert`, because a caret with nothing to
+   * see under it is a lie. Measured at 390x844 before the change: a 409px step
+   * covered all 676px of canvas, 267px of the sheet was empty background, and
+   * the plan was invisible and untabbable at the same time.
    *
-   * The canvas is now `inert` and the root drops to tabindex -1 exactly while
-   * the sheet covers it, so the lap runs toolbar -> step. In the split at
-   * 820x900 nothing is covered and every one of those stops is reachable
-   * again, which is the half of the rule that keeps the fix from being a
-   * blanket removal. */
-  const DESCRIBE = `(function(){
-    var el = document.activeElement;
-    if (!el || el === document.body) return { el: 'BODY', covered: false, inViewport: false };
-    var r = el.getBoundingClientRect();
-    var cx = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1);
-    var cy = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1);
-    var hit = document.elementFromPoint(cx, cy);
+   * The two coherent shapes were "cover everything" and "cover nothing"; the
+   * half-covered strip that looked obvious in a screenshot was measured and
+   * rejected, because it leaves controls visible that `inert` forbids the
+   * keyboard to reach. So the sheet became a sibling: it takes what its content
+   * needs (capped so the canvas keeps 120px), the canvas keeps the rest, and
+   * neither is ever inert.
+   *
+   * This check holds the layout to that promise at both stacked sizes and
+   * proves the canvas is still a live tab stop after the change. */
+  const geometry = `(function(){
+    var vp = document.querySelector('.pg-viewport');
+    var side = document.querySelector('.pg-side');
+    var card = document.querySelector('.pg-node[aria-selected="true"]');
+    var vb = vp.getBoundingClientRect();
+    var sb = side.getBoundingClientRect();
+    var cb = card ? card.getBoundingClientRect() : null;
     return {
-      el: (el.getAttribute('data-pg') || el.className || el.tagName) + '',
-      covered: !!(hit && hit !== el && !el.contains(hit)),
-      inViewport: !!(el.closest && el.closest('.pg-viewport'))
+      viewport: Math.round(vb.height),
+      sheet: Math.round(sb.height),
+      share: Math.max(0, Math.min(vb.bottom, sb.bottom) - Math.max(vb.top, sb.top)),
+      inert: vp.hasAttribute('inert'),
+      tabindex: document.querySelector('.pg-root').getAttribute('tabindex'),
+      cardInside: cb ? (cb.left >= vb.left - 1 && cb.right <= vb.right + 1 &&
+        cb.top >= vb.top - 1 && cb.bottom <= vb.bottom + 1) : null
     };
   })()`
-  const lap = async (n) => {
-    const stops = []
-    for (let i = 0; i < n; i += 1) {
-      await ctx.key('Tab')
-      stops.push(await ctx.evaluate(DESCRIBE))
-    }
-    return stops
-  }
-  const dom = async () => (await ctx.evaluate(`(function(){
-    var vp = document.querySelector('.pg-viewport');
-    var root = document.querySelector('.pg-root');
-    return { inert: vp ? vp.hasAttribute('inert') : false,
-             tabindex: root ? root.getAttribute('tabindex') : null };
-  })()`))
 
   await ctx.open('view=node&graph=release-gate-review&node=brief')
   await ctx.resize(900, 800)
   await ctx.click('.pg-node[data-node-id="brief"]')
   await ctx.sleep(240)
-  const sheetDom = await dom()
-  assert(sheetDom.inert, 'the covered canvas is still in the page')
-  assert(sheetDom.tabindex === '-1', `the canvas root is still tabbable (${sheetDom.tabindex})`)
-  await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
-  const sheetStops = await lap(14)
-  const covered = sheetStops.filter((stop) => stop.covered)
-  assert(covered.length === 0,
-    `the lap stops on ${covered.length} covered control(s): ${covered.map((s) => s.el).join(', ')}`)
-  assert(sheetStops.some((stop) => /pane-close|TEXTAREA/.test(stop.el)),
-    'the lap never reaches the sheet it is standing under')
+  const sheet = await ctx.evaluate(geometry)
+  assert(sheet.viewport >= 120, `the canvas got ${sheet.viewport}px, less than the 120px floor`)
+  assert(sheet.share === 0, `the sheet still covers ${Math.round(sheet.share)}px of the canvas`)
+  assert(!sheet.inert, 'the canvas is inert with nothing over it')
+  assert(sheet.tabindex === '0', `the canvas root is not tabbable (${sheet.tabindex})`)
+  assert(sheet.cardInside !== false, 'the step the sheet describes is outside the canvas strip')
 
-  await ctx.resize(820, 900)
-  await ctx.sleep(220)
-  const splitDom = await dom()
-  assert(!splitDom.inert, 'the split canvas is inert with nothing over it')
-  assert(splitDom.tabindex === '0', `in the split the canvas root is not tabbable (${splitDom.tabindex})`)
+  const DESCRIBE = `(function(){
+    var el = document.activeElement;
+    if (!el || el === document.body) return { el: 'BODY', inViewport: false };
+    return { el: (el.getAttribute('data-pg') || el.className || el.tagName) + '',
+             inViewport: !!(el.closest && el.closest('.pg-viewport')) };
+  })()`
+  const lap = async (n) => {
+    const list = []
+    for (let i = 0; i < n; i += 1) {
+      await ctx.key('Tab')
+      list.push(await ctx.evaluate(DESCRIBE))
+    }
+    return list
+  }
   await ctx.evaluate(`document.querySelector('.pg-root').focus(); 'ok'`)
-  const splitStops = await lap(12)
-  assert(splitStops.some((stop) => stop.inViewport),
-    `in the split no lap stop reaches the canvas (${splitStops.map((s) => s.el).join(', ')})`)
+  const stops = await lap(14)
+  assert(stops.some((stop) => /pane-close|TEXTAREA/.test(stop.el)),
+    'the lap never reaches the sheet')
+  assert(stops.some((stop) => stop.inViewport),
+    `the lap never reaches the canvas (${stops.map((s) => s.el).join(', ')})`)
+
+  await ctx.resize(390, 844)
+  await ctx.sleep(220)
+  const phone = await ctx.evaluate(geometry)
+  assert(phone.viewport >= 120, `at 390 the canvas got ${phone.viewport}px`)
+  assert(phone.share === 0, `at 390 the sheet covers ${Math.round(phone.share)}px of the canvas`)
+  assert(!phone.inert, 'at 390 the canvas is inert with nothing over it')
+  assert(phone.cardInside !== false, 'at 390 the card is outside the canvas strip')
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
@@ -4925,14 +4932,14 @@ check('layout', 'a stacked pane is capped by the canvas floor, not by a fraction
 
 check('layout', 'the height the split starts at still leaves a canvas worth having', async (ctx) => {
   /* A breakpoint is a cliff by construction, so the only question worth a
-   * check is whether both sides of the cliff are usable. Swept at 820x900,
-   * 900x830, 900x831, 960x900 and 961x900 across seven routes, the only row
-   * that changed shape was this seam: at 830 the sheet covers the canvas and
-   * the viewport keeps its full 605px behind it, at 831 the stacked split
-   * leaves the canvas 199px and the pane 407. Both are honest — a 199px strip
-   * still shows the plan and the step is complete — so the numbers are pinned
-   * instead of the code being rebalanced. Lowering the band to 800 turns the
-   * 830 row into a split and this check reports it. */
+   * check is whether both sides of the cliff are usable. Below 960 wide and
+   * 830 tall the pane is stacked above the canvas; one pixel taller and it is
+   * a column beside it. Both shapes are honest, so the numbers are pinned
+   * instead of the code being rebalanced: on the stacked side the canvas keeps
+   * its 120px floor and the pane sits entirely above it; one pixel taller and
+   * the old stacked split returns, canvas above and pane below, which keeps
+   * 190px. Lowering the band turns the 830 row into that split and this check
+   * reports it. */
   await ctx.open('view=node&graph=release-gate-review&node=brief')
   const seam = async () => (await ctx.evaluate(`(function(){
     var side = document.querySelector('.pg-side');
@@ -4942,23 +4949,25 @@ check('layout', 'the height the split starts at still leaves a canvas worth havi
       view: Math.round(view.height),
       side: Math.round(box.height),
       pos: getComputedStyle(side).position,
-      covers: box.top <= view.top + 1 && box.height >= view.height - 1,
-      stacked: box.top >= view.bottom - 1,
+      above: box.bottom <= view.top + 1,
+      below: box.top >= view.bottom - 1,
       hscroll: document.documentElement.scrollWidth - window.innerWidth
     };
   })()`))
   await ctx.resize(900, 830)
   await ctx.click('.pg-node[data-node-id="brief"]')
-  await ctx.sleep(220)
-  const sheet = await seam()
-  assert(sheet.pos === 'absolute' && sheet.covers, `at 900x830 the pane is ${sheet.pos}, not a sheet over the canvas`)
-  assert(sheet.hscroll === 0, `at 900x830 the page scrolls ${sheet.hscroll}px sideways`)
+  await ctx.sleep(240)
+  const stacked = await seam()
+  assert(stacked.pos === 'static' && stacked.above, `at 900x830 the pane is ${stacked.pos} beside the canvas, not above it`)
+  assert(stacked.view >= 120, `at 900x830 the canvas is only ${stacked.view}px tall`)
+  assert(stacked.hscroll === 0, `at 900x830 the page scrolls ${stacked.hscroll}px sideways`)
 
   await ctx.resize(900, 831)
-  const split = await seam()
-  assert(split.stacked, 'at 900x831 the pane is not under the canvas')
-  assert(split.view >= 190, `at 900x831 the canvas is only ${split.view}px tall`)
-  assert(split.hscroll === 0, `at 900x831 the page scrolls ${split.hscroll}px sideways`)
+  await ctx.sleep(240)
+  const column = await seam()
+  assert(column.below, 'at 900x831 the pane is not under the canvas')
+  assert(column.view >= 190, `at 900x831 the canvas is only ${column.view}px tall`)
+  assert(column.hscroll === 0, `at 900x831 the page scrolls ${column.hscroll}px sideways`)
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
@@ -5000,37 +5009,44 @@ check('layout', 'a phone-sized window still renders a usable editor', async (ctx
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
-check('layout', 'a phone shows one surface at a time, and the canvas keeps its height', async (ctx) => {
-  /* Below 960 the pane stacked under the canvas, and below 560 the split was
-   * useless: measured at 390 on the step route, the canvas kept 166px and the
-   * pane took 252px with a scrollbar of its own inside it — a peek of a plan
-   * above a peephole of a step. A phone now gets the sheet over the body: the
-   * canvas keeps its full height behind it, and the step gets that height. */
+check('layout', 'a phone shows the step above the canvas, and neither is inert', async (ctx) => {
+  /* Below 560 the pane used to be a sheet over the whole body, and the canvas
+   * behind it was `inert`: measured at 390x844 a 409px step covered all 676px
+   * of canvas and 267px of the sheet was empty background. A half-covered strip
+   * was measured and rejected too - it would leave controls visible that the
+   * keyboard cannot reach. The shipped shape is a sibling: the step takes what
+   * its content needs, capped so the canvas keeps 120px, and both stay live. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
   await ctx.resize(390, 844)
   const heightOf = async () => (await ctx.box('.pg-viewport')).height
   const before = await heightOf()
+  assert(before >= 300, `at 390 the canvas starts at only ${before}px`)
   await ctx.click('.pg-node[data-node-id="brief"]')
-  await ctx.sleep(220)
+  await ctx.sleep(240)
   assertEqual(await ctx.count('.pg-side'), 1, 'picking a step on a phone opened no pane')
-  const sheet = await ctx.evaluate(`(function(){
-    var view = document.querySelector('.pg-viewport').getBoundingClientRect();
-    var side = document.querySelector('.pg-side').getBoundingClientRect();
+  const shape = await ctx.evaluate(`(function(){
+    var view = document.querySelector('.pg-viewport');
+    var side = document.querySelector('.pg-side');
+    var v = view.getBoundingClientRect();
+    var s2 = side.getBoundingClientRect();
     var root = document.querySelector('.pg-root');
     return {
-      view: { top: Math.round(view.top), height: Math.round(view.height) },
-      side: { top: Math.round(side.top), height: Math.round(side.height) },
+      view: { top: Math.round(v.top), height: Math.round(v.height) },
+      side: { top: Math.round(s2.top), height: Math.round(s2.height), bottom: Math.round(s2.bottom) },
+      share: Math.max(0, Math.min(v.bottom, s2.bottom) - Math.max(v.top, s2.top)),
+      inert: view.hasAttribute('inert'),
       overflowX: root.scrollWidth - root.clientWidth
     };
   })()`)
-  assertEqual(await heightOf(), before, 'opening the sheet shrank the canvas instead of covering it')
-  assert(sheet.side.top <= sheet.view.top + 1, `the sheet starts at ${sheet.side.top}, the canvas at ${sheet.view.top}`)
-  assert(sheet.side.height >= sheet.view.height - 1,
-    `the sheet is ${sheet.side.height}px tall over a ${sheet.view.height}px canvas`)
-  assert(sheet.overflowX <= 2, `the sheet overflows sideways by ${sheet.overflowX}px`)
+  assertEqual(shape.share, 0, `the step covers ${Math.round(shape.share)}px of the canvas`)
+  assert(shape.side.height < before, 'the step did not take room from the layout at all')
+  assert(shape.view.height >= 120, `the canvas kept only ${shape.view.height}px under the step`)
+  assert(shape.side.bottom <= shape.view.top + 1, 'the step is not above the canvas')
+  assert(!shape.inert, 'the canvas is inert with nothing over it')
+  assert(shape.overflowX <= 2, `the step overflows sideways by ${shape.overflowX}px`)
   await ctx.click('[data-pg="pane-close"]')
   await ctx.sleep(200)
-  assertEqual(await ctx.count('.pg-side'), 0, 'the sheet has no way out on a phone')
+  assertEqual(await ctx.count('.pg-side'), 0, 'the step has no way out on a phone')
   await ctx.resize(VIEWPORT.width, VIEWPORT.height)
 })
 
@@ -5506,7 +5522,9 @@ check('layout', 'a stacked step pane shows the whole step, not a peephole of it'
    * of it: measured at 449x700 the split gave the pane 169px of a 434px sheet,
    * the instruction box started at 661 and ended at 740, so the one field the
    * pane exists for was under the fold and the sheet opened on its own title.
-   * It is a sheet over the body below 560 now, and the whole step fits. */
+   * It is a sibling above the canvas now, tall enough for the whole step (its
+   * own scroll appears when the content genuinely needs more), and the canvas
+   * keeps its floor. */
   await ctx.open('view=node&graph=release-gate-review&node=brief')
   await ctx.resize(449, 700)
   await ctx.sleep(180)
@@ -5525,16 +5543,16 @@ check('layout', 'a stacked step pane shows the whole step, not a peephole of it'
       boxBottom: Math.round(r.bottom),
       paneBottom: Math.round(box.bottom),
       inView: r.bottom <= Math.min(box.bottom, window.innerHeight) + 1 && r.height > 20,
-      covers: Math.abs(box.top - view.top) <= 1,
+      above: box.bottom <= view.top + 1,
       viewport: Math.round(view.height)
     };
   })()`)
   assertEqual(m.direction, 'column', 'the pane is not stacked at this width')
-  assert(m.covers, 'at 449 the pane is beside the canvas instead of over it')
-  assert(m.pane >= m.body - 2, `the sheet is ${m.pane}px inside a ${m.body}px body`)
+  assert(m.above, 'at 449 the pane is not above the canvas')
+  assert(m.pane <= m.body - 120 + 1, `the pane took ${m.pane}px of a ${m.body}px body, leaving the canvas too little`)
   assert(m.content <= m.pane + 2, `the step still needs ${m.content - m.pane}px of scrolling: ${m.content}px in ${m.pane}px`)
   assert(m.inView, `the edit box ends at ${m.boxBottom}px under a pane that ends at ${m.paneBottom}px`)
-  assert(m.viewport >= 300, `the canvas was squeezed to ${m.viewport}px`)
+  assert(m.viewport >= 120, `the canvas was squeezed to ${m.viewport}px`)
 })
 
 check('layout', 'the bar holds one row on every route and every width', async (ctx) => {
