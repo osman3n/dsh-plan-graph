@@ -113,11 +113,11 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the run
-reports one skipped instead of claiming a green suite. With it, `62/62 tests
+reports one skipped instead of claiming a green suite. With it, `63/63 tests
 passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 62 test files, every one of them ran but the Cordis test (that
+`tests/` holds 63 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `62/62 tests passed`, 148 checks pressed
+revision was re-measured the same way: `63/63 tests passed`, 149 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -644,7 +644,7 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
 | `client.js` | 2195 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5375 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.canvas.js` | 5377 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 482 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1217,7 +1217,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 148 checks that click the toolbar
+  boots the same page and drives it through CDP: 149 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1230,6 +1230,20 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   the wrong callback paints exactly like one that works. A page that dies mid-run
   fails the sweep instead of leaving the rest "passing" against a blank document.
   What it does not prove: that the real gateway answers the way the fake does.
+- **The claim "every control was operated" is now checked against the DOM.** The
+  README has said it for a while; `tests/controls.mjs` makes it a gate. It reads
+  every `data-pg` hook the four chunks paint, in all three shapes they are written
+  (`'data-pg': 'x'`, `cond ? 'a' : 'b'`, and the helper's `hook: 'x'`), reads every
+  hook `scripts/clickthrough.mjs` names, and fails if the two lists differ in either
+  direction. It found two things. `frame-open` was the closed half of the goal row's
+  toggle, and the row renders only while the edit is open, so that half could never
+  be painted: a control nothing can press, now deleted rather than tested. And the
+  step pane's wires are rows, each a button (`wire-<id>`, built by concatenation),
+  painted on every node with an edge and pressed by nothing: the driver selected
+  wires on the canvas. A check now presses `wire-f2` in the pane and the pane answers
+  with `Connection details`. Red: renaming `add-node` to `add-node-x` fails both
+  directions by name.
+
 - **The demo opened a different plan from the one `New plan` had just made.** The
   fixture answered `submit` with `graphId: 'submitted-plan'` and then answered the
   `load` of that id with the seven-step graph it already held, so pressing **New
@@ -2744,9 +2758,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 62 tests; exit non-zero on the first one that fails
+npm test                # 63 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 148 controls, each pressed and checked against the host
+npm run clickthrough    # 149 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

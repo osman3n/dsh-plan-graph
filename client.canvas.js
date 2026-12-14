@@ -4577,22 +4577,24 @@ window.__ModuleLoader__.load({
               {
                 type: 'button',
                 className: 'pg-btn',
-                'data-pg': framingOpen ? 'frame-close' : 'frame-open',
-                /* Closing these two fields is not closing anything a person can
-                 * see the edges of: the row stays, and the button's job is to
-                 * put the read line back. Measured on a brand-new plan, that
-                 * button said `Close` 12px from the end of the row, one line
-                 * above a toolbar that holds the plan — the word every window
-                 * uses for "put this away", attached to a press that only ends
-                 * the edit. `Done` says what it does and nothing it does not. */
-                'aria-label': framingOpen ? t('action.done') : t('action.goal'),
-                title: framingOpen ? t('action.done') : t('action.goal'),
-                onClick: () => {
-                  if (!framingOpen) frameFocusRef.current = true;
-                  setFramingOpen(!framingOpen);
-                }
+                'data-pg': 'frame-close',
+                /* This press ends the edit, and the row leaves with it. The
+                 * word it carries used to be `Close`, 12px from the end of a
+                 * row that belongs to the plan, one line above a toolbar that
+                 * holds the plan: the word every window uses for "put this
+                 * away", attached to a press that only ends an edit. `Done`
+                 * says what it does and nothing it does not.
+                 *
+                 * The other half of the old ternary, `frame-open`, was dead: the
+                 * row renders only while the edit is open, so the button could
+                 * never be painted in its closed state. tests/controls.mjs
+                 * reported it as a control nothing presses; it was a control
+                 * nothing can. */
+                'aria-label': t('action.done'),
+                title: t('action.done'),
+                onClick: () => setFramingOpen(false)
               },
-              framingOpen ? t('action.done') : t('action.goal')
+              t('action.done')
             ),
             framingNote
               ? h(

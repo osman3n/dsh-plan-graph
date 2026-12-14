@@ -4263,6 +4263,22 @@ check('inspector', 'the goal is not on the bar until someone asks to change it',
   await ctx.open('view=canvas&graph=palette&layout=raw')
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 1, 'a plan with no goal does not ask for one')
   assertEqual(await ctx.count('[data-pg="frame-close"]'), 1, 'a plan with no goal opens no way back')
+
+})
+
+check('pane', 'a wire in the step pane opens the connection, not the step', async (ctx) => {
+  /* The pane lists the wires leaving a step as rows, and every row is a button.
+   * The driver selected wires on the canvas only, so `wire-<id>` was a family of
+   * controls nothing ever pressed. */
+  await ctx.open('view=node&graph=release-gate-review&node=stage')
+  assertEqual(await ctx.count('.pg-insp-wire'), 3, 'the step with three wires does not list them')
+  await ctx.click('[data-pg="wire-f2"]')
+  await ctx.sleep(220)
+  const text = await ctx.evaluate(`document.querySelector('.pg-side').innerText`)
+  assert(text.indexOf('Connection details') >= 0,
+    `pressing a wire row opened ${JSON.stringify(String(text).slice(0, 60))}`)
+  assert(text.indexOf('f2') >= 0, 'the connection that opened is not the wire that was pressed')
+  assertEqual(await ctx.count('[data-pg="pane-close"]'), 1, 'the wire pane has no way back')
 })
 
 check('layout', 'the goal form is finished by Done, not by Close', async (ctx) => {

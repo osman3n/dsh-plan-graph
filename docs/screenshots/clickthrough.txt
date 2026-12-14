@@ -1,4 +1,4 @@
-plan-graph click-through — 148 checks
+plan-graph click-through — 149 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -99,6 +99,7 @@ PASS  inspector · a step changes its kind from the pane, not only from the righ
 PASS  inspector · the three ways to close something do not share one word
 PASS  names · every name a control points at exists, and every control has one
 PASS  inspector · the goal is not on the bar until someone asks to change it
+PASS  pane · a wire in the step pane opens the connection, not the step
 PASS  layout · the goal form is finished by Done, not by Close
 PASS  inspector · Draft start and result reaches the host with both fields
 PASS  inspector · a refusal with a value in it is filled in, not printed with braces
@@ -149,4 +150,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-148/148 passed
+149/149 passed

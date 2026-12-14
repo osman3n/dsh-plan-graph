@@ -8,6 +8,9 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- A test that holds the claim "every control was operated" to the DOM: every
+  `data-pg` hook the chunks paint is pressed by the browser driver, and every hook
+  the driver presses is painted somewhere.
 - The documents cite functions instead of line numbers, and `tests/docs-markdown.mjs` holds them to it: no `file:line`, no `.tmp` path, one margin per paragraph, only files that exist, and every `mustFail` code the demo really requires. It also caught the store contract missing its compare-and-set and the module map missing `lib/expand.js`.
 - `Cancel` beside an armed discard, so the question has an answer on screen
   instead of only the Escape key. The two travel inside one box: at 390 the row
@@ -335,7 +338,14 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
--- **The README put the decision in the toolbar, where it has not been since the
+
+- The goal row carried a `frame-open` half that could never be painted: the row
+  renders only while the edit is open, so the toggle's closed state did not exist.
+  The half is deleted, and the button always says `Done`.
+- The step pane's wire rows were painted on every node with an edge and pressed
+  by nothing: the driver selected wires on the canvas. One is pressed now, and the
+  pane answers with that wire's connection details.
+- **The README put the decision in the toolbar, where it has not been since the
   review row took it.** The stage table, the toolbar paragraph and the "three
   homes for Approve" sentence all described the older screen; `client.canvas.js`
   renders `approve` and `keep-planning` inside `.pg-review-actions` and the
