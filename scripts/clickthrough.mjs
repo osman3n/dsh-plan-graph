@@ -4403,6 +4403,54 @@ check('layout', 'the goal form is finished by Done, not by Close', async (ctx) =
   assertEqual(await ctx.count('[data-pg="frame-start"]'), 0, 'Done left the fields on the canvas')
 })
 
+check('layout', 'a thumb fits every control on a phone', async (ctx) => {
+  /* Measured at 390x844: every button on this surface rendered 28px tall and the
+   * three crosses 24x24 -- 7mm and 6mm of glass for a thumb that needs 9. The
+   * sizes are a media query below 560, so the mouse layout must not move. */
+  await ctx.resize(390, 844)
+  await ctx.open('view=canvas&graph=blank&layout=raw')
+  await ctx.sleep(240)
+  const phone = await ctx.evaluate(`(function(){
+    function box(sel){ var el = document.querySelector(sel); if (!el) return null; var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }
+    var bar = [].slice.call(document.querySelectorAll('.pg-bar .pg-btn')).map(function(el){ return Math.round(el.getBoundingClientRect().height) });
+    return { bar: bar, toggle: box('[data-pg="legend-toggle"]'), grip: box('[data-pg="legend-grip"]'), field: box('[data-pg="frame-start"]') };
+  })()`)
+  assert(phone.bar.length > 0, 'the phone bar offers nothing to measure')
+  assert(phone.bar.every(function (h) { return h >= 36 }),
+    `at 390 the bar buttons are ${phone.bar.join(', ')}px tall`)
+  assert(phone.toggle !== null && phone.toggle.w >= 32 && phone.toggle.h >= 32,
+    `at 390 the legend caret is ${phone.toggle ? phone.toggle.w + 'x' + phone.toggle.h : 'null'}`)
+  assert(phone.grip !== null && phone.grip.h >= 32,
+    `at 390 the legend grip is ${phone.grip ? phone.grip.h : 'null'}px tall`)
+  assert(phone.field !== null && phone.field.h >= 32,
+    `at 390 the goal field is ${phone.field ? phone.field.h : 'null'}px tall`)
+
+  await ctx.open('view=launcher&launcher=overlay')
+  await ctx.sleep(240)
+  const cross = await ctx.evaluate(`(function(){ var el = document.querySelector('[data-pg="overlay-close"]'); if (!el) return null; var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } })()`)
+  assert(cross !== null && cross.w >= 32 && cross.h >= 32,
+    `at 390 the overlay cross is ${cross ? cross.w + 'x' + cross.h : 'null'}`)
+
+  /* The pane's own cross keeps its 24x24. It was tried at 32 and the head gave
+   * the 8px straight back to the canvas: measured at 449x700 the pane already
+   * sits at its max-height with the canvas on its 120px floor, so the pane grew
+   * to 392px of a 510px body and started scrolling. 24x24 is WCAG 2.5.8 AA. */
+
+  /* And the mouse layout keeps the row it had. */
+  await ctx.resize(1280, 800)
+  await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
+  await ctx.sleep(240)
+  const wide = await ctx.evaluate(`(function(){
+    function box(sel){ var el = document.querySelector(sel); if (!el) return null; var r = el.getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height) } }
+    var bar = [].slice.call(document.querySelectorAll('.pg-bar .pg-btn')).map(function(el){ return Math.round(el.getBoundingClientRect().height) });
+    return { bar: bar, toggle: box('[data-pg="legend-toggle"]') };
+  })()`)
+  assert(wide.bar.length > 0 && wide.bar.every(function (h) { return h === 28 }),
+    `at 1280 the bar buttons are ${wide.bar.join(', ')}px tall`)
+  assert(wide.toggle !== null && wide.toggle.w === 24,
+    `at 1280 the legend caret is ${wide.toggle ? wide.toggle.w : 'null'}px wide`)
+})
+
 check('layout', 'the goal row holds the only decision while it is open', async (ctx) => {
   /* With the row open there were two ways to finish on one screen: `Done` in
    * the row and `Approve` in the band, and the band went on asking for a note
@@ -5519,7 +5567,9 @@ check('layout', 'no button in the goal row sits alone on its own line', async (c
       query: 'view=canvas&graph=blank&layout=raw',
       button: '[data-pg="frame-close"]',
       field: '[data-pg="frame-expected"]',
-      height: { 1600: 39, 760: 73, 449: 107, 390: 107 }
+      /* Below 420 the fields and the button are 8px taller for a thumb: at 390
+       * that is 36px of row, while 449 keeps the 107 a mouse row had. */
+      height: { 1600: 39, 760: 73, 449: 107, 390: 143 }
     }
   ]
   for (const row of rows) {
@@ -5595,7 +5645,8 @@ check('layout', 'the goal is an edit on a phone, not a line of cut prose', async
    * 474px sentence was an ellipsis on a screen with no hover to fetch it. The
    * row is now an edit that is not on the bar at all: measured at 390 the two
    * fields draw 338px and 286px of input, the row costs 107px while it is
-   * open, and nothing overflows sideways. The sentence handed in has to come
+   * open (143px on a phone, since the tap rule below raises its fields), and
+   * nothing overflows sideways. The sentence handed in has to come
    * back whole, because a field that silently truncates what it stored is the
    * same defect one layer down. */
   await ctx.open('view=canvas&graph=release-gate-review&layout=raw')
@@ -5626,14 +5677,14 @@ check('layout', 'the goal is an edit on a phone, not a line of cut prose', async
   assert(open.widths[1] >= 240, `the expected-result field draws ${open.widths[1]}px of a 390px phone`)
   assertEqual(open.hscroll, 0, 'the goal row scrolls sideways on a phone')
   assertEqual(open.over, 0, 'a goal field reaches past the edge of the window')
-  assert(open.height <= 120, `the goal row grew to ${open.height}px on a narrow window`)
+  assert(open.height <= 150, `the goal row grew to ${open.height}px on a narrow window`)
   const long =
     'The console gate stays shut until a human reads the release brief and approves it in writing, and the reviewer confirms the rollback path was exercised against the staging cluster in the same week.'
   await ctx.fillAndBlur('[data-pg="frame-start"]', long)
   await ctx.sleep(200)
   const typed = await look()
   assertEqual(typed.values[0], long, 'the field cut the sentence it was handed')
-  assert(typed.height <= 120, `one long sentence grew the row to ${typed.height}px`)
+  assert(typed.height <= 150, `one long sentence grew the row to ${typed.height}px`)
   await ctx.click('[data-pg="frame-close"]')
   await ctx.sleep(180)
   assertEqual(await ctx.count('.pg-frame'), 0, 'Done did not take the row off the bar')
@@ -5777,7 +5828,9 @@ check('layout', 'the bar holds one row and no control is disabled without a reas
       await ctx.sleep(200)
       const rest = await ctx.evaluate(read)
       assert(rest.count >= 2, `the bar has no buttons to measure on ${route} at ${label}`)
-      assert(rest.height <= 50, `the bar is ${rest.height}px on ${route} at ${label} with nothing selected`)
+      /* 45px plus the 8 the tap rule below 560 adds to every button. The
+       * assertion's job is that the bar is one row, which `lonely` proves. */
+      assert(rest.height <= 56, `the bar is ${rest.height}px on ${route} at ${label} with nothing selected`)
       assertEqual(rest.lonely, 0, `a button sits alone on its row on ${route} at ${label}`)
       assertEqual(rest.outside, 0, `a control is off the side of the window on ${route} at ${label}`)
       /* The complaint this whole pass answers was a bar of buttons that could

@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `63/63 tests passed`, 152 checks pressed
+revision was re-measured the same way: `63/63 tests passed`, 153 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -643,8 +643,8 @@ with the release and injects it into the agent; nothing collects one on screen y
 | `lib/panel.js` | 710 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2200 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5473 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.js` | 2205 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 5482 | The SVG canvas: drawing, dragging, wiring, keyboard. |
 | `client.inspector.js` | 1156 | The node and edge inspector. |
 | `client.surfaces.js` | 1247 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
 | `client.locale.js` | 484 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
@@ -1217,7 +1217,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 152 checks that click the toolbar
+  boots the same page and drives it through CDP: 153 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -2836,7 +2836,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
 ```powershell
 npm test                # 63 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 152 controls, each pressed and checked against the host
+npm run clickthrough    # 153 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the
@@ -2925,6 +2925,21 @@ that were passing and sent a whole sweep chasing nothing.
   rather than recorded. The two comments above the rules now say different
   things on purpose: the ring is what makes the port look pressable, the disc is
   what a pointer can find.
+
+- **A thumb fits every control on a phone.** The canvas is the phone surface, and
+  every button on it rendered 28px tall and its three crosses 24x24: 7mm and 6mm
+  of glass for a thumb that needs 9. A media query at 420 now raises the chrome's
+  buttons to 36, the legend's caret and the dialog's cross to 32, and the legend
+  grip plus the goal fields to 32. Measured at 390x844 the bar is one 53px row,
+  the `⋯` menu still opens and the goal row costs 143px where it cost 107; 449
+  and wider are untouched. 420 rather than 560 because a 36px button at 449x700
+  costs the pane 22px of body and the canvas its floor -- the pane check failed
+  by exactly that, so the rule is a phone, not every narrow window. The pane's
+  own cross stays 24: at 449x700 the pane already sits at its max-height, so the
+  8px the head gains comes straight out of the canvas. Tried, measured, reverted.
+  Pinned by a layout check that reads the bar, the caret, the grip, the goal
+  field and the dialog cross at 390, and asserts the 28px row and the 24px caret
+  are still there at 1280.
 
 A structural verification pass records the parse, manifest and install checks in
 `docs/verification.md`, one row per claim with its verdict, including the ones that

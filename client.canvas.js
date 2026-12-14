@@ -1633,6 +1633,15 @@ window.__ModuleLoader__.load({
        * does not have, so both leave rather than turning the pill into a
        * paragraph. The swatch rows still open from it. */
       '@media (max-width:560px){.pg-legend-keys,.pg-legend-foot,.pg-menu-key{display:none}}',
+      /* A finger is not a pointer. Measured at 390x844 every control on this
+       * surface rendered 28px tall and the two icon buttons 24px: 7mm and 6mm
+       * of glass for a thumb that needs 9. 420 is a phone, not every narrow
+       * window: at 449x700 a 36px button costs the pane 22px of body and the
+       * canvas its floor. */
+      /* The chrome only: the pane's foot carries a `.pg-btn` too, and it already
+       * sits at its max-height with the canvas on its floor. */
+      '@media (max-width:420px){.pg-bar .pg-btn,.pg-review .pg-btn{min-height:36px}.pg-legend-toggle{width:32px;height:32px}',
+      '.pg-legend-grip{min-height:32px}.pg-frame-input,.pg-review-input{min-height:32px}}',
       /* And the menu's zoom row goes the same way. It is a desktop precision
        * tool: two 15% steps and a percentage readout. A phone zooms by pinching
        * the canvas it is looking at, and `Fit to view` — still in the same

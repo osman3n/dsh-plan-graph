@@ -380,6 +380,11 @@ window.__ModuleLoader__.load({
          stayed a cross would leave the warning to a tooltip nobody reads. */
       '.pgx-head-close.is-armed{width:auto;padding:0 9px;gap:5px;font-size:11px;',
       'color:var(--dsw-alias-state-error-primary);border:1px solid var(--dsw-alias-state-error-primary)}',
+      /* A finger is not a pointer: measured at 390x844 this cross rendered
+       * 24x24. The armed label keeps its width, since a word does not fit
+       * in a square. */
+      '@media (max-width:420px){.pgx-head-close{width:32px;height:32px}',
+      '.pgx-head-close.is-armed{width:auto}}',
 
       '.pgx-scroll{flex:1 1 auto;min-height:0;overflow:auto;padding:16px}',
       '.pgx-center{display:flex;flex-direction:column;align-items:center;justify-content:center;',
