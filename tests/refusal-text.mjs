@@ -185,7 +185,7 @@ const refusalText = load(canvasSource);
 
 /* ---- the two failures the old code got wrong --------------------------- */
 const invalid = refusalText(
-  { code: 'PLAN_GRAPH_INVALID', message: 'The plan has 2 problem(s). Fix them, then save or approve it.', details: { problems: ['a', 'b'] } },
+  { code: 'PLAN_GRAPH_INVALID', message: 'The plan has 2 problems. Fix them, then save or approve it.', details: { problems: ['a', 'b'] } },
   t
 );
 ck('an INVALID refusal names the count, not the braces', /\b2\b/.test(invalid), invalid);
@@ -254,6 +254,23 @@ const fromList = refusalText(
   t
 );
 ck('an invalid refusal counts the problems it was sent', /\b3\b/.test(fromList), fromList);
+
+/* One problem is a sentence of its own. The host writes "1 problem. Fix it"
+ * and the dictionary carries that sentence beside the plural one; the helper
+ * picks it by the count it was sent. Before the partner key the singular read
+ * "The plan has 1 problem(s). Fix them, then save or approve it." */
+const one = refusalText({ code: 'PLAN_GRAPH_INVALID', details: { problems: [{ path: '/nodes/0/title' }] } }, t);
+ck('one problem is refused in the singular', one === 'The plan has 1 problem. Fix it, then save or approve it.', one);
+ck('and does not say problem(s), 1 problems or Fix them', !/problem\(s\)|1 problems|Fix them/.test(one), one);
+const two = refusalText({ code: 'PLAN_GRAPH_INVALID', details: { problems: ['a', 'b'] } }, t);
+ck('two problems stay plural', two === 'The plan has 2 problems. Fix them, then save or approve it.', two);
+/* The canvas raises its own INVALID notice as {count, problems} with no
+ * details bag; the count alone must be enough to pick the singular. */
+const countedOnly = refusalText({ kind: 'error', code: 'PLAN_GRAPH_INVALID', count: 1, problems: ['a'] }, t);
+ck('a notice that only carries the count still picks the singular', countedOnly === 'The plan has 1 problem. Fix it, then save or approve it.', countedOnly);
+const olderTable = (key, values) => (key === 'error.PLAN_GRAPH_INVALID_ONE' ? key : t(key, values));
+const noPartner = refusalText({ code: 'PLAN_GRAPH_INVALID', details: { problems: ['a'] } }, olderTable);
+ck('a table without the partner falls back to the plural sentence, never the key', noPartner === 'The plan has 1 problems. Fix them, then save or approve it.', noPartner);
 
 /* ---- the banner, which had a fourth copy --------------------------- */
 /* `notice` is the canvas's own shape: `{kind, code, message, details, count?,

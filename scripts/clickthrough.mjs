@@ -1008,7 +1008,7 @@ check('toolbar', 'Save refuses an unfinished step, says why, and points at it', 
   await ctx.click('[data-pg="save"]')
   await ctx.sleep(200)
   const banner = await ctx.text('.pg-banner')
-  assert(banner && /problem\(s\)\. Fix them/i.test(banner), `no refusal banner: ${banner}`)
+  assert(banner && /The plan has 2 problems\. Fix them, then save or approve it\./.test(banner) && !/\(s\)/.test(banner), `no refusal banner, or it still spells problem(s): ${banner}`)
   const recorded = await ctx.calls()
   assertEqual(recorded.indexOf('save'), -1, 'Save reached the host with an invalid graph')
   /* Two problems, not one: the step has no instruction, and it also has no
@@ -1240,7 +1240,7 @@ check('toolbar', 'Closing the dialog asks before it throws unsaved work away', a
 check('commit', 'Approve refuses an unfinished step instead of sending it', async (ctx) => {
   /* Approve was the one press that skipped the check. Measured before this
    * line existed: press Add node, and the document grows a step with no
-   * instruction. Save on it says "The plan has 2 problem(s)." and sends
+   * instruction. Save on it says "The plan has 2 problems." and sends
    * nothing; Approve on the *same* document called `onApprove` with all seven
    * nodes and painted "Approved." The editor was telling a person their plan
    * was accepted while its own Save button called it unsavable.
@@ -1255,13 +1255,32 @@ check('commit', 'Approve refuses an unfinished step instead of sending it', asyn
   const recorded = await ctx.calls()
   assert(recorded.indexOf('approve') === -1, 'Approve sent an invalid plan to the host')
   const banner = await ctx.text('.pg-banner')
-  assert(banner && /problem\(s\)/i.test(banner), `no refusal banner: ${banner}`)
+  assert(banner && /The plan has 2 problems\./i.test(banner) && !/\(s\)/.test(banner), `no refusal banner, or it still spells problem(s): ${banner}`)
   assert(!/Approved/.test(banner), `the refusal was painted as a success: ${banner}`)
   assertEqual(await ctx.count('.pg-banner--ok'), 0, 'the refusal claims to be a confirmation')
   assertEqual(await ctx.count('.pg-banner--error'), 1, 'the refusal is not painted as an error')
   /* The list, not just the sentence: a person has to learn what to fix. */
   const listed = await ctx.text('.pg-banner-list')
   assert(/instruction/.test(listed || ''), `the step with no instruction was not named: ${listed}`)
+})
+
+check('commit', 'one problem is refused in the singular, with Fix it', async (ctx) => {
+  /* The sentence was only ever written for a plural. Measured before this
+   * check existed: clearing one step's title left the banner saying "The plan
+   * has 1 problem(s). Fix them, then save or approve it." — a bracketed
+   * plural and a plural pronoun on a count of one. The host writes "1
+   * problem. Fix it" now, and so does this banner. */
+  await ctx.open('view=node&graph=monkey-testing&node=scope')
+  await ctx.click('[data-pg="more-toggle"]')
+  await ctx.fillAndBlur('#pg-node-scope-title', '')
+  await ctx.sleep(160)
+  await ctx.click('[data-pg="save"]')
+  await ctx.sleep(240)
+  const banner = await ctx.text('.pg-banner')
+  assert(/The plan has 1 problem\. Fix it, then save or approve it\./.test(banner), `the singular refusal was not painted: ${banner}`)
+  assert(!/problem\(s\)|1 problems|Fix them/.test(banner), `the singular refusal carried plural wording: ${banner}`)
+  const listed = await ctx.text('.pg-banner-list')
+  assert(/title/.test(listed || ''), `the empty step was not named: ${listed}`)
 })
 
 check('commit', 'Approve sends the reviewed plan to the host', async (ctx) => {
@@ -1818,7 +1837,7 @@ check('canvas', 'A loop drawn through the first step is refused, not saved', asy
   await ctx.sleep(240)
   assertEqual((await ctx.calls()).indexOf('save'), -1, 'the loop was handed to the host')
   const banner = await ctx.text('.pg-banner')
-  assert(banner && /problem\(s\)\. Fix them/i.test(banner), `no refusal banner: ${banner}`)
+  assert(banner && /The plan has \d+ problems?\. Fix (them|it), then save or approve it\./.test(banner) && !/\(s\)/.test(banner), `no refusal banner, or it still spells problem(s): ${banner}`)
   const listed = await ctx.text('.pg-banner-list')
   assert(/one node must start the graph/.test(listed || ''), `the refusal did not name the rule: ${listed}`)
 })

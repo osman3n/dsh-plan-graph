@@ -360,6 +360,11 @@ and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   card, which is the thing a right-click actually hits.
 
 ### Fixed
+- The host's English counted in a bracketed plural — `1 problem(s). Fix them` on a turn card,
+  `1 graph(s) in` for one attached plan, `1 nodes` for a one-step row. `countNoun` and
+  `invalidHeadline` in `lib/graph.js` now choose the singular, the client's four refusal
+  builders read a new `error.PLAN_GRAPH_INVALID_ONE` partner, and `tests/plural-forms.mjs`
+  keeps any `(s)` out of the host's sentences.
 
 - Counts had no singular form. A plan with one step listed `1 steps, 0
   connections` in the overlay and `1 steps` on the turn card. Each count now

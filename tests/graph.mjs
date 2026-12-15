@@ -167,7 +167,14 @@ const broken = await exec('plan_graph_submit', {
   },
 })
 check('invalid graph is refused with problems', broken.ok === false && broken.code === 'PLAN_GRAPH_INVALID' && Array.isArray(broken.details.problems), `${broken.details?.problems?.length} problems: ${broken.details?.problems?.[0]?.path}`)
-check('invalid message counts the problems', /^The plan has \d+ problem\(s\)\. Fix them, then save or approve it\./.test(broken.message), broken.message.split('\n')[0])
+check('invalid message counts the problems', /^The plan has \d+ problems\. Fix them, then save or approve it\./.test(broken.message), broken.message.split('\n')[0])
+const oneProblem = await exec('plan_graph_submit', {
+  graph: {
+    title: 'One problem',
+    nodes: [{ id: 'a', kind: 'task', title: '', instruction: 'x', position: { x: 0, y: 0 } }],
+  },
+})
+check('a single problem is refused in the singular', oneProblem.ok === false && oneProblem.code === 'PLAN_GRAPH_INVALID' && oneProblem.message.split('\n')[0] === 'The plan has 1 problem. Fix it, then save or approve it.', oneProblem.message.split('\n')[0])
 
 // ------------------------------------------------------------------- approve
 const approved = await panel.approve({ graphId: 'migrate-auth-to-new-token', baseRevision: 1 })
@@ -242,6 +249,7 @@ const missingState = await panel.state({ graphId: 'no-such-graph' })
 check('missing graph reports cursorKind null', missingState.cursorKind === null && missingState.missing === true, JSON.stringify({ cursorKind: missingState.cursorKind, missing: missingState.missing }))
 const listing = await panel.list({})
 check('panel list reads the index', listing.ok === true && listing.graphs.length === 1 && listing.graphs[0].id === 'migrate-auth-to-new-token', listing.dir)
+check('panel list says "1 graph in", not "1 graph(s) in"', /^1 graph in /.test(listing.message), listing.message)
 const loaded = await panel.load({ graphId: 'migrate-auth-to-new-token' })
 check('panel load returns the whole graph', loaded.ok === true && loaded.graph.nodes.length === 3 && loaded.graph.run.status === 'completed')
 const notFound = await panel.load({ graphId: 'nope' })

@@ -32,7 +32,7 @@ import { GuardCache, createGuard, describeEntry } from './lib/guard.js'
 import { createStoreCache, resolveSessionCwd } from './lib/store.js'
 import { projectionDefinition } from './lib/projection.js'
 import { PANEL_MANIFEST, PlanGraphPanelService, SERVICE_KEY } from './lib/panel.js'
-import { advanceRun, findNode, isPlainObject, LIMIT_SPECS } from './lib/graph.js'
+import { advanceRun, countNoun, findNode, isPlainObject, LIMIT_SPECS } from './lib/graph.js'
 import { buildExpandPrompt, buildFramingPrompt, parseExpandReply, parseFramingReply } from './lib/expand.js'
 
 export const name = 'plan-graph'
@@ -978,11 +978,11 @@ export async function apply(ctx, rawConfig) {
               }
               const rows = listing.graphs.map(
                 (entry) =>
-                  `${entry.id} — ${entry.title} (revision ${entry.revision}, ${entry.nodeCount} nodes, ${entry.lastStatus ?? 'no run'})`,
+                  `${entry.id} — ${entry.title} (revision ${entry.revision}, ${countNoun(entry.nodeCount, 'node')}, ${entry.lastStatus ?? 'no run'})`,
               )
               const attached = attachedIdOf(sessionId)
               return ok(
-                [`Graphy Planner is on. ${listing.graphs.length} graph(s) in ${listing.dir}:`, ...rows]
+                [`Graphy Planner is on. ${countNoun(listing.graphs.length, 'graph')} in ${listing.dir}:`, ...rows]
                   .concat(attached === null ? [] : [`Attached: ${attached}.`])
                   .join('\n'),
               )

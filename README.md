@@ -113,11 +113,11 @@ npm i --no-save @deepseek-ai/cordis    # makes `node tests/inject.mjs` actually 
 ```
 
 Without it that test skips loudly (exit 77) instead of passing, and the run
-reports one skipped instead of claiming a green suite. With it, `63/63 tests
+reports one skipped instead of claiming a green suite. With it, `64/64 tests
 passed`.
 
 Verified from a fresh `git clone` on a machine that had never run the demo:
-`tests/` holds 63 test files, every one of them ran but the Cordis test (that
+`tests/` holds 64 test files, every one of them ran but the Cordis test (that
 clone had no `node_modules` at all), then `npm i --no-save` and all 14 routes
 capture.
 
@@ -126,7 +126,7 @@ captured on, leaves `git status` empty: the pictures in this file are what the
 current code draws and not a snapshot someone forgot to refresh. The bytes are
 not identical across platforms — text antialiasing differs — which is why CI
 runs the demo but deliberately does not `git diff --exit-code` the screenshots. This
-revision was re-measured the same way: `63/63 tests passed`, 154 checks pressed
+revision was re-measured the same way: `64/64 tests passed`, 155 checks pressed
 in the browser, no file changed. Earlier revisions of this paragraph quoted
 53/53 and 87/87 controls, from before the suite grew. It copies the five
 browser chunks and the React UMD builds into `.demo/`, serves that folder,
@@ -636,20 +636,20 @@ with the release and injects it into the agent; nothing collects one on screen y
 | Path | Lines | What it is |
 | --- | --- | --- |
 | `index.js` | 1074 | Host entry: config schema, the four tools, the guard, the prompt section, the panel service, the session projection, the `/graphy` command. |
-| `lib/graph.js` | 1525 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
+| `lib/graph.js` | 1546 | Pure model: enums, patterns, limits, the validator and the transition table. No I/O, no context. |
 | `lib/store.js` | 631 | The file store: read, write, temp+rename, revisions, `index.json` rebuild and staleness check, abandoned-temp sweep. Filesystem only. |
-| `lib/tools.js` | 801 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
+| `lib/tools.js` | 802 | The four `ToolDefinition` objects, including the host-tier condition resolver, and the `presentationMeta` that feeds the turn card. |
 | `lib/guard.js` | 200 | The synchronous tool guard and the per-session cache it reads. |
-| `lib/panel.js` | 710 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
+| `lib/panel.js` | 712 | The Typert panel service: eleven methods and the refusal builders with their protocol texts. |
 | `lib/expand.js` | 155 | The prompts and parsers behind those two model calls, kept away from the transport so they can be tested without a model. |
 | `lib/projection.js` | 172 | The `plangraph` session projection: attachment only. |
-| `client.js` | 2211 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
-| `client.canvas.js` | 5491 | The SVG canvas: drawing, dragging, wiring, keyboard. |
-| `client.inspector.js` | 1156 | The node and edge inspector. |
-| `client.surfaces.js` | 1248 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
-| `client.locale.js` | 494 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
+| `client.js` | 2218 | Browser entry: locale registration, the panel bridge, the overlay lifetime. |
+| `client.canvas.js` | 5498 | The SVG canvas: drawing, dragging, wiring, keyboard. |
+| `client.inspector.js` | 1163 | The node and edge inspector. |
+| `client.surfaces.js` | 1255 | The per-turn card and the state-only `ConversationNodeDefinition` that feeds it, plus the surface store and the two decision methods (`decide`, `releaseGate`) behind it. The composer strip it used to own was deleted on request; the gate control now lives in the canvas toolbar. |
+| `client.locale.js` | 496 | The dictionary the browser registers at runtime (`locale/*.json` is metadata for the plugin manager; a browser bundle cannot read it). |
 | `cordis.patch.yml` | 3 | The one-row bundle patch. |
-| `locale/en.json`, `locale/zh.json` | 199 each, in 198 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
+| `locale/en.json`, `locale/zh.json` | 200 each, in 199 top-level groups | User-visible strings for the plugin manager, English as the source of truth. |
 | `docs/` | — | The design corpus: `concepts_brief.md`, `design.md`, `protocol.md`, `decisions.md`, `use-cases.md`, plus `architecture.md` and `prior-art.md`. |
 
 The design corpus is the long form. [`docs/protocol.md`](docs/protocol.md) is the
@@ -790,9 +790,10 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   notice floats over the plan while it is up and eight lines is already most of a short canvas;
   it now says what it stands for — `5 more not shown. Fix these first, then save or approve.` The same
   sentence was also wrong in a quieter way: the client wrote `{count} problems` while the host
-  writes `problem(s)` in all four of its own builders and in the protocol's refusal
+  wrote `problem(s)` in all four of its own builders and in the protocol's refusal
   sentences, so a
-  refusal quoted back from the host and one raised in the editor read differently. The demo's
+  refusal quoted back from the host and one raised in the editor read differently.
+  Both sides agree now, in the singular too — see "One problem is refused in the singular" below. The demo's
   `card=broken` stub carried the client's wording too, which is exactly why the turn-card check
   that asserted `2 problems` stayed green while the fixture and the screen were wrong in the
   same direction. `tests/refusal-text.mjs` holds the four byte-identical copies of the builder
@@ -1217,7 +1218,7 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   clash check, and dropping the arguments fails the seed check.
 
 - **Every control has been pressed, in a real browser.** `scripts/clickthrough.mjs`
-  boots the same page and drives it through CDP: 154 checks that click the toolbar
+  boots the same page and drives it through CDP: 155 checks that click the toolbar
   and its `⋯` menu, type in the review bar, drag a node and a port, marquee, drag
   the legend, open the context menu, walk the whole keyboard map, fill and submit
   the inspector, and then boot the plugin's real entry with a fake gateway to press
@@ -1363,6 +1364,26 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   also rejects `1 connections`) and `tests/turn-card.mjs`. Forcing the plural
   again fails the first with `still says 1 steps` and the second with
   `Graphy Planner Submitted a plan graph g1 1 steps Open`.
+
+- **One problem is refused in the singular, and it says "Fix it".** The interface learned
+  "1 step" first; the host's own English went on counting in a bracketed plural: `The plan
+  has 1 problem(s). Fix them, then save or approve it.` on the turn card and the banner,
+  `1 graph(s) in .dsh/plan-graph.` for a single attached plan, and `(revision 1, 1 nodes,
+  review)` for a one-step row in `/graphy list`. The host does not go through the dictionary,
+  so the agreement lives in two functions in `lib/graph.js` — `countNoun(count, singular)` and
+  `invalidHeadline(count)` — that the panel refusal, the tool refusal, `/graphy list` and the
+  protocol's refusal sentence all read. The four byte-identical copies of `refusalText` pick
+  the new `error.PLAN_GRAPH_INVALID_ONE` partner key when the count is one and the table
+  carries it; a table that does not carry it falls back to the plural sentence rather than
+  the bare key. Pinned in a new `tests/plural-forms.mjs` (sixteen checks: the helpers, a
+  real validation count, and a source guard that no host sentence spells a plural with
+  `(s)`), in `tests/refusal-text.mjs` (singular, plural, a notice that carries only the
+  count, a missing partner), `tests/graph.mjs` (a one-problem submit and `panel.list`),
+  `tests/command-verbs.mjs` ("1 graph in" and a "1 node" row), and a click-through check
+  that clears one step's title and reads the banner. Proved red by making `invalidHeadline`
+  always plural and the client never pick the singular: `tests/plural-forms.mjs` 14/16,
+  `tests/refusal-text.mjs` 46/49, `tests/graph.mjs` 77/78, and the browser check failed with
+  1 failed, 14 passed in the commit group.
 
 - **The legend's key line breaks between pairs, never inside one.** It is one
   sentence rendered at 11px inside a 240px panel: `n add · Enter open · Del
@@ -2861,9 +2882,9 @@ Stated plainly, because the honest boundary matters more than a green checkmark:
   All of that is executable rather than asserted:
 
 ```powershell
-npm test                # 63 tests; exit non-zero on the first one that fails
+npm test                # 64 tests; exit non-zero on the first one that fails
 npm run demo            # 14 screenshots, each decoded and checked for content
-npm run clickthrough    # 154 controls, each pressed and checked against the host
+npm run clickthrough    # 155 controls, each pressed and checked against the host
 ```
 
 `tests/` holds the regression suite, one file per concern — `graph.mjs` for the

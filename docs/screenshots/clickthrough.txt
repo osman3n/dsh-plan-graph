@@ -1,4 +1,4 @@
-plan-graph click-through — 154 checks
+plan-graph click-through — 155 checks
 
 PASS  toolbar · a new step is not named after the kind it already shows
 PASS  toolbar · Add step puts one step on the canvas and selects it
@@ -21,6 +21,7 @@ PASS  toolbar · Refresh does not throw away unsaved work without asking
 PASS  toolbar · a phone keeps every action on screen, even when the row must break
 PASS  toolbar · Closing the dialog asks before it throws unsaved work away
 PASS  commit · Approve refuses an unfinished step instead of sending it
+PASS  commit · one problem is refused in the singular, with Fix it
 PASS  commit · Approve sends the reviewed plan to the host
 PASS  commit · Approve shows the sentence the host answered with
 PASS  commit · Approving in the tab takes the review bar away
@@ -155,4 +156,4 @@ PASS  contrast · every run status is readable, including the ones no screen sho
 PASS  limits · the eighty-step ceiling says so instead of swallowing the press
 PASS  targets · every control is at least 24px, or far enough from its neighbour
 
-154/154 passed
+155/155 passed

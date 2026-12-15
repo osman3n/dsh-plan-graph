@@ -162,6 +162,7 @@
   "empty.noGraphsBody": "计划就是 agent 要按顺序完成的步骤。在输入框里打开 Graphy，或在这里新建一份。",
   "loading.graph": "正在加载计划图…",
   "error.PLAN_GRAPH_INVALID": "计划还有 {count} 处问题。先修好，再保存或通过。",
+  "error.PLAN_GRAPH_INVALID_ONE": "计划还有 1 处问题。先修好，再保存或通过。",
   "error.PLAN_GRAPH_NOT_FOUND": "这张计划图在磁盘上已不存在。",
   "error.PLAN_GRAPH_NO_START": "没有任何步骤是入口，或入口不止一个，运行无处可开始。",
   "error.PLAN_GRAPH_NOT_RUNNING": "这张图上没有进行中的运行。",

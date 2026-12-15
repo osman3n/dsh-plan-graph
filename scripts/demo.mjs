@@ -506,7 +506,7 @@ async function main() {
   const failed = results.filter((entry) => !entry.ok).length
   console.log('')
   if (problems.length) {
-    console.log(red(bold(`demo FAILED — ${problems.length} problem(s)`)))
+    console.log(red(bold(`demo FAILED — ${problems.length} ${problems.length === 1 ? 'problem' : 'problems'}`)))
     problems.forEach((problem) => console.log(red('  - ' + problem)))
     process.exitCode = 1
     return

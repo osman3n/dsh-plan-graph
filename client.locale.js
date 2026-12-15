@@ -204,7 +204,8 @@ window.__ModuleLoader__.load({
       'empty.noGraphsBody': 'A plan is the steps an agent will take, in order. Turn Graphy on in the composer, or start one here.',
       'loading.graph': 'Loading the plan graph…',
 
-      'error.PLAN_GRAPH_INVALID': 'The plan has {count} problem(s). Fix them, then save or approve it.',
+      'error.PLAN_GRAPH_INVALID': 'The plan has {count} problems. Fix them, then save or approve it.',
+      'error.PLAN_GRAPH_INVALID_ONE': 'The plan has 1 problem. Fix it, then save or approve it.',
       'error.PLAN_GRAPH_NOT_FOUND': 'That plan graph no longer exists on disk.',
       'error.PLAN_GRAPH_NO_START': 'No step is left without an incoming connection, or more than one is, so the run has nowhere to start.',
       'error.PLAN_GRAPH_NOT_RUNNING': 'No run is active on this graph.',
@@ -429,6 +430,7 @@ window.__ModuleLoader__.load({
       'loading.graph': '正在加载计划图…',
 
       'error.PLAN_GRAPH_INVALID': '计划还有 {count} 处问题。先修好，再保存或通过。',
+      'error.PLAN_GRAPH_INVALID_ONE': '计划还有 1 处问题。先修好，再保存或通过。',
       'error.PLAN_GRAPH_NOT_FOUND': '这张计划图在磁盘上已不存在。',
       'error.PLAN_GRAPH_NO_START': '没有任何步骤是入口，或入口不止一个，运行无处可开始。',
       'error.PLAN_GRAPH_NOT_RUNNING': '这张图上没有进行中的运行。',

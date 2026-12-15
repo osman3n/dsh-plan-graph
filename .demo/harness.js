@@ -523,8 +523,9 @@ const THEME_DARK = `
                * which reaches the same check. This stub said `problems` before
                * that, which is the wording the client used to carry, so the
                * fixture and the screen were wrong in the same direction and
-               * neither showed it. */
-              message: 'The plan has 2 problem(s). Fix them, then save or approve it.',
+               * neither showed it. Two problems now read "2 problems"; one
+               * reads "1 problem. Fix it" (see tests/plural-forms.mjs). */
+              message: 'The plan has 2 problems. Fix them, then save or approve it.',
               details: {
                 problems: [
                   { path: '/nodes/0/title', code: 'missing', detail: 'needs a title' },

@@ -601,10 +601,17 @@ window.__ModuleLoader__.load({
         const code = error && error.code ? String(error.code) : '';
         const details = error && error.details && typeof error.details === 'object' ? error.details : null;
         const template = code ? t('error.' + code) : '';
+        /* One problem reads "The plan has 1 problem. Fix it", not "1 problems. Fix
+         * them": the dictionary carries the singular beside the plural for this
+         * one code, and the count the host sent picks between them. An older
+         * table without the partner keeps the plural sentence, never its key. */
+        const problems = details && Array.isArray(details.problems) ? details.problems.length : error && error.count;
+        const singular = code === 'PLAN_GRAPH_INVALID' && problems === 1 ? t('error.PLAN_GRAPH_INVALID_ONE') : '';
+        const sentence = singular && singular !== 'error.PLAN_GRAPH_INVALID_ONE' ? singular : template;
         const fallback = (error && error.message ? String(error.message) : '') || t('error.generic');
-        if (!template || template === 'error.' + code) return fallback;
+        if (!sentence || sentence === 'error.' + code) return fallback;
         let complete = true;
-        const filled = template.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
+        const filled = sentence.replace(/\{([A-Za-z0-9_]+)\}/g, (match, name) => {
           let value = details ? details[name] : undefined;
           if (name === 'count' && !Number.isSafeInteger(value)) {
             value = details && Array.isArray(details.problems) ? details.problems.length : (error && error.count);

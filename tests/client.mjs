@@ -703,7 +703,7 @@ function makeCtx() {
             return Promise.resolve({ ok: true, value: { ok: true, message: 'Revision 5 saved.', revision: 5 } })
           }
           if (name === 'list') {
-            return Promise.resolve({ ok: true, value: { ok: true, message: '1 graph(s).', dir: '/repo/.dsh/plan-graph', attached: 'demo-graph', graphs: [{ id: 'demo-graph', title: 'Ship the canvas', revision: 4, nodeCount: 3, edgeCount: 3 }] } })
+            return Promise.resolve({ ok: true, value: { ok: true, message: '1 graph in .dsh/plan-graph.', dir: '/repo/.dsh/plan-graph', attached: 'demo-graph', graphs: [{ id: 'demo-graph', title: 'Ship the canvas', revision: 4, nodeCount: 3, edgeCount: 3 }] } })
           }
           return Promise.resolve({ ok: true, value: { ok: true, message: 'ok', status: 'running', cursor: 'gate', revision: 5 } })
         }
@@ -758,7 +758,7 @@ for (const name of ['list', 'load', 'save', 'submit', 'approve', 'reject', 'stat
       return Promise.resolve({ ok: true, value: { ok: true, message: 'Revision 5 saved.', revision: 5 } })
     }
     if (name === 'list') {
-      return Promise.resolve({ ok: true, value: { ok: true, message: '1 graph(s).', dir: '/repo/.dsh/plan-graph', attached: 'demo-graph', graphs: [{ id: 'demo-graph', title: 'Ship the canvas', revision: 4, nodeCount: 3, edgeCount: 3 }] } })
+      return Promise.resolve({ ok: true, value: { ok: true, message: '1 graph in .dsh/plan-graph.', dir: '/repo/.dsh/plan-graph', attached: 'demo-graph', graphs: [{ id: 'demo-graph', title: 'Ship the canvas', revision: 4, nodeCount: 3, edgeCount: 3 }] } })
     }
     return Promise.resolve({ ok: true, value: { ok: true, message: 'ok', status: 'running', cursor: 'gate', revision: 5 } })
   }
@@ -945,7 +945,7 @@ if (handle) {
     ok: true,
     value: {
       ok: true,
-      message: '2 graph(s).',
+      message: '2 graphs in .dsh/plan-graph.',
       dir: '/repo/.dsh/plan-graph',
       graphs: [
         { id: 'only-a-start', title: 'Only a start', revision: 1, nodeCount: 1, edgeCount: 0 },

@@ -177,7 +177,7 @@ const submitted = await submit.execute({ graph }, { agent })
 check('a graph can be submitted for the rest of this test', submitted.ok === true, JSON.stringify(submitted).slice(0, 300))
 
 const listed = await run('list')
-check('list now reports one graph', /1 graph\(s\) in/.test(listed.text), listed.text)
+check('list now reports one graph, in the singular', /Graphy Planner is on\. 1 graph in /.test(listed.text) && !/\(s\)/.test(listed.text), listed.text)
 check('with its id, title, revision and node count on one row',
   new RegExp(`${submitted.graphId} — Verb probe \\(revision 1, 2 nodes`).test(listed.text), listed.text)
 check('and reports that submitting a graph attached it, replacing the id opened earlier',
@@ -264,6 +264,18 @@ check('and does not invent a run position', !/The run is still at/.test(offIdle.
 const statusAfter = await run('status')
 check('status after detaching succeeds', statusAfter.kind === 'success', statusAfter.text)
 check('and says no graph is attached', /No graph is attached yet/.test(statusAfter.text), statusAfter.text)
+
+/* --- a one-step graph is described as "1 node" --------------------- */
+const oneNode = await submit.execute({
+  graph: {
+    title: 'Solo probe',
+    nodes: [{ id: 'only', kind: 'task', title: 'Only', instruction: 'Do.', position: { x: 0, y: 0 } }],
+  },
+}, { agent })
+check('a one-step graph can be submitted', oneNode.ok === true, JSON.stringify(oneNode).slice(0, 200))
+const twoListed = await run('list')
+check('a list of two graphs says "2 graphs"', /Graphy Planner is on\. 2 graphs in /.test(twoListed.text), twoListed.text)
+check('and the one-step row says "1 node", not "1 nodes"', /Solo probe \(revision 1, 1 node, /.test(twoListed.text) && !/1 nodes\b/.test(twoListed.text), twoListed.text)
 
 await rm(workspace, { recursive: true, force: true }).catch(() => {})
 
