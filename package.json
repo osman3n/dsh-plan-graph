@@ -1,28 +1,24 @@
 {
   "name": "@osman3n/dsh-plan-graph",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
-  "description": "Graphy Planner for DeepSeek Harness: an editable plan graph the agent has to follow, with a host-enforced cursor, four plan tools and a canvas editor in the app.",
+  "description": "Graphy Planner for DeepSeek Harness: a multi-dimensional goal model (goals, stages, alternative flows, loops and acceptance) the agent follows through plan_goal_* tools, with a simple Goal board in the app.",
   "exports": {
     ".": "./index.js",
     "./client": "./client.js",
-    "./package.json": "./package.json",
-    "./locale/*.json": "./locale/*.json"
+    "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "client.js",
-    "client.*.js",
     "lib/*.js",
-    "locale/*.json",
     "cordis.patch.yml",
     "tests",
     "docs",
     "README.md",
     "CHANGELOG.md",
-    "package.json",
-    "scripts"
+    "package.json"
   ],
   "dsh": {
     "bundle": {
@@ -31,7 +27,6 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-locale",
         "@deepseek-ai/dsh-api-remotes"
       ]
     }
@@ -40,12 +35,11 @@
     "dsh",
     "plugin",
     "plan-graph",
-    "planning"
+    "planning",
+    "goal-model"
   ],
   "license": "UNLICENSED",
   "scripts": {
-    "test": "node tests/run-all.mjs",
-    "demo": "node scripts/demo.mjs",
-    "clickthrough": "node scripts/clickthrough.mjs"
+    "test": "node tests/run-all.mjs"
   }
 }
