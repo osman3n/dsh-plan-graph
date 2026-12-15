@@ -1,5 +1,5 @@
 // Client wiring test: loads client.js in a tiny fake module loader and checks
-// that it registers the Goal board tab, mounts the plangraph remote
+// that it registers the Goal flow tab, mounts the plangraph remote
 // contribution (descriptors equal to the host manifest) and speaks the
 // payload shape the host panel service expects.
 import assert from 'node:assert/strict'
@@ -86,7 +86,7 @@ assert.equal(slotsRegistered.length, 1)
 assert.equal(slotsRegistered[0].definition.name, 'conversation.view')
 assert.equal(slotsRegistered[0].definition.id, 'plan-graph')
 assert.equal(slotsRegistered[0].definition.order, 35)
-assert.equal(slotsRegistered[0].definition.label(), 'Goal board')
+assert.equal(slotsRegistered[0].definition.label(), 'Goal flow')
 
 // Locale wiring: en + zh baselines, optional Traditional Chinese language pack.
 assert.deepEqual(languagesAdded, [{ id: 'zh-Hant', label: '繁體中文', fallback: 'zh' }])
@@ -95,13 +95,13 @@ assert.equal(localeRegistered[0].ns, '@osman3n/dsh-plan-graph/board')
 for (const lang of ['en', 'zh', 'zh-Hant']) {
   assert.ok(localeRegistered[0].dicts[lang], 'dictionary for ' + lang)
 }
-assert.equal(localeRegistered[0].dicts.en.viewLabel, 'Goal board')
-assert.equal(localeRegistered[0].dicts.zh.viewLabel, '目标看板')
-assert.equal(localeRegistered[0].dicts['zh-Hant'].viewLabel, '目標看板')
+assert.equal(localeRegistered[0].dicts.en.viewLabel, 'Goal flow')
+assert.equal(localeRegistered[0].dicts.zh.viewLabel, '目标流程')
+assert.equal(localeRegistered[0].dicts['zh-Hant'].viewLabel, '目標流程')
 fakeLang = 'zh'
-assert.equal(slotsRegistered[0].definition.label(), '目标看板')
+assert.equal(slotsRegistered[0].definition.label(), '目标流程')
 fakeLang = 'zh-Hant'
-assert.equal(slotsRegistered[0].definition.label(), '目標看板')
+assert.equal(slotsRegistered[0].definition.label(), '目標流程')
 fakeLang = 'en'
 
 // Rendering the view returns the GoalBoard element with the api closure attached.
@@ -143,4 +143,4 @@ for (const cleanup of ctx.cleanups) {
 assert.equal(disposed.length, 1, 'the remote contribution is disposed through ctx.effect')
 assert.deepEqual(localeDisposed.sort(), ['language', 'strings'])
 
-console.log('PASS client: loads, registers the localized Goal board tab, mounts matching descriptors and unwraps results')
+console.log('PASS client: loads, registers the localized Goal flow tab, mounts matching descriptors and unwraps results')

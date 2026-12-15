@@ -86,9 +86,9 @@ const store = { read: null }
 }
 let tools
 const resO = { }
-await T('host: six model tools are registered (no user-confirm tools exposed)', async () => {
+await T('host: seven model tools are registered (no user-confirm tools exposed)', async () => {
   tools = createTools(W.bridge)
-  assert.deepEqual(tools.all.map((t) => t.name).sort(), ['plan_goal_edit', 'plan_goal_focus', 'plan_goal_next', 'plan_goal_read', 'plan_goal_stage', 'plan_goal_submit'])
+  assert.deepEqual(tools.all.map((t) => t.name).sort(), ['plan_goal_edit', 'plan_goal_export', 'plan_goal_focus', 'plan_goal_next', 'plan_goal_read', 'plan_goal_stage', 'plan_goal_submit'])
 })
 const tool = (name) => tools.all.find((t) => t.name === name)
 const ex = { agent: W.agent }
@@ -311,9 +311,37 @@ await T('edit (tool, active): model cannot edit the focused flow or accept lists
   assert.equal(res2.ok, false)
 })
 
+await T('export: plan_goal_export writes a dsh.workflow capsule and the panel load exposes it for download', async () => {
+  const res = await tool('plan_goal_export').execute({}, ex)
+  assert.equal(res.ok, true, res.message)
+  assert.equal(res.name.startsWith('graphy-'), true, res.name)
+  assert.equal(res.manifestFile, '.dsh/workflows/' + res.name + '.workflow.json')
+  assert.equal(res.scriptFile, '.dsh/workflows/' + res.name + '.workflow.js')
+  const manifestPath = path.join(root, res.manifestFile)
+  const scriptPath = path.join(root, res.scriptFile)
+  assert.equal(fs.existsSync(manifestPath), true)
+  assert.equal(fs.existsSync(scriptPath), true)
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'))
+  assert.equal(manifest.kind, 'dsh.workflow')
+  assert.equal(manifest.version, 1)
+  assert.equal(manifest.name, res.name)
+  assert.equal(manifest.scriptFile, './' + res.name + '.workflow.js')
+  assert.equal(manifest.script, undefined)
+  assert.equal(typeof manifest.intent, 'string')
+  assert.ok(manifest.intent.length > 0, 'manifest carries an intent')
+  assert.ok(fs.readFileSync(scriptPath, 'utf8').includes('const PLAN = '))
+  const panel = new PlanGraphPanelService(W.bridge)
+  const loaded = await panel.load({ sessionId: 'sess-1', graphId: W.attached.id })
+  assert.equal(loaded.ok, true, loaded.message)
+  assert.equal(loaded.workflow.kind, 'dsh.workflow')
+  assert.equal(loaded.workflow.name, res.name)
+  assert.equal(loaded.workflow.scriptFile, undefined)
+  assert.ok(loaded.workflow.script.includes('return await main();'))
+})
+
 // --- host wiring through apply() ---------------------------------------------
 
-await T('host: apply registers six tools, guard, projection, policy section, panel service and /graphy', async () => {
+await T('host: apply registers seven tools, guard, projection, policy section, panel service and /graphy', async () => {
   const registered = []
   const section = { value: null }
   const state = { active: false, graphId: null }
@@ -333,7 +361,7 @@ await T('host: apply registers six tools, guard, projection, policy section, pan
     inject() { /* typert not present in this fake */ },
   }
   await hostApply(ctx, {})
-  assert.deepEqual(registered.map((t) => t.name).sort(), ['plan_goal_edit', 'plan_goal_focus', 'plan_goal_next', 'plan_goal_read', 'plan_goal_stage', 'plan_goal_submit'])
+  assert.deepEqual(registered.map((t) => t.name).sort(), ['plan_goal_edit', 'plan_goal_export', 'plan_goal_focus', 'plan_goal_next', 'plan_goal_read', 'plan_goal_stage', 'plan_goal_submit'])
   assert.equal(typeof section.guard, 'function')
   assert.equal(section.projection.key, 'plangraph')
   assert.equal(section.value.name, 'plangraph:policy')

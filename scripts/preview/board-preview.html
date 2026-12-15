@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Graphy Planner — Goal board preview (fake host, real client code)</title>
+<title>Graphy Planner — Goal flow preview (fake host, real client code)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0f1216; }
   #root { height: 100%; }
@@ -82,7 +82,8 @@
       for (var c = 0; c < node.children.length; c++) ff.appendChild(build(node.children[c]))
       return ff
     }
-    var el = document.createElement(node.type)
+    var svgTags = { svg: 1, g: 1, path: 1, polygon: 1, circle: 1, line: 1, text: 1, rect: 1 }
+    var el = svgTags[node.type] ? document.createElementNS('http://www.w3.org/2000/svg', node.type) : document.createElement(node.type)
     var p = node.props || {}
     var pendingValue
     Object.keys(p).forEach(function (k) {
@@ -146,7 +147,7 @@
   function ok(value) { return Promise.resolve({ ok: true, value: value }) }
   var plangraph = {
     list: function () { return ok({ ok: true, graphs: [{ id: plan.id, title: plan.title }], attached: plan.id }) },
-    load: function () { return ok({ ok: true, doc: JSON.parse(JSON.stringify(plan)) }) },
+    load: function () { return ok({ ok: true, doc: JSON.parse(JSON.stringify(plan)), workflow: { kind: 'dsh.workflow', version: 1, name: 'graphy-' + plan.id, intent: plan.title, phases: plan.goals.map(function (g) { return { title: g.id + ' · ' + g.title } }) } }) },
     state: function () { return ok({ ok: true, revision: plan.revision }) },
     approve: function () { return ok({ ok: true, doc: plan, message: 'Approved — the plan is now active.' }) },
     discard: function () { return ok({ ok: true, doc: plan, message: 'Draft discarded.' }) },
@@ -181,7 +182,7 @@
   rt.element = entry.component({ sessionId: 'preview-session', openView: function () {} })
   render()
 
-  // Expose a tiny handle so capture scripts can wait for the board to settle.
+  // Expose a tiny handle so capture scripts can wait for the flowchart to settle.
   window.__PREVIEW__ = {
     lang: lang,
     variant: variant,

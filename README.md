@@ -2,17 +2,17 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-![Goal board — English](docs/screenshots/goal-board-en.png)
+![Goal flow — English](docs/screenshots/goal-board-en.png)
 
 A **visual planner for [DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness) (DSH)**.
 Graphy Planner gives the agent a multi-dimensional plan to follow and gives you a simple
-**Goal board** to steer it: goals move through stages, each goal can have several alternative
+**Goal flow** to steer it: goals move through stages, each goal can have several alternative
 flows, a flow can loop until a condition is met, and a goal is only `achieved` when its
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.3.0 is the v2 rewrite. The old step-graph canvas is replaced by the goal model plus
-the Goal board tab.
+Version 0.4.0 adds the flow-chart view and runnable `dsh.workflow` export. Version 0.3.0 was
+the v2 rewrite that replaced the old step-graph canvas with the goal model and the Goal flow tab.
 
 ## Install
 
@@ -34,7 +34,7 @@ has no dependencies.
   dsh plugin --profile desktop add "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"
   ```
 
-The plugin registers a **Goal board** tab in the conversation view bar and six model-facing
+The plugin registers a **Goal flow** tab in the conversation view bar and seven model-facing
 `plan_goal_*` tools. It changes nothing unless a plan is submitted in a session. After
 installing or updating host/client files, restart the app so the host reloads the module.
 
@@ -57,7 +57,7 @@ Plan
   succeeded flow leaves the goal in `verify`.
 - **Steps** have kind `task`, `check` or `human` and may carry an optional `acceptance` note
   and a `tools` allowlist. While a step is focused, the host tool guard refuses tools outside
-  that list (the six plan tools and `ask_user_question` are never blocked).
+  that list (the seven plan tools and `ask_user_question` are never blocked).
 - **Loops** repeat their body until every `until` condition holds (`check` on a passed check
   step, `predicate` with a model justification, or `human` confirmed in the board), up to
   `maxIterations`.
@@ -77,54 +77,72 @@ The design rationale is in [`docs/design-v2-goal-model.md`](docs/design-v2-goal-
 | `plan_goal_next` | Advance the focused step: `pass` or `fail`, with `evidence` (and `justification` for predicate conditions). |
 | `plan_goal_edit` | Apply up to 40 edit ops (`add_goal`, `update_goal`, `remove_goal`, `add_flow`, `update_flow`, `remove_flow`, `add_item`, `update_item`, `remove_item`) atomically. |
 | `plan_goal_stage` | Move a goal to `blocked`, `dropped` or (from `verify`) `achieved`. |
+| `plan_goal_export` | Compile the attached plan into a self-contained `dsh.workflow` v1 capsule (`.dsh/workflows/graphy-<id>.workflow.json` + `.workflow.js`) that the DSH workflow runner can execute. |
 
 `plan_goal_confirm` and `plan_goal_release` do **not** exist: confirming a human condition or
-releasing a human step is something only the user does in the Goal board.
+releasing a human step is something only the user does in the Goal flow.
 
 Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PLAN`,
 `INVALID_MODEL`, `INVALID_EDIT`, `NOT_APPROVED`, `FINISHED`, `BUSY`, `NO_FOCUS`,
 `UNKNOWN_TARGET`, `ILLEGAL_TRANSITION`, `ACCEPTANCE_UNMET`, `CHILDREN_UNFINISHED`,
 `NEEDS_REASON`, `NEEDS_JUSTIFICATION`, `HUMAN_WAIT`, `LOCKED`, `NOT_HUMAN_CONDITION`,
-`NOT_HUMAN_STEP`, `STORE_WRITE`.
+`NOT_HUMAN_STEP`, `WORKFLOW_INVALID`, `NO_WORKSPACE`, `STORE_WRITE`.
 
 ## User flow
 
 1. The model calls `plan_goal_submit`. The plan is a **draft** attached to the chat; `focus`,
    `next` and `stage` are refused with `NOT_APPROVED`.
-2. You open the **Goal board** tab. Goals are laid out as columns by stage (planned / active /
-   verify / achieved / blocked / dropped), flows as chains of step chips with loop brackets.
-   Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
-3. As work proceeds the model advances the focused step with `plan_goal_next`; the board polls
-   `state` every 2.5 s and shows the current step, instruction, acceptance, loop counters and
-   confirmations. Click a chip for its inspector.
+2. You open the **Goal flow** tab. It is one flow chart: each goal is a card in its own row;
+   its alternative flows are stacked lanes fanning out from the goal card, running through
+   connected step boxes and dashed loop boxes (with their `until` conditions), then merging
+   at the goal's acceptance gate before the result badge. Press **Approve & start**; the agent
+   is woken to call `plan_goal_focus`.
+3. As work proceeds the model advances the focused step with `plan_goal_next`; the view polls
+   `state` every 2.5 s and redraws. The focused step is highlighted and the banner above the
+   chart shows its title, instruction and acceptance. Human-only actions appear as buttons in
+   that banner and next to the relevant condition.
 4. When a human step is focused, the model stops with `HUMAN_WAIT`; you press **Confirm done**.
    When a human condition in `until` or `accept` is checked, the user presses **Confirm** next
    to that condition.
-5. **Discard** drops a draft; **Back to chat** returns to the conversation.
+5. **Export workflow** downloads the plan as a runnable `dsh.workflow` capsule (see below).
+   **Discard** drops a draft; **Back to chat** returns to the conversation.
 
 Manual control: the `/graphy` command — bare (on), `off`, `open <id>`, `list`.
 
-## Goal board preview
+## Goal flow preview
 
-![Goal board — English](docs/screenshots/goal-board-en.png)
+![Goal flow — English](docs/screenshots/goal-board-en.png)
 
-![Goal board — draft, English](docs/screenshots/goal-board-draft-en.png)
+![Goal flow — draft, English](docs/screenshots/goal-board-draft-en.png)
 
 | 简体中文 | 繁體中文 |
 |---|---|
-| ![目标看板 — 简体中文](docs/screenshots/goal-board-zh-CN.png) | ![目標看板 — 繁體中文](docs/screenshots/goal-board-zh-TW.png) |
+| ![目标流程 — 简体中文](docs/screenshots/goal-board-zh-CN.png) | ![目標流程 — 繁體中文](docs/screenshots/goal-board-zh-TW.png) |
 
-The screenshots are rendered by the real `client.js` Goal board component from scripted host
+The screenshots are rendered by the real `client.js` Goal flow component from scripted host
 payloads (`scripts/preview/board-preview.html`, `npm run screenshots`); see
 [Verification](#verification) for what has and has not been exercised live. Text in the demo
 plans uses plain script: `zh` content is Simplified Chinese, `zh-Hant` content is Traditional
 Chinese.
 
+## Workflow export
+
+**Export workflow** (or the model-facing `plan_goal_export`) compiles the attached plan into a
+self-contained `dsh.workflow` v1 capsule: `graphy-<plan-id>.workflow.json` with its `scriptFile`
+`graphy-<plan-id>.workflow.js`. The tool writes both under `.dsh/workflows/`; the header button
+downloads the capsule. The generated runtime walks goals children-first, tries each goal's flows
+in order, runs task/check/human nodes through sub-agents, evaluates `until` conditions after each
+loop iteration (up to `maxIterations`), applies the acceptance gate and reports unmet conditions.
+Human steps and human conditions ask the sub-agent to obtain explicit user confirmation. A failed
+flow falls through to the next one; a goal with no passing flow is blocked. Exports are frozen
+from the plan structure and always start fresh: they ignore the planner's saved cursor,
+iterations and confirmations.
+
 ## Guard and policy
 
 - The guard is a synchronous in-memory cache keyed by session. It is armed only while the
   run is active and the focus is a concrete step whose `tools` array exists. It never blocks
-  the six plan tools, `ask_user_question`, or names listed in `guardAllow`. Denials name the
+  the seven plan tools, `ask_user_question`, or names listed in `guardAllow`. Denials name the
   focused step, the refused tool and the allowed tools.
 - The prompt section `plangraph:policy` (order 42) is rendered from the attached plan: stage
   of every goal, flows with their progress, the focused chain, loop counters, the current
@@ -191,26 +209,32 @@ npm run screenshots
 
 - `tests/v2-model.mjs` — schema validation, every engine transition and refusal, edit locks,
   store, v1 conversion.
-- `tests/v2-tools.mjs` — the six tools against a temp store and fake bridge, the panel service
+- `tests/v2-tools.mjs` — the seven tools against a temp store and fake bridge, the panel service
   (approve/discard/confirm/release), the host guard, policy section, projection and `/graphy`
   wiring.
 - `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks slot registration,
-  remote contribution, payloads and error unwrapping.
+  remote contribution, payloads, labels and error unwrapping.
+- `tests/v2-workflow.mjs` — builds the `dsh.workflow` capsule and executes its generated script
+  against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 
-The repository's automated suite covers host and client wiring; the Goal board screenshots
+The repository's automated suite covers host and client wiring; the Goal flow screenshots
 use the real client component but scripted host payloads. The full UI journey inside a live
 DSH host session has not yet been exercised in this checkout's tests, so verify it after
 installing/restarting before relying on it. `package.json` `files` and the market entry have
 been checked locally; the listing itself is staged, not submitted (see
-[`marketplace/README.md`](marketplace/README.md)).
+[`marketplace/README.md`](marketplace/README.md)). Export tooling and the generated workflow
+script are tested against a fake workflow host, not a live DSH workflow run.
 
 ## Known limits
 
 - Limits per plan: 40 goals, 12 flows per goal, 60 items per list, loop depth 3, 20 iterations
   max per loop, 40 edit ops per call.
 - One focus at a time; only the focused flow accepts `next`.
-- The Goal board is a read/confirm/release surface plus approve/discard; structural edits are
-  made by the model through `plan_goal_edit` (the old canvas editor is gone).
+- The Goal flow view is a read/confirm/release surface plus approve/discard and workflow
+  download; structural edits are made by the model through `plan_goal_edit` (the old canvas
+  editor is gone).
+- An exported workflow always re-runs every goal through fresh sub-agents; it does not resume
+  the planner's live run.
 - `pass` evidence and predicate justifications are model-written; the host checks structure,
   order and gates, not reality.
 

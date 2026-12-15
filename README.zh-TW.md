@@ -2,14 +2,14 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-![目標看板 — 繁體中文](docs/screenshots/goal-board-zh-TW.png)
+![目標流程 — 繁體中文](docs/screenshots/goal-board-zh-TW.png)
 
 一個面向 [DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness)（DSH）的**視覺化規劃器**。
-Graphy Planner 給智慧體一份可執行的多維計畫，也給你一塊簡單的**目標看板**來掌握它：目標按階段推進，
+Graphy Planner 給智慧體一份可執行的多維計畫，也給你一塊簡單的**目標流程**來掌握它：目標按階段推進，
 每個目標可以有多條備選流程，流程可以迴圈直到條件滿足，而目標只有在**驗收條件**全部通過後才會
 變成 `achieved`。哪些操作合法由宿主決定，而不是靠模型自覺。
 
-0.3.0 是 v2 重寫版：舊的步驟圖畫布已換成目標模型 + 目標看板分頁。
+0.4.0 加入了真正的流程圖檢視與可執行的 `dsh.workflow` 匯出。0.3.0 是 v2 重寫版：舊的步驟圖畫布已換成目標模型 + 目標流程分頁。
 
 ## 安裝
 
@@ -30,7 +30,7 @@ Graphy Planner 給智慧體一份可執行的多維計畫，也給你一塊簡�
   dsh plugin --profile desktop add "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"
   ```
 
-外掛在工作階段檢視列註冊 **Goal board** 分頁，並提供六個面向模型的 `plan_goal_*` 工具。沒有提交過計畫
+外掛在工作階段檢視列註冊 **Goal flow** 分頁，並提供七個面向模型的 `plan_goal_*` 工具。沒有提交過計畫
 的工作階段不會受到任何改變。
 
 ## v2 模型一覽
@@ -49,9 +49,9 @@ Plan
 - **流程**是達成同一目標的不同路線。可以有多條流程同時存在，但執行只有一個**焦點**，只有焦點流程接受
   `next`。失敗流程可以重新啟動，成功流程會讓目標進入 `verify`。
 - **步驟**分 `task`、`check`、`human` 三種，可帶可選的 `acceptance` 說明和 `tools` 允許清單。步驟處於
-  焦點時，宿主工具守衛會拒絕清單之外的工具（六個計畫工具和 `ask_user_question` 永不被攔截）。
+  焦點時，宿主工具守衛會拒絕清單之外的工具（七個計畫工具和 `ask_user_question` 永不被攔截）。
 - **迴圈**重複其步驟直到所有 `until` 條件成立（`check` 看檢查步驟是否通過，`predicate` 需模型給出
-  理由，`human` 需在看板上確認），最多 `maxIterations` 輪。
+  理由，`human` 需在流程圖上確認），最多 `maxIterations` 輪。
 - **驗收**要求每個驗收條件和每個子目標都滿足；拒絕時會說明缺少什麼。
 
 完整欄位與所有狀態轉移見 [`docs/protocol-v2.md`](docs/protocol-v2.md)，設計理由見
@@ -62,52 +62,61 @@ Plan
 | 工具 | 作用 |
 |---|---|
 | `plan_goal_submit` | 提交或修訂草稿計畫 `{title, meta?, goals}`。草稿會被替換；上一輪結束後會開始新的修訂號。 |
-| `plan_goal_read` | 讀取目前計畫：看板資料、目前焦點以及現在可以做什麼。 |
+| `plan_goal_read` | 讀取目前計畫：流程圖資料、目前焦點以及現在可以做什麼。 |
 | `plan_goal_focus` | 把焦點放到某個目標的流程上（`idle`/`active`/`failed`），啟用或重新啟動它。 |
 | `plan_goal_next` | 推進焦點步驟：`pass` 或 `fail`，附帶 `evidence`（謂詞條件還要 `justification`）。 |
 | `plan_goal_edit` | 原子地套用最多 40 個編輯操作（`add_goal`、`update_goal`、`remove_goal`、`add_flow`、`update_flow`、`remove_flow`、`add_item`、`update_item`、`remove_item`）。 |
 | `plan_goal_stage` | 把目標改為 `blocked`、`dropped`，或從 `verify` 改為 `achieved`。 |
+| `plan_goal_export` | 把目前計畫編譯為自包含的 `dsh.workflow` v1 膠囊（寫入 `.dsh/workflows/graphy-<id>.workflow.json` 和 `.workflow.js`），可交給 DSH 工作流執行器執行。 |
 
-**沒有** `plan_goal_confirm` 和 `plan_goal_release`：確認人工條件、放行人工步驟只能由使用者要看板上完成。
+**沒有** `plan_goal_confirm` 和 `plan_goal_release`：確認人工條件、放行人工步驟只能由使用者要流程圖上完成。
 
 拒絕是普通結果 `{ok:false, code, message, details?}`，代碼包括：`NO_PLAN`、`INVALID_MODEL`、
 `INVALID_EDIT`、`NOT_APPROVED`、`FINISHED`、`BUSY`、`NO_FOCUS`、`UNKNOWN_TARGET`、
 `ILLEGAL_TRANSITION`、`ACCEPTANCE_UNMET`、`CHILDREN_UNFINISHED`、`NEEDS_REASON`、
-`NEEDS_JUSTIFICATION`、`HUMAN_WAIT`、`LOCKED`、`NOT_HUMAN_CONDITION`、`NOT_HUMAN_STEP`、`STORE_WRITE`。
+`NEEDS_JUSTIFICATION`、`HUMAN_WAIT`、`LOCKED`、`NOT_HUMAN_CONDITION`、`NOT_HUMAN_STEP`、`WORKFLOW_INVALID`、`NO_WORKSPACE`、`STORE_WRITE`。
 
 ## 使用流程
 
 1. 模型呼叫 `plan_goal_submit`，計畫作為**草稿**附加到對話；此時 `focus`、`next`、`stage` 會被
    `NOT_APPROVED` 拒絕。
-2. 開啟 **Goal board** 分頁：目標按階段排成欄（planned / active / verify / achieved / blocked /
-   dropped），流程顯示為步驟鏈並帶迴圈括號。點擊 **Approve & start**，智慧體被喚醒並呼叫
-   `plan_goal_focus`。
-3. 模型用 `plan_goal_next` 一步步推進；看板每 2.5 秒輪詢一次 `state`，顯示目前步驟、指令、驗收、
-   迴圈計數和確認狀態。點擊步驟可查看詳情。
+2. 開啟 **Goal flow** 分頁：整個檢視是一張流程圖——每個目標佔一列卡片；該目標的備選流程從卡片分叉成多條上下堆疊的泳道，依次經過相連的步驟框和虛線迴圈框（框內列出 `until` 條件），最後匯入該目標的驗收關口，再指向結果徽章。點擊 **Approve & start**，智慧體被喚醒並呼叫 `plan_goal_focus`。
+3. 模型用 `plan_goal_next` 一步步推進；檢視每 2.5 秒輪詢一次 `state` 並重繪。目前焦點步驟會高亮，圖上方的橫幅顯示它的標題、指令與驗收；只有使用者能做的操作會以按鈕形式出現在橫幅和相關條件旁。
 4. 人工步驟成為焦點時，模型收到 `HUMAN_WAIT` 並停下；你點擊 **Confirm done**。`until` 或 `accept`
    中的人工條件需要確認時，點擊該條件旁的 **Confirm**。
-5. **Discard** 丟棄草稿；**Back to chat** 返回對話。
+5. **Export workflow** 把計畫下載為可執行的 `dsh.workflow` 膠囊（見下文）。**Discard** 丟棄草稿；**Back to chat** 返回對話。
 
 手動控制：`/graphy` 命令——不帶參數（開啟）、`off`、`open <id>`、`list`。
 
-## 目標看板預覽
+## 目標流程預覽
 
-![目標看板 — 繁體中文](docs/screenshots/goal-board-zh-TW.png)
+![目標流程 — 繁體中文](docs/screenshots/goal-board-zh-TW.png)
 
-![目標看板 — 草稿，繁體中文](docs/screenshots/goal-board-draft-zh-TW.png)
+![目標流程 — 草稿，繁體中文](docs/screenshots/goal-board-draft-zh-TW.png)
 
 | English | 简体中文 |
 |---|---|
-| ![Goal board — English](docs/screenshots/goal-board-draft-en.png) | ![目标看板 — 简体中文](docs/screenshots/goal-board-draft-zh-CN.png) |
+| ![Goal flow — English](docs/screenshots/goal-board-draft-en.png) | ![目标流程 — 简体中文](docs/screenshots/goal-board-draft-zh-CN.png) |
 
-截圖由真實的 `client.js` 目標看板元件渲染（使用腳本化的宿主資料，見
+截圖由真實的 `client.js` 目標流程元件渲染（使用腳本化的宿主資料，見
 `scripts/preview/board-preview.html` 和 `npm run screenshots`）；哪些驗證已經真的跑過見
 [驗證](#驗證)。示範計畫文字使用明確腳本：`zh` 是簡體中文，`zh-Hant` 是繁體中文。
+
+## 匯出工作流
+
+點擊 **Export workflow**（或由模型呼叫 `plan_goal_export`）會把目前計畫編譯為自包含的
+`dsh.workflow` v1 膠囊：`graphy-<plan-id>.workflow.json` 與同名的 `scriptFile`
+`graphy-<plan-id>.workflow.js`。工具呼叫會把這兩個檔案寫入 `.dsh/workflows/`，介面按鈕則下載該膠囊。
+生成的執行時按子目標優先的順序遍歷目標，依次嘗試每個目標的各條流程，透過子智慧體執行
+task/check/human 節點，在每輪迴圈迭代後評定 `until` 條件（最多到 `maxIterations`），再套用驗收關口並報告
+未滿足項。人工步驟和人工條件會在子智慧體提示詞中要求取得使用者的明確確認。失敗流程會回退到下一條流程；
+沒有任何流程通過的目標會被置為阻塞。匯出只凍結計畫結構並且總是從頭開始：不沿用規劃器儲存的游標、
+迭代次數或確認記錄。
 
 ## 守衛與策略注入
 
 - 守衛是按工作階段快取的同步記憶體快取，只在執行處於 `active` 且焦點是帶 `tools` 陣列的具體步驟時生效。
-  它從不攔截六個計畫工具、`ask_user_question` 或 `guardAllow` 中列出的名字。拒絕訊息會指出焦點步驟、
+  它從不攔截七個計畫工具、`ask_user_question` 或 `guardAllow` 中列出的名字。拒絕訊息會指出焦點步驟、
   被拒工具和允許的工具。
 - 提示詞區段 `plangraph:policy`（order 42）由目前計畫即時生成：每個目標的階段、各流程進度、焦點鏈、
   迴圈計數、目前步驟的指令/工具，以及合法操作。`advisory: true` 只關閉守衛，不關閉游標規則。
@@ -128,7 +137,7 @@ Graphy Planner 與**普通清單計畫**的對比（普通清單是模型自行�
 | 0.5 | 1000 | 99.7% | **0** | 100% | 3.953 |
 
 共 5,000 次試驗、9,055 次捷徑嘗試，引擎全部拒絕，沒有一條進入計畫記錄。標準路徑需要 **8 次模型工具
-呼叫**與 **3 次使用者看板操作**（批准草稿、確認人工步驟、確認人工驗收條件），每次被拒捷徑多一次模型呼叫。
+呼叫**與 **3 次使用者流程圖操作**（批准草稿、確認人工步驟、確認人工驗收條件），每次被拒捷徑多一次模型呼叫。
 
 它證明了什麼、沒證明什麼：引擎強制執行批准、先驗證後完成、執行中流程鎖定、僅限人工的關口、驗收條件、
 謂詞理由以及禁止重開成功流程。它**不能**證明模型的證據是真的（檢查步驟的 `pass` 與理由文字仍由模型
@@ -163,21 +172,23 @@ npm run screenshots
 ```
 
 - `tests/v2-model.mjs` — schema 校驗、全部引擎轉移與拒絕、編輯鎖、儲存、v1 轉換。
-- `tests/v2-tools.mjs` — 六個工具在暫存儲存與假橋接上的端到端測試，看板服務（approve/discard/confirm/
+- `tests/v2-tools.mjs` — 七個工具在暫存儲存與假橋接上的端到端測試，面板服務（approve/discard/confirm/
   release）、宿主守衛、策略區段、投影與 `/graphy` 接線。
 - `tests/v2-client.mjs` — 在假模組載入器中載入 `client.js`，檢查插槽註冊、遠端貢獻、負載與錯誤解包。
+- `tests/v2-workflow.mjs` — 建構 `dsh.workflow` 膠囊並在假日智慧體上執行生成的腳本：子目標優先、備選流程回退、迴圈、人工關口與拒絕路徑。
 
-倉庫的自動化測試涵蓋宿主與用戶端接線；目標看板截圖使用的是真實用戶端元件，但宿主資料是腳本化的。
+倉庫的自動化測試涵蓋宿主與用戶端接線；目標流程截圖使用的是真實用戶端元件，但宿主資料是腳本化的。
 完整介面流程尚未在本檢出的測試中於真實 DSH 宿主工作階段裡走通，安裝/重啟後請先自行確認。
 `package.json` 的 `files` 與市集條目已在本機檢查；市集列表尚在暫存區，未提交（見
-[`marketplace/README.md`](marketplace/README.md)）。
+[`marketplace/README.md`](marketplace/README.md)）。匯出工具與生成的 workflow 腳本只在假工作流宿主上測試過，未在真實 DSH 工作流中執行。
 
 ## 已知限制
 
 - 單一計畫上限：40 個目標、每目標 12 條流程、每清單 60 項、迴圈巢狀 3 層、每個迴圈最多 20 輪、
   每次編輯 40 個操作。
 - 同一時間只有一個焦點；只有焦點流程接受 `next`。
-- 目標看板負責檢視、確認/放行以及批准/丟棄；結構編輯由模型透過 `plan_goal_edit` 完成（舊的畫布編輯器已移除）。
+- 目標流程檢視負責檢視、確認/放行、批准/丟棄和工作流下載；結構編輯由模型透過 `plan_goal_edit` 完成（舊的畫布編輯器已移除）。
+- 匯出的工作流總是用新的子智慧體從頭重跑每個目標，不會續跑規劃器裡的即時執行。
 - 檢查步驟的 `pass` 證據和謂詞理由由模型填寫；宿主檢查結構、順序和關口，不檢查事實真假。
 
 ## 授權條款

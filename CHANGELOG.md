@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.4.0 — 2026-12-15 — flow chart view & workflow export
+
+### UI
+
+- The **Goal flow** view replaces the stage-column Goal board: one flow chart where each goal
+  is a row, its alternative flows fan out into stacked lanes, steps and loops are connected
+  nodes, and lanes converge on the acceptance gate and the stage badge. Focus highlight,
+  current-step banner and human confirm buttons remain; layout fits a 1440×900 viewport
+  without horizontal scrolling.
+- Locale strings updated for en / zh (Simplified) / zh-Hant (Traditional), including the new
+  tab title "Goal flow" / "目标流程" / "目標流程". This is still a dark-only theme.
+
+### Workflow export
+
+- New `lib/workflow-export.js`: builds a self-contained `dsh.workflow` v1 capsule
+  (`graphy-<plan-id>.workflow.json` + `.workflow.js`) from a v2 plan; goals run children-first,
+  each goal tries its flows in order, loops re-check `until` conditions up to `maxIterations`,
+  acceptance gates report unmet conditions, and a goal whose flows all fail is blocked. Human
+  gates require explicit user confirmation in the prompt. Exported runs always start fresh and
+  ignore saved planner progress.
+- New host tool `plan_goal_export` writes the capsule under `.dsh/workflows/`; the panel
+  `load` result carries the capsule; the Goal flow header gains an **Export workflow** download
+  button. Now seven model-facing tools.
+- `tests/v2-workflow.mjs` covers capsule shape, name safety, goal ordering, flow fallback,
+  loops, human gates, error handling and disk writing; `tests/v2-tools.mjs` covers the export
+  tool and panel load.
+- Preview harness renders real SVG edges in a fake host; market screenshots regenerated.
+
 ## 0.3.0 — 2026-12-15 — goal-model v2 rewrite
 
 A clean rewrite of the plugin around a goal model; the v1 step-graph canvas and its tests,

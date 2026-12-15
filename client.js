@@ -60,8 +60,8 @@ window.__ModuleLoader__.load({
     const LOCALE_NS = PACKAGE + '/board'
     const STRINGS = {
       en: {
-        viewLabel: 'Goal board',
-        tabTitle: 'Goal board',
+        viewLabel: 'Goal flow',
+        tabTitle: 'Goal flow',
         confirm: 'Confirm',
         confirmDone: 'Confirm done',
         confirmed: '✓ confirmed',
@@ -73,6 +73,17 @@ window.__ModuleLoader__.load({
         approveStart: 'Approve & start',
         discard: 'Discard',
         backToChat: 'Back to chat',
+        exportWorkflow: 'Export workflow',
+        workflowDownloaded: 'Downloaded {name}.workflow.json — a portable dsh.workflow capsule for this plan.',
+        goalTag: 'GOAL',
+        stageTag: 'RESULT',
+        childOf: 'child of {id}',
+        exitWhen: 'exit when every condition holds',
+        noAcceptance: 'No goal-level acceptance criterion — the flow result decides.',
+        legendFlow: 'flow start',
+        legendStep: 'step (task / check / human)',
+        legendLoop: 'loop with until-conditions',
+        legendDep: 'parent goal link',
         loading: 'Loading…',
         noPlan: 'No plan yet',
         noPlanHint: 'Describe the work in the chat and ask the model to plan it with the goal planner (plan_goal_submit).',
@@ -115,8 +126,8 @@ window.__ModuleLoader__.load({
         status_done: 'Done',
       },
       zh: {
-        viewLabel: '目标看板',
-        tabTitle: '目标看板',
+        viewLabel: '目标流程',
+        tabTitle: '目标流程',
         confirm: '确认',
         confirmDone: '确认完成',
         confirmed: '✓ 已确认',
@@ -128,6 +139,17 @@ window.__ModuleLoader__.load({
         approveStart: '批准并开始',
         discard: '丢弃',
         backToChat: '返回对话',
+        exportWorkflow: '导出工作流',
+        workflowDownloaded: '已下载 {name}.workflow.json——这是该计划的可移植 dsh.workflow 胶囊。',
+        goalTag: '目标',
+        stageTag: '结果',
+        childOf: '上级目标 {id}',
+        exitWhen: '所有条件成立时退出',
+        noAcceptance: '未设置目标级验收标准——由流程结果决定。',
+        legendFlow: '流程起点',
+        legendStep: '步骤（任务 / 检查 / 人工）',
+        legendLoop: '带退出条件的循环',
+        legendDep: '父目标连线',
         loading: '加载中…',
         noPlan: '还没有计划',
         noPlanHint: '在对话中描述你要做的事，并让模型用目标规划器规划（plan_goal_submit）。',
@@ -170,8 +192,8 @@ window.__ModuleLoader__.load({
         status_done: '已完成',
       },
       'zh-Hant': {
-        viewLabel: '目標看板',
-        tabTitle: '目標看板',
+        viewLabel: '目標流程',
+        tabTitle: '目標流程',
         confirm: '確認',
         confirmDone: '確認完成',
         confirmed: '✓ 已確認',
@@ -183,6 +205,17 @@ window.__ModuleLoader__.load({
         approveStart: '核准並開始',
         discard: '捨棄',
         backToChat: '返回對話',
+        exportWorkflow: '匯出工作流程',
+        workflowDownloaded: '已下載 {name}.workflow.json——這是此計畫的可攜式 dsh.workflow 膠囊。',
+        goalTag: '目標',
+        stageTag: '結果',
+        childOf: '上層目標 {id}',
+        exitWhen: '所有條件成立時退出',
+        noAcceptance: '未設定目標級驗收標準——由流程結果決定。',
+        legendFlow: '流程起點',
+        legendStep: '步驟（任務 / 檢查 / 人工）',
+        legendLoop: '帶退出條件的循環',
+        legendDep: '父目標連線',
         loading: '載入中…',
         noPlan: '尚未有計畫',
         noPlanHint: '在對話中描述你要做的事，並讓模型用目標規劃器規劃（plan_goal_submit）。',
@@ -253,51 +286,103 @@ window.__ModuleLoader__.load({
 
     // ------------------------------------------------------------------ styles
     const C = {
-      bg: '#0f1216',
-      panel: '#171b21',
-      card: '#1b2028',
-      border: '#2b323c',
-      text: '#e7eaee',
-      muted: '#97a2b0',
+      bg: '#0d1015',
+      panel: '#141920',
+      card: '#171d25',
+      cardHover: '#1b222c',
+      border: '#2a3340',
+      borderSoft: '#202833',
+      text: '#e8ecf2',
+      muted: '#8793a3',
+      dim: '#5d6978',
       accent: '#7aa2f7',
       green: '#7ee787',
       amber: '#e3b341',
       red: '#ff7b72',
       purple: '#b392f0',
+      grid: 'rgba(125, 145, 170, 0.16)',
     }
+    const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
     const S = {
-      root: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: C.bg, color: C.text, fontSize: 13, boxSizing: 'border-box' },
-      bar: { display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: `1px solid ${C.border}`, flexWrap: 'wrap', flex: '0 0 auto' },
+      root: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: C.bg, color: C.text, fontSize: 13, boxSizing: 'border-box', fontFamily: 'inherit' },
+      bar: { display: 'flex', alignItems: 'center', gap: 9, padding: '10px 16px', borderBottom: `1px solid ${C.border}`, flexWrap: 'wrap', flex: '0 0 auto', background: '#11151b' },
       title: { fontSize: 15, fontWeight: 650, letterSpacing: 0.2 },
       sub: { color: C.muted, fontSize: 12 },
       grow: { flex: 1 },
-      btn: { background: '#222a34', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, padding: '5px 11px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' },
-      btnPrimary: { background: '#24406e', color: '#dbe7ff', border: '1px solid #3c66a8', borderRadius: 6, padding: '5px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit' },
-      btnDanger: { background: '#3a1f22', color: '#ffc9c4', border: '1px solid #6b3438', borderRadius: 6, padding: '5px 11px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit' },
-      btnSmall: { background: '#222a34', color: '#cfe0ff', border: `1px solid #35507a`, borderRadius: 5, padding: '2px 8px', fontSize: 11, cursor: 'pointer', fontFamily: 'inherit' },
-      select: { background: '#222a34', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 6px', fontSize: 12, maxWidth: 280 },
-      error: { margin: '8px 14px 0', padding: '8px 10px', background: '#3a1f22', border: '1px solid #6b3438', borderRadius: 6, color: '#ffd1cc', whiteSpace: 'pre-wrap', flex: '0 0 auto' },
-      note: { margin: '8px 14px 0', padding: '6px 10px', background: '#1c2a20', border: '1px solid #2f4a36', borderRadius: 6, color: '#c9f0cf', flex: '0 0 auto' },
-      banner: { margin: '10px 14px 0', padding: '9px 12px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.panel, flex: '0 0 auto' },
-      columns: { display: 'flex', gap: 12, padding: 14, overflow: 'auto', flex: '1 1 auto', alignItems: 'flex-start' },
-      col: { minWidth: 270, width: 300, flex: '0 0 auto', background: C.panel, border: `1px solid ${C.border}`, borderRadius: 10, padding: 10 },
-      colHead: { display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8, fontSize: 12, fontWeight: 650, letterSpacing: 0.3, textTransform: 'uppercase' },
-      count: { color: C.muted, fontWeight: 400 },
-      goal: { background: C.card, border: `1px solid ${C.border}`, borderRadius: 8, padding: 10, marginBottom: 10 },
-      goalTitle: { fontWeight: 600, fontSize: 13.5, lineHeight: 1.35, marginBottom: 2 },
-      goalId: { color: C.muted, fontSize: 11, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
-      condRow: { display: 'flex', alignItems: 'flex-start', gap: 6, marginBottom: 3, lineHeight: 1.4 },
-      flow: { marginTop: 8, paddingTop: 8, borderTop: `1px dashed ${C.border}` },
-      flowHead: { display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginBottom: 5 },
-      flowTitle: { fontWeight: 600, fontSize: 12.5 },
-      chain: { display: 'flex', flexDirection: 'column', gap: 4 },
-      chip: { display: 'flex', alignItems: 'baseline', gap: 6, padding: '4px 7px', borderRadius: 6, background: '#131820', border: `1px solid ${C.border}`, lineHeight: 1.35 },
-      chipFocus: { background: '#1d2d47', border: '1px solid #4d75b5' },
-      loopBox: { margin: '3px 0', padding: '5px 6px 6px 8px', borderLeft: '2px solid #6a5acd', borderRadius: 4, background: '#141824' },
-      loopTitle: { fontWeight: 600, fontSize: 11.5, color: '#c9bfff', marginBottom: 4 },
-      tiny: { fontSize: 11, color: C.muted },
-      stepKind: { fontSize: 10, color: C.muted, border: `1px solid ${C.border}`, borderRadius: 4, padding: '0 4px', fontFamily: 'ui-monospace, monospace' },
+      btn: { background: '#1b232e', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, padding: '5px 11px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+      btnPrimary: { background: '#24406e', color: '#dbe7ff', border: '1px solid #3c66a8', borderRadius: 6, padding: '5px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap' },
+      btnDanger: { background: '#33201f', color: '#ffc9c4', border: '1px solid #5e3532', borderRadius: 6, padding: '5px 11px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+      select: { background: '#1b232e', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 6px', fontSize: 12, maxWidth: 280 },
+      error: { margin: '8px 16px 0', padding: '8px 10px', background: '#33201f', border: '1px solid #5e3532', borderRadius: 6, color: '#ffd1cc', whiteSpace: 'pre-wrap', flex: '0 0 auto' },
+      note: { margin: '8px 16px 0', padding: '6px 10px', background: '#18271e', border: '1px solid #2c4634', borderRadius: 6, color: '#c9f0cf', flex: '0 0 auto' },
+      banner: { margin: '10px 16px 0', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.panel, flex: '0 0 auto' },
       empty: { padding: 30, textAlign: 'center', color: C.muted, lineHeight: 1.7 },
+      stepKind: { fontSize: 10, color: C.muted, border: `1px solid ${C.border}`, borderRadius: 4, padding: '0 4px', fontFamily: MONO },
+      // flowchart shell
+      canvas: {
+        position: 'relative', flex: '1 1 auto', minHeight: 220, overflow: 'auto',
+        backgroundImage: `radial-gradient(circle, ${C.grid} 1px, transparent 1px)`, backgroundSize: '22px 22px',
+      },
+      chart: { position: 'relative', flex: '0 0 auto' },
+      mono: { fontFamily: MONO, fontSize: 10.5, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      legendBar: { position: 'absolute', left: 14, top: 10, zIndex: 20, display: 'flex', alignItems: 'center', gap: 14, padding: '5px 11px', background: 'rgba(13,17,23,0.86)', border: `1px solid ${C.borderSoft}`, borderRadius: 8, color: C.muted, fontSize: 10.5, pointerEvents: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.22)' },
+      legendItem: { display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' },
+      legendLine: { display: 'inline-block', width: 20, height: 2, borderRadius: 2 },
+      legendDiamond: { display: 'inline-block', width: 10, height: 10, borderRadius: 3, border: '1px dashed #8e80d6', boxSizing: 'border-box' },
+      legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed #5c6a7c' },
+      // goal node
+      goal: {
+        position: 'absolute', zIndex: 12, background: C.card, border: `1px solid ${C.border}`, borderLeft: '3px solid ' + C.accent,
+        borderRadius: 10, padding: '9px 12px', boxSizing: 'border-box', boxShadow: '0 2px 8px rgba(0,0,0,0.28)', overflow: 'hidden',
+      },
+      goalKicker: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
+      goalTag: { fontFamily: MONO, fontSize: 9.5, letterSpacing: 1.1, color: C.dim, textTransform: 'uppercase' },
+      goalTitle: { fontSize: 14, fontWeight: 650, lineHeight: 1.35, margin: '5px 0 5px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+      goalMeta: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0, minWidth: 0 },
+      // flow origin
+      origin: {
+        position: 'absolute', zIndex: 12, display: 'flex', alignItems: 'center', gap: 8,
+        borderRadius: 22, padding: '0 11px', boxSizing: 'border-box', border: `1px solid ${C.border}`, background: C.panel,
+        color: C.text, overflow: 'hidden',
+      },
+      flowDot: { width: 7, height: 7, borderRadius: 99, flex: '0 0 auto' },
+      flowName: { fontSize: 12, fontWeight: 650, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      flowSub: { fontSize: 10, lineHeight: 1.3, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      // step node
+      step: {
+        position: 'absolute', zIndex: 14, background: '#161c24', border: `1px solid ${C.border}`, borderRadius: 8,
+        padding: '7px 10px 6px', boxSizing: 'border-box', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.22)',
+      },
+      stepFocus: { background: '#1b2f4c', border: '1px solid #4f7cc4', boxShadow: '0 0 0 1px rgba(122,162,247,0.35), 0 6px 20px rgba(60,110,200,0.25)' },
+      stepDone: { background: '#151f1b', borderColor: '#2b4436' },
+      stepFailed: { background: '#241819', borderColor: '#5c3432' },
+      stepRow: { display: 'flex', alignItems: 'center', gap: 5, height: 14, overflow: 'hidden' },
+      stepKindLabel: { fontSize: 9.5, fontWeight: 650, letterSpacing: 0.4, textTransform: 'uppercase', whiteSpace: 'nowrap' },
+      stepTitle: { fontSize: 12.5, fontWeight: 600, lineHeight: 1.3, margin: '2px 0 1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      stepId: { fontFamily: MONO, fontSize: 10, color: C.dim, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      rowBtn: { background: '#24354f', color: '#cfe0ff', border: '1px solid #3b5f96', borderRadius: 4, padding: '0 6px', fontSize: 10, lineHeight: '14px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flex: '0 0 auto' },
+      // loop region
+      loopBox: { position: 'absolute', boxSizing: 'border-box', border: '1px dashed #6156ad', borderRadius: 12, background: 'rgba(130,112,230,0.055)', pointerEvents: 'auto' },
+      loopHead: { position: 'absolute', left: 12, right: 12, top: 8, display: 'flex', alignItems: 'baseline', gap: 6, overflow: 'hidden', lineHeight: 1.3 },
+      loopTitle: { fontSize: 11.5, fontWeight: 650, color: '#c9bfff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: '0 1 auto', minWidth: 0 },
+      loopMax: { fontSize: 10.5, color: '#8d82c4', whiteSpace: 'nowrap', flex: '0 0 auto' },
+      loopHint: { marginLeft: 'auto', fontSize: 9.5, letterSpacing: 0.5, textTransform: 'uppercase', color: '#7d73ad', whiteSpace: 'nowrap' },
+      untilRow: { display: 'flex', alignItems: 'center', gap: 5, height: 22, overflow: 'hidden' },
+      untilBtn: { background: '#2b2845', color: '#d8ceff', border: '1px solid #4a427b', borderRadius: 4, padding: '0 6px', fontSize: 10, lineHeight: '16px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+      // acceptance gate
+      gate: {
+        position: 'absolute', zIndex: 12, background: '#12171e', border: `1px solid #2f3a47`, borderRadius: 10,
+        padding: '8px 12px', boxSizing: 'border-box', overflow: 'hidden',
+      },
+      gateHead: { fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: C.muted, height: 18, lineHeight: '18px', marginBottom: 6, fontWeight: 650 },
+      gateRow: { display: 'flex', alignItems: 'center', gap: 6, height: 22, overflow: 'hidden' },
+      gateText: { flex: 1, fontSize: 11.5, lineHeight: 1.35, color: '#c6d0dc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      gateEmpty: { fontSize: 11, height: 22, lineHeight: '22px', color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      gateBtn: { background: '#24354f', color: '#cfe0ff', border: '1px solid #3b5f96', borderRadius: 4, padding: '0 6px', fontSize: 10, lineHeight: '16px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+      // terminal stage badge
+      stage: { position: 'absolute', zIndex: 12, borderRadius: 12, border: '1px solid', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', overflow: 'hidden' },
+      stageTag: { fontFamily: MONO, fontSize: 9, letterSpacing: 0.9, textTransform: 'uppercase', opacity: 0.8, lineHeight: 1.2 },
+      stageText: { fontSize: 13, fontWeight: 700, lineHeight: 1.25, textAlign: 'center', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
     }
 
     const STAGE_COLORS = {
@@ -314,10 +399,11 @@ window.__ModuleLoader__.load({
       draft: C.amber,
       done: C.green,
     }
-    const STAGE_ORDER = ['planned', 'active', 'verify', 'achieved', 'blocked', 'dropped']
+    const KIND_COLORS = { task: C.accent, check: C.amber, human: C.purple }
+    const FLOW_EDGE = { active: '#6f97e0', succeeded: '#4f9c64', failed: '#c96460', abandoned: '#4b5664', idle: '#394555', draft: '#b08a48' }
 
-    function Pill(text, color, key) {
-      return h('span', { key, style: { display: 'inline-block', padding: '1px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 600, color, border: `1px solid ${color}55`, background: `${color}18`, whiteSpace: 'nowrap' } }, text)
+    function Pill(text, color, key, extra) {
+      return h('span', { key, style: Object.assign({ display: 'inline-block', padding: '1px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 600, color, border: `1px solid ${color}55`, background: `${color}18`, whiteSpace: 'nowrap' }, extra || null) }, text)
     }
 
     function condText(cond) {
@@ -333,82 +419,345 @@ window.__ModuleLoader__.load({
       return focused && focused.goalId === goalId && focused.flowId === flowId && focused.stepId === stepId
     }
 
-    function FlowSteps(props) {
-      const { goal, flow, doc, focused, runAction, busy } = props
-      const items = Array.isArray(flow.items) ? flow.items : []
-      const releases = Array.isArray(flow.releases) ? flow.releases : []
-      function renderList(list, keyPrefix) {
-        return list.map((item, index) => {
-          const key = keyPrefix + '/' + (item.id ?? index)
-          if (item.type === 'loop') {
-            return h('div', { key, style: S.loopBox },
-              h('div', { style: S.loopTitle }, tr('loopTitle', { id: item.id ?? '', title: item.title ?? '' }) + (item.maxIterations ? tr('loopMax', { n: item.maxIterations }) : '')),
-              h('div', { style: S.chain }, renderList(Array.isArray(item.items) ? item.items : [], key)),
-              h('div', { style: { marginTop: 5 } },
-                (Array.isArray(item.until) ? item.until : []).map((cond, ci) => {
-                  const confirmed = doc.run && doc.run.confirmations && doc.run.confirmations[`until:${goal.id}:${flow.id}:${item.id}:${ci}`] === true
-                  const canConfirm = cond.kind === 'human' && runAction && doc.run.status === 'active' && doc.run.focus && doc.run.focus.flowId === flow.id
-                  return h('div', { key: 'u' + ci, style: S.condRow },
-                    h('span', { style: { color: confirmed ? C.green : C.purple, fontSize: 11, marginTop: 1 } }, confirmed ? '✓' : tr('until')),
-                    h('span', { style: { flex: 1, fontSize: 11, color: '#d5cdf7' } }, condText(cond)),
-                    canConfirm && !confirmed
-                      ? h('button', { style: S.btnSmall, disabled: busy, onClick: () => runAction(() => props.api.confirm(props.sessionId, { scope: 'until', goalId: goal.id, flowId: flow.id, loopId: item.id, index: ci })) }, tr('confirm'))
-                      : null)
-                })),
-            )
-          }
-          const focusedHere = isFocusedStep(focused, goal.id, flow.id, item.id)
-          const released = releases.includes(item.id)
-          return h('div', { key, style: Object.assign({}, S.chip, focusedHere ? S.chipFocus : null), title: [item.instruction, item.acceptance ? tr('acceptanceLine', { text: item.acceptance }) : ''].filter(Boolean).join('\n') },
-            h('span', { style: { color: focusedHere ? C.accent : C.muted, fontSize: 11, width: 12, flex: '0 0 auto' } }, focusedHere ? '▶' : '·'),
-            h('span', { style: { flex: 1 } }, item.title ?? item.id ?? '?'),
-            item.kind === 'human' && released ? h('span', { style: { color: C.green, fontSize: 11 } }, tr('confirmed')) : null,
-            h('span', { style: S.stepKind }, kindLabel(item.kind)),
-            item.kind === 'human' && focusedHere && !released && !busy && runAction
-              ? h('button', { style: S.btnSmall, onClick: () => runAction(() => props.api.release(props.sessionId, { goalId: goal.id, flowId: flow.id, stepId: item.id })) }, tr('confirmDone'))
-              : null)
-        })
+    function checkPassed(goal, ref) {
+      if (!goal || ref === undefined || ref === null) return false
+      const flows = Array.isArray(goal.flows) ? goal.flows : []
+      for (const flow of flows) {
+        const result = flow && flow.results && flow.results[ref]
+        if (result && result.outcome === 'pass') return true
       }
-      return h('div', { style: S.chain }, renderList(items, goal.id + '/' + flow.id))
+      return false
     }
 
-    function FlowBlock(props) {
-      const { flow, goal, doc, focused } = props
-      const iterations = flow.iterations && typeof flow.iterations === 'object' ? Object.values(flow.iterations).reduce((a, b) => a + (Number(b) || 0), 0) : 0
-      return h('div', { style: S.flow },
-        h('div', { style: S.flowHead },
-          h('span', { style: S.flowTitle }, flow.title || flow.id),
-          Pill(statusLabel(flow.status), STAGE_COLORS[flow.status] || C.muted, 'st'),
-          iterations > 0 ? h('span', { style: S.tiny }, tr('loopIterations', { n: iterations })) : null,
-          flow.failure ? h('span', { style: { fontSize: 11, color: C.red, flexBasis: '100%' } }, tr('failed', { message: typeof flow.failure === 'string' ? flow.failure : JSON.stringify(flow.failure) })) : null),
-        h(FlowSteps, { goal, flow, doc, focused, runAction: props.runAction, busy: props.busy, api: props.api, sessionId: props.sessionId }))
+    function flowIterations(flow) {
+      if (!flow || !flow.iterations || typeof flow.iterations !== 'object') return 0
+      return Object.values(flow.iterations).reduce((a, b) => a + (Number(b) || 0), 0)
     }
 
-    function GoalCard(props) {
-      const { goal, doc, focused, runAction, busy } = props
-      const accept = Array.isArray(goal.accept) ? goal.accept : []
-      const confirmations = (doc.run && doc.run.confirmations) || {}
-      return h('div', { style: S.goal, key: goal.id },
-        h('div', { style: S.goalId }, goal.id + (goal.parent ? ' ↗ ' + goal.parent : '')),
+    // ------------------------------------------------------------- flow layout
+    // Every node is laid out once in logical pixels; the SVG edge layer and
+    // absolutely-positioned HTML nodes share the same coordinates.
+    const L = {
+      padX: 48, padY: 24, goalW: 212, goalH: 104,
+      originW: 122, originH: 40, stepW: 188, stepH: 58,
+      gateW: 214, outW: 104, outH: 50,
+      gap: 20, fan: 32, merge: 40, laneGap: 16, rowGap: 26,
+      loopPad: 14, loopHead: 30, loopBodyGap: 8, loopTail: 8, untilRow: 22,
+    }
+
+    function gateHeight(goal) {
+      const rows = Math.max(1, (Array.isArray(goal.accept) ? goal.accept : []).length)
+      // 8 top + 18 header + 6 gap + rows*22 + 8 bottom
+      return 40 + rows * 22
+    }
+
+    function shiftY(geo, dy) {
+      if (!dy) return geo
+      for (const box of geo.boxes || []) {
+        box.y += dy; box.cy += dy
+        if (box.footerTop !== undefined) box.footerTop += dy
+      }
+      for (const node of geo.nodes || []) { node.y += dy; node.cy += dy }
+      for (const edge of geo.edges || []) { edge.from[1] += dy; edge.to[1] += dy }
+      return geo
+    }
+
+    function layoutLoop(loop, x, centerY, depth) {
+      const items = Array.isArray(loop.items) ? loop.items : []
+      const until = Array.isArray(loop.until) ? loop.until : []
+      const inner = layoutList(items, x + L.loopPad, 0, depth + 1)
+      const innerH = inner.height || 0
+      const footerH = until.length > 0 ? L.untilRow * until.length : 0
+      const h = L.loopHead + innerH + L.loopBodyGap + footerH + L.loopTail
+      const w = Math.max(204, (inner.width || 0) + L.loopPad * 2)
+      const y = centerY - h / 2
+      const shift = y + L.loopHead + innerH / 2
+      shiftY(inner, shift)
+      const box = {
+        type: 'loop', item: loop, depth, x, y, w, h, cy: centerY,
+        until, footerH, footerTop: y + L.loopHead + innerH + L.loopBodyGap,
+      }
+      return { boxes: [box].concat(inner.boxes), nodes: inner.nodes, edges: inner.edges, first: box, last: box, width: w, height: h }
+    }
+
+    function layoutList(items, startX, centerY, depth) {
+      const boxes = [], nodes = [], edges = []
+      let cursorX = startX
+      let maxH = 0
+      let prev = null
+      let first = null
+      let last = null
+      const list = Array.isArray(items) ? items : []
+      list.forEach((item, index) => {
+        let geo
+        if (item && item.type === 'loop') {
+          geo = layoutLoop(item, cursorX, centerY, depth)
+        } else {
+          const node = { type: 'step', item, index, x: cursorX, y: centerY - L.stepH / 2, w: L.stepW, h: L.stepH, cy: centerY }
+          nodes.push(node)
+          geo = { boxes: [], nodes: [], edges: [], first: node, last: node, width: L.stepW, height: L.stepH }
+        }
+        for (const box of geo.boxes || []) boxes.push(box)
+        for (const n of geo.nodes || []) nodes.push(n)
+        for (const e of geo.edges || []) edges.push(e)
+        if (prev && geo.first) {
+          edges.push({ kind: 'seq', from: [prev.x + prev.w, prev.cy], to: [geo.first.x, geo.first.cy] })
+        }
+        if (!first && geo.first) first = geo.first
+        if (geo.last) { prev = geo.last; last = geo.last }
+        maxH = Math.max(maxH, geo.height || 0)
+        cursorX += (geo.width || 0) + L.gap
+      })
+      return { boxes, nodes, edges, first, last, width: list.length > 0 ? Math.max(0, cursorX - startX - L.gap) : 0, height: maxH }
+    }
+
+    function layoutFlow(doc) {
+      const goals = Array.isArray(doc.goals) ? doc.goals : []
+      const boxes = [], nodes = [], edges = []
+      const rects = {}
+      let top = L.padY
+      let maxW = 0
+      for (const goal of goals) {
+        const flows = Array.isArray(goal.flows) ? goal.flows : []
+        const accept = Array.isArray(goal.accept) ? goal.accept : []
+        const gH = gateHeight(goal)
+        const headX = L.padX
+        const originX = headX + L.goalW + L.fan
+        const chainX = originX + L.originW + L.gap
+        // first pass: sizes only
+        const sized = flows.map((flow) => {
+          const geo = layoutList(flow.items, chainX, 0, 1)
+          return { flow, height: geo.height || 0, end: geo.last ? geo.last.x + geo.last.w : originX + L.originW }
+        })
+        const maxEnd = sized.reduce((m, x) => Math.max(m, x.end), originX + L.originW)
+        const gateX = maxEnd + L.merge
+        const outX = gateX + L.gateW + L.gap
+        const laneHs = sized.map((x) => Math.max(L.originH, x.height))
+        const lanesTotal = laneHs.reduce((a, b) => a + b, 0) + Math.max(0, flows.length - 1) * L.laneGap
+        const clusterH = Math.max(L.goalH, gH, L.outH, lanesTotal)
+        const centerY = top + clusterH / 2
+        let laneTop = top + (clusterH - lanesTotal) / 2
+        sized.forEach((sizedFlow, index) => {
+          const flow = sizedFlow.flow
+          const laneH = laneHs[index]
+          const cy = laneTop + laneH / 2
+          const color = FLOW_EDGE[flow.status] || FLOW_EDGE.idle
+          const placed = layoutList(flow.items, chainX, cy, 1)
+          for (const e of placed.edges) { e.color = color; e.goalId = goal.id; e.flowId = flow.id }
+          for (const b of placed.boxes) { b.goalId = goal.id; b.flowId = flow.id; boxes.push(b) }
+          for (const n of placed.nodes) { n.goalId = goal.id; n.flowId = flow.id; nodes.push(n) }
+          for (const e of placed.edges) edges.push(e)
+          const origin = { type: 'flow', flow, goal, x: originX, y: cy - L.originH / 2, w: L.originW, h: L.originH, cy }
+          nodes.push(origin)
+          edges.push({ kind: 'flow', from: [headX + L.goalW, centerY], to: [originX, cy], color })
+          if (placed.first) edges.push({ kind: 'flow', from: [originX + L.originW, cy], to: [placed.first.x, placed.first.cy], color })
+          const lastEnd = placed.last ? placed.last.x + placed.last.w : originX + L.originW
+          edges.push({ kind: 'gate', from: [lastEnd, cy], to: [gateX, centerY], color, flowId: flow.id, active: flow.status === 'active' })
+          laneTop += laneH + L.laneGap
+        })
+        const head = { type: 'goal', goal, x: headX, y: centerY - L.goalH / 2, w: L.goalW, h: L.goalH, cy: centerY }
+        const gate = { type: 'gate', goal, x: gateX, y: centerY - gH / 2, w: L.gateW, h: gH, cy: centerY }
+        const out = { type: 'stage', goal, x: outX, y: centerY - L.outH / 2, w: L.outW, h: L.outH, cy: centerY }
+        nodes.push(head, gate, out)
+        edges.push({ kind: 'stage', from: [gateX + L.gateW, centerY], to: [outX, centerY], color: STAGE_COLORS[goal.stage] || C.muted })
+        rects[goal.id] = { head, gate, out }
+        maxW = Math.max(maxW, outX + L.outW)
+        top += clusterH + L.rowGap
+      }
+      // A child goal feeds its parent: one clean rail on the left edge.
+      for (const goal of goals) {
+        if (!goal.parent) continue
+        const child = rects[goal.id]
+        const parent = rects[goal.parent]
+        if (!child || !parent) continue
+        edges.push({ kind: 'dep', from: [child.head.x, child.head.cy], to: [parent.head.x, parent.head.cy], railX: 26, color: '#5c6a7c' })
+      }
+      return { width: maxW + L.padX, height: Math.max(top - L.rowGap + L.padY, 160), boxes, nodes, edges }
+    }
+
+    function edgePath(edge) {
+      const x1 = edge.from[0], y1 = edge.from[1], x2 = edge.to[0], y2 = edge.to[1]
+      if (edge.kind === 'dep') {
+        const rx = edge.railX
+        return `M ${x1} ${y1} L ${rx} ${y1} L ${rx} ${y2} L ${x2} ${y2}`
+      }
+      if (edge.kind === 'flow' || edge.kind === 'gate') {
+        const bend = Math.max(22, Math.min(96, Math.abs(x2 - x1) * 0.42))
+        return `M ${x1} ${y1} C ${x1 + bend} ${y1}, ${x2 - bend} ${y2}, ${x2} ${y2}`
+      }
+      return `M ${x1} ${y1} L ${x2} ${y2}`
+    }
+
+    function arrowPoints(x, y) {
+      return `${x},${y} ${x - 7},${y - 3.6} ${x - 7},${y + 3.6}`
+    }
+
+    // ------------------------------------------------------------ flow render
+    function FlowLegend() {
+      return h('div', { style: { display: 'flex', alignItems: 'center', gap: 14 } },
+        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: '#6f97e0' } }), tr('legendFlow')),
+        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: '#4a5768' } }), tr('legendStep')),
+        h('span', { style: S.legendItem }, h('span', { style: S.legendDiamond }), tr('legendLoop')),
+        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendDep, borderTop: '1.5px dashed #5c6a7c' } }), tr('legendDep')))
+    }
+
+    function GoalNode(props) {
+      const { goal, style } = props
+      const color = STAGE_COLORS[goal.stage] || C.muted
+      const reason = goal.stage === 'blocked' ? goal.blockReason : goal.stage === 'dropped' ? goal.dropReason : ''
+      return h('div', { style: Object.assign({}, S.goal, style, { borderLeftColor: color }), title: [goal.title, goal.intent, reason].filter(Boolean).join('\n') },
+        h('div', { style: S.goalKicker },
+          h('span', { style: S.goalTag }, tr('goalTag')),
+          Pill(statusLabel(goal.stage), color, 'stage')),
         h('div', { style: S.goalTitle }, goal.title),
-        goal.intent ? h('div', { style: { color: C.muted, fontSize: 12, lineHeight: 1.45, margin: '3px 0 5px' } }, goal.intent) : null,
-        goal.blockReason ? h('div', { style: { color: C.red, fontSize: 12 } }, tr('blocked', { reason: goal.blockReason })) : null,
-        goal.dropReason && goal.stage === 'dropped' ? h('div', { style: { color: C.muted, fontSize: 12 } }, goal.dropReason) : null,
-        accept.length > 0
-          ? h('div', { style: { margin: '4px 0 2px' } },
-              h('div', { style: Object.assign({}, S.tiny, { marginBottom: 3 }) }, tr('acceptance')),
-              accept.map((cond, i) => {
-                const confirmed = confirmations[`accept:${goal.id}:${i}`] === true
-                const isHuman = cond && cond.kind === 'human'
-                const canConfirm = isHuman && !confirmed && runAction && (doc.run.status === 'active' || doc.run.status === 'done' ? doc.run.status === 'active' : false)
-                return h('div', { key: 'a' + i, style: S.condRow },
-                  h('span', { style: { color: confirmed ? C.green : C.muted, fontSize: 11, marginTop: 1 } }, confirmed ? '✓' : isHuman ? '☺' : '·'),
-                  h('span', { style: { flex: 1, fontSize: 12, color: isHuman && !confirmed ? '#ffe3a3' : C.text } }, condText(cond)),
-                  canConfirm ? h('button', { style: S.btnSmall, disabled: busy, onClick: () => runAction(() => props.api.confirm(props.sessionId, { scope: 'accept', goalId: goal.id, index: i })) }, tr('confirm')) : null)
-              }))
-          : null,
-        (Array.isArray(goal.flows) ? goal.flows : []).map((flow) =>
-          h(FlowBlock, { key: flow.id, flow, goal, doc, focused, runAction, busy, api: props.api, sessionId: props.sessionId })))
+        h('div', { style: S.goalMeta },
+          h('span', { style: S.mono }, goal.id),
+          goal.parent ? h('span', { style: { ...S.mono, color: C.dim } }, tr('childOf', { id: goal.parent })) : null))
+    }
+
+    function FlowOriginNode(props) {
+      const { flow, style, focused } = props
+      const color = STAGE_COLORS[flow.status] || C.muted
+      const total = flowIterations(flow)
+      const focusedFlow = focused && focused.flowId === flow.id
+      return h('div', { style: Object.assign({}, S.origin, style, { borderColor: `${color}66`, background: `${color}14`, boxShadow: focusedFlow ? `0 0 0 1px ${C.accent}66` : undefined }), title: (flow.title || flow.id) + ' · ' + statusLabel(flow.status) },
+        h('span', { style: Object.assign({}, S.flowDot, { background: color }) }),
+        h('div', { style: { minWidth: 0, flex: 1 } },
+          h('div', { style: S.flowName }, flow.title || flow.id),
+          h('div', { style: Object.assign({}, S.flowSub, { color: focusedFlow ? C.accent : C.muted }) }, statusLabel(flow.status) + (total > 0 ? ' · ' + tr('loopIterations', { n: total }) : ''))))
+    }
+
+    function StepNode(props) {
+      const { item, goal, flow, style, focused, runAction, busy, api, sessionId, doc } = props
+      const result = flow && flow.results && item && item.id !== undefined ? flow.results[item.id] : null
+      const outcome = result && result.outcome
+      const focusedHere = isFocusedStep(focused, goal.id, flow.id, item.id)
+      const releases = Array.isArray(flow.releases) ? flow.releases : []
+      const released = releases.includes(item.id)
+      const kindColor = KIND_COLORS[item.kind] || C.muted
+      const stateStyle = focusedHere ? S.stepFocus : outcome === 'pass' ? S.stepDone : outcome === 'fail' ? S.stepFailed : null
+      const title = [item.title, item.instruction, item.acceptance ? tr('acceptanceLine', { text: item.acceptance }) : '', item.note].filter(Boolean).join('\n')
+      const mark = focusedHere ? '▶' : outcome === 'pass' ? '✓' : outcome === 'fail' ? '✗' : item.kind === 'human' && released ? '✓' : ''
+      return h('div', { style: Object.assign({}, S.step, style, stateStyle || null), title },
+        h('div', { style: S.stepRow },
+          h('span', { style: { color: focusedHere ? C.accent : kindColor, fontSize: 9, width: 10, flex: '0 0 auto' } }, focusedHere ? '▶' : '●'),
+          h('span', { style: Object.assign({}, S.stepKindLabel, { color: kindColor }) }, kindLabel(item.kind)),
+          h('span', { style: { flex: 1 } }),
+          mark && !(item.kind === 'human' && focusedHere && !released) ? h('span', { style: { color: focusedHere ? C.accent : outcome === 'fail' ? C.red : C.green, fontSize: 11, fontWeight: 650, flex: '0 0 auto' } }, mark === '✓' ? tr('confirmed') : mark) : null,
+          item.kind === 'human' && focusedHere && !released && !busy && runAction
+            ? h('button', { style: S.rowBtn, onClick: () => runAction(() => api.release(sessionId, { goalId: goal.id, flowId: flow.id, stepId: item.id })) }, tr('confirmDone'))
+            : null),
+        h('div', { style: S.stepTitle }, item.title ?? item.id ?? '?'),
+        h('div', { style: S.stepId }, item.id ?? ''))
+    }
+
+    function LoopBox(props) {
+      const { box, goal, flow, style, doc, runAction, busy, api, sessionId } = props
+      const loop = box.item
+      const until = Array.isArray(loop.until) ? loop.until : []
+      const run = doc.run || {}
+      const focusFlowId = run.focus && run.focus.flowId
+      return h('div', { style: Object.assign({}, S.loopBox, style, { zIndex: 2 + (box.depth || 1) }), title: tr('loopTitle', { id: loop.id ?? '', title: loop.title ?? '' }) },
+        h('div', { style: S.loopHead },
+          h('span', { style: { color: C.purple, fontWeight: 700, fontSize: 12 } }, '↻'),
+          h('span', { style: S.loopTitle }, loop.title ?? loop.id ?? tr('legendLoop')),
+          loop.maxIterations ? h('span', { style: S.loopMax }, tr('loopMax', { n: loop.maxIterations })) : null),
+        until.length > 0 ? h('div', { style: { position: 'absolute', left: 12, right: 12, top: box.footerTop - box.y } },
+          until.map((cond, ci) => {
+            const key = `until:${goal.id}:${flow.id}:${loop.id}:${ci}`
+            const confirmed = (run.confirmations || {})[key] === true
+            const checked = cond.kind === 'check' && checkPassed(goal, cond.ref)
+            const canConfirm = cond.kind === 'human' && runAction && run.status === 'active' && focusFlowId === flow.id
+            const ok = confirmed || checked
+            return h('div', { key: 'u' + ci, style: S.untilRow },
+              h('span', { style: { color: ok ? C.green : C.purple, fontSize: 11, width: 10, flex: '0 0 auto' } }, cond.kind === 'predicate' ? '◇' : ok ? '✓' : '○'),
+              h('span', { style: { flex: 1, fontSize: 11, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#cbc3ee' }, title: cond.text || '' }, condText(cond)),
+              canConfirm && !confirmed
+                ? h('button', { style: S.untilBtn, disabled: busy, onClick: () => runAction(() => api.confirm(sessionId, { scope: 'until', goalId: goal.id, flowId: flow.id, loopId: loop.id, index: ci })) }, tr('confirm'))
+                : null)
+          })) : null)
+    }
+
+    function GateNode(props) {
+      const { goal, style, doc, runAction, busy, api, sessionId } = props
+      const accept = Array.isArray(goal.accept) ? goal.accept : []
+      const run = doc.run || {}
+      const confirmations = run.confirmations || {}
+      return h('div', { style: Object.assign({}, S.gate, style) },
+        h('div', { style: S.gateHead }, tr('acceptance')),
+        accept.length === 0
+          ? h('div', { style: S.gateEmpty, title: tr('noAcceptance') }, tr('noAcceptance'))
+          : accept.map((cond, i) => {
+              const confirmed = cond.kind === 'human' && confirmations[`accept:${goal.id}:${i}`] === true
+              const checked = cond.kind === 'check' && checkPassed(goal, cond.ref)
+              const ok = confirmed || checked
+              const canConfirm = cond.kind === 'human' && runAction && run.status === 'active' && !confirmed
+              return h('div', { key: 'a' + i, style: S.gateRow },
+                h('span', { style: { color: ok ? C.green : cond.kind === 'human' ? C.purple : C.amber, fontSize: 11, width: 10, flex: '0 0 auto' } }, cond.kind === 'predicate' ? '◇' : ok ? '✓' : '○'),
+                h('span', { style: S.gateText, title: cond.text || '' }, condText(cond)),
+                canConfirm
+                  ? h('button', { style: S.gateBtn, disabled: busy, onClick: () => runAction(() => api.confirm(sessionId, { scope: 'accept', goalId: goal.id, index: i })) }, tr('confirm'))
+                  : null)
+            }))
+    }
+
+    function FlowView(props) {
+      const { doc, focused, runAction, busy, api, sessionId } = props
+      const layout = layoutFlow(doc)
+      const pos = (n) => ({ left: n.x, top: n.y, width: n.w, height: n.h })
+      const goalById = {}
+      const flowByKey = {}
+      for (const g of doc.goals) {
+        goalById[g.id] = g
+        for (const f of g.flows || []) flowByKey[g.id + '/' + f.id] = { goal: g, flow: f }
+      }
+      return h('div', { style: { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 } },
+        h('div', { style: S.canvas, role: 'group', 'aria-label': tr('tabTitle') },
+          h('div', { style: Object.assign({}, S.chart, { width: layout.width, height: layout.height }), 'data-flowchart': '1' },
+            h('div', { style: S.legendBar }, h(FlowLegend)),
+            layout.boxes.map((box, index) => {
+              const pair = flowByKey[box.goalId + '/' + box.flowId] || {}
+              if (!pair.goal || !pair.flow) return null
+              return h(LoopBox, { key: 'loop' + index, box, goal: pair.goal, flow: pair.flow, style: pos(box), doc, runAction, busy, api, sessionId })
+            }),
+            h('svg', {
+              width: layout.width, height: layout.height, viewBox: `0 0 ${layout.width} ${layout.height}`,
+              style: { position: 'absolute', left: 0, top: 0, zIndex: 6, pointerEvents: 'none', overflow: 'visible' },
+              'aria-hidden': 'true',
+            }, layout.edges.map((edge, index) => h('g', { key: 'e' + index },
+              h('path', {
+                d: edgePath(edge), fill: 'none', stroke: edge.color || '#3d4858',
+                strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' ? 1.8 : 1.4,
+                strokeLinecap: 'round', opacity: edge.kind === 'dep' ? 0.8 : 0.9,
+                strokeDasharray: edge.kind === 'dep' ? '4 4' : undefined,
+              }),
+              h('polygon', { points: arrowPoints(edge.to[0], edge.to[1]), fill: edge.color || '#3d4858' })))),
+            layout.nodes.map((node, index) => {
+              if (node.type === 'goal') {
+                return h(GoalNode, { key: 'goal' + index, goal: node.goal, style: Object.assign({}, pos(node), { zIndex: 12 }) })
+              }
+              if (node.type !== 'flow') return null
+              return h(FlowOriginNode, { key: 'flow' + index, flow: node.flow, style: Object.assign({}, pos(node), { zIndex: 12 }), focused })
+            }),
+            layout.nodes.map((node, index) => {
+              if (node.type === 'step') {
+                const pair = flowByKey[node.goalId + '/' + node.flowId] || {}
+                if (!pair.goal || !pair.flow) return null
+                return h(StepNode, { key: 'step' + index, item: node.item, goal: pair.goal, flow: pair.flow, style: Object.assign({}, pos(node), { zIndex: 14 }), focused, runAction, busy, api, sessionId, doc })
+              }
+              if (node.type === 'gate') {
+                return h(GateNode, { key: 'gate' + index, goal: node.goal, style: Object.assign({}, pos(node), { zIndex: 12 }), doc, runAction, busy, api, sessionId })
+              }
+              if (node.type === 'stage') {
+                const goal = node.goal
+                const color = STAGE_COLORS[goal.stage] || C.muted
+                const reason = goal.stage === 'blocked' ? goal.blockReason : goal.stage === 'dropped' ? goal.dropReason : ''
+                return h('div', { key: 'stage' + index, style: Object.assign({}, S.stage, pos(node), { zIndex: 12, color, borderColor: `${color}88`, background: `${color}16`, boxShadow: `inset 0 0 0 1px ${color}22` }), title: [statusLabel(goal.stage), reason].filter(Boolean).join('\n') },
+                  h('span', { style: S.stageTag }, tr('stageTag')),
+                  h('div', { style: S.stageText }, statusLabel(goal.stage)))
+              }
+              return null
+            }))))
     }
 
     // ------------------------------------------------------------------ board
@@ -421,6 +770,7 @@ window.__ModuleLoader__.load({
       const [note, setNote] = useState('')
       const [busy, setBusy] = useState(false)
       const [loading, setLoading] = useState(true)
+      const [workflow, setWorkflow] = useState(null)
       const docRef = useRef(null)
       const selectedRef = useRef(null)
       selectedRef.current = selected
@@ -430,6 +780,7 @@ window.__ModuleLoader__.load({
           const res = await api.load(sessionId, id)
           docRef.current = res.doc
           setDoc(res.doc)
+          setWorkflow(res.workflow || null)
           setError('')
         } catch (e) {
           if (!silent) setError(e.message || String(e))
@@ -447,7 +798,7 @@ window.__ModuleLoader__.load({
             setSelected(target)
           }
           if (target) await loadPlan(target, true)
-          else { setDoc(null); docRef.current = null }
+          else { setDoc(null); docRef.current = null; setWorkflow(null) }
           setLoading(false)
         } catch (e) {
           setError(e.message || String(e))
@@ -494,6 +845,7 @@ window.__ModuleLoader__.load({
         plans.length > 0 ? h('select', { style: S.select, value: selected || '', onChange: onSelect, title: tr('switchPlan') },
           plans.map((p) => h('option', { key: p.id, value: p.id }, p.title + ' (' + p.id + ')'))) : null,
         h('button', { style: S.btn, onClick: () => runAction(async () => { await refreshList(true); return {} }), disabled: busy, title: tr('reload') }, tr('refresh')),
+        doc && workflow ? h('button', { style: S.btn, onClick: downloadWorkflow, disabled: busy, title: tr('exportWorkflow') }, '↓ ' + tr('exportWorkflow')) : null,
         doc && doc.run.status === 'draft' ? h('button', { style: S.btnPrimary, disabled: busy, onClick: () => { if (window.confirm(tr('approveConfirm', { title: doc.title }))) runAction(() => api.approve(sessionId, doc.id)) } }, tr('approveStart')) : null,
         doc && doc.run.status === 'draft' ? h('button', { style: S.btnDanger, disabled: busy, onClick: () => { if (window.confirm(tr('discardConfirm'))) runAction(() => api.discard(sessionId, doc.id)) } }, tr('discard')) : null,
         props.openView ? h('button', { style: S.btn, onClick: () => props.openView('chat', '') }, tr('backToChat')) : null)
@@ -525,10 +877,6 @@ window.__ModuleLoader__.load({
         focused.stepId = f ? walk(f.items, f.cursor) : null
       }
 
-      const goalsByStage = {}
-      for (const g of doc.goals) { (goalsByStage[g.stage] = goalsByStage[g.stage] || []).push(g) }
-      const activeStages = STAGE_ORDER.filter((s) => (goalsByStage[s] || []).length > 0)
-
       const focusGoal = focused ? doc.goals.find((x) => x.id === focused.goalId) : null
       const focusFlow = focusGoal ? focusGoal.flows.find((x) => x.id === focused.flowId) : null
       const findStep = (items, id) => {
@@ -540,7 +888,25 @@ window.__ModuleLoader__.load({
       }
       const focusStep = focusFlow && focused && focused.stepId ? findStep(focusFlow.items, focused.stepId) : null
 
-      return h('div', { style: S.root },
+      function downloadWorkflow() {
+        if (!workflow) return
+        try {
+          const blob = new Blob([JSON.stringify(workflow, null, 2)], { type: 'application/json' })
+          const url = URL.createObjectURL(blob)
+          const a = document.createElement('a')
+          a.href = url
+          a.download = (workflow.name || 'graphy-plan') + '.workflow.json'
+          document.body.appendChild(a)
+          a.click()
+          a.remove()
+          setTimeout(() => URL.revokeObjectURL(url), 4000)
+          setNote(tr('workflowDownloaded', { name: workflow.name || 'graphy-plan' }))
+        } catch (e) {
+          setError(e.message || String(e))
+        }
+      }
+
+      return h('div', { style: S.root, 'data-ready': '1' },
         header,
         error ? h('div', { style: S.error }, error) : null,
         note ? h('div', { style: S.note }, note) : null,
@@ -560,16 +926,9 @@ window.__ModuleLoader__.load({
           : doc.run.status === 'active' && doc.run.focus === null
             ? h('div', { style: S.banner }, h('span', { style: S.sub }, tr('runActiveNoFocus')))
             : null,
-        activeStages.length === 0
+        (Array.isArray(doc.goals) ? doc.goals.length : 0) === 0
           ? h('div', { style: S.empty }, tr('emptyGoals'))
-          : h('div', { style: S.columns },
-              activeStages.map((stage) =>
-                h('div', { key: stage, style: S.col },
-                  h('div', { style: Object.assign({}, S.colHead, { color: STAGE_COLORS[stage] || C.text }) },
-                    statusLabel(stage), h('span', { style: S.count }, '(' + goalsByStage[stage].length + ')')),
-                  goalsByStage[stage].map((goal) =>
-                    h(GoalCard, { key: goal.id, goal, doc, focused, runAction, busy, api, sessionId })))))
-      )
+          : h(FlowView, { doc, focused, runAction, busy, api, sessionId }))
     }
 
     // ---------------------------------------------------------------- module
