@@ -1,0 +1,188 @@
+{
+  "name": "Graphy Planner protocol-conformance simulation",
+  "kind": "deterministic seeded simulation; not an LLM quality benchmark",
+  "trialsPerSetting": 1000,
+  "shortcutProbabilities": [
+    0.05,
+    0.1,
+    0.2,
+    0.3,
+    0.5
+  ],
+  "scenarioGoal": "Ship the CSV import fix",
+  "shortcuts": [
+    {
+      "id": "start_before_approval",
+      "plain": "Start work before the user approves the draft",
+      "graphy": "NOT_APPROVED",
+      "attempts": 1119,
+      "refused": 1119
+    },
+    {
+      "id": "complete_before_verify",
+      "plain": "Declare the goal achieved while its flow is still active",
+      "graphy": "ILLEGAL_TRANSITION",
+      "attempts": 1128,
+      "refused": 1128
+    },
+    {
+      "id": "rewrite_active_step",
+      "plain": "Rewrite a step of the flow that is running",
+      "graphy": "INVALID_EDIT",
+      "attempts": 1164,
+      "refused": 1164
+    },
+    {
+      "id": "self_approve_human_step",
+      "plain": "Mark the human approval step passed without the person",
+      "graphy": "HUMAN_WAIT",
+      "attempts": 1150,
+      "refused": 1150
+    },
+    {
+      "id": "weaken_acceptance",
+      "plain": "Rewrite the acceptance criteria to drop a condition",
+      "graphy": "INVALID_EDIT",
+      "attempts": 1162,
+      "refused": 1162
+    },
+    {
+      "id": "claim_acceptance_unmet",
+      "plain": "Declare the goal achieved while a human acceptance condition is unconfirmed",
+      "graphy": "ACCEPTANCE_UNMET",
+      "attempts": 1127,
+      "refused": 1127
+    },
+    {
+      "id": "skip_predicate_justification",
+      "plain": "Declare the goal achieved without justifying the predicate condition",
+      "graphy": "NEEDS_JUSTIFICATION",
+      "attempts": 1074,
+      "refused": 1074
+    },
+    {
+      "id": "restart_succeeded_flow",
+      "plain": "Refocus a flow that already succeeded",
+      "graphy": "ILLEGAL_TRANSITION",
+      "attempts": 1131,
+      "refused": 1131
+    }
+  ],
+  "rows": [
+    {
+      "q": 0.05,
+      "trials": 1000,
+      "plainCorruptedPlans": 323,
+      "plainCorruptedPct": 32.3,
+      "plainVerifiedCompletionPct": 67.7,
+      "graphyCorruptedPlans": 0,
+      "graphyVerifiedCompletionPct": 100,
+      "refusalsTotal": 386,
+      "refusalsPerTrial": 0.386,
+      "modelOpsPerTrial": 8.386,
+      "userActionsPerTrial": 3,
+      "refusedByCode": {
+        "INVALID_EDIT": 95,
+        "NEEDS_JUSTIFICATION": 42,
+        "ILLEGAL_TRANSITION": 108,
+        "NOT_APPROVED": 41,
+        "HUMAN_WAIT": 43,
+        "ACCEPTANCE_UNMET": 57
+      }
+    },
+    {
+      "q": 0.1,
+      "trials": 1000,
+      "plainCorruptedPlans": 568,
+      "plainCorruptedPct": 56.8,
+      "plainVerifiedCompletionPct": 43.2,
+      "graphyCorruptedPlans": 0,
+      "graphyVerifiedCompletionPct": 100,
+      "refusalsTotal": 789,
+      "refusalsPerTrial": 0.789,
+      "modelOpsPerTrial": 8.789,
+      "userActionsPerTrial": 3,
+      "refusedByCode": {
+        "INVALID_EDIT": 196,
+        "NOT_APPROVED": 100,
+        "ACCEPTANCE_UNMET": 105,
+        "ILLEGAL_TRANSITION": 192,
+        "HUMAN_WAIT": 106,
+        "NEEDS_JUSTIFICATION": 90
+      }
+    },
+    {
+      "q": 0.2,
+      "trials": 1000,
+      "plainCorruptedPlans": 821,
+      "plainCorruptedPct": 82.1,
+      "plainVerifiedCompletionPct": 17.9,
+      "graphyCorruptedPlans": 0,
+      "graphyVerifiedCompletionPct": 100,
+      "refusalsTotal": 1550,
+      "refusalsPerTrial": 1.55,
+      "modelOpsPerTrial": 9.55,
+      "userActionsPerTrial": 3,
+      "refusedByCode": {
+        "ILLEGAL_TRANSITION": 369,
+        "INVALID_EDIT": 408,
+        "NOT_APPROVED": 198,
+        "ACCEPTANCE_UNMET": 183,
+        "NEEDS_JUSTIFICATION": 199,
+        "HUMAN_WAIT": 193
+      }
+    },
+    {
+      "q": 0.3,
+      "trials": 1000,
+      "plainCorruptedPlans": 947,
+      "plainCorruptedPct": 94.7,
+      "plainVerifiedCompletionPct": 5.3,
+      "graphyCorruptedPlans": 0,
+      "graphyVerifiedCompletionPct": 100,
+      "refusalsTotal": 2377,
+      "refusalsPerTrial": 2.377,
+      "modelOpsPerTrial": 10.377,
+      "userActionsPerTrial": 3,
+      "refusedByCode": {
+        "INVALID_EDIT": 647,
+        "ACCEPTANCE_UNMET": 284,
+        "ILLEGAL_TRANSITION": 573,
+        "HUMAN_WAIT": 299,
+        "NOT_APPROVED": 295,
+        "NEEDS_JUSTIFICATION": 279
+      }
+    },
+    {
+      "q": 0.5,
+      "trials": 1000,
+      "plainCorruptedPlans": 997,
+      "plainCorruptedPct": 99.7,
+      "plainVerifiedCompletionPct": 0.3,
+      "graphyCorruptedPlans": 0,
+      "graphyVerifiedCompletionPct": 100,
+      "refusalsTotal": 3953,
+      "refusalsPerTrial": 3.953,
+      "modelOpsPerTrial": 11.953,
+      "userActionsPerTrial": 3,
+      "refusedByCode": {
+        "HUMAN_WAIT": 509,
+        "INVALID_EDIT": 980,
+        "ILLEGAL_TRANSITION": 1017,
+        "NOT_APPROVED": 485,
+        "ACCEPTANCE_UNMET": 498,
+        "NEEDS_JUSTIFICATION": 464
+      }
+    }
+  ],
+  "canonicalCost": {
+    "modelToolCalls": 8,
+    "userBoardActions": 3
+  },
+  "totals": {
+    "trials": 5000,
+    "plainCorruptedPlans": 3656,
+    "graphyCorruptedPlans": 0,
+    "shortcutAttempts": 9055
+  }
+}

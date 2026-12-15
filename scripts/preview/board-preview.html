@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Graphy Planner — Goal board preview (fake host, real client code)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0f1216; }
+  #root { height: 100%; }
+  * { box-sizing: border-box; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+  // Fake host: capture the real plugin module instead of loading a bundle.
+  window.__ModuleLoader__ = { load: function (spec) { window.__PLUGIN_SPEC = spec } }
+</script>
+<script src="../../client.js"></script>
+<script src="sample-plan.js"></script>
+<script>
+(function () {
+  'use strict'
+  var qs = new URLSearchParams(location.search)
+  var lang = qs.get('lang') || 'en'
+  var variant = qs.get('variant') || 'active'
+
+  // -------- minimal hooks-capable React subset (one stateful component) --------
+  var rt = { hook: 0, states: [], refs: [], effects: [], pending: [], scheduled: false, element: null }
+  function schedule() {
+    if (rt.scheduled) return
+    rt.scheduled = true
+    Promise.resolve().then(function () { rt.scheduled = false; render() })
+  }
+  function depsChanged(a, b) {
+    if (!a || !b) return true
+    if (a.length !== b.length) return true
+    for (var i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return true
+    return false
+  }
+  var React = {
+    createElement: function (type, props) {
+      var children = []
+      for (var i = 2; i < arguments.length; i++) children.push(arguments[i])
+      return { type: type, props: props || {}, children: children }
+    },
+    Fragment: 'fragment',
+    useState: function (init) {
+      var i = rt.hook++
+      if (!(i in rt.states)) rt.states[i] = typeof init === 'function' ? init() : init
+      var set = function (v) {
+        var next = typeof v === 'function' ? v(rt.states[i]) : v
+        if (Object.is(next, rt.states[i])) return
+        rt.states[i] = next
+        schedule()
+      }
+      return [rt.states[i], set]
+    },
+    useRef: function (init) {
+      var i = rt.hook++
+      if (!(i in rt.refs)) rt.refs[i] = { current: init }
+      return rt.refs[i]
+    },
+    useCallback: function (fn) { rt.hook++; return fn },
+    useEffect: function (fn, deps) { rt.pending.push({ i: rt.hook++, fn: fn, deps: deps }) },
+  }
+  var UNITLESS = { fontWeight: 1, lineHeight: 1, opacity: 1, zIndex: 1, flex: 1, flexGrow: 1, flexShrink: 1, order: 1, WebkitLineClamp: 1 }
+  function build(node) {
+    if (node === null || node === undefined || node === false || node === true) return document.createTextNode('')
+    if (typeof node === 'string' || typeof node === 'number') return document.createTextNode(String(node))
+    if (Array.isArray(node)) {
+      var frag = document.createDocumentFragment()
+      for (var i = 0; i < node.length; i++) frag.appendChild(build(node[i]))
+      return frag
+    }
+    if (typeof node.type === 'function') {
+      var fprops = Object.assign({}, node.props)
+      if (node.children && node.children.length) fprops.children = node.children.length === 1 ? node.children[0] : node.children
+      return build(node.type(fprops))
+    }
+    if (node.type === 'fragment') {
+      var ff = document.createDocumentFragment()
+      for (var c = 0; c < node.children.length; c++) ff.appendChild(build(node.children[c]))
+      return ff
+    }
+    var el = document.createElement(node.type)
+    var p = node.props || {}
+    var pendingValue
+    Object.keys(p).forEach(function (k) {
+      var v = p[k]
+      if (v === null || v === undefined || v === false) return
+      if (k === 'key' || k === 'children') return
+      if (k === 'style') {
+        Object.keys(v).forEach(function (sk) {
+          var sv = v[sk]
+          el.style[sk] = typeof sv === 'number' && !UNITLESS[sk] ? sv + 'px' : String(sv)
+        })
+        return
+      }
+      if (k === 'className') { el.className = String(v); return }
+      if (k === 'value') { pendingValue = v; return }
+      if (k === 'disabled') { el.disabled = !!v; return }
+      if (k === 'checked' || k === 'selected') { el[k] = !!v; return }
+      if (k.slice(0, 2) === 'on' && typeof v === 'function') { el.addEventListener(k.slice(2).toLowerCase(), v); return }
+      if (k === 'htmlFor') { el.htmlFor = String(v); return }
+      el.setAttribute(k, String(v))
+    })
+    for (var j = 0; j < node.children.length; j++) el.appendChild(build(node.children[j]))
+    if (pendingValue !== undefined) el.value = String(pendingValue)
+    return el
+  }
+  var mountNode = document.getElementById('root')
+  function render() {
+    rt.hook = 0
+    rt.pending = []
+    var dom = build(rt.element)
+    mountNode.replaceChildren(dom)
+    var list = rt.pending
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i]
+      var prev = rt.effects[item.i]
+      if (prev && !depsChanged(prev.deps, item.deps)) continue
+      if (prev && typeof prev.cleanup === 'function') { try { prev.cleanup() } catch (e) { console.error(e) } }
+      var cleanup = null
+      try { cleanup = item.fn() } catch (e) { console.error(e) }
+      rt.effects[item.i] = { deps: item.deps, cleanup: cleanup }
+    }
+  }
+
+  // -------- fake host services: locale, remote plangraph, slots --------
+  var dictionaries = []
+  function lookupMessage(key, vars) {
+    var source = dictionaries[0] || {}
+    var dict = source[lang] || source.en || {}
+    var text = dict[key]
+    if (typeof text !== 'string') text = key
+    if (vars) text = text.replace(/\{(\w+)\}/g, function (whole, k) { return vars[k] === undefined || vars[k] === null ? whole : String(vars[k]) })
+    return text
+  }
+  var locale = {
+    addLanguage: function () { return function () {} },
+    bind: function () { return function (key, vars) { return lookupMessage(key, vars) } },
+    register: function (ns, dicts) { dictionaries.push(dicts); return function () {} },
+  }
+  var pack = window.GRAPHY_DEMO[lang] || window.GRAPHY_DEMO.en
+  var plan = pack[variant] || pack.active
+  function ok(value) { return Promise.resolve({ ok: true, value: value }) }
+  var plangraph = {
+    list: function () { return ok({ ok: true, graphs: [{ id: plan.id, title: plan.title }], attached: plan.id }) },
+    load: function () { return ok({ ok: true, doc: JSON.parse(JSON.stringify(plan)) }) },
+    state: function () { return ok({ ok: true, revision: plan.revision }) },
+    approve: function () { return ok({ ok: true, doc: plan, message: 'Approved — the plan is now active.' }) },
+    discard: function () { return ok({ ok: true, doc: plan, message: 'Draft discarded.' }) },
+    confirm: function () { return ok({ ok: true, doc: plan, message: 'Confirmed.' }) },
+    release: function () { return ok({ ok: true, doc: plan, message: 'Confirmed.' }) },
+  }
+  var remote = { $mount: function () { return Promise.resolve(function () {}) }, plangraph: plangraph }
+  var registrations = []
+  var slots = {
+    inject: function (name, fn) { fn() },
+    register: function (def, component) { registrations.push({ def: def, component: component }); return function () {} },
+  }
+  var ctx = {
+    get: function (name) {
+      if (name === 'slots') return slots
+      if (name === 'remote') return remote
+      if (name === 'remote.plangraph') return plangraph
+      if (name === 'locale') return locale
+      return undefined
+    },
+    effect: function (fn) { try { var dispose = fn(); if (typeof dispose === 'function') rt.cleanups.push(dispose) } catch (e) { console.error(e) } },
+  }
+  rt.cleanups = []
+
+  var spec = window.__PLUGIN_SPEC
+  var plugin = spec && spec.factory && spec.factory(function (name) {
+    if (name === 'react') return React
+    return undefined
+  })
+  plugin.apply(ctx)
+  var entry = registrations[0]
+  rt.element = entry.component({ sessionId: 'preview-session', openView: function () {} })
+  render()
+
+  // Expose a tiny handle so capture scripts can wait for the board to settle.
+  window.__PREVIEW__ = {
+    lang: lang,
+    variant: variant,
+    ready: function () { return mountNode.querySelector('[data-ready]') !== null || mountNode.innerText.length > 300 && !/Loading|載入中/.test(mountNode.querySelector('div') ? mountNode.innerText.slice(0, 400) : '') },
+  }
+})()
+</script>
+</body>
+</html>

@@ -1,19 +1,44 @@
-# Graphy Planner — v2 goal model
+# Graphy Planner
 
-A DeepSeek Harness plugin that gives the agent a **multi-dimensional plan** to follow and the
-user a **Goal board** to steer it.
+[English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md)
 
-v2 replaces the old step-graph canvas. The unit of planning is no longer a chain of nodes:
-it is a **goal** with a **stage**, reachable through one or more **flows**, where a flow is a
-sequence of **steps** and **loops** and a goal can only be declared achieved when its
-**acceptance conditions** are met.
+![Goal board — English](docs/screenshots/goal-board-en.png)
 
-- Host code: `index.js`, `lib/` (model, engine, store, tools, guard, policy, projection, convert, panel)
-- Client code: `client.js` (one file, registers a **Goal board** tab in the conversation's view bar)
-- Design: [`docs/design-v2-goal-model.md`](docs/design-v2-goal-model.md)
-- Contract the code implements: [`docs/protocol-v2.md`](docs/protocol-v2.md)
+A **visual planner for [DeepSeek Harness](https://github.com/deepseek-ai/DeepSeek-Harness) (DSH)**.
+Graphy Planner gives the agent a multi-dimensional plan to follow and gives you a simple
+**Goal board** to steer it: goals move through stages, each goal can have several alternative
+flows, a flow can loop until a condition is met, and a goal is only `achieved` when its
+acceptance conditions pass. The host — not the model's good intentions — decides which moves
+are legal.
 
-## Model in one screen
+Version 0.3.0 is the v2 rewrite. The old step-graph canvas is replaced by the goal model plus
+the Goal board tab.
+
+## Install
+
+Requires Node 22 or newer and a DSH build with the plugin market or `dsh plugin`. The runtime
+has no dependencies.
+
+- **Plugin market:** open DSH → **Plugins** → **Plugin Market** → **Discover**, find
+  **Graphy Planner**, install, then open a new session.
+- **From GitHub:**
+
+  ```powershell
+  dsh plugin --profile desktop add github:osman3n/dsh-plan-graph
+  dsh plugin --profile desktop restart   # omit if DSH is not running; see the app's own restart
+  ```
+
+- **Local checkout (development):**
+
+  ```powershell
+  dsh plugin --profile desktop add "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"
+  ```
+
+The plugin registers a **Goal board** tab in the conversation view bar and six model-facing
+`plan_goal_*` tools. It changes nothing unless a plan is submitted in a session. After
+installing or updating host/client files, restart the app so the host reloads the module.
+
+## What v2 models
 
 ```
 Plan
@@ -27,19 +52,20 @@ Plan
 - **Stages** are a small state machine: `planned → active → verify → achieved`, with
   `blocked` (needs a reason) and `dropped` (needs a reason) as side exits. Only `verify` can
   become `achieved`, and only after acceptance passes.
-- **Flows** are alternative paths to one goal. Several flows may be active at once; the run
-  has one *focus* and only the focused flow accepts `next`. A failed flow can be restarted;
-  a succeeded flow leaves the goal in `verify`.
-- **Steps** have kind `task`, `check` or `human`. A step may carry a `tools` allowlist; while
-  it is the focused step the host tool guard refuses other tools (except plan tools).
-- **Loops** (`until` + `maxIterations`) repeat their body until every condition holds.
-  Conditions can be `check` (a passed check step), `predicate` (the model supplies a
-  justification) or `human` (the user confirms in the board). Exhausting `maxIterations`
-  fails the flow.
-- **Acceptance** works the same way: `achieved` requires every accept condition, and every
-  child goal, to be satisfied. Refusals list exactly what is missing.
+- **Flows** are alternative routes to one goal. Several flows may be active; the run has one
+  *focus* and only the focused flow accepts `next`. A failed flow can be restarted; a
+  succeeded flow leaves the goal in `verify`.
+- **Steps** have kind `task`, `check` or `human` and may carry an optional `acceptance` note
+  and a `tools` allowlist. While a step is focused, the host tool guard refuses tools outside
+  that list (the six plan tools and `ask_user_question` are never blocked).
+- **Loops** repeat their body until every `until` condition holds (`check` on a passed check
+  step, `predicate` with a model justification, or `human` confirmed in the board), up to
+  `maxIterations`.
+- **Acceptance** requires every condition and every child goal. Refusals list exactly what
+  is missing.
 
 Full field reference and every transition: [`docs/protocol-v2.md`](docs/protocol-v2.md).
+The design rationale is in [`docs/design-v2-goal-model.md`](docs/design-v2-goal-model.md).
 
 ## Tools (host, model-facing)
 
@@ -53,7 +79,7 @@ Full field reference and every transition: [`docs/protocol-v2.md`](docs/protocol
 | `plan_goal_stage` | Move a goal to `blocked`, `dropped` or (from `verify`) `achieved`. |
 
 `plan_goal_confirm` and `plan_goal_release` do **not** exist: confirming a human condition or
-releasing a human step is something only the user does, in the Goal board.
+releasing a human step is something only the user does in the Goal board.
 
 Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PLAN`,
 `INVALID_MODEL`, `INVALID_EDIT`, `NOT_APPROVED`, `FINISHED`, `BUSY`, `NO_FOCUS`,
@@ -63,22 +89,36 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
 
 ## User flow
 
-1. The model calls `plan_goal_submit`. The plan is a **draft** attached to the chat; the
-   policy prompt tells the model it awaits approval, and `focus`/`next`/`stage` are refused
-   with `NOT_APPROVED`.
-2. The user opens the **Goal board** tab, reads goals as columns by stage (planned / active /
-   verify / achieved / blocked / dropped), flows as chains of step chips with loop brackets,
-   and presses **Approve & start**. The agent is woken to call `plan_goal_focus`.
-3. As work proceeds the model advances the focused step with `plan_goal_next`; the board
-   polls `state` every 2.5 s and shows the current step, instruction, acceptance, loop
-   counters and confirmations.
-4. When a human step is focused, the model stops with `HUMAN_WAIT`; the user presses
-   **Confirm done**. When a human condition in `until` or `accept` is checked during a
-   `plan_goal_next`/`plan_goal_stage` call, the model gets `HUMAN_WAIT` and the user presses
-   **Confirm** next to that condition.
+1. The model calls `plan_goal_submit`. The plan is a **draft** attached to the chat; `focus`,
+   `next` and `stage` are refused with `NOT_APPROVED`.
+2. You open the **Goal board** tab. Goals are laid out as columns by stage (planned / active /
+   verify / achieved / blocked / dropped), flows as chains of step chips with loop brackets.
+   Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
+3. As work proceeds the model advances the focused step with `plan_goal_next`; the board polls
+   `state` every 2.5 s and shows the current step, instruction, acceptance, loop counters and
+   confirmations. Click a chip for its inspector.
+4. When a human step is focused, the model stops with `HUMAN_WAIT`; you press **Confirm done**.
+   When a human condition in `until` or `accept` is checked, the user presses **Confirm** next
+   to that condition.
 5. **Discard** drops a draft; **Back to chat** returns to the conversation.
 
 Manual control: the `/graphy` command — bare (on), `off`, `open <id>`, `list`.
+
+## Goal board preview
+
+![Goal board — English](docs/screenshots/goal-board-en.png)
+
+![Goal board — draft, English](docs/screenshots/goal-board-draft-en.png)
+
+| 简体中文 | 繁體中文 |
+|---|---|
+| ![目标看板 — 简体中文](docs/screenshots/goal-board-zh-CN.png) | ![目標看板 — 繁體中文](docs/screenshots/goal-board-zh-TW.png) |
+
+The screenshots are rendered by the real `client.js` Goal board component from scripted host
+payloads (`scripts/preview/board-preview.html`, `npm run screenshots`); see
+[Verification](#verification) for what has and has not been exercised live. Text in the demo
+plans uses plain script: `zh` content is Simplified Chinese, `zh-Hant` content is Traditional
+Chinese.
 
 ## Guard and policy
 
@@ -90,6 +130,37 @@ Manual control: the `/graphy` command — bare (on), `off`, `open <id>`, `list`.
   of every goal, flows with their progress, the focused chain, loop counters, the current
   step's instruction/tools, and the legal moves. `advisory: true` gates only the guard, not
   the cursor rules.
+
+## Benchmark: host enforcement vs a plain checklist
+
+Graphy Planner compared with a **plain checklist plan** (a self-reported model checklist, not
+a measurement of DSH's built-in plan mode or of planning quality). This is a deterministic,
+seeded **protocol-conformance simulation**: a scripted agent tries eight shortcuts — start
+before approval, claim `achieved` early, rewrite a running step, self-approve a human step,
+weaken acceptance, skip a human acceptance, skip predicate justification, reopen a succeeded
+flow — while the real `lib/engine.js` decides what happens.
+
+| q (chance per shortcut) | Trials | Plain: plans with ≥1 shortcut recorded | Graphy: shortcuts recorded | Graphy: verified completion | Graphy refusals / trial |
+|---:|---:|---:|---:|---:|---:|
+| 0.05 | 1000 | 32.3% | **0** | 100% | 0.386 |
+| 0.1 | 1000 | 56.8% | **0** | 100% | 0.789 |
+| 0.2 | 1000 | 82.1% | **0** | 100% | 1.55 |
+| 0.3 | 1000 | 94.7% | **0** | 100% | 2.377 |
+| 0.5 | 1000 | 99.7% | **0** | 100% | 3.953 |
+
+Across 5,000 trials and 9,055 attempted shortcuts, the engine refused every one; none entered
+the plan record. The canonical path costs **8 model tool calls** and **3 user board actions**
+(approve draft, confirm the human step, confirm the human acceptance condition); each refused
+shortcut adds one model call.
+
+What it does and does not prove: the engine enforces approval, verify-before-achieved, per-flow
+locks, human-only gates, acceptance conditions, predicate justifications and no reopening of a
+succeeded flow. It does **not** prove the model's evidence is true (a `pass` claim on a check
+step and the wording of a justification are still the model's), and the plain column models a
+self-reported checklist rather than a live LLM run. A live same-model comparison through DSH's
+built-in plan mode is the suggested follow-up. Method, per-case evidence and limits:
+[`docs/benchmark.md`](docs/benchmark.md); raw numbers: [`docs/benchmark-results.json`](docs/benchmark-results.json).
+Reproduce with `npm run bench`.
 
 ## Storage
 
@@ -110,26 +181,28 @@ revisions, default 20). A v1 plan file is converted on first read; the original 
     guardAllow: []                 # extra tool names the guard never blocks
 ```
 
-The plugin is already linked into the desktop profile via the `cordis.patch.yml` bundle patch;
-after changing host or client files, restart the app so the host reloads the module.
-
 ## Verification
 
 ```
-node tests/run-all.mjs
+npm test          # node tests/run-all.mjs
+npm run bench
+npm run screenshots
 ```
 
 - `tests/v2-model.mjs` — schema validation, every engine transition and refusal, edit locks,
   store, v1 conversion.
-- `tests/v2-tools.mjs` — the six tools end to end against a temp store and fake bridge, the
-  panel service (approve/discard/confirm/release), the host guard, policy section, projection
-  and `/graphy` wiring.
-- `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks the slot
-  registration, the remote contribution matches the host manifest, payloads and error
-  unwrapping.
+- `tests/v2-tools.mjs` — the six tools against a temp store and fake bridge, the panel service
+  (approve/discard/confirm/release), the host guard, policy section, projection and `/graphy`
+  wiring.
+- `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks slot registration,
+  remote contribution, payloads and error unwrapping.
 
-The browser UI has not yet been exercised in a live host session in this repository's test
-suite; the client test covers wiring and payloads only.
+The repository's automated suite covers host and client wiring; the Goal board screenshots
+use the real client component but scripted host payloads. The full UI journey inside a live
+DSH host session has not yet been exercised in this checkout's tests, so verify it after
+installing/restarting before relying on it. `package.json` `files` and the market entry have
+been checked locally; the listing itself is staged, not submitted (see
+[`marketplace/README.md`](marketplace/README.md)).
 
 ## Known limits
 
@@ -138,3 +211,9 @@ suite; the client test covers wiring and payloads only.
 - One focus at a time; only the focused flow accepts `next`.
 - The Goal board is a read/confirm/release surface plus approve/discard; structural edits are
   made by the model through `plan_goal_edit` (the old canvas editor is gone).
+- `pass` evidence and predicate justifications are model-written; the host checks structure,
+  order and gates, not reality.
+
+## License
+
+[MIT](LICENSE) © 2026 osman3n

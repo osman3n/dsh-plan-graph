@@ -39,15 +39,31 @@ demo harness and docs were removed.
 
 ### UI
 
-- New single-file `client.js` (no build step, no chunks, no locale service): a **Goal board**
-  view (`conversation.view` slot, id `plan-graph`, order 35) with stage columns, flow chains,
-  loop brackets, focused-step banner, acceptance checklist, approve / discard / confirm /
-  release actions and 2.5 s polling.
+- New single-file `client.js` (no build step, no chunks, no runtime locale service; the
+  package `locale/*.json` files only supply Plugin Manager / market metadata): a **Goal
+  board** view (`conversation.view` slot, id `plan-graph`, order 35) with stage columns, flow
+  chains, loop brackets, focused-step banner, acceptance checklist, approve / discard /
+  confirm / release actions and 2.5 s polling.
 
 ### Tests
 
 - `tests/v2-model.mjs`, `tests/v2-tools.mjs`, `tests/v2-client.mjs`, run by
   `tests/run-all.mjs`; no dependencies.
+
+### Market preparation (2026-12-15)
+
+- Market metadata: `icon.png`, MIT `LICENSE`, `locale/en.json`, `zh.json`, `zh-Hans.json`,
+  `zh-Hant.json`, `zh-TW.json`, `screenshots.json` (six repo-relative images). No `meta.detail`
+  declared: Plugin Manager falls back to the README.
+- READMEs in English, Simplified Chinese and Traditional Chinese.
+- `scripts/preview/board-preview.html` + `scripts/capture-screenshots.mjs`: offline harness
+  rendering the real `client.js` Goal board from scripted host payloads; `npm run screenshots`
+  produced `docs/screenshots/goal-board{,-draft}-{en,zh-CN,zh-TW}.png` (1440×900).
+- `bench/plan-mode-bench.mjs` + `docs/benchmark.md` + `docs/benchmark-results.json`: seeded
+  protocol-conformance simulation comparing host-enforced v2 with a plain checklist
+  (5,000 trials, 9,055 attempted shortcuts, 9,055 refusals, 0 shortcuts recorded).
+- Market entry staged (not submitted) at `marketplace/osman3n__dsh-plan-graph.yml`, validated
+  against a fresh clone of the catalog (`entry ok`), with release steps in `marketplace/README.md`.
 
 ## 0.2.0 and earlier
 
