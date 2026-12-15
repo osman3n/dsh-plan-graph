@@ -78,6 +78,29 @@ T('valid base document', () => {
   assert.equal(check1.ok, true, issuesMessage(check1.issues))
 })
 
+T('step acceptance and check-condition ref survive submit + validation', () => {
+  const doc = baseDoc()
+  doc.goals[0].flows[0].items[0].acceptance = 'The output file exists'
+  doc.goals[0].accept = [{ kind: 'check', text: 'checks pass', ref: 'chk' }]
+  const checked = validateDoc(doc)
+  assert.equal(checked.ok, true, issuesMessage(checked.issues))
+  const shape = {
+    title: 'Shape',
+    goals: [{
+      title: 'G',
+      accept: [{ kind: 'check', text: 'checks pass', ref: 'chk' }],
+      flows: [{ title: 'F', items: [{ type: 'step', id: 'chk', kind: 'check', title: 'Check', acceptance: 'Suite exits 0' }] }],
+    }],
+  }
+  const submitted = ok(submitPlan(null, shape, { id: 'shape', now: at(0) }))
+  const step = submitted.doc.goals[0].flows[0].items[0]
+  assert.equal(step.acceptance, 'Suite exits 0')
+  assert.equal(submitted.doc.goals[0].accept[0].ref, 'chk')
+  const bad = structuredClone(shape)
+  bad.goals[0].accept[0] = { kind: 'check', text: 'checks pass', stepId: 'chk' }
+  err(submitPlan(null, bad, { id: 'bad', now: at(0) }), 'INVALID_MODEL')
+})
+
 T('duplicate ids rejected', () => {
   const doc = baseDoc()
   doc.goals[0].flows[0].items[0].id = 'l1'

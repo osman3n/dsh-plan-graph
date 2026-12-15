@@ -29,13 +29,30 @@ const plugin = spec.factory((name) => {
   assert.equal(name, 'react', 'the client only requires react')
   return React
 })
-assert.deepEqual(plugin.inject, ['slots', 'remote'])
+assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote'])
 
 const mounted = []
 const calls = []
 const disposed = []
 const slotsRegistered = []
 const slotInjections = []
+const localeRegistered = []
+const languagesAdded = []
+const localeDisposed = []
+let fakeLang = 'en'
+const locale = {
+  addLanguage(definition) { languagesAdded.push(definition); return () => localeDisposed.push('language') },
+  register(ns, dicts) { localeRegistered.push({ ns, dicts }); return () => localeDisposed.push('strings') },
+  bind() {
+    return (key, vars) => {
+      const dict = localeRegistered[0] && localeRegistered[0].dicts[fakeLang]
+      let text = dict && dict[key]
+      if (typeof text !== 'string') return undefined
+      if (vars) text = text.replace(/\{(\w+)\}/g, (whole, name) => (vars[name] === undefined ? whole : String(vars[name])))
+      return text
+    }
+  },
+}
 const remoteMethods = {}
 for (const descriptor of PANEL_MANIFEST.invocations) {
   remoteMethods[descriptor.method] = async (payload) => {
@@ -55,6 +72,7 @@ const ctx = {
   get(name) {
     if (name === 'slots') return slots
     if (name === 'remote') return remote
+    if (name === 'locale') return locale
     if (name === 'remote.plangraph') return remoteMethods
     return undefined
   },
@@ -69,6 +87,22 @@ assert.equal(slotsRegistered[0].definition.name, 'conversation.view')
 assert.equal(slotsRegistered[0].definition.id, 'plan-graph')
 assert.equal(slotsRegistered[0].definition.order, 35)
 assert.equal(slotsRegistered[0].definition.label(), 'Goal board')
+
+// Locale wiring: en + zh baselines, optional Traditional Chinese language pack.
+assert.deepEqual(languagesAdded, [{ id: 'zh-Hant', label: '繁體中文', fallback: 'zh' }])
+assert.equal(localeRegistered.length, 1)
+assert.equal(localeRegistered[0].ns, '@osman3n/dsh-plan-graph/board')
+for (const lang of ['en', 'zh', 'zh-Hant']) {
+  assert.ok(localeRegistered[0].dicts[lang], 'dictionary for ' + lang)
+}
+assert.equal(localeRegistered[0].dicts.en.viewLabel, 'Goal board')
+assert.equal(localeRegistered[0].dicts.zh.viewLabel, '目标看板')
+assert.equal(localeRegistered[0].dicts['zh-Hant'].viewLabel, '目標看板')
+fakeLang = 'zh'
+assert.equal(slotsRegistered[0].definition.label(), '目标看板')
+fakeLang = 'zh-Hant'
+assert.equal(slotsRegistered[0].definition.label(), '目標看板')
+fakeLang = 'en'
 
 // Rendering the view returns the GoalBoard element with the api closure attached.
 const element = slotsRegistered[0].component({ sessionId: 'sess-9', openView() {} })
@@ -107,5 +141,6 @@ for (const cleanup of ctx.cleanups) {
   if (typeof fn === 'function') fn()
 }
 assert.equal(disposed.length, 1, 'the remote contribution is disposed through ctx.effect')
+assert.deepEqual(localeDisposed.sort(), ['language', 'strings'])
 
-console.log('PASS client: loads, registers the Goal board tab, mounts matching descriptors and unwraps results')
+console.log('PASS client: loads, registers the localized Goal board tab, mounts matching descriptors and unwraps results')

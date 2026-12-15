@@ -49,11 +49,14 @@ two differ, this file is what the code does.
 
 ```jsonc
 Step { "type": "step", "id": "s1", "kind": "task" | "check" | "human", "title": "…",
-       "instruction": "…", "tools": ["read", "edit"], "note": "…" }
+       "instruction": "…", "acceptance": "what evidence makes this step pass",
+       "tools": ["read", "edit"], "note": "…" }
 Loop { "type": "loop", "id": "l1", "title": "…", "items": [Step | Loop],
        "until": [Condition], "maxIterations": 10 }
 ```
 
+- `acceptance` is optional (max 500 chars) and shown on the board, in the focused-step
+  banner and in the policy section.
 - `tools` is optional; absent means "no allowlist for this step". An array (even empty) is an
   allowlist enforced by `ctx.tools.guard()` while this step is the focused step.
 - `maxIterations` defaults to 10, range 1..20. Loops may nest up to 3 deep.
@@ -65,7 +68,8 @@ Loop { "type": "loop", "id": "l1", "title": "…", "items": [Step | Loop],
 ```
 
 - `check` — host-verifiable through the recorded result of a `check` step. `ref` names the
-  step. Inside `until`, `ref` is required and must be a check step of that loop body
+  step (the property is `ref`, not `stepId`; `text` is always required). Inside `until`, `ref`
+  is required and must be a check step of that loop body
   (any depth). In goal `accept`, `ref` is optional; without it any `check` step of the goal
   that passed counts.
 - `predicate` — free text. Holds only when the advancing call carries a non-empty

@@ -93,6 +93,19 @@ await T('host: six model tools are registered (no user-confirm tools exposed)', 
 const tool = (name) => tools.all.find((t) => t.name === name)
 const ex = { agent: W.agent }
 
+await T('tool schema: conditions use ref, steps expose acceptance, submit explains step shapes', async () => {
+  const params = tool('plan_goal_submit').parameters
+  const goal = params.properties.plan.properties.goals.items.properties
+  const cond = goal.accept.items.properties
+  assert.ok(cond.ref, 'condition schema has ref')
+  assert.equal(cond.stepId, undefined, 'condition schema has no stepId')
+  assert.equal(cond.text !== undefined, true, 'condition schema has text')
+  assert.equal(params.properties.plan.properties.goals.items.properties.flows.items.properties.items.description.includes('Steps and loops'), true)
+  assert.equal(tool('plan_goal_submit').description.includes('kind:"task"'), true, 'submit description explains step shapes')
+  assert.equal(tool('plan_goal_submit').description.includes('ref names a check step'), true)
+  assert.equal(JSON.stringify(params).includes('1..50'), false, 'loop ceiling text matches the model')
+})
+
 await T('submit: draft created, id allocated, attached, reported as draft', async () => {
   const res = await tool('plan_goal_submit').execute({ plan: planA }, ex)
   assert.equal(res.ok, true, res.message)

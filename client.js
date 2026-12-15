@@ -54,6 +54,203 @@ window.__ModuleLoader__.load({
       return payload
     }
 
+    // ------------------------------------------------------------------ i18n
+    // Namespace for the Goal board strings. DSH ships en + zh as baselines;
+    // the plugin adds zh-Hant as an optional language pack for Traditional.
+    const LOCALE_NS = PACKAGE + '/board'
+    const STRINGS = {
+      en: {
+        viewLabel: 'Goal board',
+        tabTitle: 'Goal board',
+        confirm: 'Confirm',
+        confirmDone: 'Confirm done',
+        confirmed: '✓ confirmed',
+        acceptance: 'Acceptance',
+        acceptanceLine: 'Acceptance: {text}',
+        switchPlan: 'Switch plan',
+        reload: 'Reload',
+        refresh: 'Refresh',
+        approveStart: 'Approve & start',
+        discard: 'Discard',
+        backToChat: 'Back to chat',
+        loading: 'Loading…',
+        noPlan: 'No plan yet',
+        noPlanHint: 'Describe the work in the chat and ask the model to plan it with the goal planner (plan_goal_submit).',
+        noPlanHint2: 'A draft appears here for you to approve — nothing runs before you press Approve.',
+        emptyGoals: 'This plan has no goals.',
+        draftBannerOpen: 'Draft — waiting for your approval. ',
+        draftBannerMid: 'Nothing runs until you press ',
+        draftBannerClose: '. Read the goals and flows below first; the model can still edit the draft if you ask for changes.',
+        currentStep: '▶ Current step',
+        runActiveNoFocus: 'Run active — no flow is focused yet. The model picks a flow with plan_goal_focus.',
+        humanStepWaiting: 'This step waits for you. When it is done, press “Confirm done” in the step list below.',
+        until: 'until',
+        loopTitle: '⟳ loop {id} — {title}',
+        loopMax: ' · max {n} it.',
+        loopIterations: '⟳ {n} iter',
+        failed: 'failed: {message}',
+        blocked: 'Blocked: {reason}',
+        condCheck: 'check step {stepId}',
+        condPredicate: 'predicate: {text}',
+        condHuman: 'human: {text}',
+        rev: 'rev {revision}',
+        runLabel: 'run: {status}',
+        approveConfirm: 'Approve "{title}"? The model will start executing the plan; it can be edited but not discarded afterwards.',
+        discardConfirm: 'Discard this draft? Its goals are marked dropped.',
+        kindTask: 'task',
+        kindCheck: 'check',
+        kindHuman: 'human',
+        kindStep: 'step',
+        status_planned: 'Planned',
+        status_active: 'Active',
+        status_verify: 'Verify',
+        status_achieved: 'Achieved',
+        status_blocked: 'Blocked',
+        status_dropped: 'Dropped',
+        status_idle: 'Idle',
+        status_draft: 'Draft',
+        status_succeeded: 'Succeeded',
+        status_failed: 'Failed',
+        status_abandoned: 'Abandoned',
+        status_done: 'Done',
+      },
+      zh: {
+        viewLabel: '目标看板',
+        tabTitle: '目标看板',
+        confirm: '确认',
+        confirmDone: '确认完成',
+        confirmed: '✓ 已确认',
+        acceptance: '验收标准',
+        acceptanceLine: '验收标准：{text}',
+        switchPlan: '切换计划',
+        reload: '重新加载',
+        refresh: '刷新',
+        approveStart: '批准并开始',
+        discard: '丢弃',
+        backToChat: '返回对话',
+        loading: '加载中…',
+        noPlan: '还没有计划',
+        noPlanHint: '在对话中描述你要做的事，并让模型用目标规划器规划（plan_goal_submit）。',
+        noPlanHint2: '草稿会显示在这里等你批准——在你点击“批准”之前不会运行任何东西。',
+        emptyGoals: '这个计划没有任何目标。',
+        draftBannerOpen: '草稿 — 等待你的批准。',
+        draftBannerMid: '在你点击 ',
+        draftBannerClose: ' 之前不会运行。请先阅读下面的目标和流程；如果你要求修改，模型仍可编辑草稿。',
+        currentStep: '▶ 当前步骤',
+        runActiveNoFocus: '运行已开始——还没有聚焦的流程。模型会用 plan_goal_focus 选择一个流程。',
+        humanStepWaiting: '这一步在等你。完成后，请在下方步骤列表中点击“确认完成”。',
+        until: '直到',
+        loopTitle: '⟳ 循环 {id} — {title}',
+        loopMax: ' · 最多 {n} 次',
+        loopIterations: '⟳ {n} 次迭代',
+        failed: '失败：{message}',
+        blocked: '已阻塞：{reason}',
+        condCheck: '检查步骤 {stepId}',
+        condPredicate: '断言：{text}',
+        condHuman: '人工确认：{text}',
+        rev: '修订 {revision}',
+        runLabel: '运行：{status}',
+        approveConfirm: '批准“{title}”？模型将开始执行这个计划；之后仍可编辑，但不能再丢弃。',
+        discardConfirm: '丢弃这份草稿？它的目标会被标记为已丢弃。',
+        kindTask: '任务',
+        kindCheck: '检查',
+        kindHuman: '人工',
+        kindStep: '步骤',
+        status_planned: '计划中',
+        status_active: '进行中',
+        status_verify: '验证',
+        status_achieved: '已达成',
+        status_blocked: '已阻塞',
+        status_dropped: '已丢弃',
+        status_idle: '空闲',
+        status_draft: '草稿',
+        status_succeeded: '已成功',
+        status_failed: '已失败',
+        status_abandoned: '已放弃',
+        status_done: '已完成',
+      },
+      'zh-Hant': {
+        viewLabel: '目標看板',
+        tabTitle: '目標看板',
+        confirm: '確認',
+        confirmDone: '確認完成',
+        confirmed: '✓ 已確認',
+        acceptance: '驗收標準',
+        acceptanceLine: '驗收標準：{text}',
+        switchPlan: '切換計畫',
+        reload: '重新載入',
+        refresh: '重新整理',
+        approveStart: '核准並開始',
+        discard: '捨棄',
+        backToChat: '返回對話',
+        loading: '載入中…',
+        noPlan: '尚未有計畫',
+        noPlanHint: '在對話中描述你要做的事，並讓模型用目標規劃器規劃（plan_goal_submit）。',
+        noPlanHint2: '草稿會顯示在這裡等你核准——在你點擊「核准」之前不會執行任何東西。',
+        emptyGoals: '這個計畫沒有任何目標。',
+        draftBannerOpen: '草稿 — 等待你的核准。',
+        draftBannerMid: '在你點擊 ',
+        draftBannerClose: ' 之前不會執行。請先閱讀下面的目標與流程；如果你要求修改，模型仍可編輯草稿。',
+        currentStep: '▶ 目前步驟',
+        runActiveNoFocus: '執行已開始——尚未聚焦任何流程。模型會用 plan_goal_focus 選擇一個流程。',
+        humanStepWaiting: '這一步在等你。完成後，請在下方步驟列表中點擊「確認完成」。',
+        until: '直到',
+        loopTitle: '⟳ 迴圈 {id} — {title}',
+        loopMax: ' · 最多 {n} 次',
+        loopIterations: '⟳ {n} 次迭代',
+        failed: '失敗：{message}',
+        blocked: '已阻塞：{reason}',
+        condCheck: '檢查步驟 {stepId}',
+        condPredicate: '斷言：{text}',
+        condHuman: '人工確認：{text}',
+        rev: '修訂 {revision}',
+        runLabel: '執行：{status}',
+        approveConfirm: '核准「{title}」？模型將開始執行這個計畫；之後仍可編輯，但不能再捨棄。',
+        discardConfirm: '捨棄這份草稿？它的目標會被標記為已捨棄。',
+        kindTask: '任務',
+        kindCheck: '檢查',
+        kindHuman: '人工',
+        kindStep: '步驟',
+        status_planned: '計畫中',
+        status_active: '進行中',
+        status_verify: '驗證',
+        status_achieved: '已達成',
+        status_blocked: '已阻塞',
+        status_dropped: '已捨棄',
+        status_idle: '閒置',
+        status_draft: '草稿',
+        status_succeeded: '已成功',
+        status_failed: '已失敗',
+        status_abandoned: '已放棄',
+        status_done: '已完成',
+      },
+    }
+    let translate = null
+    function interpolate(template, vars) {
+      const text = template == null ? '' : String(template)
+      if (!vars) return text
+      return text.replace(/\{(\w+)\}/g, (whole, key) => (vars[key] === undefined || vars[key] === null ? whole : String(vars[key])))
+    }
+    function tr(key, vars) {
+      let text
+      try {
+        if (translate) text = translate(key, vars)
+      } catch { text = undefined }
+      if (text === undefined || text === null || text === key) text = STRINGS.en[key] !== undefined ? STRINGS.en[key] : key
+      return interpolate(text, vars)
+    }
+    function statusLabel(status) {
+      const key = 'status_' + status
+      const label = tr(key)
+      return label === key ? String(status == null ? '?' : status) : label
+    }
+    function kindLabel(kind) {
+      if (kind === 'task') return tr('kindTask')
+      if (kind === 'check') return tr('kindCheck')
+      if (kind === 'human') return tr('kindHuman')
+      return kind ? String(kind) : tr('kindStep')
+    }
+
     // ------------------------------------------------------------------ styles
     const C = {
       bg: '#0f1216',
@@ -118,8 +315,6 @@ window.__ModuleLoader__.load({
       done: C.green,
     }
     const STAGE_ORDER = ['planned', 'active', 'verify', 'achieved', 'blocked', 'dropped']
-    const STAGE_LABEL = { planned: 'Planned', active: 'Active', verify: 'Verify', achieved: 'Achieved', blocked: 'Blocked', dropped: 'Dropped' }
-    const KIND_GLYPH = { task: 'task', check: 'check', human: 'human' }
 
     function Pill(text, color, key) {
       return h('span', { key, style: { display: 'inline-block', padding: '1px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 600, color, border: `1px solid ${color}55`, background: `${color}18`, whiteSpace: 'nowrap' } }, text)
@@ -127,9 +322,9 @@ window.__ModuleLoader__.load({
 
     function condText(cond) {
       if (!cond || typeof cond !== 'object') return '?'
-      if (cond.kind === 'check') return `check step ${cond.stepId}`
-      if (cond.kind === 'predicate') return `predicate: ${cond.text ?? ''}`
-      if (cond.kind === 'human') return `human: ${cond.text ?? ''}`
+      if (cond.kind === 'check') return tr('condCheck', { stepId: cond.ref !== undefined ? cond.ref : cond.stepId })
+      if (cond.kind === 'predicate') return tr('condPredicate', { text: cond.text ?? '' })
+      if (cond.kind === 'human') return tr('condHuman', { text: cond.text ?? '' })
       return String(cond.kind ?? '?')
     }
 
@@ -147,30 +342,30 @@ window.__ModuleLoader__.load({
           const key = keyPrefix + '/' + (item.id ?? index)
           if (item.type === 'loop') {
             return h('div', { key, style: S.loopBox },
-              h('div', { style: S.loopTitle }, `⟳ loop ${item.id ?? ''} — ${item.title ?? ''}${item.maxIterations ? ` · max ${item.maxIterations} it.` : ''}`),
+              h('div', { style: S.loopTitle }, tr('loopTitle', { id: item.id ?? '', title: item.title ?? '' }) + (item.maxIterations ? tr('loopMax', { n: item.maxIterations }) : '')),
               h('div', { style: S.chain }, renderList(Array.isArray(item.items) ? item.items : [], key)),
               h('div', { style: { marginTop: 5 } },
                 (Array.isArray(item.until) ? item.until : []).map((cond, ci) => {
                   const confirmed = doc.run && doc.run.confirmations && doc.run.confirmations[`until:${goal.id}:${flow.id}:${item.id}:${ci}`] === true
                   const canConfirm = cond.kind === 'human' && runAction && doc.run.status === 'active' && doc.run.focus && doc.run.focus.flowId === flow.id
                   return h('div', { key: 'u' + ci, style: S.condRow },
-                    h('span', { style: { color: confirmed ? C.green : C.purple, fontSize: 11, marginTop: 1 } }, confirmed ? '✓' : 'until'),
+                    h('span', { style: { color: confirmed ? C.green : C.purple, fontSize: 11, marginTop: 1 } }, confirmed ? '✓' : tr('until')),
                     h('span', { style: { flex: 1, fontSize: 11, color: '#d5cdf7' } }, condText(cond)),
                     canConfirm && !confirmed
-                      ? h('button', { style: S.btnSmall, disabled: busy, onClick: () => runAction(() => props.api.confirm(props.sessionId, { scope: 'until', goalId: goal.id, flowId: flow.id, loopId: item.id, index: ci })) }, 'Confirm')
+                      ? h('button', { style: S.btnSmall, disabled: busy, onClick: () => runAction(() => props.api.confirm(props.sessionId, { scope: 'until', goalId: goal.id, flowId: flow.id, loopId: item.id, index: ci })) }, tr('confirm'))
                       : null)
                 })),
             )
           }
           const focusedHere = isFocusedStep(focused, goal.id, flow.id, item.id)
           const released = releases.includes(item.id)
-          return h('div', { key, style: Object.assign({}, S.chip, focusedHere ? S.chipFocus : null), title: [item.instruction, item.acceptance ? 'Acceptance: ' + item.acceptance : ''].filter(Boolean).join('\n') },
+          return h('div', { key, style: Object.assign({}, S.chip, focusedHere ? S.chipFocus : null), title: [item.instruction, item.acceptance ? tr('acceptanceLine', { text: item.acceptance }) : ''].filter(Boolean).join('\n') },
             h('span', { style: { color: focusedHere ? C.accent : C.muted, fontSize: 11, width: 12, flex: '0 0 auto' } }, focusedHere ? '▶' : '·'),
             h('span', { style: { flex: 1 } }, item.title ?? item.id ?? '?'),
-            item.kind === 'human' && released ? h('span', { style: { color: C.green, fontSize: 11 } }, '✓ confirmed') : null,
-            h('span', { style: S.stepKind }, KIND_GLYPH[item.kind] ?? item.kind ?? 'step'),
+            item.kind === 'human' && released ? h('span', { style: { color: C.green, fontSize: 11 } }, tr('confirmed')) : null,
+            h('span', { style: S.stepKind }, kindLabel(item.kind)),
             item.kind === 'human' && focusedHere && !released && !busy && runAction
-              ? h('button', { style: S.btnSmall, onClick: () => runAction(() => props.api.release(props.sessionId, { goalId: goal.id, flowId: flow.id, stepId: item.id })) }, 'Confirm done')
+              ? h('button', { style: S.btnSmall, onClick: () => runAction(() => props.api.release(props.sessionId, { goalId: goal.id, flowId: flow.id, stepId: item.id })) }, tr('confirmDone'))
               : null)
         })
       }
@@ -183,9 +378,9 @@ window.__ModuleLoader__.load({
       return h('div', { style: S.flow },
         h('div', { style: S.flowHead },
           h('span', { style: S.flowTitle }, flow.title || flow.id),
-          Pill(flow.status, STAGE_COLORS[flow.status] || C.muted, 'st'),
-          iterations > 0 ? h('span', { style: S.tiny }, `⟳ ${iterations} iter`) : null,
-          flow.failure ? h('span', { style: { fontSize: 11, color: C.red, flexBasis: '100%' } }, 'failed: ' + (typeof flow.failure === 'string' ? flow.failure : JSON.stringify(flow.failure))) : null),
+          Pill(statusLabel(flow.status), STAGE_COLORS[flow.status] || C.muted, 'st'),
+          iterations > 0 ? h('span', { style: S.tiny }, tr('loopIterations', { n: iterations })) : null,
+          flow.failure ? h('span', { style: { fontSize: 11, color: C.red, flexBasis: '100%' } }, tr('failed', { message: typeof flow.failure === 'string' ? flow.failure : JSON.stringify(flow.failure) })) : null),
         h(FlowSteps, { goal, flow, doc, focused, runAction: props.runAction, busy: props.busy, api: props.api, sessionId: props.sessionId }))
     }
 
@@ -197,11 +392,11 @@ window.__ModuleLoader__.load({
         h('div', { style: S.goalId }, goal.id + (goal.parent ? ' ↗ ' + goal.parent : '')),
         h('div', { style: S.goalTitle }, goal.title),
         goal.intent ? h('div', { style: { color: C.muted, fontSize: 12, lineHeight: 1.45, margin: '3px 0 5px' } }, goal.intent) : null,
-        goal.blockReason ? h('div', { style: { color: C.red, fontSize: 12 } }, 'Blocked: ' + goal.blockReason) : null,
+        goal.blockReason ? h('div', { style: { color: C.red, fontSize: 12 } }, tr('blocked', { reason: goal.blockReason })) : null,
         goal.dropReason && goal.stage === 'dropped' ? h('div', { style: { color: C.muted, fontSize: 12 } }, goal.dropReason) : null,
         accept.length > 0
           ? h('div', { style: { margin: '4px 0 2px' } },
-              h('div', { style: Object.assign({}, S.tiny, { marginBottom: 3 }) }, 'Acceptance'),
+              h('div', { style: Object.assign({}, S.tiny, { marginBottom: 3 }) }, tr('acceptance')),
               accept.map((cond, i) => {
                 const confirmed = confirmations[`accept:${goal.id}:${i}`] === true
                 const isHuman = cond && cond.kind === 'human'
@@ -209,7 +404,7 @@ window.__ModuleLoader__.load({
                 return h('div', { key: 'a' + i, style: S.condRow },
                   h('span', { style: { color: confirmed ? C.green : C.muted, fontSize: 11, marginTop: 1 } }, confirmed ? '✓' : isHuman ? '☺' : '·'),
                   h('span', { style: { flex: 1, fontSize: 12, color: isHuman && !confirmed ? '#ffe3a3' : C.text } }, condText(cond)),
-                  canConfirm ? h('button', { style: S.btnSmall, disabled: busy, onClick: () => runAction(() => props.api.confirm(props.sessionId, { scope: 'accept', goalId: goal.id, index: i })) }, 'Confirm') : null)
+                  canConfirm ? h('button', { style: S.btnSmall, disabled: busy, onClick: () => runAction(() => props.api.confirm(props.sessionId, { scope: 'accept', goalId: goal.id, index: i })) }, tr('confirm')) : null)
               }))
           : null,
         (Array.isArray(goal.flows) ? goal.flows : []).map((flow) =>
@@ -292,25 +487,25 @@ window.__ModuleLoader__.load({
       }
 
       const header = h('div', { style: S.bar },
-        h('span', { style: S.title }, 'Goal board'),
-        doc ? h('span', { style: S.sub }, doc.title + '  ·  rev ' + doc.revision) : null,
-        doc ? Pill('run: ' + doc.run.status, STAGE_COLORS[doc.run.status] || C.muted, 'run') : null,
+        h('span', { style: S.title }, tr('tabTitle')),
+        doc ? h('span', { style: S.sub }, doc.title + '  ·  ' + tr('rev', { revision: doc.revision })) : null,
+        doc ? Pill(tr('runLabel', { status: statusLabel(doc.run.status) }), STAGE_COLORS[doc.run.status] || C.muted, 'run') : null,
         h('span', { style: S.grow }),
-        plans.length > 0 ? h('select', { style: S.select, value: selected || '', onChange: onSelect, title: 'Switch plan' },
+        plans.length > 0 ? h('select', { style: S.select, value: selected || '', onChange: onSelect, title: tr('switchPlan') },
           plans.map((p) => h('option', { key: p.id, value: p.id }, p.title + ' (' + p.id + ')'))) : null,
-        h('button', { style: S.btn, onClick: () => runAction(async () => { await refreshList(true); return {} }), disabled: busy, title: 'Reload' }, 'Refresh'),
-        doc && doc.run.status === 'draft' ? h('button', { style: S.btnPrimary, disabled: busy, onClick: () => { if (window.confirm('Approve "' + doc.title + '"? The model will start executing the plan; it can be edited but not discarded afterwards.')) runAction(() => api.approve(sessionId, doc.id)) } }, 'Approve & start') : null,
-        doc && doc.run.status === 'draft' ? h('button', { style: S.btnDanger, disabled: busy, onClick: () => { if (window.confirm('Discard this draft? Its goals are marked dropped.')) runAction(() => api.discard(sessionId, doc.id)) } }, 'Discard') : null,
-        props.openView ? h('button', { style: S.btn, onClick: () => props.openView('chat', '') }, 'Back to chat') : null)
+        h('button', { style: S.btn, onClick: () => runAction(async () => { await refreshList(true); return {} }), disabled: busy, title: tr('reload') }, tr('refresh')),
+        doc && doc.run.status === 'draft' ? h('button', { style: S.btnPrimary, disabled: busy, onClick: () => { if (window.confirm(tr('approveConfirm', { title: doc.title }))) runAction(() => api.approve(sessionId, doc.id)) } }, tr('approveStart')) : null,
+        doc && doc.run.status === 'draft' ? h('button', { style: S.btnDanger, disabled: busy, onClick: () => { if (window.confirm(tr('discardConfirm'))) runAction(() => api.discard(sessionId, doc.id)) } }, tr('discard')) : null,
+        props.openView ? h('button', { style: S.btn, onClick: () => props.openView('chat', '') }, tr('backToChat')) : null)
 
-      if (loading) return h('div', { style: S.root }, header, h('div', { style: S.empty }, 'Loading…'))
+      if (loading) return h('div', { style: S.root }, header, h('div', { style: S.empty }, tr('loading')))
       if (!doc) {
         return h('div', { style: S.root }, header,
           error ? h('div', { style: S.error }, error) : null,
           h('div', { style: S.empty },
-            h('div', { style: { fontSize: 14, color: C.text, marginBottom: 6 } }, 'No plan yet'),
-            'Describe the work in the chat and ask the model to plan it with the goal planner (plan_goal_submit).',
-            h('br'), 'A draft appears here for you to approve — nothing runs before you press Approve.'))
+            h('div', { style: { fontSize: 14, color: C.text, marginBottom: 6 } }, tr('noPlan')),
+            tr('noPlanHint'),
+            h('br'), tr('noPlanHint2')))
       }
 
       const focused = doc.run && doc.run.focus ? { goalId: doc.run.focus.goalId, flowId: doc.run.focus.flowId, stepId: null } : null
@@ -350,28 +545,28 @@ window.__ModuleLoader__.load({
         error ? h('div', { style: S.error }, error) : null,
         note ? h('div', { style: S.note }, note) : null,
         doc.run.status === 'draft'
-          ? h('div', { style: S.banner }, h('b', null, 'Draft — waiting for your approval. '), 'Nothing runs until you press ', h('b', null, 'Approve & start'), '. Read the goals and flows below first; the model can still edit the draft if you ask for changes.')
+          ? h('div', { style: S.banner }, h('b', null, tr('draftBannerOpen')), tr('draftBannerMid'), h('b', null, tr('approveStart')), tr('draftBannerClose'))
           : null,
         focusStep
           ? h('div', { style: S.banner },
               h('div', { style: { display: 'flex', gap: 8, alignItems: 'baseline', flexWrap: 'wrap' } },
-                h('span', { style: { color: C.accent, fontWeight: 650 } }, '▶ Current step'),
+                h('span', { style: { color: C.accent, fontWeight: 650 } }, tr('currentStep')),
                 h('span', { style: S.sub }, focusGoal.id + ' / ' + focusFlow.id + ' / ' + focusStep.id),
                 h('span', { style: S.stepKind }, focusStep.kind)),
               h('div', { style: { fontWeight: 600, margin: '3px 0' } }, focusStep.title),
               focusStep.instruction ? h('div', { style: { color: C.muted, lineHeight: 1.5, whiteSpace: 'pre-wrap' } }, focusStep.instruction) : null,
-              focusStep.acceptance ? h('div', { style: { color: C.green, lineHeight: 1.45, marginTop: 3, fontSize: 12 } }, 'Acceptance: ' + focusStep.acceptance) : null,
-              focusStep.kind === 'human' ? h('div', { style: { marginTop: 6 } }, h('span', { style: { color: C.amber, fontSize: 12 } }, 'This step waits for you. When it is done, press “Confirm done” in the step list below.')) : null)
+              focusStep.acceptance ? h('div', { style: { color: C.green, lineHeight: 1.45, marginTop: 3, fontSize: 12 } }, tr('acceptanceLine', { text: focusStep.acceptance })) : null,
+              focusStep.kind === 'human' ? h('div', { style: { marginTop: 6 } }, h('span', { style: { color: C.amber, fontSize: 12 } }, tr('humanStepWaiting'))) : null)
           : doc.run.status === 'active' && doc.run.focus === null
-            ? h('div', { style: S.banner }, h('span', { style: S.sub }, 'Run active — no flow is focused yet. The model picks a flow with plan_goal_focus.'))
+            ? h('div', { style: S.banner }, h('span', { style: S.sub }, tr('runActiveNoFocus')))
             : null,
         activeStages.length === 0
-          ? h('div', { style: S.empty }, 'This plan has no goals.')
+          ? h('div', { style: S.empty }, tr('emptyGoals'))
           : h('div', { style: S.columns },
               activeStages.map((stage) =>
                 h('div', { key: stage, style: S.col },
                   h('div', { style: Object.assign({}, S.colHead, { color: STAGE_COLORS[stage] || C.text }) },
-                    STAGE_LABEL[stage] || stage, h('span', { style: S.count }, '(' + goalsByStage[stage].length + ')')),
+                    statusLabel(stage), h('span', { style: S.count }, '(' + goalsByStage[stage].length + ')')),
                   goalsByStage[stage].map((goal) =>
                     h(GoalCard, { key: goal.id, goal, doc, focused, runAction, busy, api, sessionId })))))
       )
@@ -379,13 +574,34 @@ window.__ModuleLoader__.load({
 
     // ---------------------------------------------------------------- module
     return {
-      inject: ['slots', 'remote'],
+      inject: ['slots', 'locale', 'remote'],
       apply(ctx) {
         function lookup(key) {
           try {
             if (ctx && typeof ctx.get === 'function') { const found = ctx.get(key); if (found) return found }
           } catch { /* ignore */ }
           try { return ctx ? ctx[key] : undefined } catch { return undefined }
+        }
+        translate = null
+        const locale = lookup('locale')
+        if (locale) {
+          try {
+            const removeLanguage = locale.addLanguage({ id: 'zh-Hant', label: '繁體中文', fallback: 'zh' })
+            if (typeof removeLanguage === 'function' && typeof ctx.effect === 'function') ctx.effect(() => removeLanguage, 'plan-graph: zh-Hant language')
+          } catch { /* already registered, or the locale service is read-only */ }
+          try {
+            const bound = locale.bind(LOCALE_NS)
+            if (typeof bound === 'function') translate = bound
+            let removeStrings
+            try {
+              removeStrings = locale.register(LOCALE_NS, STRINGS)
+            } catch {
+              // If the service refuses the optional zh-Hant dictionary, keep
+              // the two required baselines working.
+              removeStrings = locale.register(LOCALE_NS, { en: STRINGS.en, zh: STRINGS.zh })
+            }
+            if (typeof removeStrings === 'function' && typeof ctx.effect === 'function') ctx.effect(() => removeStrings, 'plan-graph: board strings')
+          } catch { translate = null }
         }
         let mounted = null
         function mountRemote() {
@@ -439,7 +655,7 @@ window.__ModuleLoader__.load({
               name: VIEW_SLOT,
               id: VIEW_ID,
               order: VIEW_ORDER,
-              label: () => 'Goal board',
+              label: () => tr('viewLabel'),
             }, PlanView))
           } catch (error) {
             try { console.warn('plan-graph: cannot register the Goal board tab', error) } catch { /* ignore */ }
