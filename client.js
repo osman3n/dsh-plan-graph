@@ -479,8 +479,9 @@ window.__ModuleLoader__.load({
       padX: 24, padY: 24, goalW: 220, goalH: 112,
       originW: 116, originH: 38, stepW: 188, stepH: 60,
       gateW: 184, gap: 14, merge: 16, laneGap: 16, rowGap: 28,
-      loopPad: 14, loopHead: 30, loopBodyGap: 8, loopTail: 8, untilRow: 22,
-      goalColumnGap: 16, rail: 10,
+      loopPad: 14, loopHead: 30, loopBodyGap: 24, loopTail: 8, untilRow: 22,
+      loopRoute: 12, loopSide: 7, loopEntry: 18,
+      goalColumnGap: 16, rail: 10, goalArrowLead: 9, goalArrowEntry: 20,
     }
 
     function gateHeight(goal) {
@@ -514,7 +515,18 @@ window.__ModuleLoader__.load({
         type: 'loop', item: loop, depth, x, y, w, h, cy: centerY,
         until, footerH, footerTop: y + L.loopHead + innerH + L.loopBodyGap,
       }
-      return { boxes: [box].concat(inner.boxes), nodes: inner.nodes, edges: inner.edges, first: box, last: box, width: w, height: h }
+      const routed = []
+      if (inner.first && inner.last) {
+        const first = inner.first, last = inner.last
+        routed.push({
+          kind: 'loopback',
+          from: [last.x + last.w / 2, last.y + last.h],
+          to: [first.x, first.y + first.h - L.loopEntry],
+          routeX: first.x - L.loopSide,
+          routeY: y + L.loopHead + innerH + L.loopRoute,
+        })
+      }
+      return { boxes: [box].concat(inner.boxes), nodes: inner.nodes, edges: inner.edges.concat(routed), first: box, last: box, width: w, height: h }
     }
 
     function layoutList(items, startX, centerY, depth) {
@@ -578,7 +590,7 @@ window.__ModuleLoader__.load({
           const color = FLOW_EDGE[flow.status] || FLOW_EDGE.idle
           const placed = layoutList(flow.items, chainX, cy, 1)
           const activeFlow = flow.status === 'active' || flow.status === 'draft' || flow.status === 'failed'
-          for (const e of placed.edges) { e.color = color; e.goalId = goal.id; e.flowId = flow.id }
+          for (const e of placed.edges) { e.color = e.kind === 'loopback' ? V.purple : color; e.goalId = goal.id; e.flowId = flow.id }
           for (const b of placed.boxes) { b.goalId = goal.id; b.flowId = flow.id; boxes.push(b) }
           for (const n of placed.nodes) { n.goalId = goal.id; n.flowId = flow.id; nodes.push(n) }
           for (const e of placed.edges) edges.push(e)
@@ -593,27 +605,40 @@ window.__ModuleLoader__.load({
         const head = { type: 'goal', goal, x: goalX, y: centerY - L.goalH / 2, w: L.goalW, h: L.goalH, cy: centerY }
         nodes.push(gate, head)
         edges.push({ kind: 'stage', from: [gateX + L.gateW, centerY], to: [goalX, centerY], color: STAGE_COLORS[goal.stage] || V.muted, active: goal.stage === 'active' })
-        rects[goal.id] = { gate, goal: head }
+        rects[goal.id] = { gate, goal: head, rowBottom: top + clusterH }
         maxW = Math.max(maxW, goalX + L.goalW)
         top += clusterH + L.rowGap
       }
       const railX = maxW + L.rail
+      let lowestRoute = 0
       for (const goal of goals) {
         if (!goal.parent) continue
         const child = rects[goal.id]
         const parent = rects[goal.parent]
         if (!child || !parent) continue
-        edges.push({ kind: 'dep', from: [child.goal.x + child.goal.w, child.goal.cy], to: [parent.goal.x + parent.goal.w, parent.goal.cy], railX, color: V.muted })
+        const corridorY = parent.rowBottom + L.rowGap / 2
+        lowestRoute = Math.max(lowestRoute, corridorY)
+        edges.push({
+          kind: 'dep',
+          from: [child.goal.x + child.goal.w, child.goal.cy],
+          to: [parent.goal.x, parent.goal.y + parent.goal.h - L.goalArrowEntry],
+          railX, corridorY, approachX: parent.goal.x - L.goalArrowLead,
+          color: V.muted,
+        })
       }
       const width = goals.length > 0 ? maxW + L.rail * 2 : maxW
-      return { width, height: Math.max(top - L.rowGap + L.padY, 160), boxes, nodes, edges }
+      return { width, height: Math.max(top - L.rowGap + L.padY, lowestRoute + L.padY, 160), boxes, nodes, edges }
     }
 
     function edgePath(edge) {
       const x1 = edge.from[0], y1 = edge.from[1], x2 = edge.to[0], y2 = edge.to[1]
       if (edge.kind === 'dep') {
-        const rx = edge.railX
-        return `M ${x1} ${y1} L ${rx} ${y1} L ${rx} ${y2} L ${x2} ${y2}`
+        const rx = edge.railX, cy = edge.corridorY, ax = edge.approachX
+        return `M ${x1} ${y1} L ${rx} ${y1} L ${rx} ${cy} L ${ax} ${cy} L ${ax} ${y2} L ${x2} ${y2}`
+      }
+      if (edge.kind === 'loopback') {
+        const rx = edge.routeX, ry = edge.routeY
+        return `M ${x1} ${y1} L ${x1} ${ry} L ${rx} ${ry} L ${rx} ${y2} L ${x2} ${y2}`
       }
       if (edge.kind === 'flow' || edge.kind === 'gate') {
         const bend = Math.max(22, Math.min(96, Math.abs(x2 - x1) * 0.42))
@@ -632,7 +657,7 @@ window.__ModuleLoader__.load({
       return h('div', { style: { display: 'flex', alignItems: 'center', gap: 14 } },
         h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: V.accent } }), tr('legendFlow')),
         h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: V.border } }), tr('legendStep')),
-        h('span', { style: S.legendItem }, h('span', { style: S.legendDiamond }), tr('legendLoop')),
+        h('span', { style: S.legendItem }, h('span', { style: { color: V.purple, fontSize: 13, lineHeight: '13px' } }, '↻'), tr('legendLoop')),
         h('span', { style: S.legendItem }, h('span', { style: S.legendDep }), tr('legendDep')))
     }
 
@@ -798,11 +823,12 @@ window.__ModuleLoader__.load({
             }, layout.edges.map((edge, index) => h('g', { key: 'e' + index },
               h('path', {
                 d: edgePath(edge), fill: 'none', stroke: edge.color || V.border,
-                strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' || edge.kind === 'dep' ? 1.8 : 1.4,
-                strokeLinecap: 'round', opacity: edge.kind === 'dep' ? 0.65 : 0.9,
+                strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' || edge.kind === 'dep' ? 1.8 : 1.5,
+                strokeLinecap: 'round', strokeLinejoin: 'round',
+                opacity: edge.kind === 'dep' ? 0.65 : 0.95,
                 strokeDasharray: edge.kind === 'dep' ? '5 4' : undefined,
               }),
-              h('polygon', { points: arrowPoints(edge.to[0], edge.to[1], edge.kind === 'dep' ? 'left' : 'right'), fill: edge.color || V.border })))),
+              h('polygon', { points: arrowPoints(edge.to[0], edge.to[1], 'right'), fill: edge.color || V.border })))),
             layout.nodes.map((node, index) => {
               if (node.type === 'goal') {
                 const parent = node.goal.parent ? goalsById[node.goal.parent] : null

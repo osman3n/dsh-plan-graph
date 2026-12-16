@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.3 — 2026-12-16 — node-style loop return arrows, left-entry goal links
+
+### UI
+
+- Loop frames now draw a solid purple **return arrow** from the last inner step's bottom
+  centre, down around the `until` conditions, and back into the left side of the first inner
+  step. The return lane gets dedicated space so it never crosses the conditions, and the
+  legend uses `↻` for loops.
+- Parent dependency links now leave the child goal's right edge, run through the right-hand
+  rail, turn along the gap below the parent goal's row, and enter the parent goal at its
+  **lower-left** edge. Acceptance-gate arrows still enter at the left centre; every arrow
+  into a goal therefore arrives from the left-hand side.
+- Regenerates all 18 gallery screenshots (en / zh-CN / zh-TW, light / dark).
+
 ## 0.4.2 — 2026-12-16 — planner switch, parent goal arrows, loop gallery
 
 ### UI
