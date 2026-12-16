@@ -11,12 +11,16 @@ flows, a flow can loop until a condition is met, and a goal is only `achieved` w
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.4.4 aligns the Goal flow as one diagram: every acceptance gate shares a single
-column, and every goal card sits in one right-hand **outcome column**, so rows line up no
-matter how many steps a flow has. Parent dependency links no longer detour around a far-right
-rail: each leaves the child's left edge, drops into a short vertical bus in the gutter just
-before the outcome column, shares one trunk per parent, and enters the parent's lower-left
-edge. The dotted canvas background is gone and card outlines are crisper. Version 0.4.3 drew
+Version 0.4.5 makes the connectors read like one continuous diagram instead of a set of
+elbows. Each flow enters its acceptance gate at its own height: a lane that already lines up
+crosses straight in, while a higher or lower lane glides in along a gentle curve inside the
+gate's rounded corners. Every acceptance gate still shares a single column, and every goal
+card sits in one right-hand **outcome column**, so rows line up no matter how many steps a
+flow has. Parent dependency links are now independent smooth curves: each leaves the child's
+lower-left edge, arcs through the narrow gutter just left of the outcome column, and enters
+the parent's lower-left edge with its own arrow anchor. Children of one parent no longer
+share a vertical trunk; sibling curves use slightly different bows to stay separate. The
+dotted canvas background is gone and card outlines are crisper. Version 0.4.3 drew
 loop iteration as a purple return arrow inside each loop. Version 0.4.2 restored the
 **Graphy Planner** switch beside the model picker, drew parent goal links with arrows and
 labels, moved the legend into a fixed strip, and added a loop-heavy coverage workflow with
@@ -112,9 +116,10 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
    of connected step boxes and dashed loop frames (with their `until` conditions). A dashed
    loop frame contains a purple return arrow from its last inner step back into the first
    inner step's left side, so a loop reads like a node's feedback loop. Every arrow into a
-   goal enters from the left: the gate at the left centre, and parent dependency links from
-   the child's left edge through a short vertical bus just left of the outcome column into the
-   parent's lower-left edge; children of one parent share the same trunk.
+   goal enters from the left: the gate at the left centre, or at the flow's own lane height
+   (clamped inside the gate's rounded corners when several lanes enter), and parent dependency
+   links as individual smooth curves from the child's lower-left edge through the gutter just
+   left of the outcome column into the parent's lower-left edge.
    Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
 3. As work proceeds the model advances the focused step with `plan_goal_next`; the view polls
    `state` every 2.5 s and redraws. The focused step is highlighted and the banner above the
@@ -259,8 +264,9 @@ npm run screenshots
   registrations (the Goal flow tab and the composer launcher), remote contribution, payloads,
   labels and error unwrapping.
 - `tests/v2-layout.mjs` — extracts the flow layout from `client.js` and checks the shared
-  right-hand outcome column, aligned gates, short per-parent dependency buses and the
-  1440×900 gallery geometry.
+  right-hand outcome column, aligned gates, smooth left-edge entry for gate and parent links
+  (per-lane inlets, distinct anchors, bows confined to the gutter) and the 1440×900 gallery
+  geometry.
 - `tests/v2-workflow.mjs` — builds the `dsh.workflow` capsule and executes its generated script
   against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 

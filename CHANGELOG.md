@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.5 — 2026-12-16 — smooth left-edge connectors, natural dependency curves
+
+### UI
+
+- Acceptance-gate connectors are now natural curves. Each flow enters its gate at its own
+  lane height (clamped inside the gate's rounded corners); a lane that already lines up runs
+  straight across, while a higher or lower lane glides in with a cubic curve whose control
+  points never cross backwards.
+- Parent dependency links are individual smooth curves instead of a shared vertical bus and
+  trunk. Each leaves the child's lower-left edge, bows through the gate-to-goal gutter, and
+  enters the parent's lower-left edge at its own anchor. Sibling curves use slightly
+  different bows and distinct arrow anchors; non-sibling links keep the narrower base bow.
+- Tightens the left padding to widen the connector gutter by 8 px while keeping the gallery
+  at 1440×900. Regenerates all 18 gallery screenshots (en / zh-CN / zh-TW, light / dark).
+- `tests/v2-layout.mjs` now covers smooth dependency cubics, distinct sibling anchors,
+  in-gutter bows, per-lane gate inlets and non-overshooting gate control points.
+
 ## 0.4.4 — 2026-12-16 — aligned outcome column, short dependency buses
 
 ### UI
