@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.4 — 2026-12-16 — aligned outcome column, short dependency buses
+
+### UI
+
+- Every acceptance gate now shares one column, and every goal card sits in one shared
+  right-hand **outcome column**. Rows line up regardless of how many steps a flow has, and
+  each flow's final connector runs straight to its aligned gate.
+- Parent dependency links no longer detour around a far-right rail or run along the canvas
+  bottom. Each leaves the child's left edge, drops into a short vertical bus in the gutter
+  just before the outcome column, shares one trunk per parent, and enters the parent goal at
+  its lower-left edge. Acceptance-gate arrows still enter at the left centre; every arrow
+  into a goal therefore arrives from the left-hand side.
+- Removes the dotted canvas background, uses the stronger border token for cards, and keeps
+  the dependency styling to a light dashed line with a small arrowhead.
+- Regenerates all 18 gallery screenshots (en / zh-CN / zh-TW, light / dark).
+
 ## 0.4.3 — 2026-12-16 — node-style loop return arrows, left-entry goal links
 
 ### UI

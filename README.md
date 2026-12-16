@@ -11,15 +11,19 @@ flows, a flow can loop until a condition is met, and a goal is only `achieved` w
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.4.3 turns loop iteration into a nodal return arrow inside each loop — from its last
-step back into the first step's left side — and sends every parent dependency link into the
-lower-left of its goal card, so every arrow into a goal now enters from the left. Version 0.4.2
-restored the **Graphy Planner** switch beside the model picker, drew parent goal links with
-arrows and labels, moved the legend into a fixed strip, and added a loop-heavy coverage
-workflow with dependent goals to the preview gallery. Version 0.4.1 moved each goal card to the
-end of its flow lane, adopted DSH's light/dark design tokens and trimmed the header. Version
-0.4.0 added the flow-chart view and runnable `dsh.workflow` export; 0.3.0 was the v2 rewrite
-that replaced the old step-graph canvas with the goal model and the Goal flow tab.
+Version 0.4.4 aligns the Goal flow as one diagram: every acceptance gate shares a single
+column, and every goal card sits in one right-hand **outcome column**, so rows line up no
+matter how many steps a flow has. Parent dependency links no longer detour around a far-right
+rail: each leaves the child's left edge, drops into a short vertical bus in the gutter just
+before the outcome column, shares one trunk per parent, and enters the parent's lower-left
+edge. The dotted canvas background is gone and card outlines are crisper. Version 0.4.3 drew
+loop iteration as a purple return arrow inside each loop. Version 0.4.2 restored the
+**Graphy Planner** switch beside the model picker, drew parent goal links with arrows and
+labels, moved the legend into a fixed strip, and added a loop-heavy coverage workflow with
+dependent goals to the preview gallery. Version 0.4.1 moved each goal card to the end of its
+flow lane, adopted DSH's light/dark design tokens and trimmed the header. Version 0.4.0 added
+the flow-chart view and runnable `dsh.workflow` export; 0.3.0 was the v2 rewrite that replaced
+the old step-graph canvas with the goal model and the Goal flow tab.
 
 ## Install
 
@@ -102,13 +106,15 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
 
 1. The model calls `plan_goal_submit`. The plan is a **draft** attached to the chat; `focus`,
    `next` and `stage` are refused with `NOT_APPROVED`.
-2. You open the **Goal flow** tab. It is one flow chart: each row is a goal, drawn as a card at
-   the **end** of the row after its acceptance gate. Alternative flows start from origin nodes
-   on the left, fan out into stacked lanes of connected step boxes and dashed loop frames (with
-   their `until` conditions). A dashed loop frame contains a purple return arrow from its last
-   inner step back into the first inner step's left side, so a loop reads like a node's
-   feedback loop. Every arrow into a goal — the acceptance gate and parent dependency links —
-   enters from the left; dependency links wrap around to the goal's lower-left edge.
+2. You open the **Goal flow** tab. It is one flow chart: each row is a goal, drawn as a card in
+   one shared right-hand **outcome column** after its acceptance gate; all gates also share one
+   column. Alternative flows start from origin nodes on the left, fan out into stacked lanes
+   of connected step boxes and dashed loop frames (with their `until` conditions). A dashed
+   loop frame contains a purple return arrow from its last inner step back into the first
+   inner step's left side, so a loop reads like a node's feedback loop. Every arrow into a
+   goal enters from the left: the gate at the left centre, and parent dependency links from
+   the child's left edge through a short vertical bus just left of the outcome column into the
+   parent's lower-left edge; children of one parent share the same trunk.
    Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
 3. As work proceeds the model advances the focused step with `plan_goal_next`; the view polls
    `state` every 2.5 s and redraws. The focused step is highlighted and the banner above the
@@ -125,9 +131,10 @@ Goal flow tab.
 
 ## Goal flow preview
 
-Each row ends with its goal card; flows start on the left, loop arrows return into the left of
-their first step, and every goal arrow arrives on the left: active and draft views in English,
-简体中文 and 繁體中文
+Each row ends with its goal card in the aligned outcome column (its acceptance gate in the
+aligned gate column); flows start on the left, loop arrows return into the left of their first
+step, and every goal arrow arrives on the left: active and draft views in English, 简体中文 and
+繁體中文
 
 | Active (en) | Active (zh-CN) | Active (zh-TW) |
 |---|---|---|
@@ -251,6 +258,9 @@ npm run screenshots
 - `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks both slot
   registrations (the Goal flow tab and the composer launcher), remote contribution, payloads,
   labels and error unwrapping.
+- `tests/v2-layout.mjs` — extracts the flow layout from `client.js` and checks the shared
+  right-hand outcome column, aligned gates, short per-parent dependency buses and the
+  1440×900 gallery geometry.
 - `tests/v2-workflow.mjs` — builds the `dsh.workflow` capsule and executes its generated script
   against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 

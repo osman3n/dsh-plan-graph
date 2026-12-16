@@ -359,7 +359,6 @@ window.__ModuleLoader__.load({
       // flowchart shell
       canvas: {
         position: 'relative', flex: '1 1 auto', minHeight: 220, overflow: 'auto', background: V.bg,
-        backgroundImage: `radial-gradient(circle, ${V.grid} 1px, transparent 1px)`, backgroundSize: '22px 22px',
       },
       chart: { position: 'relative', flex: '0 0 auto' },
       mono: { fontFamily: MONO, fontSize: 10.5, color: V.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
@@ -370,7 +369,7 @@ window.__ModuleLoader__.load({
       legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed ' + V.muted },
       // goal node
       goal: {
-        position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.borderSoft, borderLeft: '3px solid ' + V.accent,
+        position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.border, borderLeft: '3px solid ' + V.accent,
         borderRadius: V.rMd, padding: '10px 14px', boxSizing: 'border-box', boxShadow: '0 1px 2px rgba(0,0,0,0.06)', overflow: 'hidden',
       },
       goalKicker: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
@@ -380,7 +379,7 @@ window.__ModuleLoader__.load({
       // flow origin
       origin: {
         position: 'absolute', zIndex: 12, display: 'flex', alignItems: 'center', gap: 8,
-        borderRadius: 999, padding: '0 12px', boxSizing: 'border-box', border: '1px solid ' + V.borderSoft, background: V.card,
+        borderRadius: 999, padding: '0 12px', boxSizing: 'border-box', border: '1px solid ' + V.border, background: V.card,
         color: V.text, overflow: 'hidden',
       },
       flowDot: { width: 7, height: 7, borderRadius: 99, flex: '0 0 auto' },
@@ -388,7 +387,7 @@ window.__ModuleLoader__.load({
       flowSub: { fontSize: 10, lineHeight: 1.3, color: V.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
       // step node
       step: {
-        position: 'absolute', zIndex: 14, background: V.card, border: '1px solid ' + V.borderSoft, borderRadius: V.rMd,
+        position: 'absolute', zIndex: 14, background: V.card, border: '1px solid ' + V.border, borderRadius: V.rMd,
         padding: '7px 11px 6px', boxSizing: 'border-box', overflow: 'hidden', boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
       },
       stepFocus: { background: tint(V.accent, 10, V.bg), border: '1px solid ' + tint(V.accent, 55), boxShadow: '0 0 0 1px ' + tint(V.accent, 22) },
@@ -411,7 +410,7 @@ window.__ModuleLoader__.load({
       rowHint: { fontFamily: MONO, fontSize: 9.5, color: V.muted, flex: '0 0 auto' },
       // acceptance gate
       gate: {
-        position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.borderSoft, borderRadius: V.rMd,
+        position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.border, borderRadius: V.rMd,
         padding: '8px 12px', boxSizing: 'border-box', overflow: 'hidden',
       },
       gateHead: { fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: V.muted, height: 18, lineHeight: '18px', marginBottom: 6, fontWeight: 650 },
@@ -476,12 +475,15 @@ window.__ModuleLoader__.load({
     // Every node is laid out once in logical pixels; the SVG edge layer and
     // absolutely-positioned HTML nodes share the same coordinates.
     const L = {
-      padX: 24, padY: 24, goalW: 220, goalH: 112,
+      padX: 24, padY: 24, padRight: 16, goalW: 220, goalH: 112,
       originW: 116, originH: 38, stepW: 188, stepH: 60,
       gateW: 184, gap: 14, merge: 16, laneGap: 16, rowGap: 28,
       loopPad: 14, loopHead: 30, loopBodyGap: 24, loopTail: 8, untilRow: 22,
       loopRoute: 12, loopSide: 7, loopEntry: 18,
-      goalColumnGap: 16, rail: 10, goalArrowLead: 9, goalArrowEntry: 20,
+      // Every goal card ends in one shared right-hand column. The gap
+      // between the acceptance gate and the goal holds the dependency
+      // lanes (short vertical dashed lines, child goal -> parent goal).
+      goalColumnGap: 28, depLead: 10, depLaneGap: 5, depClear: 6, goalArrowEntry: 22,
     }
 
     function gateHeight(goal) {
@@ -563,11 +565,11 @@ window.__ModuleLoader__.load({
     function layoutFlow(doc) {
       const goals = Array.isArray(doc.goals) ? doc.goals : []
       const boxes = [], nodes = [], edges = []
-      const rects = {}
       let top = L.padY
-      let maxW = 0
       const originX = L.padX
       const chainX = originX + L.originW + L.gap
+      const plans = []
+      let maxEnd = chainX
       for (const goal of goals) {
         const flows = Array.isArray(goal.flows) ? goal.flows : []
         const gH = gateHeight(goal)
@@ -575,14 +577,52 @@ window.__ModuleLoader__.load({
           const geo = layoutList(flow.items, chainX, 0, 1)
           return { flow, height: geo.height || 0, end: geo.last ? geo.last.x + geo.last.w : chainX }
         })
-        const maxEnd = sized.reduce((m, x) => Math.max(m, x.end), chainX)
-        const gateX = maxEnd + L.merge
-        const goalX = gateX + L.gateW + L.goalColumnGap
+        maxEnd = Math.max(maxEnd, sized.reduce((m, x) => Math.max(m, x.end), chainX))
         const laneHs = sized.map((x) => Math.max(L.originH, x.height))
         const lanesTotal = laneHs.reduce((a, b) => a + b, 0) + Math.max(0, flows.length - 1) * L.laneGap
         const clusterH = Math.max(gH, L.goalH, lanesTotal, L.originH)
-        const centerY = top + clusterH / 2
-        let laneTop = top + (clusterH - lanesTotal) / 2
+        plans.push({ goal, flows, sized, gH, laneHs, lanesTotal, clusterH, top, centerY: top + clusterH / 2 })
+        top += clusterH + L.rowGap
+      }
+      const byId = {}
+      for (const plan of plans) byId[plan.goal.id] = plan
+
+      // Parent links share one vertical bus in the gate->goal gutter, one
+      // lane per overlapping vertical span. Rows are laid out top-down, so
+      // the greedy assignment gives overlapping links their own lane and
+      // keeps parallel links visually parallel.
+      const groupByParent = new Map()
+      for (const child of plans) {
+        if (!child.goal.parent) continue
+        const parent = byId[child.goal.parent]
+        if (!parent) continue
+        const childY = child.centerY - L.goalH / 2 + L.goalH - L.goalArrowEntry
+        const parentY = parent.centerY - L.goalH / 2 + L.goalH - L.goalArrowEntry
+        let group = groupByParent.get(parent.goal.id)
+        if (!group) { group = { parent, parentY, links: [] }; groupByParent.set(parent.goal.id, group) }
+        group.links.push({ child, childY })
+      }
+      const deps = Array.from(groupByParent.values())
+      for (const group of deps) {
+        group.lo = group.links.reduce((m, link) => Math.min(m, link.childY), group.parentY)
+        group.hi = group.links.reduce((m, link) => Math.max(m, link.childY), group.parentY)
+      }
+      deps.sort((a, b) => a.lo - b.lo || a.hi - b.hi)
+      const laneLast = []
+      for (const dep of deps) {
+        let lane = laneLast.findIndex((last) => dep.lo - last > 8)
+        if (lane === -1) { lane = laneLast.length; laneLast.push(dep.hi) } else { laneLast[lane] = dep.hi }
+        dep.lane = lane
+      }
+      const laneCount = laneLast.length
+      const laneNeed = L.depLead + Math.max(0, laneCount - 1) * L.depLaneGap + L.depClear
+      const goalGap = Math.max(L.goalColumnGap, laneNeed)
+      const gateX = maxEnd + L.merge
+      const goalX = gateX + L.gateW + goalGap
+
+      for (const plan of plans) {
+        const { goal, flows, sized, gH, laneHs, lanesTotal, clusterH, top: rowTop, centerY } = plan
+        let laneTop = rowTop + (clusterH - lanesTotal) / 2
         sized.forEach((sizedFlow, index) => {
           const flow = sizedFlow.flow
           const laneH = laneHs[index]
@@ -605,36 +645,27 @@ window.__ModuleLoader__.load({
         const head = { type: 'goal', goal, x: goalX, y: centerY - L.goalH / 2, w: L.goalW, h: L.goalH, cy: centerY }
         nodes.push(gate, head)
         edges.push({ kind: 'stage', from: [gateX + L.gateW, centerY], to: [goalX, centerY], color: STAGE_COLORS[goal.stage] || V.muted, active: goal.stage === 'active' })
-        rects[goal.id] = { gate, goal: head, rowBottom: top + clusterH }
-        maxW = Math.max(maxW, goalX + L.goalW)
-        top += clusterH + L.rowGap
       }
-      const railX = maxW + L.rail
-      let lowestRoute = 0
-      for (const goal of goals) {
-        if (!goal.parent) continue
-        const child = rects[goal.id]
-        const parent = rects[goal.parent]
-        if (!child || !parent) continue
-        const corridorY = parent.rowBottom + L.rowGap / 2
-        lowestRoute = Math.max(lowestRoute, corridorY)
-        edges.push({
-          kind: 'dep',
-          from: [child.goal.x + child.goal.w, child.goal.cy],
-          to: [parent.goal.x, parent.goal.y + parent.goal.h - L.goalArrowEntry],
-          railX, corridorY, approachX: parent.goal.x - L.goalArrowLead,
-          color: V.muted,
-        })
+      for (const group of deps) {
+        const busX = goalX - L.depLead - group.lane * L.depLaneGap
+        for (const link of group.links) {
+          edges.push({
+            kind: 'dep',
+            from: [goalX, link.childY], to: [goalX, group.parentY], busX,
+            color: V.muted, fromGoalId: link.child.goal.id, toGoalId: group.parent.goal.id,
+          })
+        }
       }
-      const width = goals.length > 0 ? maxW + L.rail * 2 : maxW
-      return { width, height: Math.max(top - L.rowGap + L.padY, lowestRoute + L.padY, 160), boxes, nodes, edges }
+      const width = goals.length > 0 ? goalX + L.goalW + L.padRight : 0
+      const height = goals.length > 0 ? Math.max(top - L.rowGap + L.padY, 160) : 160
+      return { width, height, boxes, nodes, edges }
     }
 
     function edgePath(edge) {
       const x1 = edge.from[0], y1 = edge.from[1], x2 = edge.to[0], y2 = edge.to[1]
       if (edge.kind === 'dep') {
-        const rx = edge.railX, cy = edge.corridorY, ax = edge.approachX
-        return `M ${x1} ${y1} L ${rx} ${y1} L ${rx} ${cy} L ${ax} ${cy} L ${ax} ${y2} L ${x2} ${y2}`
+        const bx = edge.busX
+        return `M ${x1} ${y1} L ${bx} ${y1} L ${bx} ${y2} L ${x2} ${y2}`
       }
       if (edge.kind === 'loopback') {
         const rx = edge.routeX, ry = edge.routeY
