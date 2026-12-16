@@ -11,10 +11,12 @@ flows, a flow can loop until a condition is met, and a goal is only `achieved` w
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.4.1 moves each goal card to the end of its flow lane, adopts DSH's light/dark design
-tokens and trims the header, and adds research and launch workflows to the preview gallery.
-Version 0.4.0 added the flow-chart view and runnable `dsh.workflow` export; 0.3.0 was the v2
-rewrite that replaced the old step-graph canvas with the goal model and the Goal flow tab.
+Version 0.4.2 restores the **Graphy Planner** switch beside the model picker, draws parent
+goal links with arrows and labels, moves the legend into a fixed strip, and adds a loop-heavy
+coverage workflow with dependent goals to the preview gallery. Version 0.4.1 moved each goal
+card to the end of its flow lane, adopted DSH's light/dark design tokens and trimmed the
+header. Version 0.4.0 added the flow-chart view and runnable `dsh.workflow` export; 0.3.0 was
+the v2 rewrite that replaced the old step-graph canvas with the goal model and the Goal flow tab.
 
 ## Install
 
@@ -36,9 +38,12 @@ has no dependencies.
   dsh plugin --profile desktop add "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"
   ```
 
-The plugin registers a **Goal flow** tab in the conversation view bar and seven model-facing
-`plan_goal_*` tools. It changes nothing unless a plan is submitted in a session. After
-installing or updating host/client files, restart the app so the host reloads the module.
+The plugin registers a **Goal flow** tab in the conversation view bar, a **Graphy Planner**
+switch beside the model picker, and seven model-facing `plan_goal_*` tools. The switch arms
+or disarms plan mode (the same as `/graphy` and `/graphy off`) and shows its state from the
+session projection; it does not open a dialog. Nothing changes unless a plan is submitted in
+a session. After installing or updating host/client files, restart the app so the host
+reloads the module.
 
 ## What v2 models
 
@@ -108,7 +113,9 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
 5. The `⋯` menu in the header holds **Reload**, **Export workflow**, **Discard draft** and
    **Back to chat**. Export downloads the plan as a runnable `dsh.workflow` capsule (see below).
 
-Manual control: the `/graphy` command — bare (on), `off`, `open <id>`, `list`.
+Manual control: the `/graphy` command — bare (on), `off`, `open <id>`, `list`. The same
+switch sits beside the model picker: click it to toggle plan mode without opening the
+Goal flow tab.
 
 ## Goal flow preview
 
@@ -131,11 +138,15 @@ a fallback flow, and a pricing-page launch with a verification branch and a plan
 |---|---|---|
 | ![Launch workflow — English](docs/screenshots/goal-flow-launch-en.png) | ![发布流程 — 简体中文](docs/screenshots/goal-flow-launch-zh-CN.png) | ![發布流程 — 繁體中文](docs/screenshots/goal-flow-launch-zh-TW.png) |
 
+| Coverage loop (en) | Coverage loop (zh-CN) | Coverage loop (zh-TW) |
+|---|---|---|
+| ![Coverage loop workflow — English](docs/screenshots/goal-flow-loop-en.png) | ![覆盖率循环流程 — 简体中文](docs/screenshots/goal-flow-loop-zh-CN.png) | ![覆蓋率循環流程 — 繁體中文](docs/screenshots/goal-flow-loop-zh-TW.png) |
+
 Following DSH's dark theme (same components, token colours only):
 
-| Research (dark, en) | Launch (dark, en) |
-|---|---|
-| ![Research workflow — dark theme](docs/screenshots/goal-flow-research-dark-en.png) | ![Launch workflow — dark theme](docs/screenshots/goal-flow-launch-dark-en.png) |
+| Research (dark, en) | Launch (dark, en) | Coverage loop (dark, en) |
+|---|---|---|
+| ![Research workflow — dark theme](docs/screenshots/goal-flow-research-dark-en.png) | ![Launch workflow — dark theme](docs/screenshots/goal-flow-launch-dark-en.png) | ![Coverage loop workflow — dark theme](docs/screenshots/goal-flow-loop-dark-en.png) |
 
 The screenshots are rendered by the real `client.js` Goal flow component from scripted host
 payloads (`scripts/preview/board-preview.html`, `npm run screenshots`); see
@@ -230,14 +241,16 @@ npm run screenshots
 - `tests/v2-tools.mjs` — the seven tools against a temp store and fake bridge, the panel service
   (approve/discard/confirm/release), the host guard, policy section, projection and `/graphy`
   wiring.
-- `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks slot registration,
-  remote contribution, payloads, labels and error unwrapping.
+- `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks both slot
+  registrations (the Goal flow tab and the composer launcher), remote contribution, payloads,
+  labels and error unwrapping.
 - `tests/v2-workflow.mjs` — builds the `dsh.workflow` capsule and executes its generated script
   against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 
 The repository's automated suite covers host and client wiring; the Goal flow screenshots
-(14 images: active and draft plans, research and launch workflows in en / zh-CN / zh-TW, plus two
-dark-theme views) use the real client component but scripted host payloads. The full UI journey inside a live
+(18 images: active and draft plans, research, launch and coverage-loop workflows in
+en / zh-CN / zh-TW, plus three dark-theme views) use the real client component but scripted
+host payloads. The full UI journey inside a live
 DSH host session has not yet been exercised in this checkout's tests, so verify it after
 installing/restarting before relying on it. `package.json` `files` and the market entry have
 been checked locally; the listing itself is staged, not submitted (see

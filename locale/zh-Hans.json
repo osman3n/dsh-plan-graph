@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Graphy Planner",
-    "description": "面向 DeepSeek Harness 的可视化目标看板与多维目标规划器：目标分阶段推进，支持多条备选流程、循环与验收条件，由 plan_goal_* 工具驱动。"
+    "description": "面向 DeepSeek Harness 的可视化目标流程与多维目标规划器：目标分阶段推进，支持多条备选流程、循环与验收条件，由 plan_goal_* 工具驱动；模型选择器旁的开关可随时切换规划模式。"
   }
 }

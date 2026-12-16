@@ -16,8 +16,9 @@ submitted or published yet.**
 - Localization at repo root: `locale/en.json`, `locale/zh.json`, `locale/zh-Hans.json`,
   `locale/zh-Hant.json`, `locale/zh-TW.json` (`meta.title`, `meta.description`);
   `README.md`, `README.zh-CN.md`, `README.zh-TW.md`; `docs/screenshots/*.png`;
-  `screenshots.json` lists 14 repo-relative screenshot paths (English + Simplified +
-  Traditional, active and draft views, plus research and launch workflows and dark-theme previews).
+  `screenshots.json` lists 18 repo-relative screenshot paths (English + Simplified +
+  Traditional, active and draft views, plus research, launch and coverage-loop workflows
+  and dark-theme previews).
 - **Not yet done:** the v2 commits and these files are local only — `main` on GitHub still
   shows the old v1 README, and `pushedAt` is `2026-12-10T06:08:44Z`. The GitHub description
   is also still the v1 text. The catalog installs from the default branch, so pushing is a
@@ -28,7 +29,7 @@ submitted or published yet.**
 
 1. Commit the release on `main` and push to `origin` (`git push origin main`). Confirm
    `https://raw.githubusercontent.com/osman3n/dsh-plan-graph/main/screenshots.json` and the
-   14 `docs/screenshots/*.png` URLs resolve.
+   18 `docs/screenshots/*.png` URLs resolve.
 2. Update the GitHub repo description to the v2 sentence and confirm the `dsh-plugin`
    topic/license badge are visible on the public repo.
 3. Clone or fork `awesome-dsh-plugin/awesome-dsh-plugin`, copy this entry to
@@ -46,7 +47,7 @@ submitted or published yet.**
 - `url`, `name`, `category: ui`, `description.en`, `description.zh` only. No `icon` field, so
   the market card falls back to the GitHub avatar; DSH's own Plugin Manager row uses the
   package's `./icon` export (`icon.png`, 512×512).
-- `screenshots.json` is at the package root, so the storefront should use the 14 listed
+- `screenshots.json` is at the package root, so the storefront should use the 18 listed
   images instead of scraping the README.
 - The catalog reads only `en` and `zh` descriptions; the `zh-Hant` locale and Traditional
   README are for DSH's own locale chain and the repository.

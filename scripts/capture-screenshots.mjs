@@ -59,6 +59,10 @@ const shots = [
   { file: 'goal-flow-launch-zh-TW.png', lang: 'zh-Hant', variant: 'launch' },
   { file: 'goal-flow-research-dark-en.png', lang: 'en', variant: 'research', theme: 'dark' },
   { file: 'goal-flow-launch-dark-en.png', lang: 'en', variant: 'launch', theme: 'dark' },
+  { file: 'goal-flow-loop-en.png', lang: 'en', variant: 'loop' },
+  { file: 'goal-flow-loop-zh-CN.png', lang: 'zh', variant: 'loop' },
+  { file: 'goal-flow-loop-zh-TW.png', lang: 'zh-Hant', variant: 'loop' },
+  { file: 'goal-flow-loop-dark-en.png', lang: 'en', variant: 'loop', theme: 'dark' },
 ]
 
 const baseUrl = pathToFileURL(preview).href

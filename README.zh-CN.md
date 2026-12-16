@@ -9,7 +9,7 @@ Graphy Planner 给智能体一份可执行的多维计划，也给你一块简�
 每个目标可以有多条备选流程，流程可以循环直到条件满足，而目标只有在**验收条件**全部通过后才会
 变成 `achieved`。哪些操作合法由宿主决定，而不是靠模型自觉。
 
-0.4.1 把目标卡片移到流程泳道末端，改用 DSH 的明暗主题设计变量并精简头部，同时把研究与发布两类工作流加入预览画廊。0.4.0 加入了真正的流程图视图与可运行的 `dsh.workflow` 导出。0.3.0 是 v2 重写版：旧的步骤图画布已换成目标模型 + 目标流程标签页。
+0.4.2 把 **Graphy Planner** 开关放回模型选择器旁，给父目标连线加上箭头与目标名称，把图例移到画布外的固定条，并在预览画廊新增一个包含循环迭代与依赖目标的覆盖率提升流程。0.4.1 把目标卡片移到流程泳道末端，改用 DSH 的明暗主题设计变量并精简头部。0.4.0 加入了真正的流程图视图与可运行的 `dsh.workflow` 导出。0.3.0 是 v2 重写版：旧的步骤图画布已换成目标模型 + 目标流程标签页。
 
 ## 安装
 
@@ -30,8 +30,7 @@ Graphy Planner 给智能体一份可执行的多维计划，也给你一块简�
   dsh plugin --profile desktop add "link:C:/Users/osman_lam/Projects/Basic/plugins/plan-graph"
   ```
 
-插件在会话视图栏注册 **Goal flow** 标签页，并提供七个面向模型的 `plan_goal_*` 工具。没有提交过计划
-的会话不会受到任何改变。
+插件在会话视图栏注册 **Goal flow** 标签页，在模型选择器旁注册 **Graphy Planner** 开关，并提供七个面向模型的 `plan_goal_*` 工具。开关用于开启或关闭规划模式（与 `/graphy` 和 `/graphy off` 命令相同），其状态来自会话投影；它不会弹出对话框。没有提交过计划的会话不会受到任何改变。
 
 ## v2 模型一览
 
@@ -85,7 +84,7 @@ Plan
 4. 人工步骤成为焦点时，模型收到 `HUMAN_WAIT` 并停下；点击高亮的**人工步骤卡片**（或它的 “Confirm” 提示）即可确认完成。`until` 或 `accept` 中的人工条件等待确认时，直接点击那一**条件行**即可，画布内不再有独立的按钮。
 5. 顶栏的 `⋯` 菜单包含 **Reload**、**Export workflow**、**Discard draft** 和 **Back to chat**。**Export workflow** 把计划下载为可运行的 `dsh.workflow` 胶囊（见下文）。
 
-手动控制：`/graphy` 命令——不带参数（开启）、`off`、`open <id>`、`list`。
+手动控制：`/graphy` 命令——不带参数（开启）、`off`、`open <id>`、`list`。模型选择器旁的同一个开关可以直接切换规划模式，无需打开 Goal flow 标签页。
 
 ## 目标流程预览
 
@@ -100,6 +99,8 @@ Plan
 ![研究流程 — 简体中文](docs/screenshots/goal-flow-research-zh-CN.png)
 
 ![发布流程 — 简体中文](docs/screenshots/goal-flow-launch-zh-CN.png)
+
+![覆盖率循环流程 — 简体中文](docs/screenshots/goal-flow-loop-zh-CN.png)
 
 其余语言、暗色主题示例与截图说明见 [English README](README.md#goal-flow-preview)。
 

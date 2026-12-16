@@ -13,6 +13,10 @@ window.__ModuleLoader__.load({
     const VIEW_SLOT = 'conversation.view'
     const VIEW_ID = 'plan-graph'
     const VIEW_ORDER = 35
+    const LAUNCH_SLOT = 'conversation.input.right'
+    const LAUNCH_ID = 'plan-graph.launch'
+    const LAUNCH_ORDER = 40
+    const COMMAND_NAME = 'graphy'
 
     const identity = (value) => value
     const strictSchema = { parse: identity }
@@ -62,6 +66,11 @@ window.__ModuleLoader__.load({
       en: {
         viewLabel: 'Goal flow',
         tabTitle: 'Goal flow',
+        modeTitle: 'Graphy Planner',
+        modeTurnOn: 'Turn on Graphy Planner for this session',
+        modeTurnOff: 'Turn off Graphy Planner for this session',
+        modeUnavailable: 'Graphy Planner could not switch: the command service is unavailable',
+        summary: '{goals} goals · {flows} flows',
         confirm: 'Confirm',
         confirmDone: 'Confirm done',
         moreMenu: 'More actions',
@@ -79,7 +88,7 @@ window.__ModuleLoader__.load({
         workflowDownloaded: 'Downloaded {name}.workflow.json — a portable dsh.workflow capsule for this plan.',
         goalTag: 'GOAL',
         stageTag: 'RESULT',
-        childOf: 'child of {id}',
+        childOf: '↳ {title}',
         exitWhen: 'exit when every condition holds',
         noAcceptance: 'No goal-level acceptance criterion — the flow result decides.',
         legendFlow: 'flow start',
@@ -130,6 +139,11 @@ window.__ModuleLoader__.load({
       zh: {
         viewLabel: '目标流程',
         tabTitle: '目标流程',
+        modeTitle: 'Graphy Planner',
+        modeTurnOn: '为此会话开启 Graphy Planner',
+        modeTurnOff: '为此会话关闭 Graphy Planner',
+        modeUnavailable: 'Graphy Planner 无法切换：命令服务不可用',
+        summary: '{goals} 个目标 · {flows} 条流程',
         confirm: '确认',
         confirmDone: '确认完成',
         moreMenu: '更多操作',
@@ -147,7 +161,7 @@ window.__ModuleLoader__.load({
         workflowDownloaded: '已下载 {name}.workflow.json——这是该计划的可移植 dsh.workflow 胶囊。',
         goalTag: '目标',
         stageTag: '结果',
-        childOf: '上级目标 {id}',
+        childOf: '↳ {title}',
         exitWhen: '所有条件成立时退出',
         noAcceptance: '未设置目标级验收标准——由流程结果决定。',
         legendFlow: '流程起点',
@@ -198,6 +212,11 @@ window.__ModuleLoader__.load({
       'zh-Hant': {
         viewLabel: '目標流程',
         tabTitle: '目標流程',
+        modeTitle: 'Graphy Planner',
+        modeTurnOn: '為此工作階段開啟 Graphy Planner',
+        modeTurnOff: '為此工作階段關閉 Graphy Planner',
+        modeUnavailable: 'Graphy Planner 無法切換：命令服務不可用',
+        summary: '{goals} 個目標 · {flows} 條流程',
         confirm: '確認',
         confirmDone: '確認完成',
         moreMenu: '更多操作',
@@ -215,7 +234,7 @@ window.__ModuleLoader__.load({
         workflowDownloaded: '已下載 {name}.workflow.json——這是此計畫的可攜式 dsh.workflow 膠囊。',
         goalTag: '目標',
         stageTag: '結果',
-        childOf: '上層目標 {id}',
+        childOf: '↳ {title}',
         exitWhen: '所有條件成立時退出',
         noAcceptance: '未設定目標級驗收標準——由流程結果決定。',
         legendFlow: '流程起點',
@@ -344,11 +363,11 @@ window.__ModuleLoader__.load({
       },
       chart: { position: 'relative', flex: '0 0 auto' },
       mono: { fontFamily: MONO, fontSize: 10.5, color: V.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      legendBar: { position: 'absolute', left: 14, top: 10, zIndex: 20, display: 'flex', alignItems: 'center', gap: 14, padding: '4px 12px', background: V.card, border: '1px solid ' + V.borderSoft, borderRadius: 999, color: V.muted, fontSize: 10.5, pointerEvents: 'none' },
+      legendBar: { display: 'flex', alignItems: 'center', gap: 14, padding: '6px 16px', background: V.bg, borderBottom: '1px solid ' + V.borderSoft, color: V.muted, fontSize: 10.5, flex: '0 0 auto', overflow: 'hidden', whiteSpace: 'nowrap' },
       legendItem: { display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' },
       legendLine: { display: 'inline-block', width: 20, height: 2, borderRadius: 2 },
       legendDiamond: { display: 'inline-block', width: 10, height: 10, borderRadius: 3, border: '1px dashed ' + V.purple, boxSizing: 'border-box' },
-      legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed ' + V.dim },
+      legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed ' + V.muted },
       // goal node
       goal: {
         position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.borderSoft, borderLeft: '3px solid ' + V.accent,
@@ -457,11 +476,11 @@ window.__ModuleLoader__.load({
     // Every node is laid out once in logical pixels; the SVG edge layer and
     // absolutely-positioned HTML nodes share the same coordinates.
     const L = {
-      padX: 32, padY: 24, goalW: 240, goalH: 112,
-      originW: 132, originH: 38, stepW: 188, stepH: 60,
-      gateW: 208, gap: 18, merge: 28, laneGap: 16, rowGap: 28,
+      padX: 24, padY: 24, goalW: 220, goalH: 112,
+      originW: 116, originH: 38, stepW: 188, stepH: 60,
+      gateW: 184, gap: 14, merge: 16, laneGap: 16, rowGap: 28,
       loopPad: 14, loopHead: 30, loopBodyGap: 8, loopTail: 8, untilRow: 22,
-      goalColumnGap: 28, rail: 16,
+      goalColumnGap: 16, rail: 10,
     }
 
     function gateHeight(goal) {
@@ -584,7 +603,7 @@ window.__ModuleLoader__.load({
         const child = rects[goal.id]
         const parent = rects[goal.parent]
         if (!child || !parent) continue
-        edges.push({ kind: 'dep', from: [child.goal.x + child.goal.w, child.goal.cy], to: [parent.goal.x + parent.goal.w, parent.goal.cy], railX, color: V.dim })
+        edges.push({ kind: 'dep', from: [child.goal.x + child.goal.w, child.goal.cy], to: [parent.goal.x + parent.goal.w, parent.goal.cy], railX, color: V.muted })
       }
       const width = goals.length > 0 ? maxW + L.rail * 2 : maxW
       return { width, height: Math.max(top - L.rowGap + L.padY, 160), boxes, nodes, edges }
@@ -604,8 +623,8 @@ window.__ModuleLoader__.load({
     }
 
     function arrowPoints(x, y, direction) {
-      if (direction === 'left') return `${x},${y} ${x + 7},${y - 3.6} ${x + 7},${y + 3.6}`
-      return `${x},${y} ${x - 7},${y - 3.6} ${x - 7},${y + 3.6}`
+      if (direction === 'left') return `${x},${y} ${x + 8},${y - 4.2} ${x + 8},${y + 4.2}`
+      return `${x},${y} ${x - 8},${y - 4.2} ${x - 8},${y + 4.2}`
     }
 
     // ------------------------------------------------------------ flow render
@@ -627,7 +646,7 @@ window.__ModuleLoader__.load({
     }
 
     function GoalNode(props) {
-      const { goal, style } = props
+      const { goal, style, parentTitle } = props
       const color = STAGE_COLORS[goal.stage] || V.muted
       const reason = goal.stage === 'blocked' ? goal.blockReason : goal.stage === 'dropped' ? goal.dropReason : ''
       return h('div', { 'data-goal-node': goal.id, style: Object.assign({}, S.goal, style, { borderLeftColor: color }), title: [goal.title, goal.intent, reason].filter(Boolean).join('\n') },
@@ -637,7 +656,9 @@ window.__ModuleLoader__.load({
         h('div', { style: S.goalTitle }, goal.title),
         h('div', { style: S.goalMeta },
           h('span', { style: S.mono }, goal.id),
-          goal.parent ? h('span', { style: { ...S.mono, color: V.dim } }, tr('childOf', { id: goal.parent })) : null))
+          goal.parent
+            ? h('span', { style: { ...S.mono, color: V.secondary }, title: parentTitle || goal.parent }, tr('childOf', { title: parentTitle || goal.parent }))
+            : null))
     }
 
     function FlowOriginNode(props) {
@@ -756,13 +777,15 @@ window.__ModuleLoader__.load({
       const layout = layoutFlow(doc)
       const pos = (n) => ({ left: n.x, top: n.y, width: n.w, height: n.h })
       const flowByKey = {}
+      const goalsById = {}
       for (const g of doc.goals) {
+        goalsById[g.id] = g
         for (const f of g.flows || []) flowByKey[g.id + '/' + f.id] = { goal: g, flow: f }
       }
       return h('div', { style: { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 } },
+        h('div', { style: S.legendBar }, h(FlowLegend)),
         h('div', { style: S.canvas, role: 'group', 'aria-label': tr('tabTitle') },
           h('div', { style: Object.assign({}, S.chart, { width: layout.width, height: layout.height }), 'data-flowchart': '1' },
-            h('div', { style: S.legendBar }, h(FlowLegend)),
             layout.boxes.map((box, index) => {
               const pair = flowByKey[box.goalId + '/' + box.flowId] || {}
               if (!pair.goal || !pair.flow) return null
@@ -776,13 +799,14 @@ window.__ModuleLoader__.load({
               h('path', {
                 d: edgePath(edge), fill: 'none', stroke: edge.color || V.border,
                 strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' || edge.kind === 'dep' ? 1.8 : 1.4,
-                strokeLinecap: 'round', opacity: edge.kind === 'dep' ? 0.7 : 0.9,
-                strokeDasharray: edge.kind === 'dep' ? '4 4' : undefined,
+                strokeLinecap: 'round', opacity: edge.kind === 'dep' ? 0.65 : 0.9,
+                strokeDasharray: edge.kind === 'dep' ? '5 4' : undefined,
               }),
               h('polygon', { points: arrowPoints(edge.to[0], edge.to[1], edge.kind === 'dep' ? 'left' : 'right'), fill: edge.color || V.border })))),
             layout.nodes.map((node, index) => {
               if (node.type === 'goal') {
-                return h(GoalNode, { key: 'goal' + index, goal: node.goal, style: Object.assign({}, pos(node), { zIndex: 12 }) })
+                const parent = node.goal.parent ? goalsById[node.goal.parent] : null
+                return h(GoalNode, { key: 'goal' + index, goal: node.goal, style: Object.assign({}, pos(node), { zIndex: 12 }), parentTitle: parent ? parent.title : null })
               }
               if (node.type !== 'flow') return null
               return h(FlowOriginNode, { key: 'flow' + index, flow: node.flow, style: Object.assign({}, pos(node), { zIndex: 12 }), focused })
@@ -888,6 +912,7 @@ window.__ModuleLoader__.load({
       const header = h('div', { style: S.bar },
         h('span', { style: S.title }, tr('tabTitle')),
         doc ? h('span', { style: S.sub }, doc.title + '  ·  ' + tr('rev', { revision: doc.revision })) : null,
+        doc ? h('span', { style: S.sub }, tr('summary', { goals: Array.isArray(doc.goals) ? doc.goals.length : 0, flows: (Array.isArray(doc.goals) ? doc.goals : []).reduce((n, g) => n + (Array.isArray(g.flows) ? g.flows.length : 0), 0) })) : null,
         doc ? Pill(tr('runLabel', { status: statusLabel(doc.run.status) }), STAGE_COLORS[doc.run.status] || V.muted, 'run') : null,
         h('span', { style: S.grow }),
         plans.length > 0 ? h('select', { style: S.select, value: selected || '', onChange: onSelect, title: tr('switchPlan') },
@@ -1049,6 +1074,94 @@ window.__ModuleLoader__.load({
           release: (sessionId, payload) => callRemote('release', withSession(payload, sessionId)),
         }
 
+        // -------- the planner switch, beside the model selector --------
+        // Arming is a command, not a remote panel method: `/graphy` and
+        // `/graphy off` go through the same command service a person types
+        // into, and the host's session projection paints this button.
+        function commandService() {
+          try {
+            const gateway = lookup('remote')
+            const nested = gateway && gateway.commands
+            if (nested && typeof nested.execute === 'function') return nested
+          } catch { /* namespace is not a property on every gateway */ }
+          try {
+            const direct = lookup('remote.commands')
+            if (direct && typeof direct.execute === 'function') return direct
+          } catch { /* namespace not mounted */ }
+          return null
+        }
+
+        let flipping = false
+        function toggleMode(armed, sessionId) {
+          const id = typeof sessionId === 'string' ? sessionId : ''
+          if (!id || flipping) return Promise.resolve(false)
+          const commands = commandService()
+          if (!commands) {
+            try { console.warn('plan-graph: ' + tr('modeUnavailable')) } catch { /* ignore */ }
+            return Promise.resolve(false)
+          }
+          flipping = true
+          const line = armed ? '/' + COMMAND_NAME + ' off' : '/' + COMMAND_NAME
+          return Promise.resolve()
+            .then(() => commands.execute(id, line, []))
+            .then((result) => {
+              if (result && typeof result === 'object' && result.ok === false) {
+                const failure = result.error && typeof result.error === 'object' ? result.error : {}
+                try { console.warn('plan-graph: could not switch the planner', failure.message || failure.code) } catch { /* ignore */ }
+                return false
+              }
+              return true
+            })
+            .catch((error) => {
+              try { console.warn('plan-graph: could not switch the planner', error) } catch { /* ignore */ }
+              return false
+            })
+            .then((moved) => { flipping = false; return moved })
+        }
+
+        const LAUNCH_CSS = [
+          '.pgl-wrap{display:contents}',
+          '.pgl{display:inline-flex;align-items:center;justify-content:center;height:26px;padding:0 9px;gap:6px;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font-size:12px;line-height:1;cursor:pointer;white-space:nowrap;font-family:inherit}',
+          '.pgl:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+          '.pgl:active{background:var(--dsw-alias-interactive-bg-active)}',
+          '.pgl:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}',
+          '.pgl.is-armed{border-color:var(--dsw-alias-state-success-primary);color:var(--dsw-alias-state-success-primary);background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 10%, transparent)}',
+          '.pgl.is-armed:hover{background:color-mix(in srgb, var(--dsw-alias-state-success-primary) 16%, transparent)}',
+          '.pgl__mark{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-caption)}',
+          '.pgl.is-armed .pgl__mark{background:var(--dsw-alias-state-success-primary)}',
+          '.pgl:disabled{opacity:.6;cursor:default}',
+        ].join('')
+
+        function Launcher(props) {
+          const project = props && typeof props.useProjection === 'function' ? props.useProjection('plangraph') : null
+          const armed = !!(project && project.active === true)
+          const [pending, setPending] = useState(false)
+          const label = tr('modeTitle') + ' — ' + tr(armed ? 'modeTurnOff' : 'modeTurnOn')
+          const flip = () => {
+            if (pending || flipping) return
+            setPending(true)
+            Promise.resolve(toggleMode(armed, props && props.sessionId)).then((moved) => {
+              try { setPending(false) } catch { /* component may be gone */ }
+              if (!moved) { try { console.warn(tr('modeUnavailable')) } catch { /* ignore */ } }
+            })
+          }
+          return h('span', { className: 'pgl-wrap' },
+            h('style', { dangerouslySetInnerHTML: { __html: LAUNCH_CSS } }),
+            h('button', {
+              type: 'button',
+              className: 'pgl' + (armed ? ' is-armed' : ''),
+              'data-pg': 'launcher-switch',
+              'data-armed': armed ? '1' : '0',
+              title: label,
+              'aria-label': label,
+              'aria-pressed': armed ? 'true' : 'false',
+              disabled: pending,
+              onClick: flip,
+            },
+            h('span', { className: 'pgl__mark', 'aria-hidden': 'true' }),
+            h('span', { className: 'pgl__text' }, tr('modeTitle'))))
+        }
+
         function PlanView(props) {
           const openView = props && typeof props.openView === 'function' ? props.openView : null
           return h(GoalBoard, { sessionId: props && props.sessionId, api, openView })
@@ -1065,6 +1178,17 @@ window.__ModuleLoader__.load({
             }, PlanView))
           } catch (error) {
             try { console.warn('plan-graph: cannot register the Goal board tab', error) } catch { /* ignore */ }
+          }
+          try {
+            slots.inject(LAUNCH_SLOT, () => slots.register({
+              name: LAUNCH_SLOT,
+              id: LAUNCH_ID,
+              order: LAUNCH_ORDER,
+              locale: LOCALE_NS,
+              label: () => tr('modeTitle'),
+            }, Launcher))
+          } catch (error) {
+            try { console.warn('plan-graph: cannot register the planner switch', error) } catch { /* ignore */ }
           }
         }
       },

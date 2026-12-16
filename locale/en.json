@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Graphy Planner",
-    "description": "A visual Goal board and multi-dimensional goal planner for DeepSeek Harness: goals with stages, alternative flows, loops and acceptance conditions, driven through plan_goal_* tools."
+    "description": "A visual Goal flow and multi-dimensional goal planner for DeepSeek Harness: goals with stages, alternative flows, loops and acceptance conditions, driven through plan_goal_* tools; a composer switch toggles plan mode."
   }
 }

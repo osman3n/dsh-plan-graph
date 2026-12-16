@@ -60,6 +60,7 @@
 <script src="../../client.js"></script>
 <script src="sample-plan.js"></script>
 <script src="sample-workflows.js"></script>
+<script src="sample-loop-workflow.js"></script>
 <script>
 (function () {
   'use strict'
@@ -223,7 +224,8 @@
     return undefined
   })
   plugin.apply(ctx)
-  var entry = registrations[0]
+  var entry = registrations.filter(function (item) { return item.def && item.def.name === 'conversation.view' })[0]
+  if (!entry) throw new Error('preview: the conversation.view registration is missing')
   rt.element = entry.component({ sessionId: 'preview-session', openView: function () {} })
   render()
 

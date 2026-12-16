@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.2 — 2026-12-16 — planner switch, parent goal arrows, loop gallery
+
+### UI
+
+- Brings back the **Graphy Planner** switch beside the model picker (slot
+  `conversation.input.right`, id `plan-graph.launch`, order 40). It reads the `plangraph`
+  session projection, shows the armed state on the pill, and flips by executing `/graphy`
+  or `/graphy off` through the remote command service — the same path a typed command
+  takes. A single in-flight guard prevents double dispatch.
+- Flowchart polish: goal cards remain at the end of each row; each child goal now shows a
+  `↳ parent title` line, and dashed dependency edges use a clearer arrowhead and colour.
+  The legend is a fixed strip above the (still scrollable) canvas, and the header shows goal
+  and flow counts.
+- Tightens layout constants (goal/gate widths, gaps, padding) so a three-goal coverage
+  workflow still fits a 1440×900 preview without clipping the goal card.
+- Adds the `loop` preview workflow (raise test coverage through a loop, a nightly-watch
+  child in verify, and a policy-docs child still planned) in en / zh-CN / zh-TW plus dark
+  mode, bringing the gallery to 18 screenshots. The preview harness now selects the
+  `conversation.view` registration explicitly since two slots are registered.
+
+### Documentation
+
+- README files (en / zh-CN / zh-TW), screenshots manifest (18 images) and marketplace
+  staging notes updated.
+
 ## 0.4.1 — 2026-12-16 — goal at the end, DSH themes, more workflows
 
 ### UI

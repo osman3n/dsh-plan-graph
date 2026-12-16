@@ -33,6 +33,13 @@ assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote'])
 
 const mounted = []
 const calls = []
+const commandCalls = []
+const commands = {
+  async execute(sessionId, line, args) {
+    commandCalls.push({ sessionId, line, args })
+    return { ok: true }
+  },
+}
 const disposed = []
 const slotsRegistered = []
 const slotInjections = []
@@ -67,6 +74,7 @@ const slots = {
 const remote = {
   $mount(contribution) { mounted.push(contribution); return () => disposed.push(true) },
   plangraph: remoteMethods,
+  commands,
 }
 const ctx = {
   get(name) {
@@ -74,6 +82,7 @@ const ctx = {
     if (name === 'remote') return remote
     if (name === 'locale') return locale
     if (name === 'remote.plangraph') return remoteMethods
+    if (name === 'remote.commands') return commands
     return undefined
   },
   effect(fn) { this.cleanups.push(fn) },
@@ -81,12 +90,16 @@ const ctx = {
 }
 plugin.apply(ctx)
 
-assert.deepEqual(slotInjections, ['conversation.view'])
-assert.equal(slotsRegistered.length, 1)
-assert.equal(slotsRegistered[0].definition.name, 'conversation.view')
-assert.equal(slotsRegistered[0].definition.id, 'plan-graph')
-assert.equal(slotsRegistered[0].definition.order, 35)
-assert.equal(slotsRegistered[0].definition.label(), 'Goal flow')
+assert.deepEqual(slotInjections.slice().sort(), ['conversation.input.right', 'conversation.view'])
+assert.equal(slotsRegistered.length, 2)
+const viewEntry = slotsRegistered.find((item) => item.definition.name === 'conversation.view')
+const launchEntry = slotsRegistered.find((item) => item.definition.name === 'conversation.input.right')
+assert.equal(viewEntry.definition.id, 'plan-graph')
+assert.equal(viewEntry.definition.order, 35)
+assert.equal(viewEntry.definition.label(), 'Goal flow')
+assert.equal(launchEntry.definition.id, 'plan-graph.launch')
+assert.equal(launchEntry.definition.order, 40)
+assert.equal(launchEntry.definition.label(), 'Graphy Planner')
 
 // Locale wiring: en + zh baselines, optional Traditional Chinese language pack.
 assert.deepEqual(languagesAdded, [{ id: 'zh-Hant', label: '繁體中文', fallback: 'zh' }])
@@ -99,13 +112,13 @@ assert.equal(localeRegistered[0].dicts.en.viewLabel, 'Goal flow')
 assert.equal(localeRegistered[0].dicts.zh.viewLabel, '目标流程')
 assert.equal(localeRegistered[0].dicts['zh-Hant'].viewLabel, '目標流程')
 fakeLang = 'zh'
-assert.equal(slotsRegistered[0].definition.label(), '目标流程')
+assert.equal(viewEntry.definition.label(), '目标流程')
 fakeLang = 'zh-Hant'
-assert.equal(slotsRegistered[0].definition.label(), '目標流程')
+assert.equal(viewEntry.definition.label(), '目標流程')
 fakeLang = 'en'
 
 // Rendering the view returns the GoalBoard element with the api closure attached.
-const element = slotsRegistered[0].component({ sessionId: 'sess-9', openView() {} })
+const element = viewEntry.component({ sessionId: 'sess-9', openView() {} })
 const api = element.props.api
 assert.equal(typeof api.list, 'function')
 assert.equal(typeof api.confirm, 'function')
@@ -127,6 +140,23 @@ await api.confirm('sess-9', { scope: 'accept', goalId: 'g', index: 0 })
 assert.deepEqual(calls.at(-1).payload, { scope: 'accept', goalId: 'g', index: 0, sessionId: 'sess-9' })
 await api.release('sess-9', { goalId: 'g', flowId: 'f', stepId: 's' })
 assert.deepEqual(calls.at(-1).payload, { goalId: 'g', flowId: 'f', stepId: 's', sessionId: 'sess-9' })
+
+// The composer launcher reads the session projection and flips the mode by
+// running the real /graphy command (never by writing state on the client).
+const armed = launchEntry.component({ sessionId: 'sess-9', useProjection: (ns) => ({ namespace: ns, active: ns === 'plangraph' }) })
+const armedButton = armed.children.find((child) => child.props && child.props['data-pg'] === 'launcher-switch')
+assert.equal(armedButton.props['data-armed'], '1')
+assert.equal(armedButton.props['aria-pressed'], 'true')
+assert.match(armedButton.props.title, /turn off/i)
+await armedButton.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 0))
+assert.deepEqual(commandCalls.at(-1), { sessionId: 'sess-9', line: '/graphy off', args: [] })
+const disarmed = launchEntry.component({ sessionId: 'sess-9', useProjection: (ns) => ({ namespace: ns, active: false }) })
+const disarmedButton = disarmed.children.find((child) => child.props && child.props['data-pg'] === 'launcher-switch')
+assert.equal(disarmedButton.props['data-armed'], '0')
+await disarmedButton.props.onClick()
+await new Promise((resolve) => setTimeout(resolve, 0))
+assert.deepEqual(commandCalls.at(-1), { sessionId: 'sess-9', line: '/graphy', args: [] })
 
 // Host refusal inside the value becomes a rejected promise with the host message.
 remoteMethods.load = async () => ({ ok: true, value: { ok: false, code: 'NOT_APPROVED', message: 'plan is not approved' } })
