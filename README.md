@@ -11,23 +11,25 @@ flows, a flow can loop until a condition is met, and a goal is only `achieved` w
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.4.5 makes the connectors read like one continuous diagram instead of a set of
-elbows. Each flow enters its acceptance gate at its own height: a lane that already lines up
-crosses straight in, while a higher or lower lane glides in along a gentle curve inside the
-gate's rounded corners. Every acceptance gate still shares a single column, and every goal
-card sits in one right-hand **outcome column**, so rows line up no matter how many steps a
-flow has. Parent dependency links are now independent smooth curves: each leaves the child's
-lower-left edge, arcs through the narrow gutter just left of the outcome column, and enters
-the parent's lower-left edge with its own arrow anchor. Children of one parent no longer
-share a vertical trunk; sibling curves use slightly different bows to stay separate. The
-dotted canvas background is gone and card outlines are crisper. Version 0.4.3 drew
-loop iteration as a purple return arrow inside each loop. Version 0.4.2 restored the
-**Graphy Planner** switch beside the model picker, drew parent goal links with arrows and
-labels, moved the legend into a fixed strip, and added a loop-heavy coverage workflow with
-dependent goals to the preview gallery. Version 0.4.1 moved each goal card to the end of its
-flow lane, adopted DSH's light/dark design tokens and trimmed the header. Version 0.4.0 added
-the flow-chart view and runnable `dsh.workflow` export; 0.3.0 was the v2 rewrite that replaced
-the old step-graph canvas with the goal model and the Goal flow tab.
+Version 0.4.6 arranges goal cards in **dependency columns** instead of forcing every goal
+into one column. A goal's column is its dependency depth: prerequisites that feed other
+goals sit in left columns, each parent moves one column to the right of its prerequisites,
+and goals with no prerequisites stay on the left. Every goal still keeps its own acceptance
+gate immediately before its card, and its flows still run from the left into that gate.
+Dependency arrows now leave the prerequisite goal's **right** edge and are drawn in that
+prerequisite's stage colour — grey for `planned`, blue for `active`, amber for `verify`,
+green for `achieved` (red for `blocked`, dim for `dropped`) — so the colour shows how far
+along the input is. Each prerequisite has its own arrow, drawn through a dedicated lane in
+the gutter just left of the parent's card, and enters the parent's left edge with an
+arrowhead. The coverage-loop demo now has three prerequisites feeding the active blue goal:
+a planned documentation goal, a verifying regression goal, and an achieved CI guard goal.
+Version 0.4.5 smoothed gate connectors and dependency curves; 0.4.4 aligned each outcome
+gate and goal; 0.4.3 drew loop iteration as a purple return arrow and moved every goal link
+to the left edge; 0.4.2 restored the **Graphy Planner** switch beside the model picker and
+added the loop-heavy coverage gallery; 0.4.1 adopted DSH's light/dark design tokens and
+trimmed the header; 0.4.0 added the flow-chart view and runnable `dsh.workflow` export; and
+0.3.0 was the v2 rewrite that replaced the old step-graph canvas with the goal model and
+the Goal flow tab.
 
 ## Install
 
@@ -110,16 +112,19 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
 
 1. The model calls `plan_goal_submit`. The plan is a **draft** attached to the chat; `focus`,
    `next` and `stage` are refused with `NOT_APPROVED`.
-2. You open the **Goal flow** tab. It is one flow chart: each row is a goal, drawn as a card in
-   one shared right-hand **outcome column** after its acceptance gate; all gates also share one
+2. You open the **Goal flow** tab. It is one flow chart: every goal row runs from its flows on
+   the left into its own acceptance gate, immediately followed by its goal card. Goal cards
+   sit in **dependency columns**: a goal that feeds another goal is in a column to the left,
+   its parent is one column to the right, and goals with no dependents stay in the leftmost
    column. Alternative flows start from origin nodes on the left, fan out into stacked lanes
    of connected step boxes and dashed loop frames (with their `until` conditions). A dashed
    loop frame contains a purple return arrow from its last inner step back into the first
    inner step's left side, so a loop reads like a node's feedback loop. Every arrow into a
    goal enters from the left: the gate at the left centre, or at the flow's own lane height
    (clamped inside the gate's rounded corners when several lanes enter), and parent dependency
-   links as individual smooth curves from the child's lower-left edge through the gutter just
-   left of the outcome column into the parent's lower-left edge.
+   links as individual smooth curves from the prerequisite goal's **right** edge through the
+   gutter just left of the parent's card into the parent's left edge. Each dependency arrow
+   carries the prerequisite goal's stage colour and its own entry anchor.
    Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
 3. As work proceeds the model advances the focused step with `plan_goal_next`; the view polls
    `state` every 2.5 s and redraws. The focused step is highlighted and the banner above the
@@ -136,10 +141,11 @@ Goal flow tab.
 
 ## Goal flow preview
 
-Each row ends with its goal card in the aligned outcome column (its acceptance gate in the
-aligned gate column); flows start on the left, loop arrows return into the left of their first
-step, and every goal arrow arrives on the left: active and draft views in English, 简体中文 and
-繁體中文
+Each goal is drawn as a card in its dependency column after its own acceptance gate.
+Prerequisites sit to the left of the goals they feed; the coverage loop has three coloured
+prerequisite arrows (planned, verify and achieved) pointing into the active blue goal on the
+right. Flows start on the left, loop arrows return into the left of their first step, and
+every goal arrow arrives on the left: active and draft views in English, 简体中文 and 繁體中文
 
 | Active (en) | Active (zh-CN) | Active (zh-TW) |
 |---|---|---|
@@ -263,10 +269,12 @@ npm run screenshots
 - `tests/v2-client.mjs` — loads `client.js` in a fake module loader, checks both slot
   registrations (the Goal flow tab and the composer launcher), remote contribution, payloads,
   labels and error unwrapping.
-- `tests/v2-layout.mjs` — extracts the flow layout from `client.js` and checks the shared
-  right-hand outcome column, aligned gates, smooth left-edge entry for gate and parent links
-  (per-lane inlets, distinct anchors, bows confined to the gutter) and the 1440×900 gallery
-  geometry.
+- `tests/v2-layout.mjs` — extracts the flow layout from `client.js` and checks the
+  dependency-column layout: within each column a goal's acceptance gate sits immediately
+  before its card, prerequisites sit in columns left of their parent, parent links leave the
+  prerequisite's right edge and enter the parent's left edge through its own gutter lane
+  with the prerequisite's stage colour and distinct anchors, gate connectors use per-lane
+  smooth curves, and the 1440×900 gallery geometry holds.
 - `tests/v2-workflow.mjs` — builds the `dsh.workflow` capsule and executes its generated script
   against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 

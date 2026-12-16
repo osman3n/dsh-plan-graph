@@ -1,5 +1,7 @@
 // Loop-focused sample for the preview harness and market screenshots.
-// A goal with a long-running repair loop and two dependent goals at the end.
+// A goal with a long-running repair loop and dependent goals in three stages,
+// laid out as dependency columns: prerequisites on the left, the goal they
+// support on the right, and dependency arrows that enter its left edge.
 (function () {
   var loop = {
     id: 'raise-coverage',
@@ -79,6 +81,23 @@
           },
         ],
       },
+      {
+        id: 'guard-parser',
+        title: 'Lock parser regressions into CI',
+        stage: 'achieved',
+        parent: 'raise-coverage',
+        intent: 'Keep the parser edge cases fixed so coverage can only move forward.',
+        accept: [{ kind: 'check', text: 'Regression suite passes', ref: 'regression-suite' }],
+        flows: [
+          {
+            id: 'guard', title: 'guard', status: 'succeeded', cursor: [1], iterations: {}, releases: [], results: { 'regression-suite': { outcome: 'pass' } },
+            items: [
+              { type: 'step', id: 'add-regression-tests', kind: 'task', title: 'Add parser regression tests' },
+              { type: 'step', id: 'regression-suite', kind: 'check', title: 'Run the regression suite' },
+            ],
+          },
+        ],
+      },
     ],
   }
 
@@ -86,14 +105,17 @@
     'Raise test coverage above 90%': '将测试覆盖率提升到 90% 以上',
     'Watch for regressions after merge': '合并后监控回归',
     'Document the coverage policy': '记录覆盖率政策',
-    'main': '主路径', 'fast path': '快速路径', 'verify': '核验', 'write': '编写',
+    'Lock parser regressions into CI': '把解析器回归用例锁进 CI',
+    'main': '主路径', 'fast path': '快速路径', 'verify': '核验', 'write': '编写', 'guard': '守护',
     'Keep raising targeted coverage until both gates agree; stop only when the loop proves it.': '持续补齐针对性测试，直到两道门槛都满足；只有循环证明达标才停止。',
     'Keep coverage from slipping once the new tests are merged.': '新测试合并后，防止覆盖率回落。',
     'Leave a short policy note so the next change keeps the bar.': '留下一份简短的政策说明，让后续改动保持标准。',
+    'Keep the parser edge cases fixed so coverage can only move forward.': '锁住解析器的边界用例修复，让覆盖率只增不退。',
     'Coverage gate passes': '覆盖率门槛通过',
     'I accept the report': '我接受报告',
     'Nightly coverage job is green': '每日覆盖率任务通过',
     'I approve the note': '我批准说明',
+    'Regression suite passes': '回归测试套件通过',
     'Measure baseline coverage': '测量基线覆盖率',
     'Run the coverage profile on the untouched main branch.': '在未改动的主分支上运行覆盖率分析。',
     'Baseline line coverage is recorded.': '基线行覆盖率已记录。',
@@ -109,19 +131,24 @@
     'Enable the nightly coverage job': '启用每日覆盖率任务',
     'Run the nightly coverage job': '运行每日覆盖率任务',
     'Draft the testing policy note': '起草测试政策说明',
+    'Add parser regression tests': '添加解析器回归测试',
+    'Run the regression suite': '运行回归测试套件',
   }
   var zhHant = {
     'Raise test coverage above 90%': '將測試覆蓋率提升到 90% 以上',
     'Watch for regressions after merge': '合併後監控回歸',
     'Document the coverage policy': '記錄覆蓋率政策',
-    'main': '主路徑', 'fast path': '快速路徑', 'verify': '核驗', 'write': '編寫',
+    'Lock parser regressions into CI': '把解析器回歸用例鎖進 CI',
+    'main': '主路徑', 'fast path': '快速路徑', 'verify': '核驗', 'write': '編寫', 'guard': '守護',
     'Keep raising targeted coverage until both gates agree; stop only when the loop proves it.': '持續補齊針對性測試，直到兩道門檻都滿足；只有循環證明達標才停止。',
     'Keep coverage from slipping once the new tests are merged.': '新測試合併後，防止覆蓋率回落。',
     'Leave a short policy note so the next change keeps the bar.': '留下一份簡短的政策說明，讓後續改動保持標準。',
+    'Keep the parser edge cases fixed so coverage can only move forward.': '鎖住解析器的邊界用例修復，讓覆蓋率只增不退。',
     'Coverage gate passes': '覆蓋率門檻通過',
     'I accept the report': '我接受報告',
     'Nightly coverage job is green': '每日覆蓋率任務通過',
     'I approve the note': '我核准說明',
+    'Regression suite passes': '回歸測試套件通過',
     'Measure baseline coverage': '測量基線覆蓋率',
     'Run the coverage profile on the untouched main branch.': '在未改動的主分支上執行覆蓋率分析。',
     'Baseline line coverage is recorded.': '基線行覆蓋率已記錄。',
@@ -137,6 +164,8 @@
     'Enable the nightly coverage job': '啟用每日覆蓋率任務',
     'Run the nightly coverage job': '執行每日覆蓋率任務',
     'Draft the testing policy note': '起草測試政策說明',
+    'Add parser regression tests': '新增解析器回歸測試',
+    'Run the regression suite': '執行回歸測試套件',
   }
   function localize(value, dict) {
     if (typeof value === 'string') return Object.prototype.hasOwnProperty.call(dict, value) ? dict[value] : value

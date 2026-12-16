@@ -476,14 +476,17 @@ window.__ModuleLoader__.load({
     // absolutely-positioned HTML nodes share the same coordinates.
     const L = {
       padX: 16, padY: 24, padRight: 16, goalW: 220, goalH: 112,
-      originW: 116, originH: 38, stepW: 188, stepH: 60,
+      originW: 116, originH: 38, stepW: 180, stepH: 60,
       gateW: 184, gap: 14, merge: 16, laneGap: 16, rowGap: 28,
       loopPad: 14, loopHead: 30, loopBodyGap: 24, loopTail: 8, untilRow: 22,
       loopRoute: 12, loopSide: 7, loopEntry: 18,
-      // Every goal card ends in one shared right-hand column. The gap
-      // between the acceptance gate and the goal holds the dependency
-      // curves (child goal -> parent goal, each with its own entry anchor).
-      goalColumnGap: 36, depBow: 30, depBowStep: 8, depAnchorGap: 12, goalArrowEntry: 22,
+      // Goals are positioned by dependency depth: prerequisite goals sit in
+      // left columns and the goal they support sits to the right. Each column
+      // keeps the gate -> goal pair together. The gap after a gate doubles as
+      // the vertical lane where dependency arrows turn into the goal's left edge.
+      goalColumnGap: 36, goalColumnSpacing: 8,
+      depLaneInset: 16, depLaneStep: 7, depLaneClear: 4,
+      depCorner: 8, depAnchorInset: 10, depAnchorGap: 12,
     }
 
     function gateHeight(goal) {
@@ -569,7 +572,6 @@ window.__ModuleLoader__.load({
       const originX = L.padX
       const chainX = originX + L.originW + L.gap
       const plans = []
-      let maxEnd = chainX
       for (const goal of goals) {
         const flows = Array.isArray(goal.flows) ? goal.flows : []
         const gH = gateHeight(goal)
@@ -577,56 +579,95 @@ window.__ModuleLoader__.load({
           const geo = layoutList(flow.items, chainX, 0, 1)
           return { flow, height: geo.height || 0, end: geo.last ? geo.last.x + geo.last.w : chainX }
         })
-        maxEnd = Math.max(maxEnd, sized.reduce((m, x) => Math.max(m, x.end), chainX))
+        const maxEnd = sized.reduce((m, x) => Math.max(m, x.end), chainX)
         const laneHs = sized.map((x) => Math.max(L.originH, x.height))
         const lanesTotal = laneHs.reduce((a, b) => a + b, 0) + Math.max(0, flows.length - 1) * L.laneGap
         const clusterH = Math.max(gH, L.goalH, lanesTotal, L.originH)
-        plans.push({ goal, flows, sized, gH, laneHs, lanesTotal, clusterH, top, centerY: top + clusterH / 2 })
+        plans.push({ goal, flows, sized, gH, laneHs, lanesTotal, clusterH, top, centerY: top + clusterH / 2, maxEnd })
         top += clusterH + L.rowGap
       }
       const byId = {}
       for (const plan of plans) byId[plan.goal.id] = plan
 
-      // Parent links are individual smooth curves in the gate->goal gutter.
-      // Siblings get evenly spaced anchors on the parent's left edge and
-      // slightly different bows so their curves never overlap.
+      // A goal's depth is the longest chain of goals that depend on it. Parents
+      // therefore land in a column to the right of all their prerequisites.
+      const rankMemo = new Map()
+      const rankOf = (plan, seen) => {
+        if (rankMemo.has(plan.goal.id)) return rankMemo.get(plan.goal.id)
+        if (seen.has(plan.goal.id)) return 0
+        seen.add(plan.goal.id)
+        let rank = 0
+        for (const child of plans) {
+          if (child.goal.parent === plan.goal.id) rank = Math.max(rank, rankOf(child, seen) + 1)
+        }
+        seen.delete(plan.goal.id)
+        rankMemo.set(plan.goal.id, rank)
+        return rank
+      }
+      let maxRank = 0
+      for (const plan of plans) {
+        plan.rank = rankOf(plan, new Set())
+        maxRank = Math.max(maxRank, plan.rank)
+      }
+
+      // Each column keeps its chains, its acceptance gate, and its goal in one
+      // unit. A column is pushed right only as far as its own chain width and
+      // the previous column's goal require.
+      const colEnd = new Array(maxRank + 1).fill(chainX)
+      for (const plan of plans) colEnd[plan.rank] = Math.max(colEnd[plan.rank], plan.maxEnd)
+      const gateCols = []
+      const goalCols = []
+      let rightEdge = null
+      for (let rank = 0; rank <= maxRank; rank++) {
+        let gx = colEnd[rank] + L.merge
+        if (rightEdge !== null) gx = Math.max(gx, rightEdge + L.goalColumnSpacing)
+        gateCols[rank] = gx
+        goalCols[rank] = gx + L.gateW + L.goalColumnGap
+        rightEdge = goalCols[rank] + L.goalW
+      }
+      for (const plan of plans) {
+        plan.gateX = gateCols[plan.rank]
+        plan.goalX = goalCols[plan.rank]
+      }
+
+      // Parent links are individual curves: each starts at its prerequisite
+      // goal's right edge, bends into a vertical lane in the parent's
+      // gate -> goal gutter, and ends with a left-pointing arrowhead at the
+      // parent goal's left edge. Sibling goals get separate evenly spaced
+      // entry anchors and nested lanes so the paths never share a stroke.
       const groupByParent = new Map()
       for (const child of plans) {
         if (!child.goal.parent) continue
         const parent = byId[child.goal.parent]
         if (!parent) continue
-        const childY = child.centerY - L.goalH / 2 + L.goalH - L.goalArrowEntry
         let group = groupByParent.get(parent.goal.id)
         if (!group) {
-          const parentY = parent.centerY - L.goalH / 2 + L.goalH - L.goalArrowEntry
-          group = { parent, parentY, links: [] }
+          group = { parent, links: [] }
           groupByParent.set(parent.goal.id, group)
         }
-        group.links.push({ child, childY })
+        group.links.push({ child, fromY: child.centerY + L.goalH / 2 - L.depAnchorInset })
       }
       const deps = Array.from(groupByParent.values())
+      const laneSpan = L.goalColumnGap - L.depLaneInset - L.depLaneClear
+      const anchorSpan = L.goalH - L.depAnchorInset - (L.goalH / 2 + 8)
       for (const group of deps) {
-        group.links.sort((a, b) => a.childY - b.childY || a.child.goal.id.localeCompare(b.child.goal.id))
+        group.links.sort((a, b) => a.fromY - b.fromY || a.child.goal.id.localeCompare(b.child.goal.id))
         const count = group.links.length
-        const step = count > 1 ? Math.min(L.depAnchorGap, (L.goalH / 2 - L.goalArrowEntry - 8) / (count - 1)) : 0
-        const maxBow = Math.floor((L.goalColumnGap - 7) / 0.75)
-        const bowStep = count > 1 ? Math.min(L.depBowStep, Math.max(0, maxBow - L.depBow) / (count - 1)) : 0
+        const step = count > 1 ? Math.min(L.depAnchorGap, anchorSpan / (count - 1)) : 0
+        const laneStep = count > 1 ? Math.min(L.depLaneStep, laneSpan / (count - 1)) : 0
+        const baseY = group.parent.centerY + L.goalH / 2 - L.depAnchorInset
         group.links.forEach((link, index) => {
-          link.parentY = group.parentY - index * step
-          link.bow = L.depBow + index * bowStep
+          link.targetY = baseY - index * step
+          link.laneX = group.parent.goalX - L.depLaneInset - index * laneStep
+          link.corridorY = link.child.centerY < group.parent.centerY
+            ? group.parent.centerY - L.goalH / 2 - L.depCorner
+            : baseY + L.depCorner
         })
       }
-      const goalGap = L.goalColumnGap
-      const gateX = maxEnd + L.merge
-      const goalX = gateX + L.gateW + goalGap
 
       for (const plan of plans) {
-        const { goal, flows, sized, gH, laneHs, lanesTotal, clusterH, top: rowTop, centerY } = plan
+        const { goal, flows, sized, gH, laneHs, lanesTotal, clusterH, top: rowTop, centerY, gateX, goalX } = plan
         let laneTop = rowTop + (clusterH - lanesTotal) / 2
-        // Each flow enters the acceptance gate at its own height. When a lane
-        // already lines up with the gate interior, enter straight across;
-        // otherwise clamp the inlet just inside the gate's rounded corners.
-        // If several lanes crowd the same edge, fall back to even spacing.
         const inletLo = centerY - gH / 2 + 14
         const inletHi = centerY + gH / 2 - 14
         let rawInlets = []
@@ -666,12 +707,14 @@ window.__ModuleLoader__.load({
         for (const link of group.links) {
           edges.push({
             kind: 'dep',
-            from: [goalX, link.childY], to: [goalX, link.parentY], bow: link.bow,
-            color: V.muted, fromGoalId: link.child.goal.id, toGoalId: group.parent.goal.id,
+            from: [link.child.goalX + L.goalW, link.fromY], to: [group.parent.goalX, link.targetY],
+            laneX: link.laneX, corridorY: link.corridorY, corner: L.depCorner,
+            color: STAGE_COLORS[link.child.goal.stage] || V.muted,
+            fromGoalId: link.child.goal.id, toGoalId: group.parent.goal.id,
           })
         }
       }
-      const width = goals.length > 0 ? goalX + L.goalW + L.padRight : 0
+      const width = goals.length > 0 ? rightEdge + L.padRight : 0
       const height = goals.length > 0 ? Math.max(top - L.rowGap + L.padY, 160) : 160
       return { width, height, boxes, nodes, edges }
     }
@@ -679,8 +722,15 @@ window.__ModuleLoader__.load({
     function edgePath(edge) {
       const x1 = edge.from[0], y1 = edge.from[1], x2 = edge.to[0], y2 = edge.to[1]
       if (edge.kind === 'dep') {
-        const bow = edge.bow || 0
-        return `M ${x1} ${y1} C ${x1 - bow} ${y1}, ${x2 - bow} ${y2}, ${x2} ${y2}`
+        const laneX = edge.laneX, r = edge.corner || 8, corridorY = edge.corridorY
+        const horizontal = laneX - x1
+        const c1x = x1 + Math.max(8, Math.min(horizontal - 2, horizontal * 0.55))
+        const c2y = y1 + (corridorY - y1) * 0.55
+        const side = corridorY >= y2 ? 1 : -1
+        const approachY = y2 + side * r
+        let d = `M ${x1} ${y1} C ${c1x} ${y1}, ${laneX} ${c2y}, ${laneX} ${corridorY}`
+        if (Math.abs(approachY - corridorY) > 0.5) d += ` L ${laneX} ${approachY}`
+        return d + ` Q ${laneX} ${y2}, ${laneX + r} ${y2} L ${x2} ${y2}`
       }
       if (edge.kind === 'loopback') {
         const rx = edge.routeX, ry = edge.routeY

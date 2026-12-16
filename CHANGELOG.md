@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.6 — 2026-12-16 — dependency goal columns, stage-coloured arrows
+
+### UI
+
+- Goal cards now form **dependency columns** instead of a single right-hand outcome
+  column. A goal's column is the longest chain of goals that feed it: goals with no
+  prerequisites sit on the left, every parent sits one column to the right of its
+  prerequisites, and goals without dependents remain in the leftmost column. Each column
+  keeps its own acceptance gate immediately before its goal card, with the flows still
+  entering from the left.
+- Dependency arrows now leave the prerequisite goal's **right** edge instead of its
+  lower-left edge. They are drawn in the prerequisite's stage colour — grey `planned`,
+  blue `active`, amber `verify`, green `achieved`, red `blocked`, dim `dropped` — and enter
+  the parent's left edge through a dedicated lane in the gutter between the parent's gate
+  and card. Every prerequisite keeps its own lane and arrow anchor; sibling arrows spread
+  across different lanes instead of sharing a vertical trunk.
+- The coverage-loop demo gains an achieved `guard-parser` goal ("Lock parser regressions
+  into CI") alongside the planned `coverage-docs` goal and the verifying `nightly-watch`
+  goal, so three differently coloured dependency arrows now feed the active blue
+  `raise-coverage` goal. Regenerates all 18 gallery screenshots (en / zh-CN / zh-TW,
+  light / dark).
+- `tests/v2-layout.mjs` now checks the dependency-column stairs, per-column gate and goal
+  pairing, right-edge dependency sources, left-edge destinations, gutter-confined lanes,
+  distinct sibling anchors and prerequisite stage colours.
+
 ## 0.4.5 — 2026-12-16 — smooth left-edge connectors, natural dependency curves
 
 ### UI
