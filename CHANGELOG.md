@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.7 — 2026-12-16 — flowchart-style dependency connectors
+
+### UI
+
+- Dependency arrows are now **solid, flowchart-style connectors**. Each arrow leaves the
+  prerequisite goal's **right-edge centre** in that goal's stage colour, runs horizontally to
+  its own vertical lane in the gutter just left of the parent's card, bends through rounded
+  right-angle elbows (up or down), and enters the parent goal's left edge horizontally with an
+  arrowhead. A prerequisite level with its parent connects straight across.
+- Sibling prerequisites use **nested lanes** that never cross: sources above the parent
+  (`moving up`) take lanes farthest from the parent first, while sources below the parent
+  (`moving down`) take lanes nearest to it first. Both upward and downward parent cases are
+  covered.
+- The parent-goal legend key is now a solid muted stroke, and rendered dependency arrows are
+  solid rather than dashed.
+- `tests/v2-layout.mjs` now checks the rounded orthogonal path (`Q` elbows, no cubic `C`),
+  the horizontal exit, the horizontal approach into the arrowhead, the vertical lane, nested
+  lanes in both directions, level straight links, right-edge-centre sources, and the absence
+  of `strokeDasharray` on dependency arrows.
+- Regenerates all 18 gallery screenshots (en / zh-CN / zh-TW, light / dark); the
+  coverage-loop view now shows the orange, grey and green prerequisites entering the active
+  blue goal through three nested solid lanes.
+
 ## 0.4.6 — 2026-12-16 — dependency goal columns, stage-coloured arrows
 
 ### UI

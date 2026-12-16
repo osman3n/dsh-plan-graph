@@ -4,9 +4,10 @@
  * It guards the dependency-column layout:
  * - prerequisite goals sit in a column left of the goal they support;
  * - each goal's acceptance gate stays in the same column, directly before it;
- * - every dependency arrow leaves its prerequisite's right edge, bends into a
- *   vertical lane inside the parent's gate -> goal gutter, and enters the
- *   parent goal's left edge from the left.
+ * - every dependency arrow leaves the midpoint of its prerequisite's right
+ *   edge, turns with rounded orthogonal elbows at its own vertical lane inside
+ *   the parent's gate -> goal gutter, and enters the parent goal's left edge
+ *   horizontally from the left.
  */
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
@@ -64,6 +65,23 @@ const deps = layout.edges.filter((e) => e.kind === 'dep')
 const gateEdges = layout.edges.filter((e) => e.kind === 'gate')
 const ranks = { 'child-b': 0, grandchild: 0, 'child-a': 1, outcome: 2 }
 
+// Standard flowchart connector: horizontal out of the source, a quarter-turn
+// arc into the vertical lane, a quarter-turn arc back to horizontal, then a
+// straight approach into the target. The corner radius shrinks on short runs.
+const expectedDep = (e) => {
+  const [x1, y1] = e.from
+  const [x2, y2] = e.to
+  const laneX = e.laneX
+  const dy = y2 - y1
+  if (Math.abs(dy) < 0.5) return `M ${x1} ${y1} L ${x2} ${y2}`
+  const r = Math.min(e.corner || 8, Math.abs(dy) / 2)
+  const side = dy > 0 ? 1 : -1
+  let d = `M ${x1} ${y1} L ${laneX - r} ${y1} Q ${laneX} ${y1} ${laneX} ${y1 + side * r}`
+  const stopY = y2 - side * r
+  if (Math.abs(stopY - (y1 + side * r)) > 0.5) d += ` L ${laneX} ${stopY}`
+  return d + ` Q ${laneX} ${y2} ${laneX + r} ${y2} L ${x2} ${y2}`
+}
+
 check(goals.length === 4, 'one goal card per goal')
 check(gates.length === 4, 'one acceptance gate per goal')
 check(Object.keys(ranks).every((id) => byGoal[id] && gateByGoal[id]), 'every goal and gate is present')
@@ -86,22 +104,7 @@ for (let i = 1; i < sortedByX.length; i++) {
   const nextGateX = gates.filter((g) => g.x === sortedByX[i] - L.gateW - L.goalColumnGap).map((g) => g.x)[0]
   check(nextGateX >= prev.x + prev.w + L.goalColumnSpacing, `column ${i} leaves room after the previous goal column`)
 }
-
 check(deps.length === 3, 'one dependency arrow per child goal with a parent')
-const expectedDep = (e) => {
-  const [x1, y1] = e.from
-  const [x2, y2] = e.to
-  const r = e.corner || 8
-  const laneX = e.laneX
-  const corridorY = e.corridorY
-  const horizontal = laneX - x1
-  const c1x = x1 + Math.max(8, Math.min(horizontal - 2, horizontal * 0.55))
-  const c2y = y1 + (corridorY - y1) * 0.55
-  const approachY = y2 + (corridorY >= y2 ? 1 : -1) * r
-  let d = `M ${x1} ${y1} C ${c1x} ${y1}, ${laneX} ${c2y}, ${laneX} ${corridorY}`
-  if (Math.abs(approachY - corridorY) > 0.5) d += ` L ${laneX} ${approachY}`
-  return d + ` Q ${laneX} ${y2}, ${laneX + r} ${y2} L ${x2} ${y2}`
-}
 for (const e of deps) {
   const child = byGoal[e.fromGoalId]
   const parent = byGoal[e.toGoalId]
@@ -109,24 +112,57 @@ for (const e of deps) {
   check(!!child && !!parent && !!parentGate, `dep ${e.fromGoalId} -> ${e.toGoalId} has both goals`)
   check(child.x < parent.x, `dep ${e.fromGoalId} -> ${e.toGoalId} points from a left column to the right-hand parent`)
   check(e.from[0] === child.x + L.goalW, `dep ${e.fromGoalId} leaves the prerequisite goal from its right edge`)
-  check(e.from[1] === child.y + L.goalH - L.depAnchorInset, `dep ${e.fromGoalId} leaves at the lower-right anchor`)
+  check(e.from[1] === child.y + L.goalH / 2, `dep ${e.fromGoalId} leaves from the midpoint of the right edge`)
   check(e.to[0] === parent.x, `dep ${e.fromGoalId} -> ${e.toGoalId} ends at the parent goal's LEFT edge`)
   check(e.to[1] > parent.y + L.goalH / 2 && e.to[1] <= parent.y + L.goalH - L.depAnchorInset, `dep ${e.fromGoalId} enters the parent on the lower half of its left edge`)
   check(e.from[0] < e.laneX && e.laneX + e.corner <= parent.x, `dep ${e.fromGoalId} turns inside the gate-to-goal gutter`)
   check(e.laneX > parentGate.x + parentGate.w + 2, `dep ${e.fromGoalId} lane stays right of the parent's acceptance gate`)
   check(e.busX === undefined, `dep ${e.fromGoalId} has no shared bus or far-right rail`)
-  check(e.corridorY > parentGate.y + parentGate.h || e.corridorY < parentGate.y, `dep ${e.fromGoalId} corridor clears the parent's gate vertically`)
+  check(e.corridorY === undefined, `dep ${e.fromGoalId} uses orthogonal lanes rather than a curved corridor`)
   const d = edgePath(e)
-  check(d === expectedDep(e), `dep ${e.fromGoalId} is a smooth cubic that turns and enters horizontally from the left`)
+  const dy = e.to[1] - e.from[1]
+  const side = dy > 0 ? 1 : -1
+  const r = Math.min(e.corner, Math.abs(dy) / 2)
+  check(d === expectedDep(e) && d.includes(' Q ') && !d.includes(' C '), `dep ${e.fromGoalId} is a rounded orthogonal elbow, not a free-form curve`)
+  check(d.startsWith(`M ${e.from[0]} ${e.from[1]} L ${e.laneX - r} ${e.from[1]} Q ${e.laneX} ${e.from[1]} ${e.laneX} ${e.from[1] + side * r}`), `dep ${e.fromGoalId} leaves the right edge horizontally before its first rounded turn`)
+  if (Math.abs(dy) > r * 2 + 0.5) check(d.includes(` L ${e.laneX} ${e.to[1] - side * r}`), `dep ${e.fromGoalId} runs straight down its own vertical lane`)
+  check(d.startsWith(`M ${e.from[0]} ${e.from[1]} L ${e.laneX - r} ${e.from[1]}`), `dep ${e.fromGoalId} turns directly in the parent gutter, not across the canvas`)
   check(d.endsWith(`L ${e.to[0]} ${e.to[1]}`), `dep ${e.fromGoalId} finishes with a left-to-right approach into the goal`)
   check(e.color === STAGE_COLORS.active, `dep ${e.fromGoalId} carries the prerequisite stage colour`)
 }
 const shared = deps.filter((e) => e.toGoalId === 'outcome')
 check(shared.length === 2 && new Set(shared.map((e) => e.to[1])).size === 2, 'children of one parent get distinct entry anchors on its left edge')
-check(shared.length === 2 && new Set(shared.map((e) => e.laneX)).size === 2, 'sibling dependency curves get distinct vertical lanes')
-check(shared.every((e) => e.laneX === e.to[0] - L.depLaneInset - (shared.indexOf(e)) * Math.min(L.depLaneStep, (L.goalColumnGap - L.depLaneInset - L.depLaneClear) / 1)), 'sibling lanes fan out by the fixed inset spacing')
+check(shared.length === 2 && new Set(shared.map((e) => e.laneX)).size === 2, 'sibling dependency paths get distinct vertical lanes')
+check(shared[0].from[1] < shared[1].from[1] && shared[0].to[1] < shared[1].to[1], 'sibling entry anchors follow the source order top to bottom')
+const sharedLaneStep = Math.min(L.depLaneStep, (L.goalColumnGap - L.depLaneInset - L.depLaneClear) / (shared.length - 1))
+check(shared.every((e, index) => e.laneX === e.to[0] - L.depLaneInset - (shared.length - 1 - index) * sharedLaneStep), 'upward sibling lanes fan out by the fixed inset spacing, topmost source furthest left')
+check(shared[0].laneX < shared[1].laneX, 'upward sibling lanes nest without crossing')
 const nested = deps.find((e) => e.toGoalId === 'child-a')
 check(!!nested && nested.laneX < byGoal['child-a'].x, 'a nested dependency also turns inside its own parent gutter')
+
+// A parent listed after its prerequisites sits below them: its arrows travel
+// downward. Lanes then nest the other way round: the topmost source takes the
+// rightmost lane while still keeping the topmost entry anchor.
+const downwardLayout = layoutFlow({
+  goals: [
+    goal('down-a', 'down-root', [flow('main', 'active', [step('down-a-step')])]),
+    goal('down-b', 'down-root', [flow('main', 'active', [step('down-b-step')])]),
+    goal('down-root', null, [flow('main', 'active', [step('down-root-step')])]),
+  ],
+})
+const downwardDeps = downwardLayout.edges.filter((e) => e.kind === 'dep')
+const downA = downwardDeps.find((e) => e.fromGoalId === 'down-a')
+const downB = downwardDeps.find((e) => e.fromGoalId === 'down-b')
+const downRoot = downwardLayout.nodes.find((n) => n.type === 'goal' && n.goal.id === 'down-root')
+check(downwardDeps.length === 2 && !!downA && !!downB && !!downRoot, 'downward dependency arrows are present')
+if (downA && downB && downRoot) {
+  check(downA.from[1] < downB.from[1], 'downward test sources are stacked top to bottom')
+  check(downA.to[1] < downB.to[1], 'downward arrows keep source order top to bottom at the parent edge')
+  check(downA.laneX === downRoot.x - L.depLaneInset && downB.laneX === downA.laneX - L.depLaneStep, 'downward sibling lanes put the topmost source furthest right')
+  check(downA.from[1] < downA.to[1] && downB.from[1] < downB.to[1], 'downward arrows are routed from above into the parent')
+  check(edgePath(downA).includes(' Q ') && edgePath(downB).includes(' Q ') && !edgePath(downA).includes(' C '), 'downward arrows use the same rounded orthogonal elbows')
+}
+
 check(gateEdges.length === 5, 'each flow reaches its acceptance gate')
 const multiGate = gateByGoal.outcome
 const multi = gateEdges.filter((e) => e.goalId === 'outcome')

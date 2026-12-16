@@ -11,19 +11,21 @@ flows, a flow can loop until a condition is met, and a goal is only `achieved` w
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.4.6 arranges goal cards in **dependency columns** instead of forcing every goal
-into one column. A goal's column is its dependency depth: prerequisites that feed other
-goals sit in left columns, each parent moves one column to the right of its prerequisites,
-and goals with no prerequisites stay on the left. Every goal still keeps its own acceptance
-gate immediately before its card, and its flows still run from the left into that gate.
-Dependency arrows now leave the prerequisite goal's **right** edge and are drawn in that
+Version 0.4.7 turns dependency links into **solid, flowchart-style connectors**. Each arrow
+leaves the prerequisite goal's **right edge at its vertical centre**, drawn in that
 prerequisite's stage colour — grey for `planned`, blue for `active`, amber for `verify`,
-green for `achieved` (red for `blocked`, dim for `dropped`) — so the colour shows how far
-along the input is. Each prerequisite has its own arrow, drawn through a dedicated lane in
-the gutter just left of the parent's card, and enters the parent's left edge with an
-arrowhead. The coverage-loop demo now has three prerequisites feeding the active blue goal:
-a planned documentation goal, a verifying regression goal, and an achieved CI guard goal.
-Version 0.4.5 smoothed gate connectors and dependency curves; 0.4.4 aligned each outcome
+green for `achieved` (red for `blocked`, dim for `dropped`) — and runs horizontally to its
+own vertical lane in the gutter just left of the parent's card. It then bends through
+rounded right-angle elbows (up or down as needed) and enters the parent goal's left edge
+horizontally with an arrowhead. Sibling prerequisites are nested, so their lanes never
+cross; a prerequisite level with its parent connects straight across. Goal cards still sit
+in **dependency columns**: prerequisites that feed other goals sit in left columns, each
+parent moves one column to the right of its prerequisites, and goals with no prerequisites
+stay on the left. Every goal keeps its own acceptance gate immediately before its card, and
+its flows still run from the left into that gate. The coverage-loop demo has three
+prerequisites feeding the active blue goal: a planned documentation goal, a verifying
+regression goal, and an achieved CI guard goal.
+Version 0.4.6 introduced dependency columns and stage-coloured arrows; 0.4.5 smoothed gate connectors and dependency curves; 0.4.4 aligned each outcome
 gate and goal; 0.4.3 drew loop iteration as a purple return arrow and moved every goal link
 to the left edge; 0.4.2 restored the **Graphy Planner** switch beside the model picker and
 added the loop-heavy coverage gallery; 0.4.1 adopted DSH's light/dark design tokens and
@@ -122,9 +124,13 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
    inner step's left side, so a loop reads like a node's feedback loop. Every arrow into a
    goal enters from the left: the gate at the left centre, or at the flow's own lane height
    (clamped inside the gate's rounded corners when several lanes enter), and parent dependency
-   links as individual smooth curves from the prerequisite goal's **right** edge through the
-   gutter just left of the parent's card into the parent's left edge. Each dependency arrow
-   carries the prerequisite goal's stage colour and its own entry anchor.
+   links as solid flowchart-style connectors. Each one leaves the prerequisite goal's
+   **right-edge centre** in that goal's stage colour, runs horizontally to its own vertical
+   lane in the gutter just left of the parent's card, bends through rounded right-angle elbows
+   (up or down), and enters the parent's left edge horizontally with an arrowhead. Sibling
+   prerequisites use nested lanes that never cross; a prerequisite level with its parent
+   connects straight across. Each dependency arrow keeps its own entry anchor below the
+   gate's flow entries.
    Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
 3. As work proceeds the model advances the focused step with `plan_goal_next`; the view polls
    `state` every 2.5 s and redraws. The focused step is highlighted and the banner above the
@@ -272,9 +278,11 @@ npm run screenshots
 - `tests/v2-layout.mjs` — extracts the flow layout from `client.js` and checks the
   dependency-column layout: within each column a goal's acceptance gate sits immediately
   before its card, prerequisites sit in columns left of their parent, parent links leave the
-  prerequisite's right edge and enter the parent's left edge through its own gutter lane
-  with the prerequisite's stage colour and distinct anchors, gate connectors use per-lane
-  smooth curves, and the 1440×900 gallery geometry holds.
+  prerequisite's right-edge centre in its stage colour, run along a horizontal segment to a
+  nested gutter lane and bend through rounded right-angle elbows (`Q`, not `C`) into the
+  parent's left edge horizontally with distinct anchors; upward and downward parent cases are
+  both checked, as are level links, solid connector styling, and the 1440×900 gallery
+  geometry. Gate connectors keep their per-lane smooth curves.
 - `tests/v2-workflow.mjs` — builds the `dsh.workflow` capsule and executes its generated script
   against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 

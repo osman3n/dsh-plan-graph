@@ -366,7 +366,7 @@ window.__ModuleLoader__.load({
       legendItem: { display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' },
       legendLine: { display: 'inline-block', width: 20, height: 2, borderRadius: 2 },
       legendDiamond: { display: 'inline-block', width: 10, height: 10, borderRadius: 3, border: '1px dashed ' + V.purple, boxSizing: 'border-box' },
-      legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed ' + V.muted },
+      legendDep: { display: 'inline-block', width: 20, height: 0, borderTop: '2px solid ' + V.muted },
       // goal node
       goal: {
         position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.border, borderLeft: '3px solid ' + V.accent,
@@ -630,11 +630,12 @@ window.__ModuleLoader__.load({
         plan.goalX = goalCols[plan.rank]
       }
 
-      // Parent links are individual curves: each starts at its prerequisite
-      // goal's right edge, bends into a vertical lane in the parent's
-      // gate -> goal gutter, and ends with a left-pointing arrowhead at the
-      // parent goal's left edge. Sibling goals get separate evenly spaced
-      // entry anchors and nested lanes so the paths never share a stroke.
+      // Parent links follow flowchart connector rules: each leaves its
+      // prerequisite at the midpoint of the right edge, runs horizontally to
+      // its own vertical lane in the parent's gate -> goal gutter, turns with
+      // rounded elbows, and enters the parent's left edge horizontally.
+      // Sibling goals get separate evenly spaced entry anchors and nested
+      // lanes so the paths never share a stroke.
       const groupByParent = new Map()
       for (const child of plans) {
         if (!child.goal.parent) continue
@@ -645,7 +646,7 @@ window.__ModuleLoader__.load({
           group = { parent, links: [] }
           groupByParent.set(parent.goal.id, group)
         }
-        group.links.push({ child, fromY: child.centerY + L.goalH / 2 - L.depAnchorInset })
+        group.links.push({ child, fromY: child.centerY })
       }
       const deps = Array.from(groupByParent.values())
       const laneSpan = L.goalColumnGap - L.depLaneInset - L.depLaneClear
@@ -657,11 +658,21 @@ window.__ModuleLoader__.load({
         const laneStep = count > 1 ? Math.min(L.depLaneStep, laneSpan / (count - 1)) : 0
         const baseY = group.parent.centerY + L.goalH / 2 - L.depAnchorInset
         group.links.forEach((link, index) => {
-          link.targetY = baseY - index * step
-          link.laneX = group.parent.goalX - L.depLaneInset - index * laneStep
-          link.corridorY = link.child.centerY < group.parent.centerY
-            ? group.parent.centerY - L.goalH / 2 - L.depCorner
-            : baseY + L.depCorner
+          // Keep sibling entry anchors in the same top-to-bottom order as
+          // their source goals, so paths never cross each other.
+          link.targetY = baseY - (count - 1 - index) * step
+        })
+        // Lanes are allocated left to right. A path that travels upward
+        // (its source is below the parent) takes the leftmost remaining
+        // lane, in source order. A path that travels downward takes the
+        // rightmost remaining lane, so the two families nest without
+        // crossing. With one direction only, the topmost source ends up
+        // nearest the parent when moving down and furthest when moving up.
+        const movingUp = group.links.filter((link) => link.fromY >= link.targetY)
+        const movingDown = group.links.filter((link) => link.fromY < link.targetY).reverse()
+        const laneOrder = movingUp.concat(movingDown)
+        laneOrder.forEach((link, laneIndex) => {
+          link.laneX = group.parent.goalX - L.depLaneInset - (count - 1 - laneIndex) * laneStep
         })
       }
 
@@ -708,7 +719,7 @@ window.__ModuleLoader__.load({
           edges.push({
             kind: 'dep',
             from: [link.child.goalX + L.goalW, link.fromY], to: [group.parent.goalX, link.targetY],
-            laneX: link.laneX, corridorY: link.corridorY, corner: L.depCorner,
+            laneX: link.laneX, corner: L.depCorner,
             color: STAGE_COLORS[link.child.goal.stage] || V.muted,
             fromGoalId: link.child.goal.id, toGoalId: group.parent.goal.id,
           })
@@ -722,15 +733,14 @@ window.__ModuleLoader__.load({
     function edgePath(edge) {
       const x1 = edge.from[0], y1 = edge.from[1], x2 = edge.to[0], y2 = edge.to[1]
       if (edge.kind === 'dep') {
-        const laneX = edge.laneX, r = edge.corner || 8, corridorY = edge.corridorY
-        const horizontal = laneX - x1
-        const c1x = x1 + Math.max(8, Math.min(horizontal - 2, horizontal * 0.55))
-        const c2y = y1 + (corridorY - y1) * 0.55
-        const side = corridorY >= y2 ? 1 : -1
-        const approachY = y2 + side * r
-        let d = `M ${x1} ${y1} C ${c1x} ${y1}, ${laneX} ${c2y}, ${laneX} ${corridorY}`
-        if (Math.abs(approachY - corridorY) > 0.5) d += ` L ${laneX} ${approachY}`
-        return d + ` Q ${laneX} ${y2}, ${laneX + r} ${y2} L ${x2} ${y2}`
+        const laneX = edge.laneX, dy = y2 - y1
+        if (Math.abs(dy) < 0.5) return `M ${x1} ${y1} L ${x2} ${y2}`
+        const r = Math.min(edge.corner || 8, Math.abs(dy) / 2)
+        const side = dy > 0 ? 1 : -1
+        let d = `M ${x1} ${y1} L ${laneX - r} ${y1} Q ${laneX} ${y1} ${laneX} ${y1 + side * r}`
+        const stopY = y2 - side * r
+        if (Math.abs(stopY - (y1 + side * r)) > 0.5) d += ` L ${laneX} ${stopY}`
+        return d + ` Q ${laneX} ${y2} ${laneX + r} ${y2} L ${x2} ${y2}`
       }
       if (edge.kind === 'loopback') {
         const rx = edge.routeX, ry = edge.routeY
@@ -922,8 +932,7 @@ window.__ModuleLoader__.load({
                 d: edgePath(edge), fill: 'none', stroke: edge.color || V.border,
                 strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' || edge.kind === 'dep' ? 1.8 : 1.5,
                 strokeLinecap: 'round', strokeLinejoin: 'round',
-                opacity: edge.kind === 'dep' ? 0.65 : 0.95,
-                strokeDasharray: edge.kind === 'dep' ? '5 4' : undefined,
+                opacity: edge.kind === 'dep' ? 0.9 : 0.95,
               }),
               h('polygon', { points: arrowPoints(edge.to[0], edge.to[1], 'right'), fill: edge.color || V.border })))),
             layout.nodes.map((node, index) => {
