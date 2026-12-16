@@ -9,7 +9,7 @@ Graphy Planner 給智慧體一份可執行的多維計畫，也給你一塊簡�
 每個目標可以有多條備選流程，流程可以迴圈直到條件滿足，而目標只有在**驗收條件**全部通過後才會
 變成 `achieved`。哪些操作合法由宿主決定，而不是靠模型自覺。
 
-0.4.0 加入了真正的流程圖檢視與可執行的 `dsh.workflow` 匯出。0.3.0 是 v2 重寫版：舊的步驟圖畫布已換成目標模型 + 目標流程分頁。
+0.4.1 把目標卡片移到流程泳道末端，改用 DSH 的明暗主題設計變數並精簡頭部，同時把研究與發布兩類工作流加入預覽畫廊。0.4.0 加入了真正的流程圖檢視與可執行的 `dsh.workflow` 匯出。0.3.0 是 v2 重寫版：舊的步驟圖畫布已換成目標模型 + 目標流程分頁。
 
 ## 安裝
 
@@ -80,11 +80,10 @@ Plan
 
 1. 模型呼叫 `plan_goal_submit`，計畫作為**草稿**附加到對話；此時 `focus`、`next`、`stage` 會被
    `NOT_APPROVED` 拒絕。
-2. 開啟 **Goal flow** 分頁：整個檢視是一張流程圖——每個目標佔一列卡片；該目標的備選流程從卡片分叉成多條上下堆疊的泳道，依次經過相連的步驟框和虛線迴圈框（框內列出 `until` 條件），最後匯入該目標的驗收關口，再指向結果徽章。點擊 **Approve & start**，智慧體被喚醒並呼叫 `plan_goal_focus`。
-3. 模型用 `plan_goal_next` 一步步推進；檢視每 2.5 秒輪詢一次 `state` 並重繪。目前焦點步驟會高亮，圖上方的橫幅顯示它的標題、指令與驗收；只有使用者能做的操作會以按鈕形式出現在橫幅和相關條件旁。
-4. 人工步驟成為焦點時，模型收到 `HUMAN_WAIT` 並停下；你點擊 **Confirm done**。`until` 或 `accept`
-   中的人工條件需要確認時，點擊該條件旁的 **Confirm**。
-5. **Export workflow** 把計畫下載為可執行的 `dsh.workflow` 膠囊（見下文）。**Discard** 丟棄草稿；**Back to chat** 返回對話。
+2. 開啟 **Goal flow** 分頁：整個檢視是一張流程圖——每一列是一個目標，目標卡片放在該列**末端**的驗收關口之後；備選流程從左側起點出發，分成上下堆疊的步驟框與虛線迴圈框（框內列出 `until` 條件），在驗收關口匯合後指向目標卡片。點擊 **Approve & start**，智慧體被喚醒並呼叫 `plan_goal_focus`。
+3. 模型用 `plan_goal_next` 一步步推進；檢視每 2.5 秒輪詢一次 `state` 並重繪。目前焦點步驟會高亮，圖上方的橫幅顯示它的標題、指令與驗收；顏色跟隨 DSH 目前的明暗主題。
+4. 人工步驟成為焦點時，模型收到 `HUMAN_WAIT` 並停下；點擊高亮的**人工步驟卡片**（或它的 “Confirm” 提示）即可確認完成。`until` 或 `accept` 中的人工條件等待確認時，直接點擊那一**條件列**即可，畫布內不再有獨立的按鈕。
+5. 頂欄的 `⋯` 選單包含 **Reload**、**Export workflow**、**Discard draft** 和 **Back to chat**。**Export workflow** 把計畫下載為可執行的 `dsh.workflow` 膠囊（見下文）。
 
 手動控制：`/graphy` 命令——不帶參數（開啟）、`off`、`open <id>`、`list`。
 
@@ -97,6 +96,12 @@ Plan
 | English | 简体中文 |
 |---|---|
 | ![Goal flow — English](docs/screenshots/goal-board-draft-en.png) | ![目标流程 — 简体中文](docs/screenshots/goal-board-draft-zh-CN.png) |
+
+![研究流程 — 繁體中文](docs/screenshots/goal-flow-research-zh-TW.png)
+
+![發布流程 — 繁體中文](docs/screenshots/goal-flow-launch-zh-TW.png)
+
+其餘語言、暗色主題示例與截圖說明見 [English README](README.md#goal-flow-preview)。
 
 截圖由真實的 `client.js` 目標流程元件渲染（使用腳本化的宿主資料，見
 `scripts/preview/board-preview.html` 和 `npm run screenshots`）；哪些驗證已經真的跑過見

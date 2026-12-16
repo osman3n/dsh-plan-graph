@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.4.1 — 2026-12-16 — goal at the end, DSH themes, more workflows
+
+### UI
+
+- Goal cards now sit at the **end** of each flow chart row, after the acceptance gate and the
+  incoming arrows; a flow starts at an origin node on the left, runs through connected step
+  and loop nodes, then merges at its goal's acceptance gate before pointing at the goal card.
+  Child goals are linked to their parent by a rail on the right.
+- The header is reduced to the primary action plus a `⋯` overflow menu (Reload, Export
+  workflow, Discard draft, Back to chat). Human conditions and focused human steps are
+  confirmed by clicking the row or card itself; no separate Confirm buttons sit in the canvas.
+- All canvas, card, chart and panel colours come from DSH design tokens
+  (`--dsw-alias-bg-*`, `--dsw-alias-label-*`, `--dsw-alias-border-*`, `--dsw-alias-brand-*`,
+  `--dsw-alias-state-*`), so the view follows DSH's light/dark setting automatically.
+- The preview harness gains light/dark token sets and `research` (vector-store evaluation,
+  active loop, fallback) and `launch` (pricing page, price verification, announcement tone,
+  planned dashboard update) sample workflows; screenshots follow the goal wording
+  and cover English, 简体中文, 繁體中文 plus dark mode.
+
+### Documentation
+
+- README files (en / zh-CN / zh-TW), screenshots manifest (14 images), marketplace staging
+  entry and package description updated to Goal flow wording.
+
 ## 0.4.0 — 2026-12-15 — flow chart view & workflow export
 
 ### UI

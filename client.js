@@ -64,6 +64,8 @@ window.__ModuleLoader__.load({
         tabTitle: 'Goal flow',
         confirm: 'Confirm',
         confirmDone: 'Confirm done',
+        moreMenu: 'More actions',
+        clickConfirm: 'Click to confirm',
         confirmed: '✓ confirmed',
         acceptance: 'Acceptance',
         acceptanceLine: 'Acceptance: {text}',
@@ -94,7 +96,7 @@ window.__ModuleLoader__.load({
         draftBannerClose: '. Read the goals and flows below first; the model can still edit the draft if you ask for changes.',
         currentStep: '▶ Current step',
         runActiveNoFocus: 'Run active — no flow is focused yet. The model picks a flow with plan_goal_focus.',
-        humanStepWaiting: 'This step waits for you. When it is done, press “Confirm done” in the step list below.',
+        humanStepWaiting: 'This step waits for you. When it is done, click its card to confirm.',
         until: 'until',
         loopTitle: '⟳ loop {id} — {title}',
         loopMax: ' · max {n} it.',
@@ -130,6 +132,8 @@ window.__ModuleLoader__.load({
         tabTitle: '目标流程',
         confirm: '确认',
         confirmDone: '确认完成',
+        moreMenu: '更多操作',
+        clickConfirm: '点击确认',
         confirmed: '✓ 已确认',
         acceptance: '验收标准',
         acceptanceLine: '验收标准：{text}',
@@ -160,7 +164,7 @@ window.__ModuleLoader__.load({
         draftBannerClose: ' 之前不会运行。请先阅读下面的目标和流程；如果你要求修改，模型仍可编辑草稿。',
         currentStep: '▶ 当前步骤',
         runActiveNoFocus: '运行已开始——还没有聚焦的流程。模型会用 plan_goal_focus 选择一个流程。',
-        humanStepWaiting: '这一步在等你。完成后，请在下方步骤列表中点击“确认完成”。',
+        humanStepWaiting: '这一步在等你。完成后，点击这个步骤卡片即可确认。',
         until: '直到',
         loopTitle: '⟳ 循环 {id} — {title}',
         loopMax: ' · 最多 {n} 次',
@@ -196,6 +200,8 @@ window.__ModuleLoader__.load({
         tabTitle: '目標流程',
         confirm: '確認',
         confirmDone: '確認完成',
+        moreMenu: '更多操作',
+        clickConfirm: '點擊確認',
         confirmed: '✓ 已確認',
         acceptance: '驗收標準',
         acceptanceLine: '驗收標準：{text}',
@@ -226,7 +232,7 @@ window.__ModuleLoader__.load({
         draftBannerClose: ' 之前不會執行。請先閱讀下面的目標與流程；如果你要求修改，模型仍可編輯草稿。',
         currentStep: '▶ 目前步驟',
         runActiveNoFocus: '執行已開始——尚未聚焦任何流程。模型會用 plan_goal_focus 選擇一個流程。',
-        humanStepWaiting: '這一步在等你。完成後，請在下方步驟列表中點擊「確認完成」。',
+        humanStepWaiting: '這一步在等你。完成後，點擊這個步驟卡片即可確認。',
         until: '直到',
         loopTitle: '⟳ 迴圈 {id} — {title}',
         loopMax: ' · 最多 {n} 次',
@@ -285,126 +291,139 @@ window.__ModuleLoader__.load({
     }
 
     // ------------------------------------------------------------------ styles
-    const C = {
-      bg: '#0d1015',
-      panel: '#141920',
-      card: '#171d25',
-      cardHover: '#1b222c',
-      border: '#2a3340',
-      borderSoft: '#202833',
-      text: '#e8ecf2',
-      muted: '#8793a3',
-      dim: '#5d6978',
-      accent: '#7aa2f7',
-      green: '#7ee787',
-      amber: '#e3b341',
-      red: '#ff7b72',
-      purple: '#b392f0',
-      grid: 'rgba(125, 145, 170, 0.16)',
+    const V = {
+      bg: 'var(--dsw-alias-bg-base)',
+      panel: 'var(--dsw-alias-bg-layer-1)',
+      layer3: 'var(--dsw-alias-bg-layer-3)',
+      card: 'var(--dsw-alias-card-fill)',
+      border: 'var(--dsw-alias-border-l2)',
+      borderSoft: 'var(--dsw-alias-border-l1)',
+      text: 'var(--dsw-alias-label-primary)',
+      secondary: 'var(--dsw-alias-label-secondary)',
+      muted: 'var(--dsw-alias-label-tertiary)',
+      dim: 'var(--dsw-alias-label-caption)',
+      accent: 'var(--dsw-alias-state-business-primary)',
+      green: 'var(--dsw-alias-state-success-primary)',
+      amber: 'var(--dsw-alias-state-warn-primary)',
+      red: 'var(--dsw-alias-state-error-primary)',
+      purple: 'var(--dsw-alias-state-done-primary)',
+      buttonFill: 'var(--dsw-alias-button-primary-fill)',
+      buttonText: 'var(--dsw-alias-label-primary-foreground)',
+      grid: 'color-mix(in srgb, var(--dsw-alias-label-tertiary) 16%, transparent)',
+      rLg: 'var(--dsw-radius-lg)',
+      rMd: 'var(--dsw-radius-md)',
+      rSm: 'var(--dsw-radius-sm)',
     }
-    const MONO = 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'
+    const C = V
+    const MONO = 'var(--ds-font-family-code, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)'
+    function tint(color, pct, base) {
+      return 'color-mix(in srgb, ' + color + ' ' + pct + '%, ' + (base || 'transparent') + ')'
+    }
     const S = {
-      root: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: C.bg, color: C.text, fontSize: 13, boxSizing: 'border-box', fontFamily: 'inherit' },
-      bar: { display: 'flex', alignItems: 'center', gap: 9, padding: '10px 16px', borderBottom: `1px solid ${C.border}`, flexWrap: 'wrap', flex: '0 0 auto', background: '#11151b' },
-      title: { fontSize: 15, fontWeight: 650, letterSpacing: 0.2 },
-      sub: { color: C.muted, fontSize: 12 },
+      root: { display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, background: V.bg, color: V.text, fontSize: 13, boxSizing: 'border-box', fontFamily: 'inherit' },
+      bar: { display: 'flex', alignItems: 'center', gap: 8, padding: '9px 14px', borderBottom: '1px solid ' + V.borderSoft, flexWrap: 'wrap', flex: '0 0 auto', background: V.bg },
+      title: { fontSize: 14, fontWeight: 600, letterSpacing: 0.1, color: V.text },
+      sub: { color: V.muted, fontSize: 12 },
       grow: { flex: 1 },
-      btn: { background: '#1b232e', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, padding: '5px 11px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
-      btnPrimary: { background: '#24406e', color: '#dbe7ff', border: '1px solid #3c66a8', borderRadius: 6, padding: '5px 12px', fontSize: 12, cursor: 'pointer', fontWeight: 600, fontFamily: 'inherit', whiteSpace: 'nowrap' },
-      btnDanger: { background: '#33201f', color: '#ffc9c4', border: '1px solid #5e3532', borderRadius: 6, padding: '5px 11px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
-      select: { background: '#1b232e', color: C.text, border: `1px solid ${C.border}`, borderRadius: 6, padding: '4px 6px', fontSize: 12, maxWidth: 280 },
-      error: { margin: '8px 16px 0', padding: '8px 10px', background: '#33201f', border: '1px solid #5e3532', borderRadius: 6, color: '#ffd1cc', whiteSpace: 'pre-wrap', flex: '0 0 auto' },
-      note: { margin: '8px 16px 0', padding: '6px 10px', background: '#18271e', border: '1px solid #2c4634', borderRadius: 6, color: '#c9f0cf', flex: '0 0 auto' },
-      banner: { margin: '10px 16px 0', padding: '8px 12px', borderRadius: 8, border: `1px solid ${C.border}`, background: C.panel, flex: '0 0 auto' },
-      empty: { padding: 30, textAlign: 'center', color: C.muted, lineHeight: 1.7 },
-      stepKind: { fontSize: 10, color: C.muted, border: `1px solid ${C.border}`, borderRadius: 4, padding: '0 4px', fontFamily: MONO },
+      btn: { background: 'transparent', color: V.secondary, border: 'none', borderRadius: V.rSm, padding: '4px 8px', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+      btnPrimary: { background: V.buttonFill, color: V.buttonText, border: 'none', borderRadius: V.rSm, padding: '5px 12px', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+      select: { background: 'transparent', color: V.secondary, border: '1px solid ' + V.borderSoft, borderRadius: V.rMd, padding: '3px 8px', fontSize: 12, maxWidth: 260, cursor: 'pointer', fontFamily: 'inherit' },
+      menu: { position: 'relative', flex: '0 0 auto' },
+      menuBtn: { background: 'transparent', border: 'none', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 999, color: V.secondary, fontSize: 17, lineHeight: '16px', cursor: 'pointer', userSelect: 'none', fontFamily: 'inherit' },
+      menuList: { position: 'absolute', right: 0, top: 'calc(100% + 4px)', minWidth: 168, padding: 4, background: V.layer3, border: '1px solid ' + V.border, borderRadius: V.rMd, boxShadow: '0 8px 24px rgba(0,0,0,0.16)', zIndex: 100, display: 'flex', flexDirection: 'column', gap: 2 },
+      menuItem: { padding: '6px 10px', background: 'transparent', border: 'none', borderRadius: V.rSm, color: V.text, textAlign: 'left', fontSize: 12, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' },
+      error: { margin: '8px 14px 0', padding: '8px 10px', background: tint(V.red, 10, V.bg), border: '1px solid ' + tint(V.red, 28), borderRadius: V.rMd, color: V.text, whiteSpace: 'pre-wrap', flex: '0 0 auto', fontSize: 12 },
+      note: { margin: '8px 14px 0', padding: '6px 10px', background: tint(V.green, 10, V.bg), border: '1px solid ' + tint(V.green, 28), borderRadius: V.rMd, color: V.text, flex: '0 0 auto', fontSize: 12 },
+      banner: { margin: '10px 14px 0', padding: '10px 12px', borderRadius: V.rMd, border: '1px solid ' + V.borderSoft, background: V.card, flex: '0 0 auto', lineHeight: 1.5 },
+      empty: { padding: 30, textAlign: 'center', color: V.muted, lineHeight: 1.7 },
+      stepKind: { fontSize: 10, color: V.muted, border: '1px solid ' + V.borderSoft, borderRadius: 6, padding: '0 5px', fontFamily: MONO },
       // flowchart shell
       canvas: {
-        position: 'relative', flex: '1 1 auto', minHeight: 220, overflow: 'auto',
-        backgroundImage: `radial-gradient(circle, ${C.grid} 1px, transparent 1px)`, backgroundSize: '22px 22px',
+        position: 'relative', flex: '1 1 auto', minHeight: 220, overflow: 'auto', background: V.bg,
+        backgroundImage: `radial-gradient(circle, ${V.grid} 1px, transparent 1px)`, backgroundSize: '22px 22px',
       },
       chart: { position: 'relative', flex: '0 0 auto' },
-      mono: { fontFamily: MONO, fontSize: 10.5, color: C.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      legendBar: { position: 'absolute', left: 14, top: 10, zIndex: 20, display: 'flex', alignItems: 'center', gap: 14, padding: '5px 11px', background: 'rgba(13,17,23,0.86)', border: `1px solid ${C.borderSoft}`, borderRadius: 8, color: C.muted, fontSize: 10.5, pointerEvents: 'none', boxShadow: '0 2px 8px rgba(0,0,0,0.22)' },
+      mono: { fontFamily: MONO, fontSize: 10.5, color: V.muted, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      legendBar: { position: 'absolute', left: 14, top: 10, zIndex: 20, display: 'flex', alignItems: 'center', gap: 14, padding: '4px 12px', background: V.card, border: '1px solid ' + V.borderSoft, borderRadius: 999, color: V.muted, fontSize: 10.5, pointerEvents: 'none' },
       legendItem: { display: 'inline-flex', alignItems: 'center', gap: 5, whiteSpace: 'nowrap' },
       legendLine: { display: 'inline-block', width: 20, height: 2, borderRadius: 2 },
-      legendDiamond: { display: 'inline-block', width: 10, height: 10, borderRadius: 3, border: '1px dashed #8e80d6', boxSizing: 'border-box' },
-      legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed #5c6a7c' },
+      legendDiamond: { display: 'inline-block', width: 10, height: 10, borderRadius: 3, border: '1px dashed ' + V.purple, boxSizing: 'border-box' },
+      legendDep: { display: 'inline-block', width: 18, height: 0, borderTop: '1.5px dashed ' + V.dim },
       // goal node
       goal: {
-        position: 'absolute', zIndex: 12, background: C.card, border: `1px solid ${C.border}`, borderLeft: '3px solid ' + C.accent,
-        borderRadius: 10, padding: '9px 12px', boxSizing: 'border-box', boxShadow: '0 2px 8px rgba(0,0,0,0.28)', overflow: 'hidden',
+        position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.borderSoft, borderLeft: '3px solid ' + V.accent,
+        borderRadius: V.rMd, padding: '10px 14px', boxSizing: 'border-box', boxShadow: '0 1px 2px rgba(0,0,0,0.06)', overflow: 'hidden',
       },
       goalKicker: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 },
-      goalTag: { fontFamily: MONO, fontSize: 9.5, letterSpacing: 1.1, color: C.dim, textTransform: 'uppercase' },
-      goalTitle: { fontSize: 14, fontWeight: 650, lineHeight: 1.35, margin: '5px 0 5px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
-      goalMeta: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 0, minWidth: 0 },
+      goalTag: { fontFamily: MONO, fontSize: 9.5, letterSpacing: 1.1, color: V.dim, textTransform: 'uppercase' },
+      goalTitle: { fontSize: 14, fontWeight: 600, lineHeight: 1.4, margin: '5px 0 5px', overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' },
+      goalMeta: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 2, minWidth: 0 },
       // flow origin
       origin: {
         position: 'absolute', zIndex: 12, display: 'flex', alignItems: 'center', gap: 8,
-        borderRadius: 22, padding: '0 11px', boxSizing: 'border-box', border: `1px solid ${C.border}`, background: C.panel,
-        color: C.text, overflow: 'hidden',
+        borderRadius: 999, padding: '0 12px', boxSizing: 'border-box', border: '1px solid ' + V.borderSoft, background: V.card,
+        color: V.text, overflow: 'hidden',
       },
       flowDot: { width: 7, height: 7, borderRadius: 99, flex: '0 0 auto' },
-      flowName: { fontSize: 12, fontWeight: 650, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
-      flowSub: { fontSize: 10, lineHeight: 1.3, color: C.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      flowName: { fontSize: 12, fontWeight: 600, lineHeight: 1.25, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
+      flowSub: { fontSize: 10, lineHeight: 1.3, color: V.muted, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' },
       // step node
       step: {
-        position: 'absolute', zIndex: 14, background: '#161c24', border: `1px solid ${C.border}`, borderRadius: 8,
-        padding: '7px 10px 6px', boxSizing: 'border-box', overflow: 'hidden', boxShadow: '0 1px 4px rgba(0,0,0,0.22)',
+        position: 'absolute', zIndex: 14, background: V.card, border: '1px solid ' + V.borderSoft, borderRadius: V.rMd,
+        padding: '7px 11px 6px', boxSizing: 'border-box', overflow: 'hidden', boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
       },
-      stepFocus: { background: '#1b2f4c', border: '1px solid #4f7cc4', boxShadow: '0 0 0 1px rgba(122,162,247,0.35), 0 6px 20px rgba(60,110,200,0.25)' },
-      stepDone: { background: '#151f1b', borderColor: '#2b4436' },
-      stepFailed: { background: '#241819', borderColor: '#5c3432' },
+      stepFocus: { background: tint(V.accent, 10, V.bg), border: '1px solid ' + tint(V.accent, 55), boxShadow: '0 0 0 1px ' + tint(V.accent, 22) },
+      stepDone: { background: tint(V.green, 8, V.bg), borderColor: tint(V.green, 32) },
+      stepFailed: { background: tint(V.red, 8, V.bg), borderColor: tint(V.red, 32) },
+      stepAction: { cursor: 'pointer' },
       stepRow: { display: 'flex', alignItems: 'center', gap: 5, height: 14, overflow: 'hidden' },
       stepKindLabel: { fontSize: 9.5, fontWeight: 650, letterSpacing: 0.4, textTransform: 'uppercase', whiteSpace: 'nowrap' },
       stepTitle: { fontSize: 12.5, fontWeight: 600, lineHeight: 1.3, margin: '2px 0 1px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      stepId: { fontFamily: MONO, fontSize: 10, color: C.dim, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      rowBtn: { background: '#24354f', color: '#cfe0ff', border: '1px solid #3b5f96', borderRadius: 4, padding: '0 6px', fontSize: 10, lineHeight: '14px', cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', flex: '0 0 auto' },
+      stepId: { fontFamily: MONO, fontSize: 10, color: V.dim, lineHeight: 1.25, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      stepHint: { marginLeft: 'auto', fontFamily: MONO, fontSize: 9.5, color: V.accent, whiteSpace: 'nowrap', flex: '0 0 auto' },
       // loop region
-      loopBox: { position: 'absolute', boxSizing: 'border-box', border: '1px dashed #6156ad', borderRadius: 12, background: 'rgba(130,112,230,0.055)', pointerEvents: 'auto' },
+      loopBox: { position: 'absolute', boxSizing: 'border-box', border: '1px dashed ' + tint(V.purple, 55), borderRadius: V.rMd, background: tint(V.purple, 5, V.bg), pointerEvents: 'auto' },
       loopHead: { position: 'absolute', left: 12, right: 12, top: 8, display: 'flex', alignItems: 'baseline', gap: 6, overflow: 'hidden', lineHeight: 1.3 },
-      loopTitle: { fontSize: 11.5, fontWeight: 650, color: '#c9bfff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: '0 1 auto', minWidth: 0 },
-      loopMax: { fontSize: 10.5, color: '#8d82c4', whiteSpace: 'nowrap', flex: '0 0 auto' },
-      loopHint: { marginLeft: 'auto', fontSize: 9.5, letterSpacing: 0.5, textTransform: 'uppercase', color: '#7d73ad', whiteSpace: 'nowrap' },
-      untilRow: { display: 'flex', alignItems: 'center', gap: 5, height: 22, overflow: 'hidden' },
-      untilBtn: { background: '#2b2845', color: '#d8ceff', border: '1px solid #4a427b', borderRadius: 4, padding: '0 6px', fontSize: 10, lineHeight: '16px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
+      loopTitle: { fontSize: 11.5, fontWeight: 650, color: V.purple, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', flex: '0 1 auto', minWidth: 0 },
+      loopMax: { fontSize: 10.5, color: V.muted, whiteSpace: 'nowrap', flex: '0 0 auto' },
+      untilRow: { display: 'flex', alignItems: 'center', gap: 6, height: 22, overflow: 'hidden' },
+      untilAction: { cursor: 'pointer' },
+      untilText: { flex: 1, fontSize: 10.5, lineHeight: 1.3, color: V.secondary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      rowHint: { fontFamily: MONO, fontSize: 9.5, color: V.muted, flex: '0 0 auto' },
       // acceptance gate
       gate: {
-        position: 'absolute', zIndex: 12, background: '#12171e', border: `1px solid #2f3a47`, borderRadius: 10,
+        position: 'absolute', zIndex: 12, background: V.card, border: '1px solid ' + V.borderSoft, borderRadius: V.rMd,
         padding: '8px 12px', boxSizing: 'border-box', overflow: 'hidden',
       },
-      gateHead: { fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: C.muted, height: 18, lineHeight: '18px', marginBottom: 6, fontWeight: 650 },
+      gateHead: { fontSize: 9.5, letterSpacing: 0.8, textTransform: 'uppercase', color: V.muted, height: 18, lineHeight: '18px', marginBottom: 6, fontWeight: 650 },
       gateRow: { display: 'flex', alignItems: 'center', gap: 6, height: 22, overflow: 'hidden' },
-      gateText: { flex: 1, fontSize: 11.5, lineHeight: 1.35, color: '#c6d0dc', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      gateEmpty: { fontSize: 11, height: 22, lineHeight: '22px', color: C.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
-      gateBtn: { background: '#24354f', color: '#cfe0ff', border: '1px solid #3b5f96', borderRadius: 4, padding: '0 6px', fontSize: 10, lineHeight: '16px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
-      // terminal stage badge
-      stage: { position: 'absolute', zIndex: 12, borderRadius: 12, border: '1px solid', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxSizing: 'border-box', overflow: 'hidden' },
-      stageTag: { fontFamily: MONO, fontSize: 9, letterSpacing: 0.9, textTransform: 'uppercase', opacity: 0.8, lineHeight: 1.2 },
-      stageText: { fontSize: 13, fontWeight: 700, lineHeight: 1.25, textAlign: 'center', maxWidth: '100%', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      gateRowAction: { cursor: 'pointer', borderRadius: 6 },
+      gateText: { flex: 1, fontSize: 11.5, lineHeight: 1.35, color: V.text, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      gateEmpty: { fontSize: 11, height: 22, lineHeight: '22px', color: V.dim, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' },
+      gateBtn: { background: 'transparent', color: V.accent, border: 'none', borderRadius: V.rSm, padding: '0 4px', fontSize: 10, lineHeight: '16px', cursor: 'pointer', fontFamily: 'inherit', flex: '0 0 auto' },
     }
 
     const STAGE_COLORS = {
-      planned: '#9fb0c6',
-      active: C.accent,
-      verify: C.amber,
-      achieved: C.green,
-      blocked: C.red,
-      dropped: '#7d8794',
-      idle: '#9fb0c6',
-      succeeded: C.green,
-      failed: C.red,
-      abandoned: '#7d8794',
-      draft: C.amber,
-      done: C.green,
+      planned: V.muted,
+      active: V.accent,
+      verify: V.amber,
+      achieved: V.green,
+      blocked: V.red,
+      dropped: V.dim,
+      idle: V.muted,
+      succeeded: V.green,
+      failed: V.red,
+      abandoned: V.dim,
+      draft: V.amber,
+      done: V.green,
     }
-    const KIND_COLORS = { task: C.accent, check: C.amber, human: C.purple }
-    const FLOW_EDGE = { active: '#6f97e0', succeeded: '#4f9c64', failed: '#c96460', abandoned: '#4b5664', idle: '#394555', draft: '#b08a48' }
+    const KIND_COLORS = { task: V.accent, check: V.amber, human: V.purple }
+    const FLOW_EDGE = { active: V.accent, succeeded: V.green, failed: V.red, abandoned: V.dim, idle: V.border, draft: V.amber }
 
     function Pill(text, color, key, extra) {
-      return h('span', { key, style: Object.assign({ display: 'inline-block', padding: '1px 7px', borderRadius: 99, fontSize: 10.5, fontWeight: 600, color, border: `1px solid ${color}55`, background: `${color}18`, whiteSpace: 'nowrap' }, extra || null) }, text)
+      return h('span', { key, style: Object.assign({ display: 'inline-block', padding: '1px 7px', borderRadius: 999, fontSize: 10.5, fontWeight: 500, color, border: '1px solid ' + tint(color, 28), background: tint(color, 12), whiteSpace: 'nowrap' }, extra || null) }, text)
     }
+
 
     function condText(cond) {
       if (!cond || typeof cond !== 'object') return '?'
@@ -438,16 +457,15 @@ window.__ModuleLoader__.load({
     // Every node is laid out once in logical pixels; the SVG edge layer and
     // absolutely-positioned HTML nodes share the same coordinates.
     const L = {
-      padX: 48, padY: 24, goalW: 212, goalH: 104,
-      originW: 122, originH: 40, stepW: 188, stepH: 58,
-      gateW: 214, outW: 104, outH: 50,
-      gap: 20, fan: 32, merge: 40, laneGap: 16, rowGap: 26,
+      padX: 32, padY: 24, goalW: 240, goalH: 112,
+      originW: 132, originH: 38, stepW: 188, stepH: 60,
+      gateW: 208, gap: 18, merge: 28, laneGap: 16, rowGap: 28,
       loopPad: 14, loopHead: 30, loopBodyGap: 8, loopTail: 8, untilRow: 22,
+      goalColumnGap: 28, rail: 16,
     }
 
     function gateHeight(goal) {
       const rows = Math.max(1, (Array.isArray(goal.accept) ? goal.accept : []).length)
-      // 8 top + 18 header + 6 gap + rows*22 + 8 bottom
       return 40 + rows * 22
     }
 
@@ -469,7 +487,7 @@ window.__ModuleLoader__.load({
       const innerH = inner.height || 0
       const footerH = until.length > 0 ? L.untilRow * until.length : 0
       const h = L.loopHead + innerH + L.loopBodyGap + footerH + L.loopTail
-      const w = Math.max(204, (inner.width || 0) + L.loopPad * 2)
+      const w = Math.max(224, (inner.width || 0) + L.loopPad * 2)
       const y = centerY - h / 2
       const shift = y + L.loopHead + innerH / 2
       shiftY(inner, shift)
@@ -517,24 +535,21 @@ window.__ModuleLoader__.load({
       const rects = {}
       let top = L.padY
       let maxW = 0
+      const originX = L.padX
+      const chainX = originX + L.originW + L.gap
       for (const goal of goals) {
         const flows = Array.isArray(goal.flows) ? goal.flows : []
-        const accept = Array.isArray(goal.accept) ? goal.accept : []
         const gH = gateHeight(goal)
-        const headX = L.padX
-        const originX = headX + L.goalW + L.fan
-        const chainX = originX + L.originW + L.gap
-        // first pass: sizes only
         const sized = flows.map((flow) => {
           const geo = layoutList(flow.items, chainX, 0, 1)
-          return { flow, height: geo.height || 0, end: geo.last ? geo.last.x + geo.last.w : originX + L.originW }
+          return { flow, height: geo.height || 0, end: geo.last ? geo.last.x + geo.last.w : chainX }
         })
-        const maxEnd = sized.reduce((m, x) => Math.max(m, x.end), originX + L.originW)
+        const maxEnd = sized.reduce((m, x) => Math.max(m, x.end), chainX)
         const gateX = maxEnd + L.merge
-        const outX = gateX + L.gateW + L.gap
+        const goalX = gateX + L.gateW + L.goalColumnGap
         const laneHs = sized.map((x) => Math.max(L.originH, x.height))
         const lanesTotal = laneHs.reduce((a, b) => a + b, 0) + Math.max(0, flows.length - 1) * L.laneGap
-        const clusterH = Math.max(L.goalH, gH, L.outH, lanesTotal)
+        const clusterH = Math.max(gH, L.goalH, lanesTotal, L.originH)
         const centerY = top + clusterH / 2
         let laneTop = top + (clusterH - lanesTotal) / 2
         sized.forEach((sizedFlow, index) => {
@@ -543,36 +558,36 @@ window.__ModuleLoader__.load({
           const cy = laneTop + laneH / 2
           const color = FLOW_EDGE[flow.status] || FLOW_EDGE.idle
           const placed = layoutList(flow.items, chainX, cy, 1)
+          const activeFlow = flow.status === 'active' || flow.status === 'draft' || flow.status === 'failed'
           for (const e of placed.edges) { e.color = color; e.goalId = goal.id; e.flowId = flow.id }
           for (const b of placed.boxes) { b.goalId = goal.id; b.flowId = flow.id; boxes.push(b) }
           for (const n of placed.nodes) { n.goalId = goal.id; n.flowId = flow.id; nodes.push(n) }
           for (const e of placed.edges) edges.push(e)
           const origin = { type: 'flow', flow, goal, x: originX, y: cy - L.originH / 2, w: L.originW, h: L.originH, cy }
           nodes.push(origin)
-          edges.push({ kind: 'flow', from: [headX + L.goalW, centerY], to: [originX, cy], color })
           if (placed.first) edges.push({ kind: 'flow', from: [originX + L.originW, cy], to: [placed.first.x, placed.first.cy], color })
           const lastEnd = placed.last ? placed.last.x + placed.last.w : originX + L.originW
-          edges.push({ kind: 'gate', from: [lastEnd, cy], to: [gateX, centerY], color, flowId: flow.id, active: flow.status === 'active' })
+          edges.push({ kind: 'gate', from: [lastEnd, cy], to: [gateX, centerY], color, flowId: flow.id, active: activeFlow })
           laneTop += laneH + L.laneGap
         })
-        const head = { type: 'goal', goal, x: headX, y: centerY - L.goalH / 2, w: L.goalW, h: L.goalH, cy: centerY }
         const gate = { type: 'gate', goal, x: gateX, y: centerY - gH / 2, w: L.gateW, h: gH, cy: centerY }
-        const out = { type: 'stage', goal, x: outX, y: centerY - L.outH / 2, w: L.outW, h: L.outH, cy: centerY }
-        nodes.push(head, gate, out)
-        edges.push({ kind: 'stage', from: [gateX + L.gateW, centerY], to: [outX, centerY], color: STAGE_COLORS[goal.stage] || C.muted })
-        rects[goal.id] = { head, gate, out }
-        maxW = Math.max(maxW, outX + L.outW)
+        const head = { type: 'goal', goal, x: goalX, y: centerY - L.goalH / 2, w: L.goalW, h: L.goalH, cy: centerY }
+        nodes.push(gate, head)
+        edges.push({ kind: 'stage', from: [gateX + L.gateW, centerY], to: [goalX, centerY], color: STAGE_COLORS[goal.stage] || V.muted, active: goal.stage === 'active' })
+        rects[goal.id] = { gate, goal: head }
+        maxW = Math.max(maxW, goalX + L.goalW)
         top += clusterH + L.rowGap
       }
-      // A child goal feeds its parent: one clean rail on the left edge.
+      const railX = maxW + L.rail
       for (const goal of goals) {
         if (!goal.parent) continue
         const child = rects[goal.id]
         const parent = rects[goal.parent]
         if (!child || !parent) continue
-        edges.push({ kind: 'dep', from: [child.head.x, child.head.cy], to: [parent.head.x, parent.head.cy], railX: 26, color: '#5c6a7c' })
+        edges.push({ kind: 'dep', from: [child.goal.x + child.goal.w, child.goal.cy], to: [parent.goal.x + parent.goal.w, parent.goal.cy], railX, color: V.dim })
       }
-      return { width: maxW + L.padX, height: Math.max(top - L.rowGap + L.padY, 160), boxes, nodes, edges }
+      const width = goals.length > 0 ? maxW + L.rail * 2 : maxW
+      return { width, height: Math.max(top - L.rowGap + L.padY, 160), boxes, nodes, edges }
     }
 
     function edgePath(edge) {
@@ -588,65 +603,86 @@ window.__ModuleLoader__.load({
       return `M ${x1} ${y1} L ${x2} ${y2}`
     }
 
-    function arrowPoints(x, y) {
+    function arrowPoints(x, y, direction) {
+      if (direction === 'left') return `${x},${y} ${x + 7},${y - 3.6} ${x + 7},${y + 3.6}`
       return `${x},${y} ${x - 7},${y - 3.6} ${x - 7},${y + 3.6}`
     }
 
     // ------------------------------------------------------------ flow render
     function FlowLegend() {
       return h('div', { style: { display: 'flex', alignItems: 'center', gap: 14 } },
-        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: '#6f97e0' } }), tr('legendFlow')),
-        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: '#4a5768' } }), tr('legendStep')),
+        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: V.accent } }), tr('legendFlow')),
+        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendLine, background: V.border } }), tr('legendStep')),
         h('span', { style: S.legendItem }, h('span', { style: S.legendDiamond }), tr('legendLoop')),
-        h('span', { style: S.legendItem }, h('span', { style: { ...S.legendDep, borderTop: '1.5px dashed #5c6a7c' } }), tr('legendDep')))
+        h('span', { style: S.legendItem }, h('span', { style: S.legendDep }), tr('legendDep')))
+    }
+
+    function confirmKey(fire) {
+      return (event) => {
+        if (event && (event.key === 'Enter' || event.key === ' ')) {
+          if (typeof event.preventDefault === 'function') event.preventDefault()
+          fire()
+        }
+      }
     }
 
     function GoalNode(props) {
       const { goal, style } = props
-      const color = STAGE_COLORS[goal.stage] || C.muted
+      const color = STAGE_COLORS[goal.stage] || V.muted
       const reason = goal.stage === 'blocked' ? goal.blockReason : goal.stage === 'dropped' ? goal.dropReason : ''
-      return h('div', { style: Object.assign({}, S.goal, style, { borderLeftColor: color }), title: [goal.title, goal.intent, reason].filter(Boolean).join('\n') },
+      return h('div', { 'data-goal-node': goal.id, style: Object.assign({}, S.goal, style, { borderLeftColor: color }), title: [goal.title, goal.intent, reason].filter(Boolean).join('\n') },
         h('div', { style: S.goalKicker },
           h('span', { style: S.goalTag }, tr('goalTag')),
           Pill(statusLabel(goal.stage), color, 'stage')),
         h('div', { style: S.goalTitle }, goal.title),
         h('div', { style: S.goalMeta },
           h('span', { style: S.mono }, goal.id),
-          goal.parent ? h('span', { style: { ...S.mono, color: C.dim } }, tr('childOf', { id: goal.parent })) : null))
+          goal.parent ? h('span', { style: { ...S.mono, color: V.dim } }, tr('childOf', { id: goal.parent })) : null))
     }
 
     function FlowOriginNode(props) {
       const { flow, style, focused } = props
-      const color = STAGE_COLORS[flow.status] || C.muted
+      const color = STAGE_COLORS[flow.status] || V.muted
       const total = flowIterations(flow)
       const focusedFlow = focused && focused.flowId === flow.id
-      return h('div', { style: Object.assign({}, S.origin, style, { borderColor: `${color}66`, background: `${color}14`, boxShadow: focusedFlow ? `0 0 0 1px ${C.accent}66` : undefined }), title: (flow.title || flow.id) + ' · ' + statusLabel(flow.status) },
+      return h('div', { style: Object.assign({}, S.origin, style, { borderColor: tint(color, 45), background: tint(color, 10, V.card), boxShadow: focusedFlow ? '0 0 0 1px ' + tint(V.accent, 40) : undefined }), title: (flow.title || flow.id) + ' · ' + statusLabel(flow.status) },
         h('span', { style: Object.assign({}, S.flowDot, { background: color }) }),
         h('div', { style: { minWidth: 0, flex: 1 } },
           h('div', { style: S.flowName }, flow.title || flow.id),
-          h('div', { style: Object.assign({}, S.flowSub, { color: focusedFlow ? C.accent : C.muted }) }, statusLabel(flow.status) + (total > 0 ? ' · ' + tr('loopIterations', { n: total }) : ''))))
+          h('div', { style: Object.assign({}, S.flowSub, { color: focusedFlow ? V.accent : V.muted }) }, statusLabel(flow.status) + (total > 0 ? ' · ' + tr('loopIterations', { n: total }) : ''))))
     }
 
     function StepNode(props) {
-      const { item, goal, flow, style, focused, runAction, busy, api, sessionId, doc } = props
+      const { item, goal, flow, style, focused, runAction, busy, api, sessionId } = props
       const result = flow && flow.results && item && item.id !== undefined ? flow.results[item.id] : null
       const outcome = result && result.outcome
       const focusedHere = isFocusedStep(focused, goal.id, flow.id, item.id)
       const releases = Array.isArray(flow.releases) ? flow.releases : []
       const released = releases.includes(item.id)
-      const kindColor = KIND_COLORS[item.kind] || C.muted
+      const kindColor = KIND_COLORS[item.kind] || V.muted
       const stateStyle = focusedHere ? S.stepFocus : outcome === 'pass' ? S.stepDone : outcome === 'fail' ? S.stepFailed : null
       const title = [item.title, item.instruction, item.acceptance ? tr('acceptanceLine', { text: item.acceptance }) : '', item.note].filter(Boolean).join('\n')
       const mark = focusedHere ? '▶' : outcome === 'pass' ? '✓' : outcome === 'fail' ? '✗' : item.kind === 'human' && released ? '✓' : ''
-      return h('div', { style: Object.assign({}, S.step, style, stateStyle || null), title },
+      const actionable = item.kind === 'human' && focusedHere && !released && !busy && !!runAction
+      const fire = () => { if (actionable) runAction(() => api.release(sessionId, { goalId: goal.id, flowId: flow.id, stepId: item.id })) }
+      const nodeProps = {
+        style: Object.assign({}, S.step, style, stateStyle || null, actionable ? S.stepAction : null),
+        title: actionable ? title + '\n' + tr('clickConfirm') : title,
+      }
+      if (actionable) {
+        nodeProps.role = 'button'
+        nodeProps.tabIndex = 0
+        nodeProps['aria-label'] = item.title + ' — ' + tr('confirmDone')
+        nodeProps.onClick = fire
+        nodeProps.onKeyDown = confirmKey(fire)
+      }
+      return h('div', nodeProps,
         h('div', { style: S.stepRow },
-          h('span', { style: { color: focusedHere ? C.accent : kindColor, fontSize: 9, width: 10, flex: '0 0 auto' } }, focusedHere ? '▶' : '●'),
+          h('span', { style: { color: focusedHere ? V.accent : kindColor, fontSize: 9, width: 10, flex: '0 0 auto' } }, focusedHere ? '▶' : '●'),
           h('span', { style: Object.assign({}, S.stepKindLabel, { color: kindColor }) }, kindLabel(item.kind)),
           h('span', { style: { flex: 1 } }),
-          mark && !(item.kind === 'human' && focusedHere && !released) ? h('span', { style: { color: focusedHere ? C.accent : outcome === 'fail' ? C.red : C.green, fontSize: 11, fontWeight: 650, flex: '0 0 auto' } }, mark === '✓' ? tr('confirmed') : mark) : null,
-          item.kind === 'human' && focusedHere && !released && !busy && runAction
-            ? h('button', { style: S.rowBtn, onClick: () => runAction(() => api.release(sessionId, { goalId: goal.id, flowId: flow.id, stepId: item.id })) }, tr('confirmDone'))
-            : null),
+          mark && !(item.kind === 'human' && focusedHere && !released) ? h('span', { style: { color: focusedHere ? V.accent : outcome === 'fail' ? V.red : V.green, fontSize: 11, fontWeight: 650, flex: '0 0 auto' } }, mark === '✓' ? tr('confirmed') : mark) : null,
+          actionable ? h('span', { style: S.stepHint, title: tr('clickConfirm') }, tr('confirm')) : null),
         h('div', { style: S.stepTitle }, item.title ?? item.id ?? '?'),
         h('div', { style: S.stepId }, item.id ?? ''))
     }
@@ -659,7 +695,7 @@ window.__ModuleLoader__.load({
       const focusFlowId = run.focus && run.focus.flowId
       return h('div', { style: Object.assign({}, S.loopBox, style, { zIndex: 2 + (box.depth || 1) }), title: tr('loopTitle', { id: loop.id ?? '', title: loop.title ?? '' }) },
         h('div', { style: S.loopHead },
-          h('span', { style: { color: C.purple, fontWeight: 700, fontSize: 12 } }, '↻'),
+          h('span', { style: { color: V.purple, fontWeight: 700, fontSize: 12 } }, '↻'),
           h('span', { style: S.loopTitle }, loop.title ?? loop.id ?? tr('legendLoop')),
           loop.maxIterations ? h('span', { style: S.loopMax }, tr('loopMax', { n: loop.maxIterations })) : null),
         until.length > 0 ? h('div', { style: { position: 'absolute', left: 12, right: 12, top: box.footerTop - box.y } },
@@ -667,14 +703,21 @@ window.__ModuleLoader__.load({
             const key = `until:${goal.id}:${flow.id}:${loop.id}:${ci}`
             const confirmed = (run.confirmations || {})[key] === true
             const checked = cond.kind === 'check' && checkPassed(goal, cond.ref)
-            const canConfirm = cond.kind === 'human' && runAction && run.status === 'active' && focusFlowId === flow.id
+            const canConfirm = cond.kind === 'human' && !!runAction && run.status === 'active' && focusFlowId === flow.id
             const ok = confirmed || checked
-            return h('div', { key: 'u' + ci, style: S.untilRow },
-              h('span', { style: { color: ok ? C.green : C.purple, fontSize: 11, width: 10, flex: '0 0 auto' } }, cond.kind === 'predicate' ? '◇' : ok ? '✓' : '○'),
-              h('span', { style: { flex: 1, fontSize: 11, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: '#cbc3ee' }, title: cond.text || '' }, condText(cond)),
-              canConfirm && !confirmed
-                ? h('button', { style: S.untilBtn, disabled: busy, onClick: () => runAction(() => api.confirm(sessionId, { scope: 'until', goalId: goal.id, flowId: flow.id, loopId: loop.id, index: ci })) }, tr('confirm'))
-                : null)
+            const actionable = canConfirm && !confirmed && !busy
+            const fire = () => { if (actionable) runAction(() => api.confirm(sessionId, { scope: 'until', goalId: goal.id, flowId: flow.id, loopId: loop.id, index: ci })) }
+            const row = { key: 'u' + ci, style: Object.assign({}, S.untilRow, actionable ? S.untilAction : null), title: actionable ? tr('clickConfirm') : (cond.text || '') }
+            if (actionable) {
+              row.role = 'button'
+              row.tabIndex = 0
+              row.onClick = fire
+              row.onKeyDown = confirmKey(fire)
+            }
+            return h('div', row,
+              h('span', { style: { color: ok ? V.green : V.purple, fontSize: 11, width: 10, flex: '0 0 auto' } }, cond.kind === 'predicate' ? '◇' : ok ? '✓' : '○'),
+              h('span', { style: S.untilText }, condText(cond)),
+              actionable ? h('span', { style: S.rowHint }, tr('confirm')) : null)
           })) : null)
     }
 
@@ -691,13 +734,20 @@ window.__ModuleLoader__.load({
               const confirmed = cond.kind === 'human' && confirmations[`accept:${goal.id}:${i}`] === true
               const checked = cond.kind === 'check' && checkPassed(goal, cond.ref)
               const ok = confirmed || checked
-              const canConfirm = cond.kind === 'human' && runAction && run.status === 'active' && !confirmed
-              return h('div', { key: 'a' + i, style: S.gateRow },
-                h('span', { style: { color: ok ? C.green : cond.kind === 'human' ? C.purple : C.amber, fontSize: 11, width: 10, flex: '0 0 auto' } }, cond.kind === 'predicate' ? '◇' : ok ? '✓' : '○'),
+              const canConfirm = cond.kind === 'human' && !!runAction && run.status === 'active' && !confirmed
+              const actionable = canConfirm && !busy
+              const fire = () => { if (actionable) runAction(() => api.confirm(sessionId, { scope: 'accept', goalId: goal.id, index: i })) }
+              const row = { key: 'a' + i, style: Object.assign({}, S.gateRow, actionable ? S.gateRowAction : null), title: actionable ? tr('clickConfirm') : (cond.text || '') }
+              if (actionable) {
+                row.role = 'button'
+                row.tabIndex = 0
+                row.onClick = fire
+                row.onKeyDown = confirmKey(fire)
+              }
+              return h('div', row,
+                h('span', { style: { color: ok ? V.green : cond.kind === 'human' ? V.purple : V.amber, fontSize: 11, width: 10, flex: '0 0 auto' } }, cond.kind === 'predicate' ? '◇' : ok ? '✓' : '○'),
                 h('span', { style: S.gateText, title: cond.text || '' }, condText(cond)),
-                canConfirm
-                  ? h('button', { style: S.gateBtn, disabled: busy, onClick: () => runAction(() => api.confirm(sessionId, { scope: 'accept', goalId: goal.id, index: i })) }, tr('confirm'))
-                  : null)
+                actionable ? h('span', { style: S.rowHint }, tr('confirm')) : null)
             }))
     }
 
@@ -705,10 +755,8 @@ window.__ModuleLoader__.load({
       const { doc, focused, runAction, busy, api, sessionId } = props
       const layout = layoutFlow(doc)
       const pos = (n) => ({ left: n.x, top: n.y, width: n.w, height: n.h })
-      const goalById = {}
       const flowByKey = {}
       for (const g of doc.goals) {
-        goalById[g.id] = g
         for (const f of g.flows || []) flowByKey[g.id + '/' + f.id] = { goal: g, flow: f }
       }
       return h('div', { style: { display: 'flex', flexDirection: 'column', flex: '1 1 auto', minHeight: 0 } },
@@ -726,12 +774,12 @@ window.__ModuleLoader__.load({
               'aria-hidden': 'true',
             }, layout.edges.map((edge, index) => h('g', { key: 'e' + index },
               h('path', {
-                d: edgePath(edge), fill: 'none', stroke: edge.color || '#3d4858',
-                strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' ? 1.8 : 1.4,
-                strokeLinecap: 'round', opacity: edge.kind === 'dep' ? 0.8 : 0.9,
+                d: edgePath(edge), fill: 'none', stroke: edge.color || V.border,
+                strokeWidth: edge.kind === 'gate' && edge.active ? 2 : edge.kind === 'stage' || edge.kind === 'dep' ? 1.8 : 1.4,
+                strokeLinecap: 'round', opacity: edge.kind === 'dep' ? 0.7 : 0.9,
                 strokeDasharray: edge.kind === 'dep' ? '4 4' : undefined,
               }),
-              h('polygon', { points: arrowPoints(edge.to[0], edge.to[1]), fill: edge.color || '#3d4858' })))),
+              h('polygon', { points: arrowPoints(edge.to[0], edge.to[1], edge.kind === 'dep' ? 'left' : 'right'), fill: edge.color || V.border })))),
             layout.nodes.map((node, index) => {
               if (node.type === 'goal') {
                 return h(GoalNode, { key: 'goal' + index, goal: node.goal, style: Object.assign({}, pos(node), { zIndex: 12 }) })
@@ -743,18 +791,10 @@ window.__ModuleLoader__.load({
               if (node.type === 'step') {
                 const pair = flowByKey[node.goalId + '/' + node.flowId] || {}
                 if (!pair.goal || !pair.flow) return null
-                return h(StepNode, { key: 'step' + index, item: node.item, goal: pair.goal, flow: pair.flow, style: Object.assign({}, pos(node), { zIndex: 14 }), focused, runAction, busy, api, sessionId, doc })
+                return h(StepNode, { key: 'step' + index, item: node.item, goal: pair.goal, flow: pair.flow, style: Object.assign({}, pos(node), { zIndex: 14 }), focused, runAction, busy, api, sessionId })
               }
               if (node.type === 'gate') {
                 return h(GateNode, { key: 'gate' + index, goal: node.goal, style: Object.assign({}, pos(node), { zIndex: 12 }), doc, runAction, busy, api, sessionId })
-              }
-              if (node.type === 'stage') {
-                const goal = node.goal
-                const color = STAGE_COLORS[goal.stage] || C.muted
-                const reason = goal.stage === 'blocked' ? goal.blockReason : goal.stage === 'dropped' ? goal.dropReason : ''
-                return h('div', { key: 'stage' + index, style: Object.assign({}, S.stage, pos(node), { zIndex: 12, color, borderColor: `${color}88`, background: `${color}16`, boxShadow: `inset 0 0 0 1px ${color}22` }), title: [statusLabel(goal.stage), reason].filter(Boolean).join('\n') },
-                  h('span', { style: S.stageTag }, tr('stageTag')),
-                  h('div', { style: S.stageText }, statusLabel(goal.stage)))
               }
               return null
             }))))
@@ -837,18 +877,25 @@ window.__ModuleLoader__.load({
         if (id) void loadPlan(id, false)
       }
 
+      const [menuOpen, setMenuOpen] = useState(false)
+      const menu = [
+        h('button', { key: 'reload', style: S.menuItem, disabled: busy, onClick: () => { setMenuOpen(false); runAction(async () => { await refreshList(true); return {} }) } }, tr('reload')),
+      ]
+      if (doc && workflow) menu.push(h('button', { key: 'export', style: S.menuItem, disabled: busy, onClick: () => { setMenuOpen(false); downloadWorkflow() } }, tr('exportWorkflow')))
+      if (doc && doc.run.status === 'draft') menu.push(h('button', { key: 'discard', style: Object.assign({}, S.menuItem, { color: V.red }), disabled: busy, onClick: () => { setMenuOpen(false); if (window.confirm(tr('discardConfirm'))) runAction(() => api.discard(sessionId, doc.id)) } }, tr('discard')))
+      if (props.openView) menu.push(h('button', { key: 'chat', style: S.menuItem, onClick: () => { setMenuOpen(false); props.openView('chat', '') } }, tr('backToChat')))
+
       const header = h('div', { style: S.bar },
         h('span', { style: S.title }, tr('tabTitle')),
         doc ? h('span', { style: S.sub }, doc.title + '  ·  ' + tr('rev', { revision: doc.revision })) : null,
-        doc ? Pill(tr('runLabel', { status: statusLabel(doc.run.status) }), STAGE_COLORS[doc.run.status] || C.muted, 'run') : null,
+        doc ? Pill(tr('runLabel', { status: statusLabel(doc.run.status) }), STAGE_COLORS[doc.run.status] || V.muted, 'run') : null,
         h('span', { style: S.grow }),
         plans.length > 0 ? h('select', { style: S.select, value: selected || '', onChange: onSelect, title: tr('switchPlan') },
           plans.map((p) => h('option', { key: p.id, value: p.id }, p.title + ' (' + p.id + ')'))) : null,
-        h('button', { style: S.btn, onClick: () => runAction(async () => { await refreshList(true); return {} }), disabled: busy, title: tr('reload') }, tr('refresh')),
-        doc && workflow ? h('button', { style: S.btn, onClick: downloadWorkflow, disabled: busy, title: tr('exportWorkflow') }, '↓ ' + tr('exportWorkflow')) : null,
         doc && doc.run.status === 'draft' ? h('button', { style: S.btnPrimary, disabled: busy, onClick: () => { if (window.confirm(tr('approveConfirm', { title: doc.title }))) runAction(() => api.approve(sessionId, doc.id)) } }, tr('approveStart')) : null,
-        doc && doc.run.status === 'draft' ? h('button', { style: S.btnDanger, disabled: busy, onClick: () => { if (window.confirm(tr('discardConfirm'))) runAction(() => api.discard(sessionId, doc.id)) } }, tr('discard')) : null,
-        props.openView ? h('button', { style: S.btn, onClick: () => props.openView('chat', '') }, tr('backToChat')) : null)
+        h('div', { style: S.menu },
+          h('button', { style: S.menuBtn, onClick: () => setMenuOpen((v) => !v), title: tr('moreMenu'), 'aria-haspopup': 'menu', 'aria-expanded': menuOpen ? 'true' : 'false' }, '⋯'),
+          menuOpen ? h('div', { style: S.menuList, role: 'menu' }, menu) : null))
 
       if (loading) return h('div', { style: S.root }, header, h('div', { style: S.empty }, tr('loading')))
       if (!doc) {

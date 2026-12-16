@@ -41,7 +41,7 @@
               {
                 type: 'loop',
                 id: 'fix-loop',
-                title: 'Fix the parser until green',
+                title: 'Fix parser loop',
                 maxIterations: 5,
                 items: [
                   {
@@ -183,7 +183,7 @@
     'Reproduce the failure': '复现失败',
     'Run the importer fixture on tests/fixtures/crlf-quoted.csv.': '对 tests/fixtures/crlf-quoted.csv 运行导入夹具。',
     'A failing test names the broken row.': '一个失败的测试指出出错的行。',
-    'Fix the parser until green': '反复修复解析器直到全部通过',
+    'Fix parser loop': '反复修复解析器',
     'Patch the parser': '修补解析器',
     'Update lib/csv.js so quoted fields and CRLF rows parse.': '修改 lib/csv.js，使带引号的字段与 CRLF 行能正确解析。',
     'node --test tests/import.test.js exits 0': 'node --test tests/import.test.js 退出码为 0',
@@ -217,7 +217,7 @@
     'Reproduce the failure': '重現失敗',
     'Run the importer fixture on tests/fixtures/crlf-quoted.csv.': '對 tests/fixtures/crlf-quoted.csv 執行匯入夾具。',
     'A failing test names the broken row.': '一個失敗的測試指出出錯的行。',
-    'Fix the parser until green': '反覆修復解析器直到全部通過',
+    'Fix parser loop': '反覆修復解析器',
     'Patch the parser': '修補解析器',
     'Update lib/csv.js so quoted fields and CRLF rows parse.': '修改 lib/csv.js，使帶引號的欄位與 CRLF 行能正確解析。',
     'node --test tests/import.test.js exits 0': 'node --test tests/import.test.js 退出碼為 0',

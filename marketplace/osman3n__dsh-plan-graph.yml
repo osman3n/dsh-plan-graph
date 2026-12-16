@@ -2,5 +2,5 @@ url: https://github.com/osman3n/dsh-plan-graph
 name: osman3n/dsh-plan-graph
 category: ui
 description:
-  en: 'Graphy Planner: a visual Goal board and host-enforced multi-dimensional planner for DeepSeek Harness — goals with stages, alternative flows, loops and acceptance conditions, advanced by plan_goal_* tools.'
-  zh: 'Graphy Planner：面向 DeepSeek Harness 的可视化目标看板与由宿主强制执行的多维规划器——目标分阶段推进，支持多条备选流程、循环与验收条件，由 plan_goal_* 工具驱动。'
+  en: 'Graphy Planner: a visual Goal flow (goals at the end of each lane) and host-enforced multi-dimensional planner for DeepSeek Harness — goals with stages, alternative flows, loops and acceptance conditions, advanced by plan_goal_* tools, themed by DSH light/dark tokens.'
+  zh: 'Graphy Planner：面向 DeepSeek Harness 的可视化目标流程图（目标卡片位于每条泳道末端）与由宿主强制执行的多维规划器——目标分阶段推进，支持多条备选流程、循环与验收条件，由 plan_goal_* 工具驱动，并跟随 DSH 明暗主题。'

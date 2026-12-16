@@ -4,7 +4,49 @@
 <meta charset="utf-8">
 <title>Graphy Planner — Goal flow preview (fake host, real client code)</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #0f1216; }
+  :root, body[data-ds-theme="light"] {
+    --dsw-alias-bg-base: #ffffff;
+    --dsw-alias-bg-layer-1: #ffffff;
+    --dsw-alias-bg-layer-3: #ffffff;
+    --dsw-alias-card-fill: rgb(250 250 250);
+    --dsw-alias-border-l1: rgba(0, 0, 0, 0.06);
+    --dsw-alias-border-l2: rgba(0, 0, 0, 0.10);
+    --dsw-alias-label-primary: rgb(15 17 21);
+    --dsw-alias-label-secondary: rgb(97 102 107);
+    --dsw-alias-label-tertiary: rgb(129 133 140);
+    --dsw-alias-label-caption: rgb(129 133 140);
+    --dsw-alias-state-business-primary: rgb(65 118 230);
+    --dsw-alias-state-success-primary: rgb(34 197 94);
+    --dsw-alias-state-warn-primary: rgb(245 158 11);
+    --dsw-alias-state-error-primary: rgb(236 19 19);
+    --dsw-alias-state-done-primary: rgb(124 58 237);
+    --dsw-alias-button-primary-fill: rgb(65 118 230);
+    --dsw-alias-label-primary-foreground: #ffffff;
+    --dsw-radius-sm: 8px;
+    --dsw-radius-md: 12px;
+    --dsw-radius-lg: 16px;
+    --ds-font-family-code: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  body[data-ds-theme="dark"] {
+    --dsw-alias-bg-base: rgb(21 21 23);
+    --dsw-alias-bg-layer-1: rgb(35 35 36);
+    --dsw-alias-bg-layer-3: rgb(53 54 56);
+    --dsw-alias-card-fill: rgb(33 33 35);
+    --dsw-alias-border-l1: rgba(255, 255, 255, 0.06);
+    --dsw-alias-border-l2: rgba(255, 255, 255, 0.12);
+    --dsw-alias-label-primary: rgb(249 250 251);
+    --dsw-alias-label-secondary: rgb(207 211 214);
+    --dsw-alias-label-tertiary: rgb(173 178 184);
+    --dsw-alias-label-caption: rgb(140 146 153);
+    --dsw-alias-state-business-primary: rgb(122 170 255);
+    --dsw-alias-state-success-primary: rgb(74 222 128);
+    --dsw-alias-state-warn-primary: rgb(251 191 36);
+    --dsw-alias-state-error-primary: rgb(242 90 90);
+    --dsw-alias-state-done-primary: rgb(167 139 250);
+    --dsw-alias-button-primary-fill: rgb(245 245 245);
+    --dsw-alias-label-primary-foreground: rgb(21 21 23);
+  }
+  html, body { margin: 0; height: 100%; background: var(--dsw-alias-bg-base); color: var(--dsw-alias-label-primary); font-family: "Inter", "Segoe UI", system-ui, sans-serif; }
   #root { height: 100%; }
   * { box-sizing: border-box; }
 </style>
@@ -17,12 +59,15 @@
 </script>
 <script src="../../client.js"></script>
 <script src="sample-plan.js"></script>
+<script src="sample-workflows.js"></script>
 <script>
 (function () {
   'use strict'
   var qs = new URLSearchParams(location.search)
   var lang = qs.get('lang') || 'en'
   var variant = qs.get('variant') || 'active'
+  var theme = qs.get('theme') || 'light'
+  document.body.setAttribute('data-ds-theme', theme)
 
   // -------- minimal hooks-capable React subset (one stateful component) --------
   var rt = { hook: 0, states: [], refs: [], effects: [], pending: [], scheduled: false, element: null }
@@ -186,6 +231,7 @@
   window.__PREVIEW__ = {
     lang: lang,
     variant: variant,
+    theme: theme,
     ready: function () { return mountNode.querySelector('[data-ready]') !== null || mountNode.innerText.length > 300 && !/Loading|載入中/.test(mountNode.querySelector('div') ? mountNode.innerText.slice(0, 400) : '') },
   }
 })()

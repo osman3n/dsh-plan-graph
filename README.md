@@ -11,8 +11,10 @@ flows, a flow can loop until a condition is met, and a goal is only `achieved` w
 acceptance conditions pass. The host — not the model's good intentions — decides which moves
 are legal.
 
-Version 0.4.0 adds the flow-chart view and runnable `dsh.workflow` export. Version 0.3.0 was
-the v2 rewrite that replaced the old step-graph canvas with the goal model and the Goal flow tab.
+Version 0.4.1 moves each goal card to the end of its flow lane, adopts DSH's light/dark design
+tokens and trims the header, and adds research and launch workflows to the preview gallery.
+Version 0.4.0 added the flow-chart view and runnable `dsh.workflow` export; 0.3.0 was the v2
+rewrite that replaced the old step-graph canvas with the goal model and the Goal flow tab.
 
 ## Install
 
@@ -92,32 +94,48 @@ Refusals are normal results `{ok:false, code, message, details?}`. Codes: `NO_PL
 
 1. The model calls `plan_goal_submit`. The plan is a **draft** attached to the chat; `focus`,
    `next` and `stage` are refused with `NOT_APPROVED`.
-2. You open the **Goal flow** tab. It is one flow chart: each goal is a card in its own row;
-   its alternative flows are stacked lanes fanning out from the goal card, running through
-   connected step boxes and dashed loop boxes (with their `until` conditions), then merging
-   at the goal's acceptance gate before the result badge. Press **Approve & start**; the agent
-   is woken to call `plan_goal_focus`.
+2. You open the **Goal flow** tab. It is one flow chart: each row is a goal, drawn as a card at
+   the **end** of the row after its acceptance gate. Alternative flows start from origin nodes
+   on the left, fan out into stacked lanes of connected step boxes and dashed loop boxes (with
+   their `until` conditions), merge at the acceptance gate, and point into the goal card.
+   Press **Approve & start**; the agent is woken to call `plan_goal_focus`.
 3. As work proceeds the model advances the focused step with `plan_goal_next`; the view polls
    `state` every 2.5 s and redraws. The focused step is highlighted and the banner above the
-   chart shows its title, instruction and acceptance. Human-only actions appear as buttons in
-   that banner and next to the relevant condition.
-4. When a human step is focused, the model stops with `HUMAN_WAIT`; you press **Confirm done**.
-   When a human condition in `until` or `accept` is checked, the user presses **Confirm** next
-   to that condition.
-5. **Export workflow** downloads the plan as a runnable `dsh.workflow` capsule (see below).
-   **Discard** drops a draft; **Back to chat** returns to the conversation.
+   chart shows its title, instruction and acceptance. Colours follow the DSH light/dark theme.
+4. When a human step is focused, the model stops with `HUMAN_WAIT`; click the highlighted
+   **human step card** (or its "Confirm" hint) to confirm it done. When a human condition in
+   `until` or `accept` is waiting, click that **condition row** — no separate button is needed.
+5. The `⋯` menu in the header holds **Reload**, **Export workflow**, **Discard draft** and
+   **Back to chat**. Export downloads the plan as a runnable `dsh.workflow` capsule (see below).
 
 Manual control: the `/graphy` command — bare (on), `off`, `open <id>`, `list`.
 
 ## Goal flow preview
 
-![Goal flow — English](docs/screenshots/goal-board-en.png)
+Each row ends with its goal card; flows start on the left and converge through the acceptance gate:
+active and draft views in English, 简体中文 and 繁體中文
 
-![Goal flow — draft, English](docs/screenshots/goal-board-draft-en.png)
+| Active (en) | Active (zh-CN) | Active (zh-TW) |
+|---|---|---|
+| ![Goal flow — English](docs/screenshots/goal-board-en.png) | ![Goal flow — 简体中文](docs/screenshots/goal-board-zh-CN.png) | ![Goal flow — 繁體中文](docs/screenshots/goal-board-zh-TW.png) |
+| ![Goal flow — draft English](docs/screenshots/goal-board-draft-en.png) | ![Goal flow — draft 简体中文](docs/screenshots/goal-board-draft-zh-CN.png) | ![Goal flow — draft 繁體中文](docs/screenshots/goal-board-draft-zh-TW.png) |
 
-| 简体中文 | 繁體中文 |
+More workflow kinds, in all three languages — a research evaluation with an active tuning loop and
+a fallback flow, and a pricing-page launch with a verification branch and a planned dashboard update:
+
+| Research (en) | Research (zh-CN) | Research (zh-TW) |
+|---|---|---|
+| ![Research workflow — English](docs/screenshots/goal-flow-research-en.png) | ![研究流程 — 简体中文](docs/screenshots/goal-flow-research-zh-CN.png) | ![研究流程 — 繁體中文](docs/screenshots/goal-flow-research-zh-TW.png) |
+
+| Launch (en) | Launch (zh-CN) | Launch (zh-TW) |
+|---|---|---|
+| ![Launch workflow — English](docs/screenshots/goal-flow-launch-en.png) | ![发布流程 — 简体中文](docs/screenshots/goal-flow-launch-zh-CN.png) | ![發布流程 — 繁體中文](docs/screenshots/goal-flow-launch-zh-TW.png) |
+
+Following DSH's dark theme (same components, token colours only):
+
+| Research (dark, en) | Launch (dark, en) |
 |---|---|
-| ![目标流程 — 简体中文](docs/screenshots/goal-board-zh-CN.png) | ![目標流程 — 繁體中文](docs/screenshots/goal-board-zh-TW.png) |
+| ![Research workflow — dark theme](docs/screenshots/goal-flow-research-dark-en.png) | ![Launch workflow — dark theme](docs/screenshots/goal-flow-launch-dark-en.png) |
 
 The screenshots are rendered by the real `client.js` Goal flow component from scripted host
 payloads (`scripts/preview/board-preview.html`, `npm run screenshots`); see
@@ -218,7 +236,8 @@ npm run screenshots
   against a fake agent: child-first goal order, flow fallback, loops, human gates and refusals.
 
 The repository's automated suite covers host and client wiring; the Goal flow screenshots
-use the real client component but scripted host payloads. The full UI journey inside a live
+(14 images: active and draft plans, research and launch workflows in en / zh-CN / zh-TW, plus two
+dark-theme views) use the real client component but scripted host payloads. The full UI journey inside a live
 DSH host session has not yet been exercised in this checkout's tests, so verify it after
 installing/restarting before relying on it. `package.json` `files` and the market entry have
 been checked locally; the listing itself is staged, not submitted (see

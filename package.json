@@ -1,9 +1,9 @@
 {
   "name": "@osman3n/dsh-plan-graph",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": false,
   "type": "module",
-  "description": "Graphy Planner for DeepSeek Harness: a multi-dimensional goal model (goals, stages, alternative flows, loops and acceptance) the agent follows through plan_goal_* tools, with a simple Goal board in the app.",
+  "description": "Graphy Planner for DeepSeek Harness: a multi-dimensional goal model (goals, stages, alternative flows, loops and acceptance) the agent follows through plan_goal_* tools, with a simple Goal flow view that follows DSH light/dark tokens.",
   "author": "osman3n",
   "repository": {
     "type": "git",
@@ -60,6 +60,7 @@
     "planning",
     "goal-model",
     "goal-board",
+    "goal-flow",
     "visual-planner",
     "ui"
   ],

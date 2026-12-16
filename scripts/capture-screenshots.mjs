@@ -51,6 +51,14 @@ const shots = [
   { file: 'goal-board-draft-zh-CN.png', lang: 'zh', variant: 'draft' },
   { file: 'goal-board-zh-TW.png', lang: 'zh-Hant', variant: 'active' },
   { file: 'goal-board-draft-zh-TW.png', lang: 'zh-Hant', variant: 'draft' },
+  { file: 'goal-flow-research-en.png', lang: 'en', variant: 'research' },
+  { file: 'goal-flow-launch-en.png', lang: 'en', variant: 'launch' },
+  { file: 'goal-flow-research-zh-CN.png', lang: 'zh', variant: 'research' },
+  { file: 'goal-flow-launch-zh-CN.png', lang: 'zh', variant: 'launch' },
+  { file: 'goal-flow-research-zh-TW.png', lang: 'zh-Hant', variant: 'research' },
+  { file: 'goal-flow-launch-zh-TW.png', lang: 'zh-Hant', variant: 'launch' },
+  { file: 'goal-flow-research-dark-en.png', lang: 'en', variant: 'research', theme: 'dark' },
+  { file: 'goal-flow-launch-dark-en.png', lang: 'en', variant: 'launch', theme: 'dark' },
 ]
 
 const baseUrl = pathToFileURL(preview).href
@@ -59,7 +67,7 @@ for (const shot of shots) {
   const target = join(outDir, shot.file)
   const profile = join(tmpdir(), 'graphy-shot-' + shot.file.replace(/\W+/g, '-') + '-' + process.pid)
   rmSync(profile, { recursive: true, force: true })
-  const url = baseUrl + '?lang=' + encodeURIComponent(shot.lang) + '&variant=' + encodeURIComponent(shot.variant)
+  const url = baseUrl + '?lang=' + encodeURIComponent(shot.lang) + '&variant=' + encodeURIComponent(shot.variant) + '&theme=' + encodeURIComponent(shot.theme || 'light')
   const args = [
     '--headless=new',
     '--disable-gpu',
@@ -89,7 +97,7 @@ for (const shot of shots) {
     console.error('FAILED ' + shot.file + ': output is not a PNG')
     continue
   }
-  console.log('wrote docs/screenshots/' + shot.file + ' (' + statSync(target).size + ' bytes, lang=' + shot.lang + ', variant=' + shot.variant + ')')
+  console.log('wrote docs/screenshots/' + shot.file + ' (' + statSync(target).size + ' bytes, lang=' + shot.lang + ', variant=' + shot.variant + ', theme=' + (shot.theme || 'light') + ')')
 }
 if (failed > 0) {
   console.error(failed + ' screenshot(s) failed')
